@@ -122,9 +122,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const ffabric=U(fabricProg,'u_fabric'),fpull=U(fabricProg,'u_pull'),fpullRect=U(fabricProg,'u_pullRect'),fpullOn=U(fabricProg,'u_pullOn'),fpullDir=
     U(fabricProg,'u_pullDir'),talpha=U(threadProg,'u_alpha');
   let count=0,shown=-1,hoop={w:110,h:110},extent=120,yaw=0,tilt=.95,zoom=1,visible=false,raf=0;
+  // Half the design's larger side, in camera units, that the view's half-height spans: a 16 % margin past each edge.
+  const FRAME_HALF=.66;
   /** @type {number[]} */
   let segEnd=[];
-  let view='front',spin=false,design={cx:0,cy:0,size:110},fabricKey='woven',loupeOn=false;
+  let view='front',spin=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
   /** @type {{x: number, y: number}|null} */
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
@@ -133,10 +135,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let camDist=200;
   let pullOn=false,pullRect=[0,0,1,1],pullTex=gl.createTexture(),pullDirTex=gl.createTexture();
   function matrix(/** @type {any} */ aspect){
-    // perspective camera orbiting its target: yaw around Z, tilt around X. Front and turntable orbit the hoop centre with a 34° lens;
-    // the close-up orbits the design's centre, fitted to the design with a 48° lens, so the perspective is stronger
+    // perspective camera orbiting the design's centre: yaw around Z, tilt around X. Every view frames the design's bounds, with
+    // FRAME_HALF of its larger side to each edge from the centre; the front and turntable use a 34° lens, the close-up 48°, so
+    // its perspective is stronger.
     const close=view==='close',FOV=(close?48:34)*Math.PI/180,f=1/Math.tan(FOV/2);
-    const r=(close?design.size:Math.max(hoop.w,hoop.h))*.58/zoom,cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+    const r=design.size*FRAME_HALF/zoom,cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
     const [tx,ty]=target();
     const D=camDist=f*r*(aspect>=1?1:1/aspect),near=D*.08,far=D*4;
     const rz=new Float32Array([cy,sy,0,0,-sy,cy,0,0,0,0,1,0,0,0,0,1]),rx=new Float32Array([1,0,0,0,0,ct,st,0,0,-st,ct,0,0,0,0,1]),back=
@@ -145,7 +148,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-tx,-ty,0,1]);
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
-  function target(){return view==='close'?[design.cx,design.cy]:[0,0];}
+  function target(){return [design.cx,design.cy];}
   // The loupe copies the pixels under the pointer, enlarged, so it shows the frame the view is drawing.
   function showLoupe(){
     if(!loupeOn||!hover||drag||!visible){hideLoupe();return;}
@@ -159,6 +162,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     loupeCanvas.style.left=`${hover.x+16}px`;loupeCanvas.style.top=`${hover.y+16}px`;loupeCanvas.hidden=false;
   }
   function hideLoupe(){if(loupeCanvas)loupeCanvas.hidden=true;}
+  // The share of the view's width the design's bounds cover, from the same matrix the design is drawn with (1 is the full width).
+  /** @param {Float32Array} vp */
+  function designSpan(vp){
+    /** @type {(x: number, y: number) => number} */
+    const ndc=(x,y)=>(vp[0]*x+vp[4]*y+vp[12])/(vp[3]*x+vp[7]*y+vp[15]);
+    const xs=[design.x0,design.x1].flatMap(x=>[design.y0,design.y1].map(y=>ndc(x,y)));
+    return (Math.max(...xs)-Math.min(...xs))/2;
+  }
   function draw(){
     raf=0;if(!visible)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}const dpr=Math.min(2,devicePixelRatio||1),w=
       Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
@@ -178,7 +189,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
-      canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
+      canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.designSpan=designSpan(vp).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
   }
   const schedule=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw);};
   /** @type {{x: number, y: number, id: number}|null} */
@@ -211,7 +222,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
         x0=Math.min(x0,segs[i],segs[i+2]);y0=Math.min(y0,segs[i+1],segs[i+3]);
         x1=Math.max(x1,segs[i],segs[i+2]);y1=Math.max(y1,segs[i+1],segs[i+3]);
       }
-      design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10)}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h)};
+      design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd.push(segs.length/8);count=segs.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(segs),gl.STATIC_DRAW);schedule();
     },

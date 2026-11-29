@@ -8,7 +8,7 @@ test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 const VIEWPORTS=[[390,844],[844,390],[768,1024]];
-const AREAS=['#count','#playbackSummary','#playbackStitches','#previewHint','#previewTiles','.layers-count'];
+const AREAS=['#count','#playbackSummary','#playbackStitches','#previewTiles','.layers-count'];
 
 async function seed(page,lang){
  const {initialDocument,applyOperations}=await import('../src/engine.js');
@@ -56,17 +56,13 @@ for(const lang of ['en','es']) test(`390x844 ${lang}: every icon-only control in
  }
 });
 
-test('390x844 es: the status figure keeps its sentence, and the 3D hint is two named glyphs',async({page})=>{
+test('390x844 es: the status figure keeps its sentence, and the 3D tiles keep their names',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await seed(page,'es');
  await expect(page.locator('#count .figure')).toHaveAttribute('aria-label',/puntadas · listo para bordar/);
  await page.locator('#phoneMenu').tap();
  await page.locator('#menuView-preview').tap();
  await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
- await expect(page.locator('#previewHint .hint-glyph')).toHaveText(['','']);
- await expect(page.locator('#previewHint .hint-glyph').nth(0)).toHaveAttribute('aria-label','Arrastra para orbitar');
- await expect(page.locator('#previewHint .hint-glyph').nth(1)).toHaveAttribute('aria-label','Pellizca para hacer zoom');
- await expect(page.locator('#previewHint .hint-word')).toHaveCount(0);
  await expect(page.locator('#showPull')).toHaveAttribute('aria-label','Mostrar la tracción de la tela');
 });
 

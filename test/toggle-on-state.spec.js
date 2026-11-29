@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 // Every on state in the chrome is the same treatment: the pale teal fill and a 1 px teal border drawn inside the tile.
-// The 3D hint is plain text, so it has no button role and no pill.
+// The Pull tile is a shared chrome tile, so its on state uses the same fill and border as every other tile.
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 const ON_STATE=el=>el.evaluate(e=>{const s=getComputedStyle(e);return {bg:s.backgroundColor,shadow:s.boxShadow,color:s.color};});
@@ -42,26 +42,21 @@ test('the Select toggle on state uses the shared tool on state at 390x844 in Spa
 
 const SIZES=[[390,844],[844,390],[768,1024]];
 for(const [w,h] of SIZES){
- test(`the 3D hint is plain text at ${w}x${h} in Spanish`,async({page})=>{
+ test(`the Pull tile is a chrome tile with its explanation as the tooltip at ${w}x${h} in Spanish`,async({page})=>{
   await page.setViewportSize({width:w,height:h});
   await page.goto('/?lang=es');
   await expect(page.locator('header.top')).toBeVisible();
-  await page.screenshot({path:`test-results/tool-view-${w}x${h}-es.png`});
   const view=page.locator('[data-view=preview]');
   if(await view.isVisible()) await view.click();
   else {await page.locator('#phoneMenu').click();await page.locator('#menuView-preview').click();}
   await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
-  const hint=page.locator('#previewHint');
-  await expect(hint).toBeVisible();
-  expect(await hint.getAttribute('role'),'no button or image role').toBeNull();
-  expect(await hint.evaluate(e=>e.tagName)).toBe('DIV');
-  const s=await hint.evaluate(e=>{const c=getComputedStyle(e);return {bg:c.backgroundColor,radius:c.borderRadius,border:c.borderTopWidth,pad:c.paddingTop};});
-  expect(s.bg,'no pill fill').toMatch(/^rgba\(0, 0, 0, 0\)$|^transparent$/);
-  expect(parseFloat(s.border),'no pill border').toBe(0);
-  expect(parseFloat(s.pad),'no pill padding').toBe(0);
-  const box=await hint.boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x+box.width).toBeLessThanOrEqual(w);
-  await page.screenshot({path:`test-results/3d-hint-${w}x${h}-es.png`});
+  const pull=page.locator('#showPull');
+  await expect(pull).toHaveClass(/chrome-tile/);
+  await expect(pull).toHaveAttribute('aria-pressed','false');
+  await expect(pull).not.toHaveAttribute('title',/\d+%/);
+  await pull.click();
+  await expect(pull).toHaveAttribute('title',/\d+%/);
+  await expect(pull).toHaveAttribute('aria-pressed','true');
+  await page.screenshot({path:`test-results/3d-pull-tile-${w}x${h}-es.png`});
  });
 }

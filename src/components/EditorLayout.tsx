@@ -11,7 +11,7 @@ import {sewingCountsState} from '../sewingCountsState.js';
 import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
-import {PreviewPanel, PreviewTiles, PreviewViews} from './PreviewPanel';
+import {PreviewTiles, PreviewViews} from './PreviewPanel';
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {SelectionHint} from './SelectionHint';
 import {CanvasHint} from './CanvasHint';
@@ -356,7 +356,6 @@ export function EditorLayout() {
           </canvas>
           <CanvasHint />
           {phoneChrome ? null : <ZoomBar />}
-          <PreviewPanel />
           {phone || landscapePhone ? null : floatingBar}
           <svg id={"art"} viewBox={"-60 -60 120 120"} tabIndex={0} role={"application"} aria-label={designName(canvasDoc.doc.objects ?? [], canvasCounts)} {...referenceCanvasHandlers}>
             <defs>

@@ -20,10 +20,10 @@ async function openView(page,width,height,view){
 
 // Compares the bottom 30 rows of the 3D canvas as they appear on screen with the same rows read back from its WebGL
 // buffer. A band the page background shows through differs from the buffer, so this fails when the canvas is not painted
-// to its edge. The camera is held still with a pointer press (a drag stops the turntable spinning) and the hint is hidden,
-// since it sits over those rows.
+// to its edge. The camera is held still with a pointer press (a drag stops the turntable spinning) and the tiles are hidden,
+// since they sit over those rows.
 async function bottomRowsMismatch(page){
- await page.addStyleTag({content:'#previewHint{visibility:hidden!important}'});
+ await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
  const box=await page.locator('#preview3d').boundingBox();
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
  await page.mouse.down();

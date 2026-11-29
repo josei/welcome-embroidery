@@ -184,10 +184,10 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
   await expect(canvas).toHaveAttribute('data-pull','off');
   await tick.tap();
   await expect(canvas,`${where}: the tick shows the pull`).toHaveAttribute('data-pull','on');
-  await expect(page.locator('#pullNote')).toBeVisible();
+  await expect(tick).toHaveAttribute('title',/\d+%/);
   await tick.tap();
   await expect(canvas,`${where}: the tick hides the pull`).toHaveAttribute('data-pull','off');
-  await expect(page.locator('#pullNote')).toBeHidden();
+  await expect(tick).not.toHaveAttribute('title',/\d+%/);
   expect(errors).toEqual([]);
  });
 }

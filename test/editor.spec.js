@@ -1222,12 +1222,12 @@ test('3D preview pull view: the estimate is on the fabric, and it changes with t
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await newDesign(page);await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,-15],[20,-15],[20,15],[-20,15],[-20,-15]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
  await page.locator('#type').selectOption('fill');await page.locator('#secDoc').evaluate(d=>{d.open=true;});
- const peak=async()=>Number(((await page.locator('#pullNote').textContent()).match(/(\d+)%/)||[,'0'])[1]);
+ const peak=async()=>Number(((await page.locator('#showPull').getAttribute('title')||'').match(/(\d+)%/)||[,'0'])[1]);
  await page.locator('button[data-view="preview"]').click();const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
- await expect(page.locator('#showPull')).toBeVisible();await expect(page.locator('#pullNote')).toBeHidden();await expect(canvas).toHaveAttribute('data-pull','off');
- await page.locator('#showPull').click();await expect(canvas).toHaveAttribute('data-pull','on');await expect(page.locator('#pullNote')).toContainText('Woven');const woven=await peak();
+ await expect(page.locator('#showPull')).toBeVisible();await expect(page.locator('#showPull')).not.toHaveAttribute('title',/\d+%/);await expect(canvas).toHaveAttribute('data-pull','off');
+ await page.locator('#showPull').click();await expect(canvas).toHaveAttribute('data-pull','on');await expect(page.locator('#showPull')).toHaveAttribute('title',/Woven/);const woven=await peak();
  await page.locator('button[data-view="design"]').click();await page.locator('#fabric').selectOption('knit');
- await page.locator('button[data-view="preview"]').click();await expect(page.locator('#pullNote')).toContainText('Stretchy knit');
+ await page.locator('button[data-view="preview"]').click();await expect(page.locator('#showPull')).toHaveAttribute('title',/Stretchy knit/);
  expect(await peak()).toBeGreaterThan(woven);
  expect(errors).toEqual([]);
 });

@@ -51,7 +51,7 @@ for(const [w,h] of SIZES) test(`${w}x${h} es: the pull control shows Tracción a
  await pull.tap();
  await expect(pull).toHaveAttribute('aria-pressed','true');
  await expect(canvas,`${w}x${h}: the control shows the pull`).toHaveAttribute('data-pull','on');
- await expect(page.locator('#pullNote')).toBeVisible();
+ await expect(pull).toHaveAttribute('title',/\d+%/);
  const onStyle=await pull.evaluate(b=>{const cs=getComputedStyle(b);return [cs.backgroundColor,cs.color,cs.fontWeight]});
  expect(onStyle,`${w}x${h}: on and off look different`).not.toEqual(offStyle);
 
