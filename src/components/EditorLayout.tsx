@@ -11,7 +11,7 @@ import {sewingCountsState} from '../sewingCountsState.js';
 import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
-import {PreviewPanel} from './PreviewPanel';
+import {PreviewPanel, PreviewTiles, PreviewViews} from './PreviewPanel';
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {SelectionHint} from './SelectionHint';
 import {CanvasHint} from './CanvasHint';
@@ -338,9 +338,13 @@ export function EditorLayout() {
       <main className={view === 'design' ? 'design-view' : undefined}>
         <div className={canvasClass}>
           {phone ? null : landscapePhone ? <LandscapeRail /> : toolRail}
-          {/* The 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does on the desktop. */}
-          <div className={"canvas-views"}>
-            <ViewSwitch />
+          {/* The canvas-top slot: the 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does
+              on the desktop, and the 3D camera presets share its row or sit under it. */}
+          <div className={"canvas-top"}>
+            <div className={"canvas-views"}>
+              <ViewSwitch />
+            </div>
+            <PreviewViews />
           </div>
           <canvas id={"rulerTop"} aria-hidden={"true"}>
           </canvas>
@@ -378,12 +382,21 @@ export function EditorLayout() {
           <CanvasTextEditor />
         </div>
         {/* Phones have one bar under the canvas: the context bar, or the playback bar in Stitches view. The dock is the row under it. */}
-        {phoneChrome ? (view === 'design' ? <ContextBar /> : <div className={"phone-playback"} role={"toolbar"} aria-label={t('Playback')}><PlaybackBar /></div>) : null}
+        {phoneChrome ? (view === 'design' ? <ContextBar /> : (
+          <div className={"phone-playback"} role={"toolbar"} aria-label={t('Playback')}>
+            <div className={"view-foot"}><div className={"view-foot-row"}><PlaybackBar />{view === 'preview' ? <PreviewTiles /> : null}</div></div>
+          </div>
+        )) : null}
         {phone ? <PhoneDock /> : null}
         {phoneChrome ? <ToastStack /> : (
         <footer>
           <ToastStack />
-          <PlaybackBar />
+          <div className={"view-foot"}>
+            <div className={"view-foot-row"}>
+              <PlaybackBar />
+              {view === 'preview' ? <PreviewTiles /> : null}
+            </div>
+          </div>
           <StatusRun />
         </footer>
         )}

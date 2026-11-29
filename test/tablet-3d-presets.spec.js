@@ -8,7 +8,7 @@ import {test,expect} from '@playwright/test';
 test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
-const PRESETS={en:['Front ¾','Close-up','Turntable','Loupe 8×'],es:['Frontal ¾','Primer plano','Giro','Lupa 8×']};
+const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer plano','Giro']};
 const VIEWS={en:['2D','Stitches','3D'],es:['2D','Puntadas','3D']};
 
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
@@ -50,9 +50,9 @@ for(const lang of ['en','es']){
    return {name:b.textContent.trim(),own:el===b||b.contains(el),hit:el?el.textContent.trim():'none'};
   }));
   for(const hit of hits) expect(hit.own,`the centre of ${hit.name} hits ${hit.hit}`).toBe(true);
-  // The pull estimate moved down with the presets instead of covering them.
+  // The tile row sits in its own slot under the canvas, so it never covers the presets.
   const row=await box(page,'#previewView');
-  expect(intersects(await box(page,'#previewPull'),row),'the pull estimate overlaps the preset row').toBe(false);
+  expect(intersects(await box(page,'#previewTiles'),row),'the tile row overlaps the preset row').toBe(false);
   // The switch keeps its 44 px targets, its labels and its order, and stays inside the canvas.
   const views=await page.locator('.canvas-views .segmented button').evaluateAll(bs=>bs.map(b=>{
    const r=b.getBoundingClientRect();return {label:b.textContent.trim(),width:r.width,height:r.height};
@@ -131,7 +131,7 @@ for(const lang of ['en','es']){
   expect(await page.locator('.canvas-views').isVisible(),'the switch is in the Menu on a phone').toBe(false);
   const canvas=await box(page,'.canvas');
   const row=await box(page,'#previewView');
-  expect(Math.round(row.left-canvas.left),'the preset row keeps its left inset').toBe(12);
+  expect(Math.round(row.left-canvas.left),'the preset row keeps its left inset').toBe(8);
   const bar=await box(page,'header.top');
   expect(row.top,'the preset row starts below the top bar, not under it').toBeGreaterThanOrEqual(bar.bottom);
   for(const preset of await presetBoxes(page)) expect(inside(preset,canvas),`${preset.name} stays inside the canvas`).toBe(true);

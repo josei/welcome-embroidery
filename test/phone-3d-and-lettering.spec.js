@@ -62,7 +62,7 @@ for(const [w,h] of [[844,390],[390,844]]) for(const lang of ['en','es']) test(`t
  if(await page.locator('#phoneMenu').isVisible()){await page.locator('#phoneMenu').click();await page.locator('#menuView-preview').click();}
  else await page.locator('[data-view=preview]').click();
  await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
- const views=lang==='en'?['Front ¾','Close-up','Turntable','Loupe 8×']:['Frontal ¾','Primer plano','Giro','Lupa 8×'];
+ const views=lang==='en'?['Front ¾','Close-up','Turntable']:['Frontal ¾','Primer plano','Giro'];
  for(const name of views){
   await page.locator('#previewView button',{hasText:name}).click();
   await page.waitForTimeout(600);

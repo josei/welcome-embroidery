@@ -89,9 +89,16 @@ nav .icon-button:first-of-type{margin-left:auto}
 
 /* Single top bar: views and edit tools live in the header; the canvas gets the freed height. */
 .top .sep{width:1px;height:20px;background:#e3e6e1;flex:0 0 auto}
+/* The shared segmented control. Segments share the width while they fit, and none shrinks below its own words, so a label that
+   needs more room takes it from its neighbours instead of wrapping. */
 .segmented{display:flex;background:#f1f3ef;border-radius:8px;padding:2px}
-.segmented button{border:0;background:transparent;border-radius:6px;padding:6px 12px;color:#66726c}
+.segmented[hidden]{display:none}
+.segmented button{flex:1 1 0;min-width:max-content;white-space:nowrap;border:0;background:transparent;border-radius:6px;padding:6px 12px;color:#66726c}
+@media(hover:hover){.segmented button:hover:not([aria-pressed=true]){background:#e6ebe4;color:var(--teal)}}
+.segmented button:active:not([aria-pressed=true]){background:#dbe2d9}
 .segmented button[aria-pressed=true]{background:#fff;color:var(--teal);font-weight:var(--fw-emphasis);box-shadow:0 1px 2px #1d29251f}
+@media(hover:hover){.segmented button[aria-pressed=true]:hover{background:#eef3ee}}
+.segmented button[aria-pressed=true]:active{background:#e1e9e1}
 .edit-tools{display:flex;gap:2px}
 /* Delete sits apart from Duplicate and turns red only on hover, so a slip is less likely; its focus ring is the shared one. */
 /* Delete sits apart from Duplicate and turns red only on hover, so a slip is less likely; its focus ring is the shared one. */
@@ -137,7 +144,7 @@ nav .icon-button:first-of-type{margin-left:auto}
 #agentDialog{width:480px}.agent-field{display:grid;gap:6px;font-size:var(--fs-body);color:#66726c}#agentUrl{width:100%;border:1px solid var(--field-line);border-radius:6px;padding:8px;font:var(--fs-caption) ui-monospace,monospace;background:#f6f7f5}.agent-actions{display:flex;gap:8px}.agent-help{font-size:var(--fs-caption);line-height:1.5}#agentStatus{margin:0;font-weight:var(--fw-emphasis);color:var(--teal)}@media(prefers-reduced-motion:reduce){.icon-button.agent-active::before{animation:none}}
 #satinRow[hidden]{display:none!important}
 
-#preview3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;z-index:1}#preview3d:active{cursor:grabbing}#preview3d[hidden]{display:none}#previewHint{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;display:flex;justify-content:center;gap:16px;color:#66726c;pointer-events:none}#previewHint .hint-item{display:inline-flex;align-items:center;gap:4px}#previewHint .hint-glyph{display:inline-flex}#previewHint .hint-word{font-size:var(--fs-caption);white-space:nowrap}#previewHint[hidden]{display:none}#previewPull{position:absolute;right:12px;top:12px;z-index:2;background:#fffe;padding:8px 10px;border-radius:8px;font-size:var(--fs-caption);max-width:240px;box-shadow:0 2px 8px rgba(0,0,0,.08)}#previewPull[hidden],#pullNote[hidden]{display:none}#previewPull p{margin:6px 0 0;color:#66726c;line-height:1.35}#previewView{position:absolute;left:12px;top:12px;z-index:2;display:flex;gap:4px}#previewView[hidden]{display:none}#preview3dLoupe{position:fixed;z-index:9;width:150px;height:150px;border-radius:50%;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}#preview3dLoupe[hidden]{display:none}.canvas .floating{z-index:5}
+#preview3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;z-index:1}#preview3d:active{cursor:grabbing}#preview3d[hidden]{display:none}#previewHint{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;display:flex;justify-content:center;gap:16px;color:#66726c;pointer-events:none}#previewHint .hint-item{display:inline-flex;align-items:center;gap:4px}#previewHint .hint-glyph{display:inline-flex}#previewHint .hint-word{font-size:var(--fs-caption);white-space:nowrap}#previewHint[hidden]{display:none}#preview3dLoupe{position:fixed;z-index:9;width:150px;height:150px;border-radius:50%;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}#preview3dLoupe[hidden]{display:none}.canvas .floating{z-index:5}
 
 #alongRow[hidden]{display:none!important}
 
@@ -287,8 +294,6 @@ body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .top #name{order:1;flex:1 1 0;min-width:60px;width:auto}
 .top .sep,#helpBtn{display:none}
 .top #export{order:2;margin-left:0}
-.segmented{order:4;flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr)}
-.segmented button{padding:7px 4px}
 .top>.icon-button{order:5}
 /* Tablet order: status, then Save, then Export at the right edge. The Export wrapper carries the order, not the button inside it. */
 .top #save{order:2}
@@ -337,7 +342,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 
 #blendPaletteRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#blendPaletteRow label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}#blendPaletteRow .thread-btn{width:100%;min-width:0}
 
-.canvas-views{position:absolute;top:10px;right:12px;z-index:6}#previewPull{top:58px}
+.canvas-top{position:absolute;top:10px;left:12px;right:12px;z-index:6;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"presets . views";gap:8px;align-items:start;pointer-events:none}.canvas-top>*{pointer-events:auto}.canvas-top .canvas-views{grid-area:views}.canvas-top>.segmented{grid-area:presets}
 
 .floating button[hidden]{display:none}
 
@@ -471,7 +476,7 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
    status items wrap to the row below as whole items. Coordinates, counts and the progress text sit in fixed-width slots, so their width
    does not change as the values change; text that is too long is cut off with an ellipsis, not wrapped. */
 .layout main>footer>*{flex:none}
-.layout main>footer>.playback-bar{flex:1 1 100%;min-width:0}
+.layout main>footer>.view-foot{flex:1 1 100%;min-width:0}
 .layout main>footer>#cursorPosition,.layout main>footer>#count,.layout main>footer>#playbackProgress,.layout main>footer>#needlePosition,.layout main>footer>#messagesBtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 #cursorPosition{width:15.5em;max-width:100%}
 /* The count is a 15em slot that grows to its text, so the Spanish status ("N puntadas · listo para bordar") is not cut off on landscape and tablet. */
@@ -727,11 +732,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .top .export-split button,.top #export{width:auto;min-width:44px;height:44px;min-height:44px;padding:0 10px}
 .top .name-field{display:flex;flex:1 1 0;min-width:0}
 .top #phoneMenu{height:44px;min-height:44px;min-width:44px}
-/* The 2D / Stitches / 3D switch keeps the desktop's canvas placement and grows to 44 px touch targets. */
-.canvas .canvas-views .segmented button{min-height:44px;padding:0 12px}
-/* A tablet's canvas is too narrow for the 3D camera presets beside the switch: at 768 px they run into the
-   switch, and a preset drawn under it takes the switch's taps. The presets drop below the switch. */
-#previewView{top:68px}
 .canvas .floating{left:72px;right:auto;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 96px);grid-template-columns:none}
 .canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
 .top #name{min-height:44px;height:44px;width:100%;min-width:0}
@@ -762,7 +762,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .canvas .zoombar .icon-button{width:44px}
 .canvas .floating{left:72px;top:68px}
 /* The pull estimate sits under the camera presets, which are below the switch, so it never covers a preset. */
-.canvas #previewPull{top:112px}
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
    small; the element's box is the hit area. The status line grows from 28 to 44 px so the Messages button fits its height. */
 .layout main>footer{height:44px;min-height:44px}
@@ -774,8 +773,8 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
    whose bottom edge is now the top of the playback row. The status row keeps its 44 px height and its Messages button; a
    long status is cut with an ellipsis inside the row instead of running past the window edge. The design view keeps its
    single 44 px status line. */
-.layout main:not(.design-view)>footer{height:90px;min-height:90px;flex-wrap:wrap;align-content:flex-start;row-gap:0}
-.layout main:not(.design-view)>footer>.playback-bar{order:-1;flex:1 1 100%;height:45px;min-height:45px}
+.layout main:not(.design-view)>footer{height:auto;min-height:0;flex-wrap:wrap;align-content:flex-start;row-gap:0}
+.layout main:not(.design-view)>footer>.view-foot{order:-1;flex:1 1 100%}.layout main:not(.design-view)>footer>.view-foot .playback-bar{height:45px;min-height:45px}
 /* The Messages button keeps its width on the status row, so a long status can only shrink the text beside it. */
 .layout main:not(.design-view)>footer>#messagesBtn{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;min-height:44px}
 .layout main:not(.design-view)>footer>#count,.layout main:not(.design-view)>footer>#playbackProgress{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1071,28 +1070,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 
 /* Phone and tablet: the 3D overlay's four camera presets and the Show pull row are 44 px touch targets. The pull panel
    starts below the taller preset row, so the two never overlap. The tick's visual stays small; its row is the target. */
-@media (max-width:1024px){
-#previewView.segmented{display:flex}
-#previewView.segmented[hidden]{display:none}
-#previewView{gap:2px}
-#previewView button{min-height:44px;min-width:44px;padding:0 12px}
-#previewPull label{display:flex;align-items:center;gap:8px;min-height:44px}
-/* The compact pull card keeps a 96 px minimum width: at its bare 64 px, Chromium left the bottom of the 3D view unpainted. */
-#previewPull{min-width:96px}
-/* The compact pull control is a one-button segmented control, drawn like the camera presets beside it: a word on the track, the
-   selected state a raised white tile in teal. It is a button, so its on state is read from aria-pressed, not from a switch. */
-#previewPull{background:#f1f3efee;padding:2px;border-radius:8px}
-#previewPull .pull-toggle{display:block;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:var(--fs-caption);color:#66726c;white-space:nowrap;cursor:pointer}
-#previewPull .pull-toggle[aria-pressed=true]{background:#fff;color:var(--teal);font-weight:var(--fw-emphasis);box-shadow:0 1px 2px #1d29251f}
-#previewPull .pull-toggle:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-.canvas #previewPull{top:72px}
-}
-/* A tablet keeps the 2D / Stitches / 3D switch in the canvas's top-right corner, where the wider preset row would run
-   under it. The preset row starts below the switch there, and the pull panel below the presets. */
-@media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-#previewView{top:68px}
-.canvas #previewPull{top:128px}
-}
 /* Short landscape screens (a phone on its side, 390 px tall): the 1 px top rule is drawn as an inset line, so the 44 px status line
    keeps its full height for the Messages button. A border would take 1 px and centre the 44 px button half a pixel past the
    footer, which clips its bottom edge. */
@@ -1182,8 +1159,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .layout main:not(.design-view)>footer>#count{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow:hidden}
 }
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.layout main:not(.design-view)>footer{height:107px;min-height:107px}
-.layout main:not(.design-view)>footer>.playback-bar{height:62px;min-height:62px}
+.layout main:not(.design-view)>footer{height:auto;min-height:0}
+.layout main:not(.design-view)>footer>.view-foot .playback-bar{height:62px;min-height:62px}
 .layout main:not(.design-view) .playback-bar .playback-summary{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 }
 
@@ -1229,10 +1206,9 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .layout .hoop-edit select,.layout .hoop-edit input:not([type=checkbox]),.layout .hoop-edit button,#hoopRotate{height:44px;min-height:44px;min-width:44px}
 .canvas .tool-rail .icon-button,.layout main>.tool-rail .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
-.canvas .canvas-views .segmented button{min-height:44px}
 .canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
 .top a.logo{height:44px;min-height:44px}
-.top #fileMenu,.top #editMenu,.top #arrangeMenu,.top #viewMenu,.canvas .canvas-views .segmented button{min-width:44px}
+.top #fileMenu,.top #editMenu,.top #arrangeMenu,.top #viewMenu{min-width:44px}
 .layout main>footer .messages-btn,.layout main:not(.design-view)>footer>#messagesBtn{height:44px;min-height:44px;min-width:44px}
 #inspector input:not([type=checkbox]),#inspector select,#inspector button,#layersSheet button{min-height:44px}
 #inspector button{min-width:44px}
@@ -1264,7 +1240,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 /* Phone and tablet: the footer's content is pinned to its bottom edge, so the Messages pill sits in the same place in the 2D,
    Stitches and 3D views. */
 @media (max-width:1024px){.layout main:not(.design-view)>footer{padding-bottom:0;align-content:flex-end}}
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout main:not(.design-view)>footer{height:115px;min-height:115px}}
+
 
 /* A layer name runs to two lines at most and then ends in an ellipsis, at every size, so a long or translated name never makes a
    row three or four lines high. The full name is still in the row's accessible name and its title on hover. */
@@ -1313,12 +1289,12 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 /* The Stitches and 3D footer holds the 62 px playback row and the 44 px status row, which sits on the footer's bottom edge.
    The status row and the playback row use the full width, so the thread summary and the readouts keep one line each. */
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.layout main:not(.design-view)>footer{height:116px;min-height:116px;padding-right:8px;padding-bottom:0;align-content:flex-end}
+.layout main:not(.design-view)>footer{height:auto;min-height:0;padding-right:8px;padding-bottom:0;align-content:flex-end}
 }
 /* A portrait tablet's Stitches and 3D footer holds the 62 px playback row alone: the count and issues are in the top bar, so no
    status row sits under it. The footer shrinks to the row, and the canvas above it takes the space. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait) and (min-height:501px){
-.layout main:not(.design-view)>footer{height:74px;min-height:74px;align-content:center}
+.layout main:not(.design-view)>footer{height:auto;min-height:0;align-content:center}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:landscape) and (min-height:501px){
 .layout main:not(.design-view) .playback-bar .playback-summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
@@ -1335,7 +1311,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
    then pushes the playback row up into the zoom bar. Each item therefore starts from zero width and grows only to its own natural
    width, so it shows in full when there is room and truncates with an ellipsis when there is not. Messages keeps its width. */
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.layout main:not(.design-view)>footer>*:not(.playback-bar):not(#toast):not(#messagesBtn):not(#issuesBtn){flex:1 1 0;width:auto;min-width:0;max-width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layout main:not(.design-view)>footer>*:not(.view-foot):not(#toast):not(#messagesBtn):not(#issuesBtn){flex:1 1 0;width:auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .layout main:not(.design-view)>footer>#messagesBtn,.layout main:not(.design-view)>footer>#issuesBtn{flex:0 0 auto}
 }
 /* Layer rows in the Layers list keep the type word and the stitch count on one line at every width; the count stays whole. */
@@ -1350,12 +1326,6 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .layers-count{display:inline-flex;align-items:center}
 .layout main .playback-bar .playback-summary.playback-figures{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap}
 
-/* On a portrait phone the 3D camera presets start 24 px below the canvas's top edge, and the Show pull panel moves down with them,
-   below the taller preset row. */
-@media (max-width:600px) and (orientation:portrait){
-.canvas #previewView{top:24px}
-.canvas #previewPull{top:80px}
-}
 
 /* On phones and tablets the Export button in the top bar is an icon, the desktop's export glyph, in a 44 px square.
    The word stays in the accessible name, so the name field keeps the room the word took. Desktop keeps the word. */
@@ -1446,7 +1416,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .context-bar{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;height:56px;padding:4px 6px;background:#fff;border-top:1px solid #e3e6e1}
 .context-tiles,.context-zoom{display:flex;align-items:center;gap:2px;min-width:0}
 .context-tiles{flex:1 1 auto;min-width:0;overflow:hidden}
-.context-tiles .chrome-tile{flex:1 1 0;max-width:84px;padding:2px 0}
+.context-tiles .chrome-tile{flex:0 1 auto;width:84px;max-width:84px;padding:2px 0}
 .context-zoom{flex:none}
 .context-zoom .chrome-tile{width:44px}
 .zoom-menu-wrap{position:relative;display:flex}
@@ -1502,3 +1472,30 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .canvas .floating{height:46px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 .layout main:not(.design-view)>footer{border-top:1px solid var(--field-line)}
 }
+
+/* The 3D view's chrome sits in two layout slots, and nothing inside a slot positions itself. The canvas-top slot holds the
+   2D / Stitches / 3D switch and the camera presets. The view-foot slot holds the playback bar and the 3D tiles: stacked, with the
+   tiles above the bar, and beside it (tiles at the right end) once the slot is wide enough. The bar comes first in the markup. The slot measures its own width,
+   not the viewport. Tiles and presets are drawn at the size of the shared controls on every screen. */
+@media (max-width:1024px){
+.canvas-top{top:8px;left:8px;right:8px;grid-template-columns:1fr auto;grid-template-areas:". views" "presets presets"}
+.canvas-top .segmented button{min-height:44px;padding:0 12px}
+/* The switch's words are short, so its segments get wider padding: "2D" then reaches the 44 px touch width. */
+.canvas-top .canvas-views .segmented button{padding:0 15px}
+}
+@media (max-width:600px) and (orientation:portrait){
+.canvas-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"presets"}
+}
+@media (max-height:500px){
+.canvas-top{grid-template-columns:auto 1fr;grid-template-areas:"presets ."}
+}
+.view-foot{container:view-foot / inline-size;display:block;flex:1 1 100%;width:100%;min-width:0}
+.view-foot-row{display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px;min-width:0}
+.view-foot-row>.context-tiles{flex:none;align-self:center}
+.view-foot-row .playback-bar{flex:1 1 0;width:100%;min-width:0}
+@container view-foot (min-width:640px){
+.view-foot-row{flex-direction:row;align-items:center}
+.view-foot-row>.context-tiles{align-self:auto}
+}
+.context-tiles[hidden],.design-view>footer .view-foot{display:none}
+@media (hover:none){.hover-only{display:none}}

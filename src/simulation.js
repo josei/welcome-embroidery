@@ -94,13 +94,17 @@ export function syncPlaybackControls() {
 /** The pull estimate: from the compiled plan and the fabric, shown only while the 3D view and the checkbox are on. */
 function refreshPull() {
   const state = previewState.get(), doc = documentNow().doc;
+  const canvas = document.getElementById('preview3d');
   if (!state.pull || !state.threeD || !preview3dPlan) {
     preview3d.setPull(null);
+    if (canvas) delete canvas.dataset.pullPeak;
     if (state.note) setPreviewState({note: ''});
     return;
   }
   const grid = distortionGrid(preview3dPlan, doc.settings.fabric ?? 'woven', hoopSize(doc));
   preview3d.setPull(grid);
+  // The peak estimate is on the canvas, so a check can read it without a sentence in the chrome.
+  if (canvas) canvas.dataset.pullPeak = String(Math.round(grid.peak * 100));
   setPreviewState(
     {note:
     t(
@@ -120,6 +124,7 @@ export function mountSimulation() {
     setPreviewState({view, orbited: false});
   };
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
+  previewActions.resetCamera = () => { if (preview3d.available) preview3d.reset(); setPreviewState({orbited: false}); };
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();

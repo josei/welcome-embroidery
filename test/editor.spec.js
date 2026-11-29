@@ -1225,7 +1225,7 @@ test('3D preview pull view: the estimate is on the fabric, and it changes with t
  const peak=async()=>Number(((await page.locator('#pullNote').textContent()).match(/(\d+)%/)||[,'0'])[1]);
  await page.locator('button[data-view="preview"]').click();const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(page.locator('#showPull')).toBeVisible();await expect(page.locator('#pullNote')).toBeHidden();await expect(canvas).toHaveAttribute('data-pull','off');
- await page.locator('#showPull').check();await expect(canvas).toHaveAttribute('data-pull','on');await expect(page.locator('#pullNote')).toContainText('Woven');const woven=await peak();
+ await page.locator('#showPull').click();await expect(canvas).toHaveAttribute('data-pull','on');await expect(page.locator('#pullNote')).toContainText('Woven');const woven=await peak();
  await page.locator('button[data-view="design"]').click();await page.locator('#fabric').selectOption('knit');
  await page.locator('button[data-view="preview"]').click();await expect(page.locator('#pullNote')).toContainText('Stretchy knit');
  expect(await peak()).toBeGreaterThan(woven);
@@ -1242,7 +1242,7 @@ test('3D preview views: close-up and turntable change the camera, the loupe magn
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await expect(page.locator('#count')).toContainText('Ready to sew');await page.locator('[data-view=preview]').click();const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();await expect(canvas).toHaveAttribute('data-instances',/\d+/);
- const view=page.locator('#previewView'),pressed=async name=>view.getByRole('button',{name}).getAttribute('aria-pressed');
+ const view=page.locator('#previewView'),pressed=async name=>view.getByRole('button',{name}).getAttribute('aria-pressed');const loupeTile=page.locator('#showLoupe'),loupePressed=()=>loupeTile.getAttribute('aria-pressed');
  await expect(view).toBeVisible();await expect(view.getByRole('button',{name:'Front ¾'})).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-view','front');
  await view.getByRole('button',{name:'Close-up'}).click();await expect(canvas).toHaveAttribute('data-view','close');expect(await pressed('Close-up')).toBe('true');expect(await pressed('Front ¾')).toBe('false');
  await view.getByRole('button',{name:'Turntable'}).click();await expect(canvas).toHaveAttribute('data-view','turntable');
@@ -1252,12 +1252,12 @@ test('3D preview views: close-up and turntable change the camera, the loupe magn
  const woven=await avgBR();
  await page.locator('button[data-view="design"]').click();await page.locator('#secDoc').evaluate(d=>{d.open=true;});await page.locator('#fabric').selectOption('denim');await page.locator('button[data-view="preview"]').click();await expect(canvas).toHaveAttribute('data-fabric','denim');
  expect(await avgBR()).toBeGreaterThan(woven+20);
- await view.getByRole('button',{name:'Loupe 8×'}).click();expect(await pressed('Loupe 8×')).toBe('true');
+ await loupeTile.click();expect(await loupePressed()).toBe('true');
  const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2,{steps:3});
  const loupe=page.locator('#preview3dLoupe');await expect(loupe).toBeVisible();
  const colours=await loupe.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const seen=new Set();for(let i=0;i<d.length;i+=4*97)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size;});
  expect(colours).toBeGreaterThan(1);
- await view.getByRole('button',{name:'Loupe 8×'}).click();await expect(loupe).toBeHidden();expect(await pressed('Loupe 8×')).toBe('false');
+ await loupeTile.click();await expect(loupe).toBeHidden();expect(await loupePressed()).toBe('false');
  expect(errors).toEqual([]);
 });
 
@@ -2638,8 +2638,8 @@ test('canvas views: 2D, Stitches and 3D sit on the canvas, and the 3D pull panel
  await expect(page.locator('.canvas-views button')).toHaveText(['2D','Stitches','3D']);
  await expect(page.locator('.canvas-views button[data-view="design"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('.canvas-views button[data-view="preview"]').click();await expect(page.locator('#preview3d')).toBeVisible();
- await expect(page.locator('#previewPull')).toBeVisible();
- const views=await page.locator('.canvas-views').boundingBox(),pull=await page.locator('#previewPull').boundingBox();
+ await expect(page.locator('#showPull')).toBeVisible();
+ const views=await page.locator('.canvas-views').boundingBox(),pull=await page.locator('#showPull').boundingBox();
  expect(pull.y).toBeGreaterThanOrEqual(views.y+views.height);
  expect(errors).toEqual([]);
 });

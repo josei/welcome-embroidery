@@ -30,3 +30,14 @@ export async function closePanel(page, sheet) {
   const close = page.locator(`${sheet} [data-close-control]`);
   if (await close.count() && await close.first().isVisible()) await close.first().click();
 }
+
+// Chooses a view the way a user does: the 2D / Stitches / 3D switch where it is drawn, otherwise the Menu's View rows.
+export async function viewStep(page, view) {
+  const segment = page.locator(`.canvas-views button[data-view="${view}"]`);
+  if (await segment.isVisible()) {
+    await segment.click();
+  } else {
+    await page.locator('#phoneMenu').click();
+    await page.locator(`#menuView-${view}`).click();
+  }
+}

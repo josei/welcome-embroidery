@@ -13,6 +13,8 @@ type ChromeTileProps = {
  label?: ReactNode;
  /** The full name, read by screen readers and shown as the tooltip. Defaults to the label. */
  name: string;
+ /** A longer tooltip, when the full name alone does not say what the command does. Defaults to the name. */
+ title?: string;
  /** Selected: the command is armed or on (a tool, a toggle, a pressed hand). */
  selected?: boolean;
  /** Set for tiles that act as toggles, so aria-pressed says the same as the fill. */
@@ -26,10 +28,10 @@ type ChromeTileProps = {
  children?: ReactNode;
 };
 
-export function ChromeTile({id, icon, label, name, selected = false, pressed, expanded, disabled, className, onClick, children}: ChromeTileProps) {
+export function ChromeTile({id, icon, label, name, title, selected = false, pressed, expanded, disabled, className, onClick, children}: ChromeTileProps) {
  const classes = ['chrome-tile', selected && 'is-selected', label === undefined && !children && 'glyph-only', className].filter(Boolean).join(' ');
  return (
-  <button type="button" id={id} className={classes} aria-label={name} title={name} aria-pressed={pressed} aria-expanded={expanded}
+  <button type="button" id={id} className={classes} aria-label={name} title={title ?? name} aria-pressed={pressed} aria-expanded={expanded}
    aria-haspopup={expanded === undefined ? undefined : 'menu'} disabled={disabled} onClick={onClick}>
    {icon ? <svg className="icon" aria-hidden="true" focusable="false"><use href={`#i-${icon}`} /></svg> : null}
    {label !== undefined ? <span className="tile-word">{label}</span> : null}

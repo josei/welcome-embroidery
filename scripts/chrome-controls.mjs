@@ -131,8 +131,9 @@ export function discoverChromeControls(page) {
       const glyph = union([...el.querySelectorAll('svg')].map(s => s.getBoundingClientRect())
         .filter(r => r.width > 0 && r.height > 0));
       const text = labelRects(el);
-      // A word-only control (the view switch, the desktop menu headers) is checked too when it carries the shared style.
-      if (!glyph && !(el.classList.contains('chrome-state') && text.length)) continue;
+      // A word-only control (the view switch, the desktop menu headers) is checked too when it carries the shared style: a chrome-state
+      // control, or a view-switch segment.
+      if (!glyph && !((el.classList.contains('chrome-state') || el.matches('.segmented button[data-view]')) && text.length)) continue;
       const labelWords = (el.innerText || '').trim().split(/\s+/).filter(Boolean);
       if (labelWords.length > maxWords) continue;
       const group = union([...(glyph ? [glyph] : []), ...text]);
@@ -146,7 +147,8 @@ export function discoverChromeControls(page) {
         label: labelWords.join(' '),
         disabled: el.disabled === true || el.getAttribute('aria-disabled') === 'true',
         // A command button has no selected state; a tool or toggle on the shared chrome style does.
-        selectable: el.classList.contains('chrome-state') || el.hasAttribute('aria-pressed'),
+        // A segment's selected state is its aria-pressed style, which the class-forcing check cannot draw, so segments are not forced.
+        selectable: el.classList.contains('chrome-state') || (el.hasAttribute('aria-pressed') && !el.closest('.segmented')),
         selectedAtRest: el.classList.contains('active-tool') || el.getAttribute('aria-pressed') === 'true',
         box: {left: box.left, top: box.top, right: box.right, bottom: box.bottom},
         glyph: {left: (glyph || group).left, top: (glyph || group).top, right: (glyph || group).right, bottom: (glyph || group).bottom},

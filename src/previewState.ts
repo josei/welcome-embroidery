@@ -28,8 +28,10 @@ export const previewActions: {
   choosePull: (checked: boolean) => void;
   chooseView: (view: PreviewView) => void;
   chooseLoupe: (on: boolean) => void;
+  resetCamera: () => void;
 } = {
   choosePull() {},
   chooseView() {},
   chooseLoupe() {},
+  resetCamera() {},
 };

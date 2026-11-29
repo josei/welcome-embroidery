@@ -132,6 +132,12 @@ export function EditorIcons() {
         <symbol id={"i-view-cube"} viewBox={"0 0 24 24"}>
           <path d={"M12 3 20 7.5v9L12 21l-8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9"} />
         </symbol>
+        <symbol id={"i-pull"} viewBox={"0 0 24 24"}>
+          <path d={"M7 7h10v10H7ZM3 12h4M17 12h4M5 10l-2 2 2 2M19 10l2 2-2 2"} />
+        </symbol>
+        <symbol id={"i-loupe"} viewBox={"0 0 24 24"}>
+          <path d={"M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM15.5 15.5 20 20M8.5 8.5h4v4h-4ZM8.5 10.5h4M10.5 8.5v4"} />
+        </symbol>
         <symbol id={"i-play"} viewBox={"0 0 24 24"}>
           <path d={"M8 5v14l11-7Z"} fill={"currentColor"} stroke={"none"} />
         </symbol>

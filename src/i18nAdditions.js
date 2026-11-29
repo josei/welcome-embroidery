@@ -121,4 +121,5 @@ export const ES_ADDITIONS={
 'Top-left corner radius (mm)':'Radio de esquina superior izquierda (mm)','Top-right corner radius (mm)':'Radio de esquina superior derecha (mm)',
 'Bottom-right corner radius (mm)':'Radio de esquina inferior derecha (mm)','Bottom-left corner radius (mm)':'Radio de esquina inferior izquierda (mm)',
 'Bold thickness (mm)':'Grosor de negrita (mm)','Italic slant (°)':'Inclinación de cursiva (°)',
+'Loupe':'Lupa','Reset the camera':'Restablecer la cámara',
 };
