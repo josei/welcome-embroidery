@@ -1587,3 +1587,29 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .pull-legend-title{font-weight:600}
 .pull-legend-scale{display:block;width:120px;height:8px;border-radius:4px;background:linear-gradient(to right,rgb(255,236,160),rgb(196,36,28))}
 .pull-legend-ends{display:flex;justify-content:space-between;gap:8px}
+
+/* Hover and pressed states for the chrome buttons that had none, or only a fill too close to rest to see. Every state
+   uses the desktop's existing tokens (teal-soft, the neutral hover and press greys, primary-fill) and stays inside the control's own box. */
+#hoopPreset:hover:not(:disabled){border-color:#7b9a89;background-color:#eef1ec}
+#hoopPreset:active:not(:disabled){background-color:#e1e7df}
+#messagesBtn:hover:not(:disabled),.layout main>footer>#messagesBtn:hover:not(:disabled){background:#eef1ec;border-color:var(--field-line);color:var(--teal)}
+#messagesBtn:active:not(:disabled),.layout main>footer>#messagesBtn:active:not(:disabled){background:#e1e7df;color:var(--teal-deep)}
+#play:active{background:var(--primary-fill-press);border-color:var(--primary-fill-press);color:#fff}
+.reset-default:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
+.reset-default:active:not(:disabled){background:#cde7de;border-color:var(--teal-deep);color:var(--teal-deep)}
+.close-control:active{background:#dfe5de}
+.zoom-pct:hover,.zoom-text:hover{background:var(--teal-soft);color:var(--teal-deep)}
+.zoom-pct:active,.zoom-text:active{background:#cde7de;color:var(--teal-deep)}
+.canvas .zoombar>.chrome-state:hover:not(:disabled){background:var(--teal-soft)}
+.canvas .zoombar>.chrome-state:active:not(:disabled){background:#cde7de}
+.hoop-edit #hoopRotate:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
+.hoop-edit #hoopRotate:active:not(:disabled){background:#cde7de;border-color:var(--teal-deep);color:var(--teal-deep)}
+/* The camera presets: a selected preset deepens on hover and press in the teal tokens, and a pressed preset takes the same press grey as the others. */
+.segmented button[aria-pressed=true]:hover{background:var(--teal-soft)}
+.segmented button[aria-pressed=true]:active{background:#cde7de}
+.segmented button:active:not([aria-pressed=true]){background:#d3ddd3}
+/* A selected tile (Tracción, the 3D Pull key) fills with the full teal under the press, a clear step darker than its rest fill. */
+.chrome-tile.is-selected:active:not(:disabled),.chrome-tile[aria-pressed=true]:active:not(:disabled){background:var(--teal);color:#fff}
+/* A colour-change marker shows its hover and press as a halo in its own box, in the border the dot already has. */
+.timeline-marker:hover{border-color:rgba(29,41,37,.14)}
+.timeline-marker:active{border-color:rgba(29,41,37,.3)}
