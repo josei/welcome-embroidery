@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
 
-// On a mouse desktop the Hide and Lock buttons float over the right end of each layer row. The type and stitch count line
-// sits under the name, so it must also stop before those buttons: no part of its text may lie under them, in any row state.
+// On a mouse desktop the Hide and Lock buttons float over the right end of each layer row. They are invisible until the row is
+// hovered or focused, so the row keeps that end clear only then, and while its Hide or Lock is on. The count must stop before
+// those buttons whenever they show.
 
 test.beforeEach(async({page})=>{
  await page.addInitScript(()=>{delete window.showSaveFilePicker;});
@@ -66,18 +67,15 @@ for(const lang of ['en','es']){
   expect(overlaps(selected.count,selected.lock),`count overlaps Lock in ${lang}`).toBe(false);
  });
 
- test(`the count of a long-named layer stays clear of Hide and Lock in every row state in ${lang} at 1440x900`,async({page})=>{
+ test(`the count of a long-named layer stays clear of Hide and Lock when hovered, selected, or hidden and locked in ${lang} at 1440x900`,async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await drawLargeAndRename(page,lang);
   const row=page.locator('.object-row').first();
   const states=[];
-  // Rest, hovered, selected, then hidden and locked: the buttons show differently in each.
-  await page.mouse.move(0,0);
-  states.push(['rest',await page.evaluate(countAndButtons)]);
+  // Hovered and selected, then hidden and locked with the pointer away: the buttons show differently in each.
   await row.hover();
   states.push(['hover',await page.evaluate(countAndButtons)]);
   await row.click();
-  await page.mouse.move(0,0);
   states.push(['selected',await page.evaluate(countAndButtons)]);
   await page.locator('.object-line').first().locator('.row-eye').click({force:true});
   await page.locator('.object-line').first().locator('.row-lock').click({force:true});

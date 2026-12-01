@@ -175,6 +175,11 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
  const stitchIcon = o.kind === 'stitch_layer' ? undefined : STITCH_ICON[o.stitch ?? ''];
  const kindText = (o.kind === 'stitch_layer' ? t('stitch layer') : t(o.stitch)) || '';
  const countLabel = countText(count, warning);
+ // A counted row's label is its number and its word. On a mouse desktop the number sits beside a needle icon and the word is
+ // visually hidden, so the name keeps the room it needs; the full label stays in the count's title and in the DOM.
+ const countParts = count !== undefined ? countLabel.match(/^(\S+) (.+)$/) : null;
+ // The row's spoken name and its tooltip carry the type word, which a mouse desktop hides on screen.
+ const rowLabel = [name, kindText, countLabel].filter(Boolean).join(', ');
  // Hide and Lock are siblings of the row, not descendants: a list item may hold buttons, a button may not hold buttons. The row
  // takes its name from its visible text (name, stitch type and count), so the spoken name matches what is on screen.
  return (
@@ -185,6 +190,8 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
     draggable={true}
     tabIndex={0}
     role="button"
+    aria-label={rowLabel}
+    title={rowLabel}
     aria-pressed={selected}
     style={{paddingLeft: `${8 + depth * 16}px`}}
     onKeyDown={e => {
@@ -198,12 +205,23 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
     <i className="swatch" style={{background: o.thread}} />
     {stitchIcon && <svg className="icon row-icon" aria-hidden="true"><use href={`#${stitchIcon}`} /></svg>}
     <span className="row-text">
-     {renaming ? <RenameField name={o.name || ''} onDone={onRenameDone} /> : <span className="row-name">{name}</span>}
+     {renaming ? <RenameField name={o.name || ''} onDone={onRenameDone} /> : <span className="row-name" title={name}>{name}</span>}
      <span className="row-tag">
-      {/* The type label may shorten; the count is its own box and never does, so a long label cannot cut the number. */}
+      {/* The type label may shorten; the count is its own box and never does, so a long label cannot cut the number.
+          On a mouse desktop the type label is visually hidden (the row is one line of name and count) but stays in the DOM, so the spoken name is complete. */}
       {kindText && <span className="row-kind">{kindText}</span>}
       {kindText && countLabel && <span className="row-sep"> · </span>}
-      {countLabel && <span className="row-count">{countLabel}</span>}
+      {countLabel && (
+       <span className="row-count" title={countLabel}>
+        {countParts ? (
+         <>
+          <svg className="icon row-count-icon" aria-hidden="true"><use href="#i-needle" /></svg>
+          <span className="row-count-num">{countParts[1]}</span>
+          <span className="row-count-unit"> {countParts[2]}</span>
+         </>
+        ) : countLabel}
+       </span>
+      )}
      </span>
     </span>
     {warning && <span className="row-warn" role="img" aria-label={warning} title={warning}>⚠</span>}
@@ -314,8 +332,7 @@ export function ObjectList() {
  const [renaming, setRenaming] = useState<string | null>(null);
  const [drop, setDrop] = useState<Drop | null>(null);
  const dragging = useRef<string | null>(null);
- const lastClick = useRef<{id: string; t: number} | null>(null);
- const idsOfGroup = (groupId: string) => objects.filter(o => o.groupId === groupId).map(o => o.id);
+  const idsOfGroup = (groupId: string) => objects.filter(o => o.groupId === groupId).map(o => o.id);
  const idsWithGroup = (id: string) => {
   const g = objects.find(o => o.id === id)?.groupId;
   return g ? idsOfGroup(g) : [id];
@@ -366,14 +383,11 @@ export function ObjectList() {
   if (!row) return;
   const id = row.dataset.id!;
   const click = clickOf(e);
-  if (click === 'plain' && target.closest('.row-name')) {
-   const now = performance.now();
-   if (lastClick.current && lastClick.current.id === id && now - lastClick.current.t < 450) {
-    lastClick.current = null;
-    setRenaming(id);
-    return;
-   }
-   lastClick.current = {id, t: now};
+  // A double-click on a name renames it. The browser counts the clicks (detail 2 on the second), so a click that merely
+  // follows another one, with a menu or a Shift/Ctrl click in between, is not a double-click.
+  if (click === 'plain' && e.detail === 2 && target.closest('.row-name')) {
+   setRenaming(id);
+   return;
   }
   selectRow(id, click);
  };

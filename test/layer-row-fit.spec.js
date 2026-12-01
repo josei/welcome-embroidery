@@ -114,25 +114,20 @@ function measureNames(){
  });
 }
 
-test('desktop 1440x900 shows the long Spanish layer name whole without growing the English rows',async({page})=>{
+test('desktop 1440x900 cuts a long layer name with an ellipsis and keeps the full name in its title',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
- const measured={};
  for(const lang of ['en','es']){
   await drawAndSelect(page,lang);
-  measured[lang]=await page.evaluate(measureNames);
-  expect(measured[lang].length,`${lang} rows`).toBeGreaterThan(0);
-  for(const row of measured[lang]){
-   expect(row.cutOff,`"${row.name}" is cut off in ${lang}`).toBe(false);
-   expect(row.inside,`"${row.name}" is outside its row in ${lang}`).toBe(true);
+  const names=await page.evaluate(()=>[...document.querySelectorAll('.object-row')].filter(r=>r.offsetParent).map(r=>{
+   const n=r.querySelector('.row-name');
+   return {name:n.textContent,title:n.title,ellipsis:getComputedStyle(n).textOverflow};
+  }));
+  expect(names.length,`${lang} rows`).toBeGreaterThan(0);
+  for(const row of names){
+   expect(row.ellipsis,`"${row.name}" ends in an ellipsis in ${lang}`).toBe('ellipsis');
+   expect(row.title,`title of "${row.name}" in ${lang}`).toBe(row.name);
   }
  }
- // Every English name stays on one line, so none of the English rows grows to make room for it.
- const englishNameHeights=[...new Set(measured.en.map(r=>r.nameHeight))];
- expect(englishNameHeights,`English name line heights`).toHaveLength(1);
- // The long Spanish name is in the list, and its row is tall enough to show the name it has.
- const longName=measured.es.find(r=>r.name==='Centro de la flor');
- expect(longName,'the long Spanish layer name is in the list').toBeTruthy();
- expect(longName.rowHeight,`the row holding "Centro de la flor" is tall enough for its name`).toBeGreaterThanOrEqual(longName.nameHeight);
 });
 
 // At 1024x768 the Layers list sits beside the canvas, and its type and count line ("relleno · 1.102 puntadas") must stay on one

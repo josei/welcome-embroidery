@@ -42,17 +42,19 @@ function nameMetrics(){
   lines:Math.round(box.height/lineHeight),
   left:Math.round(box.left),
   width:Math.round(box.width),
-  clamped:name.scrollHeight>name.clientHeight,
+  clamped:name.scrollWidth>name.clientWidth,
  };
 }
 
 for(const lang of ['en','es']){
- test(`a long layer name stops at two lines with an ellipsis in ${lang} at 1440x900`,async({page})=>{
+ test(`a long layer name is one line, ends in an ellipsis, and its title is the full name in ${lang} at 1440x900`,async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await drawAndRename(page,lang);
-  const m=await page.locator('.object-row').first().evaluate(nameMetrics);
-  expect(m.lines,`name lines in ${lang}`).toBeLessThanOrEqual(2);
+  const row=page.locator('.object-row').first();
+  const m=await row.evaluate(nameMetrics);
+  expect(m.lines,`name lines in ${lang}`).toBe(1);
   expect(m.clamped,`long name is cut with an ellipsis in ${lang}`).toBe(true);
+  expect(await row.locator('.row-name').getAttribute('title'),`title in ${lang}`).toBe(LONG[lang]);
  });
 
  test(`the Hide and Lock buttons do not move a layer name in ${lang} at 1440x900`,async({page})=>{

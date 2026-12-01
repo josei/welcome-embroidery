@@ -1250,8 +1250,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 
 /* On a mouse desktop the Hide and Lock buttons float over a layer's right end instead of taking a column of their own, so the name
    keeps the whole width of the Layers column. A layer whose Hide or Lock is on keeps that end clear for the icon it shows. The
-   buttons take the background of the row's state so the icon reads cleanly over the name's end. The row keeps that end clear in every
-   state, so a long name's ellipsis and the type and count line both stop before the buttons; the name's box does not move. A group's
+   buttons take the background of the row's state so the icon reads cleanly over the name's end. Below 1440 px the row keeps that end clear
+   in every state, so a long name's ellipsis and the type and count line both stop before the buttons; the name's box does not move. A group's
    caret is not floated. */
 @media (min-width:1101px) and (hover:hover){
 .object-line:not(.group-line){display:block}
@@ -1264,9 +1264,26 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .object-line:has(>.object-row.is-hidden) .row-eye{opacity:1}
 /* The row reserves the buttons' width in every state, so the name and the type and count line both stop before them. */
 .object-line:not(.group-line)>.object-row{padding-right:58px}
-/* The type and count line wraps when the column is too narrow for both, so the count moves to its own line instead of running under
-   the buttons. */
-.object-line:not(.group-line) .object-row .row-tag{flex-wrap:wrap}
+}
+.object-row .row-count-icon{display:none}
+/* At 1440 px and wider on a mouse, each Layers row is one line: the name flexes and ends in an ellipsis, and the stitch count sits at
+   the right end. The type word is visually hidden here but stays in the DOM, so the spoken name still carries it; its dot keeps
+   its width and is not painted, so the count stays where the other sizes put it. */
+@media (min-width:1440px) and (hover:hover){
+.object-line:not(.group-line)>.object-row{min-height:32px}
+.object-line:not(.group-line) .object-row .row-text{flex-direction:row;align-items:center;gap:8px}
+.object-line:not(.group-line) .object-row .row-text .row-name{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;-webkit-line-clamp:unset}
+.object-line:not(.group-line) .object-row .row-tag{flex:none}
+.object-line:not(.group-line) .object-row .row-kind{display:none}
+.object-line:not(.group-line) .object-row .row-sep{visibility:hidden}
+.object-line:not(.group-line) .object-row .row-count{display:inline-flex;align-items:center;gap:3px}
+.object-line:not(.group-line) .object-row .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
+.object-line:not(.group-line) .object-row .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* At rest the Hide and Lock buttons are invisible, so the name may use their width. The width is reserved while the row is hovered
+   or focused, or while its Hide or Lock is on and the icon shows. */
+.object-line:not(.group-line)>.object-row{padding-right:8px}
+.object-line:not(.group-line):hover>.object-row,.object-line:not(.group-line):focus-within>.object-row,
+.object-line:not(.group-line):has(>.object-row.is-hidden)>.object-row,.object-line:not(.group-line):has(>.object-row.is-locked)>.object-row{padding-right:58px}
 }
 /* On the desktop the stitch count sits on one line and is never clipped: the playback bar's counter column takes the width the
    text needs, and the track gives up the room. */
