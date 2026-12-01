@@ -42,7 +42,7 @@ export function PlaybackBar() {
  const summary = compact ? (
   <>
    <Figure icon="i-swap" value={String(p.colourChanges)} label={changesText} />
-   <Figure icon="i-scissors" value={String(p.trims)} label={trimsText} />
+   <Figure icon="i-trim" value={String(p.trims)} label={trimsText} />
    <Figure icon="i-spool" value={formatNumber(p.metres, lang, 1)} label={metresText} />
   </>
  ) : `${changesText} · ${trimsText} · ${metresText}`;

@@ -20,10 +20,9 @@ export function ReadoutIcons() {
           <path d={"M4 8h13l-3-3M20 16H7l3 3"} />
         </symbol>
         {" "}
-        <symbol id={"i-scissors"} viewBox={"0 0 24 24"}>
-          <circle cx={"6"} cy={"6"} r={"2.5"} />
-          <circle cx={"6"} cy={"18"} r={"2.5"} />
-          <path d={"M8 8l12 10M8 16L20 6"} />
+        <symbol id={"i-trim"} viewBox={"0 0 24 24"}>
+          <path d={"M3 12h6.5M14.5 12H21"} />
+          <path d={"M10.5 8.5l3 7"} />
         </symbol>
         {" "}
         <symbol id={"i-needle"} viewBox={"0 0 24 24"}>

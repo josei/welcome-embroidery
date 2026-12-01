@@ -14,7 +14,9 @@ export function EditorIcons() {
           <path d={"M12 15V4M7 9l5-5 5 5M4 13v7h16v-7"} />
         </symbol>
         <symbol id={"i-cut"} viewBox={"0 0 24 24"}>
-          <path d={"M6 6l12 12M18 6L6 18"} />
+          <circle cx={"6"} cy={"17"} r={"3"} />
+          <circle cx={"18"} cy={"17"} r={"3"} />
+          <path d={"M8.3 14.7 16 4M15.7 14.7 8 4"} />
         </symbol>
         <symbol id={"i-paste"} viewBox={"0 0 24 24"}>
           <path d={"M9 4h6v3H9zM8 6H6v14h12V6h-2"} />
@@ -169,7 +171,8 @@ export function EditorIcons() {
           <path d={"M3 4h18M3 20h18M8 9h8v6H8z"} />
         </symbol>
         <symbol id={"i-snap"} viewBox={"0 0 24 24"}>
-          <path d={"M4 4h16v16H4zM4 12h16M12 4v16"} />
+          <path d={"M4 8h16M4 16h16M8 4v16M16 4v16"} />
+          <circle cx={"12"} cy={"12"} r={"1.6"} fill={"currentColor"} />
         </symbol>
         <symbol id={"i-node-add"} viewBox={"0 0 24 24"}>
           <path transform={"translate(-0.5 1.5)"}  d={"M4 18c4 0 4-12 8-12s4 12 8 12M18 3v6M15 6h6"} />
