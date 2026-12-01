@@ -20,6 +20,7 @@ import {DesignSummary, SelectionHeading, SourceInfo} from './InspectorText';
 import {AlignButtons} from './AlignButtons';
 import {ArrayPanel} from './ArrayPanel';
 import {DocumentSettings, FabricSection} from './DocumentSettings';
+import {DocumentStitchDefaults} from './DocumentStitchDefaults';
 import {HoopFields, useHoopInProperties} from './HoopFields';
 import {LetteringPanel} from './LetteringPanel';
 import {PathNodeButtons} from './PathNodeButtons';
@@ -409,13 +410,26 @@ export function EditorLayout() {
         <TipCard />
         <SelectionHint />
         {/* One Document section. With nothing selected it holds the design's settings in order: fabric, the object defaults, the advanced
-            stitch settings, the thread plan and the reference image. With an object selected it sits at the end of the panel instead. */}
-        {selectionLabels.hintHidden ? null : (
+            stitch settings, the thread plan and the reference image. With an object selected it sits at the end of the panel instead.
+            On a phone or tablet the Document form is the nothing-selected view only, so it is a form section there; the design summary
+            stays at the end of object Properties, where the selected object's own notes read. */}
+        {selectionLabels.hintHidden ? null : hoopInProperties ? (
+          <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
+            <h4 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
+              {t('Document')}
+            </h4>
+            <HoopFields />
+            <DesignSummary />
+            <FabricSection />
+            <DocumentStitchDefaults />
+            <DocumentSettings />
+            {designFolds}
+          </section>
+        ) : (
           <div className={"scope-document"}>
             <h3 className={"section-heading scope-heading"}>
               {"Document"}
             </h3>
-            {hoopInProperties ? <HoopFields /> : null}
             <DesignSummary />
             <FabricSection />
             {stitchSection}
@@ -423,20 +437,24 @@ export function EditorLayout() {
             {designFolds}
           </div>
         )}
-        <SourceInfo />
-        <TransformPanel />
-        {selectionLabels.hintHidden ? stitchSection : null}
-        <LetteringPanel />
-        <PathPanel />
-        <ArrayPanel />
-        <SewingOrder />
-        {selectionLabels.hintHidden ? designFolds : null}
-        {selectionLabels.hintHidden ? (
+        {/* On phones and tablets Properties shows the selection or the document, never both: the object panels leave when nothing is selected. */}
+        {/* Hidden rather than unmounted: the panels' controls are wired once at startup, so they stay in the page. */}
+        <div hidden={hoopInProperties && !selectionLabels.hintHidden}>
+          <SourceInfo />
+          <TransformPanel />
+          {selectionLabels.hintHidden ? stitchSection : null}
+          <LetteringPanel />
+          <PathPanel />
+          <ArrayPanel />
+          <SewingOrder />
+        </div>
+        {selectionLabels.hintHidden && hoopInProperties ? <DesignSummary /> : null}
+        {selectionLabels.hintHidden && !hoopInProperties ? designFolds : null}
+        {selectionLabels.hintHidden && !hoopInProperties ? (
           <div className={"scope-document"}>
             <h3 className={"section-heading scope-heading"}>
               {"Document"}
             </h3>
-            {hoopInProperties ? <HoopFields /> : null}
             <DesignSummary />
             <FabricSection />
             <DocumentSettings />

@@ -2,6 +2,7 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
+'Size in mm':'Tamaño en mm','Width':'Ancho','Height':'Alto',
 'Shift':'Mayús','Ctrl':'Ctrl','Alt':'Alt',
 'Select lettering on the canvas, or add some, to set bold and italic.':'Selecciona un texto en el lienzo, o añade uno, para elegir negrita y cursiva.',
 'Bold and italic need an outline or satin font. This font is single-line: choose another under Font.':'La negrita y la cursiva necesitan una fuente de contorno o de satén. Esta fuente es de una sola línea: elige otra en Fuente.',

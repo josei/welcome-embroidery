@@ -5,7 +5,7 @@
 :root{--fs-caption:11px;--fs-body:12px;--fs-heading:14px;--fs-large:16px;--fw-regular:400;--fw-emphasis:600}
 /* Browser defaults for headings and bold text are 700; fold them into the emphasis weight. */
 b,strong,th,h1,h2,h3,h4,h5,h6{font-weight:var(--fw-emphasis)}
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#252c29;background:#f5f4f0;font-size:var(--fs-body);font-synthesis:none}*{box-sizing:border-box}body{margin:0;height:100vh;min-height:620px;overflow:hidden}.top{height:58px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;gap:14px;padding:0 18px}.top>b{font-size:var(--fs-large);letter-spacing:-.5px;color:#284c40;margin-right:16px}.top input{border:0;font:inherit;font-weight:var(--fw-emphasis);width:180px}:where(.top button,button){font:inherit;color:inherit;border:1px solid var(--field-line);background:#fff;border-radius:6px;padding:7px 11px;cursor:pointer}:where(.top button:hover,button:hover){border-color:#7b9a89}.top #export{margin-left:auto;background:var(--teal);color:white;border-color:var(--teal);padding:9px 17px}.layout{height:calc(100vh - 58px);display:grid;grid-template-columns:230px minmax(420px,1fr) 265px}.panel{background:#fff;padding:18px 15px;overflow:auto}.layout>.panel:first-child{border-right:1px solid #e6e6e1}.layout>.panel:last-child{border-left:1px solid #e6e6e1}.panel h3{font-size:var(--fs-body);margin:0 0 16px}.panel>button{display:inline-block;padding:6px 8px;margin:0 3px 10px 0}.canvas{height:calc(100% - 112px);min-height:360px;display:grid;place-items:center;overflow:hidden;background-color:#f2f1ed;background-image:radial-gradient(#c8cbc5 .7px,transparent .7px);background-size:18px 18px}.layout main{min-width:0;display:flex;flex-direction:column}nav{height:54px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;padding:0 14px;gap:7px}nav button[data-view]{border:0}.hoop{fill:#fff;stroke:#c9cec8;stroke-width:.45;stroke-dasharray:1.2 1.2}#art{width:min(72vh,76%);height:min(72vh,76%);background:#fff;box-shadow:0 2px 18px #3331}.shape{cursor:move;stroke-width:.45;vector-effect:non-scaling-stroke}.shape.selected{stroke:#1c8069!important;stroke-width:.8}.stitch-path{fill:none;stroke-width:.16;stroke-linecap:round;opacity:.84;pointer-events:none}.stitch-path.jump{stroke:#d05f44;stroke-dasharray:.8 .8;opacity:.65}#objects{margin-top:10px}.object-row{display:flex;width:100%;align-items:center;gap:8px;border:0;text-align:left;padding:9px 7px}.object-row.selected{background:#eaf2ed}.swatch{width:10px;height:10px;border-radius:50%}.footer{position:absolute;bottom:24px;font-size:var(--fs-caption);color:#888}.layout main>footer{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-top:1px solid #e6e6e1;font-size:var(--fs-caption)}#seek{flex:1}.panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#606863}.panel input:not([type=checkbox]),.panel select,dialog select{width:120px;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#252c29;background:#f5f4f0;font-size:var(--fs-body);font-synthesis:none}*{box-sizing:border-box}body{margin:0;height:100vh;min-height:620px;overflow:hidden}.top{height:58px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;gap:14px;padding:0 18px}.top>b{font-size:var(--fs-large);letter-spacing:-.5px;color:#284c40;margin-right:16px}.top input{border:0;font:inherit;font-weight:var(--fw-emphasis);width:180px}:where(.top button,button){font:inherit;color:inherit;border:1px solid var(--field-line);background:#fff;border-radius:6px;padding:7px 11px;cursor:pointer}:where(.top button:hover,button:hover){border-color:#7b9a89}.top #export{margin-left:auto;background:var(--teal);color:white;border-color:var(--teal);padding:9px 17px}.layout{height:calc(100vh - 58px);display:grid;grid-template-columns:230px minmax(420px,1fr) 265px}.panel{background:#fff;padding:18px 15px;overflow:auto}.layout>.panel:first-child{border-right:1px solid #e6e6e1}.layout>.panel:last-child{border-left:1px solid #e6e6e1}.panel h3{font-size:var(--fs-body);margin:0 0 16px}.panel>button{display:inline-block;padding:6px 8px;margin:0 3px 10px 0}.canvas{height:calc(100% - 112px);min-height:360px;display:grid;place-items:center;overflow:hidden;background-color:#f2f1ed;background-image:radial-gradient(#c8cbc5 .7px,transparent .7px);background-size:18px 18px}.layout main{min-width:0;display:flex;flex-direction:column}nav{height:54px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;padding:0 14px;gap:7px}nav button[data-view]{border:0}.hoop{fill:#fff;stroke:#c9cec8;stroke-width:.45;stroke-dasharray:1.2 1.2}#art{width:min(72vh,76%);height:min(72vh,76%);background:#fff;box-shadow:0 2px 18px #3331}.shape{cursor:move;stroke-width:.45;vector-effect:non-scaling-stroke}.shape.selected{stroke:#1c8069!important;stroke-width:.8}.stitch-path{fill:none;stroke-width:.16;stroke-linecap:round;opacity:.84;pointer-events:none}.stitch-path.jump{stroke:#d05f44;stroke-dasharray:.8 .8;opacity:.65}#objects{margin-top:10px}.object-row{display:flex;width:100%;align-items:center;gap:8px;border:0;text-align:left;padding:9px 7px}.object-row.selected{background:#eaf2ed}.swatch{width:10px;height:10px;border-radius:50%}.footer{position:absolute;bottom:24px;font-size:var(--fs-caption);color:#888}.layout main>footer{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-top:1px solid #e6e6e1;font-size:var(--fs-caption)}#seek{flex:1}.panel label:not(.form-label){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#606863}.panel input:not([type=checkbox]):not(.form-field),.panel select:not(.form-field),dialog select{width:120px;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}
 /* WCAG 2.5.8: 24px minimum target. Selects (visually hidden ones excluded) and checkbox rows, where the whole label is the target. */
 select:not(.sr-only){min-height:24px}label:has(input[type=checkbox]){min-height:24px}.panel #stats{border-top:1px solid #eee;padding-top:13px;color:#65716b;line-height:1.6}dialog{width:340px;border:0;border-radius:12px;box-shadow:0 10px 50px #0003}dialog::backdrop{background:#202a2580}dialog form{display:grid;gap:12px;padding:12px}
 #exportDialog select{width:100%}#exportDialog input:not([type=checkbox]){width:100%;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}#exportDialog .export-error{color:#9b2c1f;font-size:var(--fs-body);margin:0}#download:disabled{opacity:.5;cursor:default}dialog h2{margin:0;font-size:var(--fs-large)}dialog p{font-size:var(--fs-body);color:#64706a}#download{background:var(--primary-fill);color:#fff;border:0;padding:10px;border-radius:6px;cursor:pointer}.timeline-block{display:inline-block;height:7px;margin-right:3px;border-radius:5px}/* The stack hangs above the status bar, so it never covers the bar or the sidebars; the footer is its anchor. It keeps
@@ -38,7 +38,7 @@ nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].activ
 .layout main>footer{height:92px;background:#fff;border-color:#e3e6e1;gap:16px;padding:0 18px;color:#66726c}
 #seek{accent-color:var(--teal)}#play,#resetPlayback{border-color:var(--field-line);color:#66726c}
 /* One field treatment for every editable text input and single-choice select in the panel: same border, fill, radius and height. */
-.panel input:not([type=checkbox]),.panel select{border-color:var(--field-line);background:#f6f7f5;border-radius:6px;min-height:32px}
+.panel input:not([type=checkbox]):not(.form-field),.panel select:not(.form-field){border-color:var(--field-line);background:#f6f7f5;border-radius:6px;min-height:32px}
 @media(min-width:601px) and (max-width:1100px),(max-width:600px) and (orientation:landscape){.layout{grid-template-columns:208px minmax(0,1fr) 208px}}
 /* 901-1100px keeps the inspector beside the canvas. Its column is wide enough for the controls (about 30% of the window, 260-300px),
    so the fields, the Transform pairs and the corner radii fit without clipping; a folded inspector gives its column back to the canvas. */
@@ -135,7 +135,7 @@ nav .icon-button:first-of-type{margin-left:auto}
  .layout>aside.panel:first-child>#objects{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:0}
  .layout>aside.panel:first-child>.footer.hoop-edit{position:static;flex:0 0 auto;width:auto;margin:10px 0 0;padding-top:10px;border-top:1px solid #e3e6e1}
 }
-#hoopRotate{font-size:var(--fs-caption);padding:3px 8px;min-height:24px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#4d5a54}
+.hoop-edit #hoopRotate{font-size:var(--fs-caption);padding:3px 8px;min-height:24px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#4d5a54}
 /* W/H each stay on one line with their unit; the pair wraps as a unit, and Rotate wraps after it, never between a label and its input. */
 .hoop-dims{display:flex;align-items:center;gap:6px}
 .hoop-dim{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -372,7 +372,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .icon-seg.labelled .stitch-thumb{width:40px;height:24px;display:block;color:#4f5551}.icon-seg.labelled button[aria-pressed=true] .stitch-thumb{color:var(--teal)}
 /* Inspector rows: one label column and one field column, so every field starts at the same left edge and has the same width. Labels wrap inside their column and never push the field.
    The field column is 100px, which leaves the label column about 118px in the 256px inspector: wide enough for "Pull compensation" on one line. */
-.panel label:not(.block):not(#blendPaletteRow>label){display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;column-gap:6px}
+.panel label:not(.block):not(.form-label):not(#blendPaletteRow>label){display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;column-gap:6px}
 .panel label:not(.block)>input:not([type=checkbox]),.panel label:not(.block)>select{grid-column:2;width:100%;min-width:0}
 /* Dropdowns whose longest option cannot fit the 100 px field column (underlay, accordion curve, needle stagger) stack: the label
    sits above and the select takes the full inspector width, so no option text is covered by the label beside it. */
@@ -783,10 +783,9 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .layout main:not(.design-view) .playback-bar .playback-time{width:auto;flex:none;overflow:visible}
 .layout main:not(.design-view) .playback-bar .playback-time span{white-space:nowrap;overflow:visible;text-overflow:clip}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
-.layout .hoop-edit select,.layout .hoop-edit input:not([type=checkbox]),.layout .hoop-edit button,#hoopRotate{height:44px;min-height:44px;min-width:44px}
+.layout>#inspector .icon-check,.layout>#layersSheet .icon-check{width:44px!important;height:44px}
 .layout>#inspector button,.layout>#inspector select,.layout>#inspector input:not([type=checkbox]),.layout>#layersSheet button,.layout>#layersSheet select,.layout>#layersSheet input:not([type=checkbox]){min-height:44px}
 .layout>#inspector button,.layout>#layersSheet button{min-width:44px}
-.layout>#inspector .icon-check,.layout>#layersSheet .icon-check{width:44px!important;height:44px}
 }
 
 /* At phone portrait (600 px wide and narrower, taller than wide) the screen is fixed and the page never scrolls. From the
@@ -915,7 +914,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout .hoop-edit input,.layout>aside select,.layout>.panel select,.layout .hoop-edit select{min-height:44px}
 .layout .hoop-edit button,.layout>aside button.inspector-toggle,.layout .footer.hoop-edit button{min-height:44px;min-width:44px}
 #layersSheet .hoop-edit input,#layersSheet .hoop-edit select{width:auto;min-width:0}
-#hoopRotate{min-height:44px}
 .layout>.panel:last-child.sheet-open summary,.layout>.panel:last-child.sheet-open input[type=range]{min-height:44px}
 .layout>.panel:last-child.sheet-open .sec-fold>summary,.layout>.panel:last-child.sheet-open .doc-settings>summary{display:flex;align-items:center}
 }
@@ -1094,8 +1092,10 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .dialog-head{display:flex;align-items:center;gap:8px}
 .dialog-head h2{flex:1 1 auto;min-width:0}
 .layout>aside.panel.sheet-open>.sheet-head .sheet-title{flex:1 1 auto}
-/* The heading row (title and Close) stays at the top of an open phone panel while its contents scroll. */
-.layout>aside.panel.sheet-open>.sheet-head{position:sticky;top:0;z-index:1;background:#fff}
+/* The heading row (title and Close) stays at the top of an open phone panel while its contents scroll. The panel's top padding
+   moves into the heading: a sticky element sticks inside that padding, so content would show in the gap above the heading. */
+.layout>#layersSheet.sheet-open,.layout>#inspector.sheet-open{padding-top:0}
+.layout>aside.panel.sheet-open>.sheet-head{position:sticky;top:0;z-index:1;background:#fff;padding-top:10px}
 
 /* A landscape phone (844x390) uses the same zoom bar as the other sizes: one row along the canvas's bottom edge, with the
    percentage, hand tool and All. Fit hoop leaves that band clear (see LANDSCAPE_BAR_RESERVE in canvas.js), so the bar does not
@@ -1204,7 +1204,6 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .top #fileMenu,.top #editMenu,.top #arrangeMenu,.top #viewMenu,.top #export,.top .export-split{height:44px}
 .layers-head .inspector-toggle{min-height:44px}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
-.layout .hoop-edit select,.layout .hoop-edit input:not([type=checkbox]),.layout .hoop-edit button,#hoopRotate{height:44px;min-height:44px;min-width:44px}
 .canvas .tool-rail .icon-button,.layout main>.tool-rail .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
 .canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
 .top a.logo{height:44px;min-height:44px}
@@ -1499,3 +1498,42 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 }
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
 @media (hover:none){.hover-only{display:none}}
+/* Properties on phones and tablets is one form. A row sets the height, border and radius of its controls once, so no single
+   control gets a size rule of its own. Labels take the heading's left edge; controls share one column. */
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+.form-group{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
+/* A form row is a label and a control side by side, in two equal columns, so every control starts on one edge. A select whose
+   longest choice is wider than the control column drops under its label and takes the row: the browser decides from the select's
+   own width, so no row needs a prop or a class. An action sits beside its field, so its field gives up the action's width. */
+.form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;margin:0 0 8px}
+.form-row[hidden]{display:none}
+.form-row>.form-label{flex:1 1 calc(50% - 4px);min-width:0}
+.form-row>.form-control{flex:1 1 calc(50% - 4px);min-width:0}
+.form-row>.form-control:has(>select){flex:1 0 auto;min-width:calc(50% - 4px)}
+.form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(50% - 56px)}
+.form-row>.form-action-slot{flex:0 0 44px;display:flex;align-items:center;justify-content:center}
+.form-label{font-size:var(--fs-body);color:#4d5a54;min-width:0}
+/* The panel's own label rule makes every label a two-column grid with a 100 px track; a form label is one block in the label column. */
+.layout>#inspector .form-row>.form-label{display:block;margin:0}
+.form-control{min-width:0;display:flex;flex-direction:column;gap:4px}
+.form-field{width:100%;min-width:0;height:44px;border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
+/* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's 16 px. */
+.layout>#inspector .form-field{font-size:16px}
+/* A button in the form's control column: a field-height control whose word is centred. */
+.form-button{cursor:pointer;text-align:center}
+.form-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f6b65 50%),linear-gradient(135deg,#5f6b65 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+/* The action is a 44 px touch target with its 24 px glyph centred, so it fits the action column beside its field. */
+.form-action-button{width:44px;height:44px;padding:0;border:1px solid var(--field-line);background:#f6f7f5;color:#4d5a54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;box-sizing:border-box}
+.form-action-button svg{width:24px;height:24px}
+.form-action-button:hover{background:#eaf2ed}
+.form-action-button:active{background:#dbe8e0}
+/* The focus ring is drawn inside the button's 44 px box, as the other controls' rings are. */
+.form-action-button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+}
+/* Every field and select in Properties on a stacked layout is the form's control: one height, border and radius, object sections included. */
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+.layout>#inspector select,.layout>#inspector input:not([type=checkbox]):not([type=range]):not(.sr-only){height:44px;min-height:44px;box-sizing:border-box;border:1px solid var(--field-line);border-radius:6px}
+/* A slider keeps the 44 px touch height it had in the inspector; its track is drawn inside that height. */
+.layout>#inspector input[type=range]{min-height:44px}
+}

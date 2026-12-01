@@ -7,6 +7,8 @@ import {loopRowsActions, loopRowsState} from '../loopRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SATIN_WIDTH_RANGE} from '../fieldRanges.js';
 import {IconSelect} from './IconSelect';
+import {FormSelect} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
@@ -24,6 +26,7 @@ export function StitchTypeRows() {
  const satinWidthDiffers = Number(type.satinWidth) !== SATIN_WIDTH_DEFAULT;
  const motifSpacing = useDecimalNumber(type.motifSpacing, text => typeRowsActions.commit('motifSpacing', text), {min: 1, max: 20});
  const motifSize = useDecimalNumber(type.motifSize, text => typeRowsActions.commit('motifSize', text), {min: 0.4, max: 6});
+ const stacked = useHoopInProperties();
  return (
   <><h4 id="stitchTitle" className="section-heading">{labels.stitchTitle}</h4><label className="block" hidden={layout.typeHidden}>Stitch type<IconSelect id="type"
     groupLabel="Stitch type" labelled value={choices.type} disabled={choices.typeDisabled} options={[
@@ -32,9 +35,16 @@ export function StitchTypeRows() {
     {value: 'satin', label: 'Satin column', icon: 'i-satin', thumb: 'satin', disabled: choices.satinOff},
     {value: 'motif', label: 'Motif loops', icon: 'i-cross', thumb: 'motif'}, {value: 'sequin', label: 'Sequins', icon: 'i-ripple', thumb: 'sequin'},
     {value: 'bead', label: 'Beads', icon: 'i-satin', thumb: 'bead'}, {value: 'bling', label: 'Bling', icon: 'i-ripple', thumb: 'bling'}]} onChoose={v =>
-    stitchChoiceActions.choose('type', v)} />{choices.satinOff && <p id="satinOffHint" className="sel-hint">{t('Satin column needs a path. Convert to path first.')}</p>}{choices.typeMixed && <p id="typeMixedHint" className="sel-hint">{mixedTypeNote()}</p>}</label><label hidden={layout.threadHidden}>Thread<select id="thread" value={panel.threadValue} onChange={e =>
-    stitchPanelActions.chooseThread(e.target.value)}>{panel.threadOptions.map(o =>
-    <option key={o.value} value={o.value} disabled={o.value === MIXED_THREAD}>{o.label}</option>)}</select></label><div id="satinRow" className="field-reset" hidden={rows.satinRow}><label>{"Satin width (mm)"}<input id="satinWidth" {...satinWidth.inputProps} type="text" inputMode="decimal" min="0.5" max="12" step="0.5" />{satinWidth.note && <span className="clamp-note" role="status">{satinWidth.note}</span>}</label><button id="satinWidthReset" type="button" className="reset-default" hidden={!satinWidthDiffers}
+    stitchChoiceActions.choose('type', v)} />{choices.satinOff && <p id="satinOffHint" className="sel-hint">{t('Satin column needs a path. Convert to path first.')}</p>}{choices.typeMixed && <p id="typeMixedHint" className="sel-hint">{mixedTypeNote()}</p>}</label>{stacked ? (
+     <FormSelect id="thread" hidden={layout.threadHidden} label="Thread" ariaLabel="Thread" value={panel.threadValue}
+      onChange={v => stitchPanelActions.chooseThread(v)}>
+      {panel.threadOptions.map(o => <option key={o.value} value={o.value} disabled={o.value === MIXED_THREAD}>{o.label}</option>)}
+     </FormSelect>
+    ) : (
+     <label hidden={layout.threadHidden}>Thread<select id="thread" value={panel.threadValue} onChange={e =>
+      stitchPanelActions.chooseThread(e.target.value)}>{panel.threadOptions.map(o =>
+      <option key={o.value} value={o.value} disabled={o.value === MIXED_THREAD}>{o.label}</option>)}</select></label>
+    )}<div id="satinRow" className="field-reset" hidden={rows.satinRow}><label>{"Satin width (mm)"}<input id="satinWidth" {...satinWidth.inputProps} type="text" inputMode="decimal" min="0.5" max="12" step="0.5" />{satinWidth.note && <span className="clamp-note" role="status">{satinWidth.note}</span>}</label><button id="satinWidthReset" type="button" className="reset-default" hidden={!satinWidthDiffers}
     title={t('Reset to default ({n} mm)', {n: SATIN_WIDTH_DEFAULT})} aria-label={t('Reset to default ({n} mm)', {n: SATIN_WIDTH_DEFAULT})} onClick={() => typeRowsActions.commit('satinWidth', String(SATIN_WIDTH_DEFAULT))}><svg className="icon" aria-hidden="true"><use href="#i-reset" /></svg></button></div><label id="motifSpacingRow"
       hidden={rows.motifSpacingRow}>{"Spacing (mm)"}<input id="motifSpacing" {...motifSpacing.inputProps} type="text" inputMode="decimal" min="1" max="20" step="0.5" />{motifSpacing.note && <span className="clamp-note" role="status">{motifSpacing.note}</span>}</label>
     <label id="motifSizeRow" hidden={rows.motifSizeRow}>{"Size (mm)"}<input id="motifSize" {...motifSize.inputProps} type="text" inputMode="decimal" min="0.4" max="6" step="0.2" />{motifSize.note && <span className="clamp-note" role="status">{motifSize.note}</span>}</label><label id="motifShapeRow"

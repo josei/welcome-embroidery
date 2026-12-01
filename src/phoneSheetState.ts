@@ -17,6 +17,17 @@ export function isPhoneSheetLayout(): boolean {
   return window.matchMedia(PHONE_SHEET_QUERY).matches;
 }
 
+function subscribePhoneSheet(onChange: () => void) {
+  const query = window.matchMedia(PHONE_SHEET_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/** Whether Layers and Properties are sheets right now, as a hook: the phone layouts, not the tablet. */
+export function usePhoneSheetLayout(): boolean {
+  return useSyncExternalStore(subscribePhoneSheet, isPhoneSheetLayout);
+}
+
 /** The phone width at which the Header picks its phone layout (the same breakpoint as the CSS). */
 export function isPhoneWidth(): boolean {
   return window.matchMedia(PHONE_WIDTH_QUERY).matches;

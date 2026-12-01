@@ -7,6 +7,8 @@ import {transformActions, transformState} from '../transformState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SHAPE_SIZE_RANGE} from '../fieldRanges.js';
 import {radiusActions, radiusState} from '../radiusState.js';
+import {FormRow} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // The transform panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 export function TransformPanel() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
@@ -25,6 +27,35 @@ export function TransformPanel() {
  const sizeH = useDecimalNumber(fields.sizeH, text => transformActions.commit('sizeH', text), SHAPE_SIZE_RANGE);
  const rotation = useDecimalNumber(fields.rotation, text => transformActions.commit('rotation', text), undefined, {unit: '°'});
  const info = picking ? t('Click the canvas to set the pivot.') : pivot ? t('Pivot at {x}, {y} mm', {x: pivot[0], y: pivot[1]}) : '';
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  // Phones and tablets: the transform is a form, one row per field, with the same ids and commit paths as the desktop markup.
+  const numberRow = (id: string, label: string, field: ReturnType<typeof useDecimalNumber>) => (
+   <FormRow label={label} htmlFor={id} note={field.note && <span className="clamp-note" role="status">{field.note}</span>}
+    control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={label} {...field.inputProps} />} />
+  );
+  return (
+   <section id="secTransform" data-sec="" hidden={layout.secTransform}><h4 className="section-heading">Transform · mm</h4>
+    {numberRow('posX', 'X', posX)}
+    {numberRow('posY', 'Y', posY)}
+    {numberRow('sizeW', t('Width'), sizeW)}
+    {numberRow('sizeH', t('Height'), sizeH)}
+    {numberRow('rotation', 'Rotation (°)', rotation)}
+    <FormRow label="Pivot" htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
+     control={<>
+      <button type="button" id="pivotPick" className="form-field form-button" aria-pressed={picking} onClick={() => pivotActions.togglePick()} title="Choose the point the rotation field turns the selection around">Set pivot</button>
+      <button type="button" id="pivotReset" className="form-field form-button" hidden={!pivot} onClick={() => pivotActions.reset()}>Use center</button>
+     </>} />
+    <div id="radiusRow" hidden={rows.radiusRow}>
+     {numberRow('radius', 'Corner radius', radius)}
+     {numberRow('radiusTL', 'Top-left corner', radiusTL)}
+     {numberRow('radiusTR', 'Top-right corner', radiusTR)}
+     {numberRow('radiusBR', 'Bottom-right corner', radiusBR)}
+     {numberRow('radiusBL', 'Bottom-left corner', radiusBL)}
+    </div>
+   </section>
+  );
+ }
  return (
   <section id="secTransform" data-sec="" hidden={layout.secTransform}><h4 className="section-heading">Transform · mm</h4><div className="xywh"><label>X<input id="posX" type="text" inputMode="decimal"
     step="0.1" {...posX.inputProps} />{posX.note && <span className="clamp-note" role="status">{posX.note}</span>}</label><label>Y<input id="posY" type="text" inputMode="decimal" step="0.1" {...posY.inputProps} />{posY.note && <span className="clamp-note" role="status">{posY.note}</span>}</label><label>W<input id="sizeW" type="text" inputMode="decimal" min="0.5"

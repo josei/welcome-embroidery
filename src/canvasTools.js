@@ -9,6 +9,7 @@ import {selState,setSelection} from './selectionState.js';
 import {pathDraftNow,setPathDraft,replaceAt} from './pathDraftState.js';
 import {toolMode,toolActions} from './toolMode.js';
 import {stitchChoicesState} from './stitchChoicesState.js';
+import {stitchPanelState} from './stitchPanelState.js';
 import {measureState} from './measureState.js';
 import {knifeState} from './knifeState.js';
 import {t} from './i18n.js';
@@ -85,6 +86,8 @@ export function createCanvasTools(api){
   // box is centred there too (see below); a new shape is placed at the hoop centre by its x/y origin.
   // While a phone sheet covers the canvas, new objects are placed in the part still showing. Otherwise the whole hoop is open.
   const placementView=()=>phoneSheetState.get()!=='none'?api.canvas.visibleArea():undefined;
+  // The thread a new object takes. The thread select is not mounted while nothing is selected, so the value comes from its store.
+  const threadNow=()=>stitchPanelState.get().threadValue;
   async function add(/** @type {string} */ kind){
     const id=crypto.randomUUID();
     if(kind==='text'){
@@ -92,7 +95,7 @@ export function createCanvasTools(api){
       const f=getFont(api.textFont());
       // The layer shows the bare placeholder word until the text is typed, so it never reads a doubled Text (translated: a doubled Texto).
       const op={op:'add_text',id,text:NEW_TEXT,name:PLACEMENT_TEXT,x:0,y:0,height:api.fitHeight(api.textFont(),PLACEMENT_TEXT),
-        thread:$('#thread').value,font:api.textFont(),...(f?.kind==='outline'?{stitch:'fill'}:{})};
+        thread:threadNow(),font:api.textFont(),...(f?.kind==='outline'?{stitch:'fill'}:{})};
       // Placement: the same free-space search as new shapes (see newShapePlacement.js). The op is measured once at the
       // origin, since the box size and offset depend on the glyphs and font; then the lettering's box is moved to the
       // spot the search picks, so it lands beside existing artwork and only sits on top when no free spot exists.
@@ -116,7 +119,7 @@ export function createCanvasTools(api){
     const spot=newShapeSpot(doc.objects,hoopSize(doc),24,16,placementView());
     const shapeName=kind==='ellipse'?'Ellipse':'Rectangle';
     api.commit([{op:'add_shape',id,kind,name:shapeName,x:spot.x,y:spot.y,width:24,height:16,
-      thread:$('#thread').value,stitch:(stitchChoicesState.get().type==='satin'?'fill':stitchChoicesState.get().type)}],()=>{
+      thread:threadNow(),stitch:(stitchChoicesState.get().type==='satin'?'fill':stitchChoicesState.get().type)}],()=>{
       selectNew(id);
     }, addLabel({name: shapeName}));
     // The hint says where the shape went and its default size, in millimetres, and warns when it sits on another shape.
@@ -213,7 +216,7 @@ export function createCanvasTools(api){
     }else if(!cancel&&draft.pathPoints.length>=(closed?3:2)){
       const id=crypto.randomUUID();
       api.commit([{op:'add_path',id,name:closed?'Polygon':'Drawn path',x:0,y:0,points:draft.pathPoints,
-        thread:$('#thread').value,...(penHandles?{handles:draft.pathPoints.map((_,i)=>penHandles[i]||null)}:{}),
+        thread:threadNow(),...(penHandles?{handles:draft.pathPoints.map((_,i)=>penHandles[i]||null)}:{}),
         ...(closed?{closed:true,stitch:'fill'}:{})}],()=>{
         setSelection({selected: id});setSelection({multi: new Set([id])});api.setEditing(true);
       }, addLabel({name: closed?'Polygon':'Drawn path'}));
@@ -238,14 +241,14 @@ export function createCanvasTools(api){
     const id=crypto.randomUUID();
     const name=kind==='star'?`Star ${n}`:`Polygon ${n}`;
     api.commit([{op:'add_path',id,name,x:0,y:0,points:pts,closed:true,
-      stitch:'fill',thread:$('#thread').value}],()=>{
+      stitch:'fill',thread:threadNow()}],()=>{
       selectNew(id);
     }, addLabel({name}));
   }
 
   function addLine(/** @type {any} */ a,/** @type {any} */ b){
     const id=crypto.randomUUID();
-    api.commit([{op:'add_path',id,name:'Line',x:0,y:0,points:[a,b],thread:$('#thread').value}],()=>{
+    api.commit([{op:'add_path',id,name:'Line',x:0,y:0,points:[a,b],thread:threadNow()}],()=>{
       selectNew(id);
     }, addLabel({name:'Line'}));
   }
@@ -348,7 +351,9 @@ export function createCanvasTools(api){
   $('#art').addEventListener('pointermove',(/** @type {any} */ e)=>{
     if(toolMode.get()==='path'&&pathDraftNow().pathPoints.length)drawPathPreview(api.canvas.snapPt(coord(e)));
   });
-  $('#continueDig').onclick=()=>{
+  // The button is part of the path rows, which are not mounted while the Document section shows the defaults instead.
+  const continueDig=document.getElementById('continueDig');
+  if(continueDig)continueDig.onclick=()=>{
     const o=api.selectedObject();
     if(o?.kind!=='path'){api.toast(t('Select a path first.'));return;}
     continueDigitizing(o);

@@ -87,7 +87,7 @@ export const ES={...ES_ADDITIONS,
   'Raised fill (extra tatami underlay)':'Relleno elevado (base de relleno extra)','Custom':'Manual','4×4 in':'4×4 in','5×7 in':
   '5×7 in','6×10 in':'6×10 in','Sequin fill':'Relleno de lentejuelas','Loop fill':'Relleno de bucles','Satin end inset (mm)':'Retracción de los extremos del satén (mm)','Redwork outline':
   'Contorno en ida y vuelta','Fabric':'Tela','Stretchy knit':'Punto elástico','Terry towel or fleece':'Toalla de rizo o polar','Fabric stabilizer':
-  'Estabilizador de tela','Woven (default)':'Tejido (por defecto)','Knit':'Punto','Towel or fleece':'Toalla o polar','Appliqué templates · 1:1 SVG':
+  'Estabilizador de tela','Woven (default)':'Tejido (por defecto)','Woven':'Tejido','Towel':'Toalla','Knit':'Punto','Towel or fleece':'Toalla o polar','Appliqué templates · 1:1 SVG':
   'Plantillas de aplicación · SVG a 1:1','Print template · 1:1 SVG (placement sheet)':'Plantilla para imprimir · SVG a 1:1 (hoja de colocación)',
   'Laydown (wide rows)':'Base de relleno (filas anchas)','Satin pull on the right (mm)':'Empuje del satén a la derecha (mm)','Satin pull on the left (mm)':
   'Empuje del satén a la izquierda (mm)','Fixing rings':'Anillos de fijación','Bead shape':'Forma de la cuenta','Twin beads (two side by side across the path)':

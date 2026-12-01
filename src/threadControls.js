@@ -17,7 +17,9 @@ import {formatNumber} from './decimalText.js';
 
 const THREAD_SELECT_IDS = ['#thread', '#blendThread', '#blendPalette0', '#blendPalette1', '#blendPalette2', '#blendPalette3'];
 /** @type {HTMLSelectElement[]} */
-const threadSelects = /** @type {HTMLSelectElement[]} */ (THREAD_SELECT_IDS
+// The selects are looked up each time, because React mounts and remounts them as the selection changes.
+/** @returns {HTMLSelectElement[]} */
+const threadSelectsNow = () => /** @type {HTMLSelectElement[]} */ (THREAD_SELECT_IDS
   .map(id => document.querySelector(id))
   .filter((select) => Boolean(select)));
 
@@ -37,7 +39,7 @@ function applyThread(select, hex) {
 
 /** Keeps each swatch button in step with its colour select. */
 export function syncThreads() {
-  for (const select of threadSelects) {
+  for (const select of threadSelectsNow()) {
     const button = /** @type {HTMLButtonElement | null} */ (select.nextElementSibling);
     if (!button?.classList.contains('thread-btn')) continue;
     const value = select.value, swatch = /** @type {HTMLElement} */ (button.querySelector('.sw'));
@@ -69,7 +71,8 @@ export function renderPlan() {
     const row = document.createElement('div');
     row.className = 'plan-row';
     const pick = document.createElement('select');
-    pick.className = 'plan-replace';
+    // The form's select on phones and tablets: the field and chevron come from the Properties form rules.
+    pick.className = 'plan-replace form-field form-select';
     pick.title = t('Replace this thread everywhere');
     pick.setAttribute('aria-label', t('Replace this thread everywhere'));
     pick.append(new Option(t('Replace with…'), ''));
@@ -109,7 +112,14 @@ export function renderPlan() {
 }
 
 function mountThreadSwatches() {
-  for (const select of threadSelects) {
+  // React replaces a select when its row remounts, which leaves the swatch button it had beside it behind; remove those first.
+  for (const button of document.querySelectorAll('button.thread-btn')) {
+    const previous = button.previousElementSibling;
+    if (!(previous instanceof HTMLSelectElement && previous.classList.contains('sr-only'))) button.remove();
+  }
+  for (const select of threadSelectsNow()) {
+    // A select that already has its swatch button is left alone.
+    if (select.classList.contains('sr-only')) continue;
     select.classList.add('sr-only');
     select.tabIndex = -1;
     const button = document.createElement('button');
@@ -179,6 +189,9 @@ function mountWorksheet() {
 /** Mounts the thread swatch buttons, the thread stock and the worksheet commands. */
 export function mountThreadControls() {
   mountThreadSwatches();
+  // Object sections mount their thread selects when something is selected, after this runs: mount their swatches as they appear.
+  const inspector = document.getElementById('inspector') ?? document.body;
+  new MutationObserver(mountThreadSwatches).observe(inspector, {childList: true, subtree: true});
   mountThreadStock();
   mountWorksheet();
   syncThreads();
