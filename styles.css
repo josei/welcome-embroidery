@@ -1542,3 +1542,41 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 /* A slider keeps the 44 px touch height it had in the inspector; its track is drawn inside that height. */
 .layout>#inspector input[type=range]{min-height:44px}
 }
+/* Phone and tablet form switches: a 44 by 26 track at the control column's right edge, the knob at the left when off and the right when on. */
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+.layout>#inspector .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
+.layout>#inspector .form-switch{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;padding:0;flex:none;border:1px solid var(--field-line);border-radius:13px;background:#f6f7f5;cursor:pointer;transition:background .15s}
+.layout>#inspector .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+.layout>#inspector .form-switch:checked{background:var(--teal);border-color:var(--teal)}
+.layout>#inspector .form-switch:checked::before{transform:translateX(18px)}
+.layout>#inspector .form-switch:hover{border-color:#7b9a89}
+.layout>#inspector .form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.layout>#inspector .form-switch:disabled{opacity:.45;cursor:default}
+.layout>#inspector .form-switch:active{background:#e3e9e5;border-color:#5f7d6d}
+.layout>#inspector .form-switch:checked:active{background:var(--teal-deep);border-color:var(--teal-deep)}
+.layout>#inspector .form-switch:active::before{box-shadow:0 0 0 3px #1d29251f}
+/* A choice opens its tiles in a popover under the field, the field's own width at least, above the rows below it. */
+.form-choice{position:relative;min-width:0}
+.form-choice-button{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer}
+.form-choice-button:hover{border-color:#7b9a89}
+.form-choice-button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.form-choice-button .icon{width:20px;height:20px;flex:none;color:var(--teal-deep)}
+.form-choice-button{padding-top:2px;padding-bottom:2px;line-height:1.15}
+.form-choice-button span{min-width:0;overflow-wrap:anywhere}
+.form-choice-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(264px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 6px 22px #1d292526}
+.form-choice-pop .tile-group{margin:0}
+.tile-grid{display:grid;gap:6px}
+.tile-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile-grid .tile{height:64px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 3px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-caption);cursor:pointer}
+.tile-grid .tile:hover{border-color:#7b9a89;background:#f6f5f1}
+.tile-grid .tile[aria-checked=true]{background:var(--teal-soft);border:2px solid var(--teal);color:var(--teal-deep);font-weight:var(--fw-emphasis)}
+.tile-grid .tile:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.tile-grid .tile:disabled{opacity:.45;cursor:default}
+.tile-grid .tile .icon{width:22px;height:22px}
+.tile-grid .tile span{max-width:100%;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.section-unit{display:block;margin-top:2px;font-size:var(--fs-caption);font-weight:var(--fw-regular);color:var(--mute-text)}
+}
+/* A thread choice in a form row takes the form's control height, border and radius, as the selects beside it do. */
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+.layout>#inspector .form-control>.thread-btn{width:100%;height:44px;min-height:44px;border-radius:6px;box-sizing:border-box}
+}

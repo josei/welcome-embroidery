@@ -2,6 +2,8 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
+'Raised fill':'Relleno elevado','Raised spacing':'Separación elevada','Raised turn':'Giro elevado','Raised satin':'Satén elevado','Buttonhole':'Ojal','Close edges':'Cerrar bordes','Twin sequins':'Lentejuelas gemelas','Twin beads':'Cuentas gemelas','Paired loops':'Bucles en pareja','Start inset':'Retirada al inicio','End inset':'Retirada al final','Pull right':'Tirón derecho','Pull left':'Tirón izquierdo','Node width':'Ancho del nodo','Cover width':'Ancho de cobertura','Stem width':'Ancho del tallo','Length variation':'Variación de longitud','Inset':'Retirada','Laydown rows':'Filas de base','Photo row spacing':'Separación de filas de foto','Second thread':'Segundo hilo','Third thread':'Tercer hilo','Fourth thread':'Cuarto hilo','Own fill settings':'Ajustes propios del relleno','Blend thread':'Hilo de mezcla','Direction':'Dirección','From':'Desde','To':'Hasta','Accordion start':'Inicio del acordeón','Accordion end':'Final del acordeón','Cross size':'Tamaño de cruz','Satin width':'Ancho del satén','Spacing':'Separación','Size':'Tamaño','Angle':'Ángulo',
+'Lengths in mm, angles in °, percentages in %':'Longitudes en mm, ángulos en °, porcentajes en %',
 'Size in mm':'Tamaño en mm','Width':'Ancho','Height':'Alto',
 'Shift':'Mayús','Ctrl':'Ctrl','Alt':'Alt',
 'Select lettering on the canvas, or add some, to set bold and italic.':'Selecciona un texto en el lienzo, o añade uno, para elegir negrita y cursiva.',

@@ -6,6 +6,8 @@ import {useDecimalNumber} from './useDecimalInput';
 import {runRowsActions, runRowsState} from '../runRowsState.js';
 import {ThreadSelect} from './ThreadSelect';
 import {BORDER_WIDTH_RANGE, rangeText} from '../fieldRanges.js';
+import {FormNumberRow, FormRow} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 export function StitchSatinEndRows() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
@@ -17,6 +19,25 @@ export function StitchSatinEndRows() {
  const endInsetEnd = useDecimalNumber(satin.endInsetEnd, text => satinEndRowsActions.commit('endInsetEnd', text), {min: 0, max: 2}, {allowEmpty: true});
  const pullRight = useDecimalNumber(satin.pullRight, text => satinEndRowsActions.commit('pullRight', text), {min: 0, max: 2}, {allowEmpty: true});
  const pullLeft = useDecimalNumber(satin.pullLeft, text => satinEndRowsActions.commit('pullLeft', text), {min: 0, max: 2}, {allowEmpty: true});
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  return (
+<>
+    <FormNumberRow id="endInsetStart" rowId="endInsetStartRow" hidden={rows.endInsetStartRow} label="Start inset" ariaLabel="Start inset" field={endInsetStart}
+     placeholder="0" title="Moves the first needle of the satin column inward, so the start stitch is shorter" />
+    <FormNumberRow id="endInsetEnd" rowId="endInsetEndRow" hidden={rows.endInsetEndRow} label="End inset" ariaLabel="End inset" field={endInsetEnd}
+     placeholder="0" title="Moves the last needle of the satin column inward, so the end stitch is shorter" />
+    <FormNumberRow id="pullRight" rowId="pullRightRow" hidden={rows.pullRightRow} label="Pull right" ariaLabel="Pull right" field={pullRight}
+     placeholder="pull compensation" title="Pulls the right-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
+    <FormNumberRow id="pullLeft" rowId="pullLeftRow" hidden={rows.pullLeftRow} label="Pull left" ariaLabel="Pull left" field={pullLeft}
+     placeholder="pull compensation" title="Pulls the left-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
+    <FormNumberRow id="borderWidth" rowId="borderWidthRow" hidden={rows.borderWidthRow} label="Border width" ariaLabel="Border width" field={borderWidth}
+     title={`0 sews a plain running outline; more makes a satin border of that width. ${rangeText(BORDER_WIDTH_RANGE)}`} />
+    <FormRow hidden={layout.borderThreadHidden} label="Border thread" control={<ThreadSelect id="borderThread" label="Border thread" value={run.borderThread}
+     disabled={run.borderThreadDisabled} onPick={hex => runRowsActions.choose('borderThread', hex)} />} />
+   </>
+  );
+ }
  return (
   <><label id="endInsetStartRow" hidden={rows.endInsetStartRow}>{"Satin end inset: start (mm)"}<input id="endInsetStart" {...endInsetStart.inputProps} type="text" inputMode="decimal" min="0" max="2" step="0.1" placeholder="0"
       title="Moves the first needle of the satin column inward, so the start stitch is shorter" />{endInsetStart.note && <span className="clamp-note" role="status">{endInsetStart.note}</span>}</label><label id="endInsetEndRow"

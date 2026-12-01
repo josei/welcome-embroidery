@@ -15,7 +15,12 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
    await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
   }
   await page.locator('#type').selectOption('fill');
-  const cards=page.locator('.icon-seg.labelled[data-select="type"] button');
+  // On a stacked layout the Stitch type is a choice: its tiles show in the popover it opens.
+  let cards;
+  if(width<=900){
+   await page.locator('#typeChoice').click();
+   cards=page.locator('.tile-grid .tile');
+  } else cards=page.locator('.icon-seg.labelled[data-select="type"] button');
   await expect(cards).toHaveCount(7);
   const boxes=await cards.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return {top:Math.round(r.top),h:Math.round(r.height)};}));
   const rows=[...new Set(boxes.map(b=>b.top))].sort((a,b)=>a-b);

@@ -341,7 +341,7 @@ export const ES={...ES_ADDITIONS,
   'Select a node of the satin path in node-edit mode, then set the column width there; the width eases between nodes':
   'Selecciona un nodo del trazado de satén en modo edición de nodos y fija ahí el ancho de la columna; el ancho cambia suavemente entre nodos',
   'Clear node widths':'Quitar anchos por nodo','Remove the per-node widths and go back to one width':'Quita los anchos por nodo y vuelve a un solo ancho',
-  'Blend into thread':'Degradar hacia el hilo','From (%)':'Desde (%)','To (%)':'Hasta (%)','Corner radius (mm)':'Radio de esquina (mm)','End width (mm)':
+  'Blend into thread':'Degradar hacia el hilo','From (%)':'Desde (%)','To (%)':'Hasta (%)','Corner radius (mm)':'Radio de esquina (mm)','End width':'Ancho final','End width (mm)':
   'Ancho final (mm)','Leave empty for a constant width; a different value tapers the column from the start width to this one':
   'Déjalo vacío para un ancho constante; un valor distinto estrecha la columna del ancho inicial a este','Follow path':'Seguir trazado',
   'Make the text follow a path; it stays attached when the path is edited':'Hace que el texto siga un trazado; sigue unido cuando se edita el trazado',

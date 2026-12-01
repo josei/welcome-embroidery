@@ -7,6 +7,8 @@ import {photoRowsActions, photoRowsState} from '../photoRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {ThreadSelect} from './ThreadSelect';
 import {stitchPanelActions} from '../stitchPanelState.js';
+import {FormButton, FormNumberRow, FormRow, FormToggle} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 function pinClass(pin: string | null, key: string) {
  return pin === key ? 'armed' : undefined;
@@ -20,6 +22,37 @@ export function StitchPathRows() {
  const photo = useSyncExternalStore(photoRowsState.subscribe, photoRowsState.get);
  const photoSpacing = useDecimalNumber(photo.spacing, text => photoRowsActions.commit('spacing', text), {min: 0.3, max: 2});
  const photoContrast = useDecimalNumber(photo.contrast, text => photoRowsActions.commit('contrast', text), {min: 0.4, max: 3});
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  return (
+<>
+    <div id="pathProps" hidden={rows.pathProps}>
+     <FormToggle id="pathClosed" label="Closed shape" checked={path.closed} disabled={path.disabled} onChange={v => pathRowsActions.choose('closed', v)}
+      title="Closed shape: joins the last point to the first, so the path can be filled" />
+     <FormToggle id="pathSmooth" label="Smooth curve" checked={path.smooth} disabled={path.disabled} onChange={v => pathRowsActions.choose('smooth', v)}
+      title="Smooth curve: rounds the corners of the path" />
+     <FormButton id="continueDig" title="Continue digitizing this path">Continue digitizing</FormButton>
+    </div>
+    <FormButton id="selectMask" rowId="maskRow" hidden={rows.maskRow} onClick={() => selectClipMask()}
+     title="Select the shape that clips this object so it can be moved or edited">Select mask</FormButton>
+    <div id="photoBox" hidden={rows.photoBox}>
+     <FormNumberRow id="photoSpacing" label="Photo row spacing" ariaLabel="Photo row spacing" field={photoSpacing} />
+     <FormNumberRow id="photoContrast" label="Photo contrast" ariaLabel="Photo contrast" field={photoContrast} />
+     <FormToggle id="photoInvert" label="Invert picture" checked={photo.invert} onChange={v => photoRowsActions.choose('invert', v)} />
+     <FormRow label="Second thread" control={<ThreadSelect id="photoThread2" label="Second thread" value={photo.thread2} onPick={hex => photoRowsActions.pickThread('thread2', hex)} />} />
+     <FormRow id="photoThread3Row" hidden={rows.photoThread3Row} label="Third thread" control={<ThreadSelect id="photoThread3" label="Third thread" value={photo.thread3} onPick={hex => photoRowsActions.pickThread('thread3', hex)} />} />
+     <FormRow id="photoThread4Row" hidden={rows.photoThread4Row} label="Fourth thread" control={<ThreadSelect id="photoThread4" label="Fourth thread" value={photo.thread4} onPick={hex => photoRowsActions.pickThread('thread4', hex)} />} />
+    </div>
+    <div id="pinRow" hidden={rows.pinRow}>
+     <FormButton id="pinStart" className={pinClass(pin, 'startAt')} onClick={() => pinActions.press('startAt')} title="Click the canvas to choose where this object starts sewing">Start point</FormButton>
+     <FormButton id="pinEnd" className={pinClass(pin, 'endAt')} onClick={() => pinActions.press('endAt')} title="Click the canvas to choose where this object finishes sewing">End point</FormButton>
+     <FormButton id="pinCenter" className={pinClass(pin, 'rippleCenter')} hidden={rows.pinCenter} onClick={() => pinActions.press('rippleCenter')} title="Click the canvas to choose the point the ripple shrinks towards">Ripple center</FormButton>
+     <FormButton id="pinClear" disabled={!canClear} onClick={() => pinClearActions.clear()} title="Remove the start and end points">Clear</FormButton>
+    </div>
+    <FormRow id="fillReset" hidden={rows.fillReset} label="Own fill settings" control={<button id="fillResetBtn" type="button" className="form-field form-button" onClick={() => stitchPanelActions.resetFill()}>Use defaults</button>} />
+   </>
+  );
+ }
  return (
   <><div id="pathProps" hidden={rows.pathProps}><label>Closed shape <input id="pathClosed" type="checkbox" className="icon-check" data-icon="closed"
     checked={path.closed} disabled={path.disabled} onChange={e =>

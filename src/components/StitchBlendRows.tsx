@@ -6,6 +6,8 @@ import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {t} from '../i18n.js';
 import {threadName} from '../threadPalette.js';
+import {FormChoice, FormNumberRow, FormSelect} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const FILL_METHODS = [
  {value: 'rows', label: 'Rows (tatami)', icon: 'i-rows', thumb: 'fill', hint: 'Tatami: parallel rows of short stitches, each row offset from the last, so the fill lies flat and even.'},
@@ -23,6 +25,8 @@ const DEFAULT_THREADS = ['#527461', '#d9897e', '#d3ad61', '#89a377'];
 const THREAD_OPTIONS = [{value: '', label: t('None')}, ...DEFAULT_THREADS.map(hex => ({value: hex, label: threadName(hex)}))];
 const paletteOptions = (value: string) => value && !THREAD_OPTIONS.some(o => o.value.toLowerCase() === value.toLowerCase()) ?
  [...THREAD_OPTIONS, {value, label: threadName(value)}] : THREAD_OPTIONS;
+const FILL_TILES = FILL_METHODS.map(o => ({value: o.value, label: o.label, glyph: o.icon}));
+
 export function StitchBlendRows() {
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const choices = useSyncExternalStore(stitchChoicesState.subscribe, stitchChoicesState.get);
@@ -30,6 +34,32 @@ export function StitchBlendRows() {
  const angle = useDecimalNumber(panel.blendAngle, text => stitchPanelActions.commitBlendAngle(text), {min: -360, max: 360}, {allowEmpty: true, unit: '°'});
  const start = useDecimalNumber(panel.blendStart, text => stitchPanelActions.commitBlendRange('blendStart', text), {min: 0, max: 100}, {unit: '%'});
  const end = useDecimalNumber(panel.blendEnd, text => stitchPanelActions.commitBlendRange('blendEnd', text), {min: 0, max: 100}, {unit: '%'});
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  return (
+<>
+    <div id="blendRow" hidden={rows.blendRow}>
+     <FormSelect id="blendThread" label="Blend thread" ariaLabel="Blend thread" value={panel.blendThread} onChange={v => stitchPanelActions.chooseBlendThread(v)}>
+      {THREAD_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+     </FormSelect>
+     <div id="blendPaletteRow">{panel.blendPalette.map((value, k) => (
+      <FormSelect key={k} id={'blendPalette' + k} label={`Color ${k + 1}`} ariaLabel={`Color ${k + 1}`} value={value}
+       onChange={v => stitchPanelActions.chooseBlendPalette(k, v)}>
+       {paletteOptions(value).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </FormSelect>
+     ))}</div>
+     <div id="blendRange" hidden={rows.blendRange}>
+      <FormNumberRow id="blendAngle" rowId="blendAngleRow" label="Direction" ariaLabel="Direction" field={angle} placeholder="across rows"
+       title="Angle of the blend, −360 to 360°; empty blends across the rows" />
+      <FormNumberRow id="blendStart" label="From" ariaLabel="From" field={start} />
+      <FormNumberRow id="blendEnd" label="To" ariaLabel="To" field={end} />
+     </div>
+    </div>
+    <FormChoice id="fillMethod" rowId="methodRow" hidden={rows.methodRow} label="Fill pattern" options={FILL_TILES} value={choices.fillMethod}
+     onChange={v => stitchChoiceActions.choose('fillMethod', v)} />
+   </>
+  );
+ }
  return (
   <><div id="blendRow" hidden={rows.blendRow}><label>Blend into thread<select id="blendThread" value={panel.blendThread} onChange={e =>
     stitchPanelActions.chooseBlendThread(e.target.value)}>{THREAD_OPTIONS.map(o =>

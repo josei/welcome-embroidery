@@ -45,6 +45,46 @@ export function mountPinGuide() {
     ]}]);
   }, true);
 
+  // The guide buttons are React elements that a layout change can remount, so their clicks are read from the document.
+  document.addEventListener('click', e => {
+    const target = /** @type {Element} */ (e.target);
+    if (target.closest('#guideDraw')) {
+      const object = selectedObject();
+      if (!object) return;
+      const draft = interactionNow().guideDraft;
+      if (draft) {
+        setInteraction({guideDraft: null});
+        setArmed(false);
+        if (draft.length >= 2) editor.edit([{op: 'set_object', id: object.id, guide: draft}]);
+        else editor.render();
+        return;
+      }
+      setInteraction({guideDraft: []});
+      pinState.set(null);
+      setArmed(true);
+      editor.toast(t('Click points for the guide, then press Finish guide.'));
+      editor.render();
+    } else if (target.closest('#guideClear')) {
+      if (selState().selected) editor.edit([{op: 'set_object', id: selState().selected, guide: null}]);
+    }
+  });
+
+  art.addEventListener('pointerdown', e => {
+    if (!pinState.get() || e.button !== 0) return;
+    const object = selectedObject();
+    if (!object) { pinState.set(null); return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const point = editor.canvas.coord(e), box = objectBounds(object);
+    const width = box[2] - box[0] || 1, height = box[3] - box[1] || 1, pinKey = String(pinState.get());
+    pinState.set(null);
+    setArmed(false);
+    editor.edit([{op: 'set_object', id: object.id, [pinKey]: [
+      Math.max(0, Math.min(1, +((point[0] - box[0]) / width).toFixed(4))),
+      Math.max(0, Math.min(1, +((point[1] - box[1]) / height).toFixed(4))),
+    ]}]);
+  }, true);
+
   const drawGuide = /** @type {HTMLElement | null} */ (document.getElementById('guideDraw'));
   if (drawGuide) {
     drawGuide.onclick = () => {

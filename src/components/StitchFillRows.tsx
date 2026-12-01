@@ -7,8 +7,12 @@ import {fillValuesActions, fillValuesState} from '../fillValuesState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SliderField} from './SliderField';
 import {PressToggle} from './PressToggle';
+import {FormNumberRow, FormToggle} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 import {ANGLE_RANGE, ROW_SPACING_RANGE, SATIN_WIDTH_RANGE, rangeText} from '../fieldRanges.js';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
+// On phones and tablets (stacked) the settings are form rows: switches for the on/off settings, number fields for the values,
+// and no range slider beside the spacing field, which is the control there. The units sit in the section heading.
 export function StitchFillRows() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
@@ -20,6 +24,34 @@ export function StitchFillRows() {
  const raisedAngle = useDecimalNumber(raised.raisedAngle, text => raisedRowsActions.commit('raisedAngle', text), {min: -180, max: 180}, {allowEmpty: true, unit: '°'});
  const satin = useSyncExternalStore(satinEndRowsState.subscribe, satinEndRowsState.get);
  const satinWidthEnd = useDecimalNumber(satin.satinWidthEnd, text => satinEndRowsActions.commit('satinWidthEnd', text), SATIN_WIDTH_RANGE, {allowEmpty: true});
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  return (
+   <>
+    <FormToggle id="satinButtonhole" rowId="satinButtonholeRow" hidden={rows.satinButtonholeRow} label="Buttonhole" checked={raised.satinButtonhole}
+     onChange={v => raisedRowsActions.choose('satinButtonhole', v)} title="Buttonhole: a satin column with a bar tack across each end" />
+    <FormToggle id="edgeClose" rowId="edgeCloseRow" hidden={rows.edgeCloseRow} label="Close edges" checked={raised.edgeClose}
+     onChange={v => raisedRowsActions.choose('edgeClose', v)}
+     title="Edge closing: a short back-stitch at each place a run or satin is cut by a clipping mask" />
+    <FormToggle id="fillRaised" rowId="fillRaisedRow" hidden={rows.fillRaisedRow} label="Raised fill" checked={raised.fillRaised}
+     onChange={v => raisedRowsActions.choose('fillRaised', v)}
+     title="Raised fill: adds a second tatami underlay so the fill stands up" />
+    <FormNumberRow id="raisedSpacing" rowId="raisedSpacingRow" hidden={rows.raisedSpacingRow} label="Raised spacing" ariaLabel="Raised spacing"
+     field={raisedSpacing} placeholder="2" title="Row spacing of the raised underlay (1-4 mm); empty uses 2 mm" />
+    <FormNumberRow id="raisedAngle" rowId="raisedAngleRow" hidden={rows.raisedAngleRow} label="Raised turn" ariaLabel="Raised turn"
+     field={raisedAngle} placeholder="90" title="Angle of the raised underlay from the fill angle; 90 is across the fill, the default" />
+    <FormToggle id="satinRaised" rowId="satinRaisedRow" hidden={rows.satinRaisedRow} label="Raised satin" checked={raised.satinRaised}
+     onChange={v => raisedRowsActions.choose('satinRaised', v)}
+     title="Raised satin: adds a center run and a zigzag underlay under the satin so the column stands up" />
+    <FormNumberRow id="satinWidthEnd" rowId="satinEndRow" hidden={rows.satinEndRow} label="End width" ariaLabel="End width"
+     field={satinWidthEnd} placeholder="same" title="Leave empty for a constant width; a different value tapers the column from the start width to this one" />
+    <FormNumberRow id="spacing" hidden={layout.spacingHidden} label={layout.spacingLabel} ariaLabel={layout.spacingLabel} field={spacing}
+     title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote].filter(Boolean).join('. ')} />
+    <FormNumberRow id="angle" hidden={layout.angleHidden} label="Angle" ariaLabel="Angle" field={angle} disabled={layout.angleDisabled}
+     note={layout.angleDisabled && layout.angleNote && !layout.angleHidden ? <small className="field-note" id="angleNote">{layout.angleNote}</small> : undefined} />
+   </>
+  );
+ }
  return (
   <><label id="satinButtonholeRow" hidden={rows.satinButtonholeRow}>{"Buttonhole (bar tacks at both ends)"}<input id="satinButtonhole" type="checkbox" className="icon-check" checked={raised.satinButtonhole} onChange={e =>
     raisedRowsActions.choose('satinButtonhole',

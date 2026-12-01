@@ -10,6 +10,8 @@ import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {STITCH_LENGTH_RANGE, rangeText} from '../fieldRanges.js';
 import {PressToggle} from './PressToggle';
 import {selectionLabelsState} from '../selectionLabelsState.js';
+import {FormChoice, FormNumberRow, FormSelect, FormToggle} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const RUN_STYLES = [
  {value: 'single', label: 'Single run', icon: 'i-run'},
@@ -17,6 +19,9 @@ const RUN_STYLES = [
  {value: 'redwork', label: 'Redwork (out and back)', icon: 'i-run', hint: 'Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.'},
  {value: 'stem', label: 'Stem stitch (braid)', icon: 'i-run'},
 ];
+// The stacked run style choice shows the same four choices and glyphs as the icon row.
+const RUN_STYLE_TILES = RUN_STYLES.map(o => ({value: o.value, label: o.label, glyph: o.icon}));
+
 export function StitchRunRows() {
  const selection = useSyncExternalStore(selectionLabelsState.subscribe, selectionLabelsState.get);
  // With nothing selected this row sets the default for every object without its own underlay, so its name says so.
@@ -33,6 +38,40 @@ export function StitchRunRows() {
  const laydownSpacing = useDecimalNumber(run.laydownSpacing, text => runRowsActions.commit('laydownSpacing', text), {min: 2, max: 8}, {allowEmpty: true});
  const stemWidth = useDecimalNumber(run.stemWidth, text => runRowsActions.commit('stemWidth', text), {min: 0.4, max: 4}, {allowEmpty: true});
  const lengthVariance = useDecimalNumber(run.lengthVariance, text => runRowsActions.commit('lengthVariance', text), {min: 0, max: 50}, {unit: '%'});
+ const stacked = useHoopInProperties();
+ if (stacked) {
+  return (
+<>
+    <FormChoice id="runStyle" rowId="runStyleRow" hidden={rows.runStyleRow} label="Run style" options={RUN_STYLE_TILES} value={choices.runStyle}
+     onChange={v => stitchChoiceActions.choose('runStyle', v)} />
+    <FormNumberRow id="stemWidth" rowId="stemWidthRow" hidden={rows.stemWidthRow} label="Stem width" ariaLabel="Stem width" field={stemWidth}
+     placeholder="1.2" title="Full width of the stem stitch braid (0.4-4 mm); empty uses 1.2 mm" />
+    <FormToggle id="underpath" rowId="underpathRow" hidden={rows.underpathRow} label="Underpath travel" checked={run.underpath}
+     onChange={v => runRowsActions.choose('underpath', v)} title="Hide longer travel stitches under rows that are sewn later instead of jumping" />
+    <FormNumberRow id="lengthVariance" rowId="varianceRow" hidden={rows.varianceRow} label="Length variation" ariaLabel="Length variation"
+     field={lengthVariance} title="Randomises the needle spacing from row to row so the fill shows less pattern (moiré)" />
+    <FormNumberRow id="stitchLength" rowId="stitchLenRow" hidden={rows.stitchLenRow} label="Stitch length" ariaLabel="Stitch length"
+     field={stitchLength} title={`Stitch length: the distance between needle holes along a stitch, in mm. ${rangeText(STITCH_LENGTH_RANGE)}`} />
+    <FormSelect id="stagger" rowId="staggerRow" hidden={rows.staggerRow} label="Needle stagger" ariaLabel="Needle stagger" value={run.stagger}
+     onChange={v => runRowsActions.choose('stagger', v)}>
+     <option value="1">Off</option><option value="2">2 phases</option><option value="4">4 phases</option><option value="8">8 phases</option>
+    </FormSelect>
+    <FormSelect id="underlayType" rowId="underlayRow" hidden={rows.underlayRow} label={underlayLabel} ariaLabel={underlayLabel} value={underlay.value}
+     title="Underlay: a first layer of stitches under the top stitches that holds the fabric flat. Automatic by default." onChange={v => underlayActions.choose(v)}>
+     {/* The section heading gives the degree sign once, so an underlay's name drops its angle here. */}
+     {underlay.types.map(o => <option key={o.value} value={o.value} title={o.hint}>{o.label.replace(/\s*\(\d+°\)/, '')}</option>)}
+    </FormSelect>
+    <div id="underlayDetails" hidden={rows.underlayDetails}>
+     <FormNumberRow id="underlayInset" label="Inset" ariaLabel="Inset" field={underlayInset} />
+     <FormNumberRow id="underlaySpacing" label="Spacing" ariaLabel="Spacing" field={underlaySpacing} />
+     <FormNumberRow id="laydownSpacing" rowId="laydownSpacingRow" hidden={rows.laydownSpacingRow} label="Laydown rows" ariaLabel="Laydown rows"
+      field={laydownSpacing} placeholder="4" title="Row spacing of the laydown underlay (2-8 mm); empty uses 4 mm" />
+    </div>
+    <FormToggle id="border" rowId="borderRow" hidden={layout.borderHidden} label="Border" checked={run.border} disabled={run.borderDisabled}
+     onChange={v => runRowsActions.choose('border', v)} title="Border: sew an outline around the fill" />
+   </>
+  );
+ }
  return (
   <><label id="runStyleRow" hidden={rows.runStyleRow}>Run style<IconSelect id="runStyle" groupLabel="Run style" value={choices.runStyle}
     options={RUN_STYLES} onChoose={v =>

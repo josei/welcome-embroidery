@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-// The Properties switch words keep their own width in English and Spanish, and a tall tool rail stops above the zoom bar.
+// The Properties switch words keep their own width in English and Spanish on the desktop layout, and a tall tool rail stops above the zoom bar.
 const PANEL_SIZES=[[375,667],[390,844],[768,1024],[1024,768]];
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
@@ -16,6 +16,12 @@ for(const lang of ['en','es']){
    }
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const words=page.locator('span.switch-state:visible');
+   // On phones and tablets (a stacked form) the Stitch switches are knobs with no word beside them, so no word shows there.
+   if(width<=900){
+    expect(await words.count(),'no switch word beside a switch on a stacked layout').toBe(0);
+    await expect(page.locator('#secStitch input[role=switch]').first(),'a Stitch switch is shown').toBeAttached();
+    return;
+   }
    expect(await words.count(),'at least one switch word is shown').toBeGreaterThan(0);
    const sizes=await words.evaluateAll(els=>els.map(e=>[e.scrollWidth,e.clientWidth]));
    for(const [scroll,client] of sizes) expect(scroll,'switch word fits its box').toBeLessThanOrEqual(client);

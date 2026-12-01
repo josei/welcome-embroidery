@@ -10,8 +10,8 @@ const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=[['es','?lang=es'],['en','']];
 const STATES=['nothing','rectangle','ellipse','fill-path','satin-path','line','lettering','photo','imported','several'];
 const DOC_HEADINGS=/Imagen de referencia|Reference image|Documento|Document|Tela|Fabric|Plan de hilos|Thread plan|Ajustes avanzados|Advanced stitch/i;
-// Stitch, Array and lettering sections are not converted to the form column in this slice; their own slices check them.
-const OUT_OF_SLICE=/^(secStitch|secArray|secText)$/;
+// Array and lettering sections are not converted to the form column in this slice; their own slices check them.
+const OUT_OF_SLICE=/^(secArray|secText)$/;
 const TILE_OR_ACTION='.tile, .form-action, [data-close-control], .sec-fold > summary';
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
@@ -71,7 +71,8 @@ async function openPropertiesOnPhone(page,width,height){
 
 // Everything the form rules check, measured in the page. Each entry is one visible section of Properties.
 function measure(TILE_OR_ACTION){
- const visible=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';};
+ // A visually hidden control (the sr-only select behind a choice) is not visible, so it is left out.
+ const visible=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.classList.contains('sr-only')&&getComputedStyle(el).visibility!=='hidden';};
  const inspector=document.querySelector('#inspector');
  const sections=[...inspector.querySelectorAll('section[data-sec], details[data-sec]')].filter(visible);
  const docSection=document.querySelector('#hoopPreset')?.closest('section,details');
@@ -95,12 +96,26 @@ function measure(TILE_OR_ACTION){
   const overflow=controls.filter(c=>c.scrollWidth>c.clientWidth+1).map(c=>c.id||c.tagName);
   const fieldFonts=[...sec.querySelectorAll('input:not([type=checkbox]):not([type=range]), select')].filter(visible)
     .map(c=>parseFloat(getComputedStyle(c).fontSize));
-  const appearance=[...sec.querySelectorAll('select')].map(s=>getComputedStyle(s).appearance);
+  const appearance=[...sec.querySelectorAll('select')].filter(visible).map(s=>getComputedStyle(s).appearance);
   const text=sec.innerText;
   const units=['mm','°','%'].map(u=>[u,text.split(u).length-1]).filter(([,n])=>n>1).map(([u])=>u);
   return {
    id:sec.id||sec.className||sec.tagName,
    headingText:heading?heading.textContent.trim():'',
+   // The Stitch section is checked for the switches, the ranges and the loose text too.
+   borders:[...new Set(controls.map(c=>getComputedStyle(c).borderTopWidth))],
+   ranges:[...sec.querySelectorAll('input[type=range]')].filter(visible).length,
+   stray:(()=>{
+    const walker=document.createTreeWalker(sec,NodeFilter.SHOW_TEXT);
+    const found=[];
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+     const text=node.textContent.trim();
+     if(!text||!visible(node.parentElement))continue;
+     if(node.parentElement.closest('label,h4,h3,summary,button,select,option,.form-control'))continue;
+     found.push(text.slice(0,40));
+    }
+    return found;
+   })(),
    headingLeft,heights,radii,lefts,stackedLefts,labels,overflow,fieldFonts,appearance,units,
   };
  });
@@ -141,9 +156,17 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
    for(const a of s.appearance)expect(a,`${where}: select appearance`).toBe('none');
    // 7. A unit appears once per section.
    expect(s.units,`${where}: repeated units`).toEqual([]);
+   // 8. The Stitch section: switches and choices instead of ranges, one border width, and no loose sentence or caption.
+   if(s.id==='secStitch'){
+    // The shared phone and tablet form field height.
+    expect(s.heights,`${where}: control heights`).toEqual([44]);
+    expect(s.ranges,`${where}: range inputs`).toBe(0);
+    expect(s.borders.length,`${where}: border widths ${s.borders}`).toBeLessThanOrEqual(1);
+    expect(s.stray,`${where}: text outside a label, heading or control`).toEqual([]);
+   }
   }
 
-  // 8. With an object selected, no document section shows.
+  // 9. With an object selected, no document section shows.
   const hasObject=state!=='nothing';
   if(hasObject){
    const docShown=sections.filter(s=>DOC_HEADINGS.test(s.headingText)).map(s=>s.headingText);

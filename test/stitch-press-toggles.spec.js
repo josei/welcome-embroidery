@@ -38,11 +38,11 @@ test('Each fill pattern button shows its name and the chosen pattern is pressed'
  await expect(group.getByRole('radio',{name:'Rows (tatami)'})).toHaveAttribute('aria-pressed','false');
 });
 
-// On a phone the Properties panel is a sheet, and the two toggles read by knob position and word as well as track colour,
-// in portrait and in landscape, in English and Spanish.
+// On a phone the Properties panel is a sheet, and the two settings are switches: the knob's position and the checked state
+// say on or off, with no word beside the switch, in portrait and in landscape, in English and Spanish.
 const PHONES=[[390,844],[844,390]];
 for(const [width,height] of PHONES) for(const lang of ['en','es']){
- test(`Raised fill and Border show on and off by knob position at ${width}x${height} (${lang})`,async({page})=>{
+ test(`Raised fill and Border are switches read by knob position at ${width}x${height} (${lang})`,async({page})=>{
   await page.setViewportSize({width,height});
   await page.goto(lang==='en'?'/':`/?lang=${lang}`);
   await page.locator('#rect').click();
@@ -50,21 +50,19 @@ for(const [width,height] of PHONES) for(const lang of ['en','es']){
   await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
   await page.evaluate(()=>{const s=document.getElementById('type');s.value='fill';s.dispatchEvent(new Event('change',{bubbles:true}));});
 
-  // The knob is the track's ::before; it moves 14 px to the right when the toggle is on.
-  const knobX=id=>page.locator(`#${id}`).evaluate(b=>{
-   const t=b.querySelector('.switch-track');
-   return new DOMMatrixReadOnly(getComputedStyle(t,'::before').transform).m41;
-  });
+  // The knob is the switch's ::before; it moves 18 px to the right when the switch is on.
+  const knobX=id=>page.locator(`#${id}`).evaluate(b=>new DOMMatrixReadOnly(getComputedStyle(b,'::before').transform).m41);
   for(const id of ['fillRaised','border']){
-   const btn=page.locator(`#${id}`);
-   await btn.scrollIntoViewIfNeeded();
-   await expect(btn).toHaveAttribute('aria-pressed','false');
+   const sw=page.locator(`#${id}`);
+   await sw.scrollIntoViewIfNeeded();
+   await expect(sw).toHaveAttribute('role','switch');
+   await expect(sw).not.toBeChecked();
    await expect.poll(()=>knobX(id)).toBeCloseTo(0,0);
-   await btn.click();
-   await expect(btn).toHaveAttribute('aria-pressed','true');
-   await expect.poll(()=>knobX(id)).toBeCloseTo(14,0);
-   await btn.click();
-   await expect(btn).toHaveAttribute('aria-pressed','false');
+   await sw.click();
+   await expect(sw).toBeChecked();
+   await expect.poll(()=>knobX(id)).toBeCloseTo(18,0);
+   await sw.click();
+   await expect(sw).not.toBeChecked();
    await expect.poll(()=>knobX(id)).toBeCloseTo(0,0);
   }
  });

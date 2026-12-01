@@ -352,12 +352,13 @@ export function createCanvasTools(api){
     if(toolMode.get()==='path'&&pathDraftNow().pathPoints.length)drawPathPreview(api.canvas.snapPt(coord(e)));
   });
   // The button is part of the path rows, which are not mounted while the Document section shows the defaults instead.
-  const continueDig=document.getElementById('continueDig');
-  if(continueDig)continueDig.onclick=()=>{
+  // Read from the document, so the button still works after a layout change remounts it.
+  document.addEventListener('click',e=>{
+    if(!(e.target instanceof Element)||!e.target.closest('#continueDig'))return;
     const o=api.selectedObject();
     if(o?.kind!=='path'){api.toast(t('Select a path first.'));return;}
     continueDigitizing(o);
-  };
+  });
   // ---- measure and knife clicks --------------------------------------------------------------------------------
   // The measure tool keeps a first point until the second click replaces it with a fresh first point.
   function measureClick(/** @type {any} */ p){

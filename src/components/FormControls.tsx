@@ -1,3 +1,4 @@
+import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {useDecimalNumber} from './useDecimalInput';
 import type {FieldRange} from '../numberField.js';
@@ -28,6 +29,36 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
   );
 }
 
+/** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note}: {
+  id: string;
+  rowId?: string;
+  hidden?: boolean;
+  label: string;
+  field: ReturnType<typeof useDecimalNumber>;
+  action?: ReactNode;
+  ariaLabel: string;
+  title?: string;
+  /** The range, shown under the field without its unit. */
+  hint?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  /** A note under the field: a clamp message from the field, or a line the setting needs. */
+  note?: ReactNode;
+}) {
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label={label}
+      htmlFor={id}
+      action={action}
+      note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
+      control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />}
+    />
+  );
+}
+
 /** A number field in a form row: the field keeps useDecimalNumber's draft, separator and range handling. */
 export function FormNumber({id, rowId, hidden, label, stored, commit, range, action, ariaLabel, options, title, hint}: {
   id: string;
@@ -46,17 +77,7 @@ export function FormNumber({id, rowId, hidden, label, stored, commit, range, act
   hint?: string;
 }) {
   const field = useDecimalNumber(stored, commit, range, options);
-  return (
-    <FormRow
-      id={rowId}
-      hidden={hidden}
-      label={label}
-      htmlFor={id}
-      action={action}
-      note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}</>}
-      control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} {...field.inputProps} title={title ?? field.inputProps.title} />}
-    />
-  );
+  return <FormNumberRow id={id} rowId={rowId} hidden={hidden} label={label} field={field} action={action} ariaLabel={ariaLabel} title={title} hint={hint} />;
 }
 
 /** A native select drawn as the product's field: the chevron is the product's own, not the platform's. */
@@ -115,14 +136,11 @@ export function tileRows(count: number): number[] {
 }
 
 /**
- * A choice among a few named options, as a form group: its caption starts at the heading's edge like every form label,
- * and the tiles take the form's full width under it, because a row of three words never fits the control column.
- * Each tile shows its glyph and its word. Tiles in a row share the width equally, and a tile whose word needs more
- * takes it, so no word wraps or clips. Every tile is the form's control height, border and radius.
- * The hidden native select (for the editor's wiring and tests) and any notes go in children, under the tiles.
+ * A grid of named choices: three tiles to a row, every tile the same height, and a last row of one or two tiles keeps
+ * them at the left. Each tile shows its glyph and its word. The group is named by its caption, as a radio group.
+ * Any notes go in children, under the tiles.
  */
-export function TileGrid({id, rowId, hidden, caption, options, value, onChange, disabled = false, children}: {
-  id: string;
+export function TileGrid({rowId, hidden, caption, options, value, onChange, disabled = false, children}: {
   /** The group's own id: app.js shows and hides it by id, like a form row. */
   rowId?: string;
   hidden?: boolean;
@@ -136,8 +154,7 @@ export function TileGrid({id, rowId, hidden, caption, options, value, onChange, 
   let next = 0;
   return (
     <div className="form-group tile-group" id={rowId} hidden={hidden}>
-      <label className="form-caption" htmlFor={id}>{caption}</label>
-      <div className="icon-seg labelled tile-grid" role="radiogroup" aria-label={caption} data-select={id}>
+      <div className="tile-grid" role="radiogroup" aria-label={caption}>
         {tileRows(options.length).map((size, row) => (
           <div key={row} className="tile-row" role="presentation">
             {options.slice(next, next += size).map(o => (
@@ -163,5 +180,117 @@ export function TileGrid({id, rowId, hidden, caption, options, value, onChange, 
       </div>
       {children}
     </div>
+  );
+}
+
+/**
+ * An on/off setting in a form row: a native checkbox drawn as a 44 by 26 switch at the control column's right edge, with no
+ * word beside it. The checkbox keeps its id and checked state, so the editor's wiring and the tests check it as before.
+ */
+export function FormToggle({id, rowId, hidden, label, checked, onChange, title, disabled = false}: {
+  id: string;
+  rowId?: string;
+  hidden?: boolean;
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  title?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label={label}
+      htmlFor={id}
+      control={<input id={id} type="checkbox" role="switch" className="form-switch" checked={checked} disabled={disabled} title={title} onChange={e => onChange(e.target.checked)} />}
+    />
+  );
+}
+
+/**
+ * A choice shown as its current tile in the form's control column. Tapping it opens the tile grid in a popover below the
+ * field, and picking a tile closes it. The hidden native select keeps the id the editor and tests set the value through.
+ */
+export function FormChoice({id, rowId, hidden, label, options, value, onChange, disabled = false, note}: {
+  id: string;
+  rowId?: string;
+  hidden?: boolean;
+  label: string;
+  options: TileOption[];
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  note?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const current = options.find(o => o.value === value);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label={label}
+      htmlFor={`${id}Choice`}
+      note={note}
+      control={
+        <div className="form-choice" ref={wrap}>
+          <select id={id} className="sr-only" tabIndex={-1} aria-hidden="true" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+            {!current && <option value="" disabled>{label}</option>}
+            {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+          </select>
+          <button id={`${id}Choice`} type="button" className="form-field form-choice-button form-select" aria-haspopup="true" aria-expanded={open}
+            title={label} disabled={disabled} onClick={() => setOpen(o => !o)}>
+            {current && <><svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg><span>{current.label}</span></>}
+          </button>
+          {open && (
+            <div className="form-choice-pop">
+              <TileGrid caption={label} options={options} value={value} disabled={disabled}
+                onChange={v => { setOpen(false); onChange(v); }} />
+            </div>
+          )}
+        </div>
+      }
+    />
+  );
+}
+
+/**
+ * A button in the form's control column. Its label column is left empty, so the button starts on the control column's edge
+ * like the fields do, and it keeps the field's height, border and radius.
+ */
+export function FormButton({id, rowId, hidden, label = '', onClick, title, disabled = false, className, children}: {
+  id: string;
+  rowId?: string;
+  hidden?: boolean;
+  label?: string;
+  /** Left out when the button is wired by id elsewhere (a document-level listener), so it survives a remount. */
+  onClick?: () => void;
+  title?: string;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label={label}
+      control={
+        <button id={id} type="button" className={`form-field form-button${className ? ` ${className}` : ""}`} title={title} disabled={disabled} onClick={onClick}>{children}</button>
+      }
+    />
   );
 }

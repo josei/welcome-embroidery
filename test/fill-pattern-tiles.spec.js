@@ -17,6 +17,17 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
   }
   await page.locator('#type').selectOption('fill');
 
+  // On a stacked layout the Fill pattern is a choice: its tiles show in the popover it opens, three across, each 44 px or more.
+  if(width<=900){
+   await page.locator('#fillMethodChoice').click();
+   const tiles=page.locator('.tile-grid .tile');
+   await expect(tiles).toHaveCount(10);
+   expect(await page.locator('.tile-grid .tile-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+   const boxes=await tiles.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height];}));
+   for(const [w,h] of boxes){expect(w).toBeGreaterThanOrEqual(44);expect(h).toBeGreaterThanOrEqual(44);}
+   return;
+  }
+
   // Looked up by the control they belong to, because the group name is translated in Spanish.
   const fill=page.locator('.icon-seg[data-select="fillMethod"]');
   const type=page.locator('.icon-seg[data-select="type"]');
