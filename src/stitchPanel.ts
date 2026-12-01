@@ -156,6 +156,9 @@ function panelObjects(): StitchObject[] {
   return documentNow().doc.objects as StitchObject[];
 }
 
+/** The object the start, end and ripple points were last armed for, so a change of object can disarm them. */
+let pinOwnerId: string | undefined;
+
 /**
  * Derives every stitch-panel value from the selection and the document: which sections and rows apply, the values and
  * options each field shows, the guide button and which path tools are available. app.js calls it once per render.
@@ -268,7 +271,9 @@ export function syncStitchPanel() {
   {
     const one = Boolean(n === 1 && o && o.kind !== 'text' && o.kind !== 'stitch_layer' && (fillable || o.stitch === 'satin'));
     setStitchRow('pinRow', !one);
-    if (!one) pinState.set(null);
+    // An armed start, end or ripple point belongs to the object that was selected when it was armed: a change of object disarms it.
+    if (!one || o?.id !== pinOwnerId) pinState.set(null);
+    pinOwnerId = o?.id;
     pinClearState.set(Boolean(o && (o.startAt || o.endAt)));
   }
   {

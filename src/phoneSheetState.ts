@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {createStore} from './store.js';
+import {pinState} from './pinState.js';
 
 /**
  * Which sheet is open at phone size: Layers, Properties, or neither. Only one sheet is open at a time, so opening one closes the
@@ -86,12 +87,18 @@ function restoreFocus(back: HTMLElement | null) {
   else document.getElementById('phoneMenu')?.focus();
 }
 
+// Closing Properties also drops an armed start, end or ripple point, so the next canvas tap selects an object instead of placing it.
+function leaveSheet() {
+  if (phoneSheetState.get() === 'properties') pinState.set(null);
+  phoneSheetState.set('none');
+}
+
 /** Closes any open sheet, puts focus back on the control that opened it, and removes the sheet's history entry. */
 export function closePhoneSheet() {
   if (phoneSheetState.get() === 'none') return;
   const back = opener;
   opener = null;
-  phoneSheetState.set('none');
+  leaveSheet();
   if (window.history.state?.phoneSheet) {
     ignoredPops++;
     window.history.back();
@@ -108,7 +115,7 @@ window.addEventListener('popstate', () => {
   if (phoneSheetState.get() === 'none') return;
   const back = opener;
   opener = null;
-  phoneSheetState.set('none');
+  leaveSheet();
   restoreFocus(back);
 });
 

@@ -1,4 +1,5 @@
 import {createStore} from './store.js';
+import {pinState} from './pinState.js';
 
 /** Portrait tablets (601-1024 px wide, taller than wide): Layers and Properties share one right-hand column. */
 export const TABLET_PORTRAIT_QUERY = '(min-width: 601px) and (max-width: 1024px) and (orientation: portrait)';
@@ -12,5 +13,8 @@ export const inspectorOpenState = createStore<boolean>(true);
 
 /** Opens or folds the inspector. */
 export function toggleInspectorOpen() {
-  inspectorOpenState.set(!inspectorOpenState.get());
+  const open = !inspectorOpenState.get();
+  // Folding the inspector away also drops an armed start, end or ripple point.
+  if (!open) pinState.set(null);
+  inspectorOpenState.set(open);
 }

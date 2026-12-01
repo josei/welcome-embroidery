@@ -16,6 +16,8 @@ export function mountPinGuide() {
     art.classList.toggle('art-pin', on);
   };
 
+  // Every path that disarms the tool (a placed point, a change of object, Properties closing) reaches the canvas cursor and hint here.
+  pinState.subscribe(() => setArmed(Boolean(pinState.get())));
   pinActions.press = key => {
     pinState.set(pinState.get() === key ? null : key);
     setArmed(Boolean(pinState.get()));

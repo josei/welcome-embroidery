@@ -24,11 +24,6 @@ export default {
       await x.press('Enter');
       await page.locator('#issuesBtn').waitFor();
     }},
-    // Arming the start point shows its hint over the canvas while the panel is open: the hint must clear the panel.
-    {name: 'arm-start', run: async page => {
-      await page.locator('#pinStart').click();
-      await page.locator('#toast .toast-item').waitFor();
-    }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
     // The stem is a satin column, so its Stitch section has the switches and choices: the walk goes to the section's end.
     {name: 'stitch-section-end', run: async page => {
@@ -38,6 +33,9 @@ export default {
       await page.locator('.sel-box').waitFor();
       await openPanel(page, 'properties');
       await page.locator('#secStitch').waitFor();
+      // Arming the start point on the stem shows its hint over the canvas while the panel is open: the hint must clear the panel.
+      await page.locator('#pinStart').click();
+      await page.locator('#toast .toast-item').waitFor();
       // The last control the section shows (hidden rows are skipped), brought into view.
       await page.evaluate(() => {
         const shown = [...document.querySelectorAll('#secStitch input, #secStitch select, #secStitch button')].filter(el => el.getBoundingClientRect().height > 0);
