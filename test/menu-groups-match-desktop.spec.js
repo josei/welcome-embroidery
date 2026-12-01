@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {headingNames} from './menu-reveal.js';
 
 // The phone and tablet Menu lists the same command groups as the desktop menu bar, in the same order: File, Edit and Arrange.
 // Each group holds the same commands as its desktop menu, so a command found on one size is found on every size.
@@ -23,7 +24,8 @@ test('the desktop menu bar has File, Edit and Arrange menus',async({page})=>{
 for(const size of [PHONE,TABLET]) test(`the Menu at ${size[0]}x${size[1]} lists the desktop File, Edit and Arrange groups in order`,async({page})=>{
  await openEditor(page,size);
  await page.locator('#phoneMenu').click();
- const headings=(await page.locator('#phoneMenuList .menu-heading').allTextContents()).map(h=>h.trim());
+ // A group's name is its heading text; the File heading's save status word is not part of the name.
+ const headings=await page.locator('#phoneMenuList .menu-heading').evaluateAll(headingNames);
  // A phone leads with View, so Layers, Properties and the view switch need no scrolling. A portrait tablet has no View group, since
  // those panels and views stay on screen there. The desktop groups follow in order.
  const expected=size===PHONE?['View','File','Edit','Tools','Nodes','Arrange']:['File','Edit','Tools','Nodes','Arrange'];
@@ -48,7 +50,7 @@ async function phoneGroups(page){
  return page.locator('#phoneMenuList').evaluate(list=>{
   const groups={};let current=null;
   for(const el of list.children){
-   if(el.classList.contains('menu-heading')) current=el.textContent.trim();
+   if(el.classList.contains('menu-heading')){const c=el.cloneNode(true);c.querySelectorAll('.menu-status').forEach(n=>n.remove());current=c.textContent.trim();}
    else if(current&&el.matches('[role="menuitem"]')) (groups[current]??=[]).push(el.id);
   }
   return groups;

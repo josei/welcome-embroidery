@@ -1,7 +1,7 @@
 // The header's mark while the design has changes: "Unsaved" only when a project file exists and is out of date.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dirtyMark, saveStatusIcon, saveStatusWords} from '../src/saveMark.js';
+import {dirtyMark, saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../src/saveMark.js';
 import {ES} from '../src/i18n.js';
 
 const fill = (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
@@ -60,4 +60,15 @@ test('the browser-only state and the file states have different words and glyphs
   assert.deepEqual(outOfDate, {icon: 'i-status-unsaved', label: 'Unsaved'});
   assert.deepEqual(saved, {icon: 'i-status-saved', label: 'Saved 09:05 to badge.welcome'});
   assert.equal(new Set([browserOnly.icon, outOfDate.icon, saved.icon]).size, 3);
+});
+
+test('the File heading word differs for each save state', () => {
+  const at = new Date(2026, 10, 21, 9, 5).getTime();
+  assert.equal(saveStatusShortWord(true, at, 'badge.welcome', en), 'Unsaved');
+  assert.equal(saveStatusShortWord(true, null, null, en), 'Autosaved');
+  assert.equal(saveStatusShortWord(false, at, 'badge.welcome', en), 'Saved');
+  assert.equal(saveStatusShortWord(false, null, null, en), 'Autosaved');
+  assert.equal(saveStatusShortWord(true, at, 'badge.welcome', es), 'Sin guardar');
+  assert.equal(saveStatusShortWord(true, null, null, es), 'Autoguardado');
+  assert.equal(saveStatusShortWord(false, at, null, es), 'Guardado');
 });

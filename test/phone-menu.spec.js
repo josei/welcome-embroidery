@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {headingNames} from './menu-reveal.js';
 
 // Unfolds every Menu group, so the rows of a folded group are in the DOM.
 async function expandMenuGroups(page){
@@ -42,7 +43,9 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
   await expect(list).toBeVisible();
   // Every group is unfolded, so the rows of all of them are checked.
   await expandMenuGroups(page);
-  await expect(list.locator('.menu-heading')).toHaveText(lang==='es'
+  // A group's name is its heading text; the File heading's save status word is not part of the name.
+  const names=await list.locator('.menu-heading').evaluateAll(headingNames);
+  expect(names).toEqual(lang==='es'
    ? ['Vista','Archivo','Editar','Herramientas','Nodos','Organizar','Cuadrícula y zoom','Ajustes y ayuda']
    : ['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);
   // The search field leads, and the sheet fills the window. On a phone the Menu is the only navigation: the canvas bar and the More

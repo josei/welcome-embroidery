@@ -939,6 +939,9 @@ body{height:100dvh;min-height:0;overflow:hidden}
 #phoneMenuList .menu-section .menu-icon{color:#66726c}
 #phoneMenuList .menu-section .menu-status{flex:none;display:inline-flex;margin-left:auto;color:#66726c}
 #phoneMenuList .menu-section .menu-status .icon{width:20px;height:20px}
+/* The save word beside the File heading's glyph: one line, sentence case, in the heading's grey, so each state reads without hover. */
+#phoneMenuList .menu-section .menu-status{gap:6px}
+#phoneMenuList .menu-section .menu-status-word{white-space:nowrap;font-size:var(--fs-caption);font-weight:var(--fw-regular);letter-spacing:normal;text-transform:none}
 /* A row whose reason is its group's line keeps the reason in the DOM and its title, but does not draw it again on the phone Menu. */
 #phoneMenuList .menu-reason-quiet{display:none}
 /* The one reason line a group draws, under its heading. It starts where the heading's name starts (padding, chevron and gap). */

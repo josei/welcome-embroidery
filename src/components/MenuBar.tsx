@@ -32,7 +32,7 @@ import {agentLinkState} from '../agentLinkState';
 import {viewActions, viewMode} from '../viewMode.js';
 import {documentState, documentNow} from '../documentState.js';
 import {saveState} from '../saveState.js';
-import {saveStatusIcon, saveStatusWords} from '../saveMark.js';
+import {saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../saveMark.js';
 import {menuReason, NEEDS_ONE, NEEDS_TWO, NEEDS_THREE} from '../menuReasons.js';
 import {useTabletPortrait} from '../tabletLayoutState.js';
 import {useLandscapeRail} from './ContextBar';
@@ -63,7 +63,7 @@ interface Entry {
  * hides the rows under it. */
 interface Heading {
  heading: string;
- section?: {id: string; open: boolean; toggle: () => void; status?: {icon: string; label: string}};
+ section?: {id: string; open: boolean; toggle: () => void; status?: {icon: string; word?: string; label: string}};
 }
 type Row = Entry | Heading | '-';
 
@@ -220,7 +220,7 @@ function Dropdown({id, label, rows, iconOnly, onOpen, sharedReasons}: {id: strin
          <button type="button" role="menuitem" id={row.section.id} aria-expanded={row.section.open} className="menu-heading menu-section" onClick={row.section.toggle}>
           <svg className="icon menu-icon" aria-hidden="true"><use href={row.section.open ? '#i-chevron' : '#i-chevron-right'} /></svg>
           <span>{row.heading}</span>
-          {row.section.status && <span className="menu-status" role="img" aria-label={row.section.status.label} title={row.section.status.label}><svg className="icon" aria-hidden="true"><use href={`#${row.section.status.icon}`} /></svg></span>}
+          {row.section.status && <span className="menu-status" role="img" aria-label={row.section.status.label} title={row.section.status.label}><svg className="icon" aria-hidden="true"><use href={`#${row.section.status.icon}`} /></svg>{row.section.status.word && <span className="menu-status-word" aria-hidden="true">{row.section.status.word}</span>}</span>}
          </button>
          {groupReason && <small className="menu-reason menu-group-reason">{groupReason}</small>}
         </Fragment>
@@ -432,7 +432,7 @@ export function PhoneMenu() {
  // Export are one tap away on a fresh profile. A tap on a heading shows or hides its rows. A folded group keeps its heading.
  const defaultUnfolded = (selected: boolean): Record<string, boolean> => (selected ? {View: true, Arrange: true} : {View: true, File: true});
  const [unfolded, setUnfolded] = useState<Record<string, boolean>>(() => defaultUnfolded(reasonCtx.count > 0));
- const group = (name: string, groupRows: Row[], status?: {icon: string; label: string}): Row[] => {
+ const group = (name: string, groupRows: Row[], status?: {icon: string; word?: string; label: string}): Row[] => {
   const open = Boolean(unfolded[name]);
   const id = `menuSection-${name.replace(/\W+/g, '-')}`;
   return [{heading: t(name), section: {id, open, toggle: () => setUnfolded(u => ({...u, [name]: !open})), status}}, ...(open ? groupRows : [])];
@@ -506,6 +506,7 @@ export function PhoneMenu() {
   ], {
    // The save status is an indicator on the File heading, not a row: its glyph shows the state and its label gives the sentence.
    icon: saveStatusIcon(saveDoc.dirty, saveMark.savedAt, saveMark.savedFileName),
+   word: saveStatusShortWord(saveDoc.dirty, saveMark.savedAt, saveMark.savedFileName, t),
    label: saveStatusWords(saveDoc.dirty, saveMark.savedAt, saveMark.savedFileName, t),
   }),
   ...group('Edit', edit),

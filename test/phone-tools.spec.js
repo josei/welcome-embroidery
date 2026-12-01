@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {revealMenuRow} from './menu-reveal.js';
+import {revealMenuRow,headingNames} from './menu-reveal.js';
 
 // Unfolds every Menu group, so the rows of a folded group are in the DOM.
 async function expandMenuGroups(page){
@@ -133,7 +133,7 @@ test('the Menu button opens File, Edit, View and Settings and Help, and every en
  await menu.click();
  const list=page.locator('#phoneMenuList');
  await expect(list,'Menu opens').toBeVisible();
- await expect(list.locator('.menu-heading'),'the groups').toHaveText(['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);
+ expect(await list.locator('.menu-heading').evaluateAll(headingNames),'the groups').toEqual(['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);
  // Every group is unfolded, so each row is tried; the group headings themselves fold and unfold, so they are left out.
  await expandMenuGroups(page);
  const ids=(await list.locator('[role="menuitem"]').evaluateAll(els=>els.map(e=>e.id))).filter(id=>!id.startsWith('menuSection-'));

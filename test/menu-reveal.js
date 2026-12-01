@@ -9,3 +9,13 @@ export async function revealMenuRow(list,id){
   await folded.click();
  }
 }
+
+// The group names of the given headings. A group's name is its heading text; the File heading also carries the save status
+// (a glyph and one word), which is not part of the name. Passed to evaluateAll, so it uses nothing outside its own body.
+export function headingNames(headings){
+ return headings.map(el=>{
+  const copy=el.cloneNode(true);
+  copy.querySelectorAll('.menu-status').forEach(n=>n.remove());
+  return copy.textContent.trim();
+ });
+}

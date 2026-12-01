@@ -163,6 +163,7 @@ test('390 x 844 es: the File heading of the Menu carries the save status as an i
  await expect(mark).toHaveAttribute('role','img');
  await expect(mark).toHaveAttribute('aria-label',WORDS.es.autosaved);
  await expect(mark).toHaveAttribute('title',WORDS.es.autosaved);
+ await expect(heading.locator('.menu-status-word'),'the state in words, on the heading').toHaveText('Autoguardado');
  await expect(page.locator('#phoneMenuList .menu-note')).toHaveCount(0);
  expect(await mark.evaluate(e=>e.closest('button')?.tagName)).toBe('BUTTON');
  await page.screenshot({path:'test-results/save-status-menu-file-390x844-es.png'});

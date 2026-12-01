@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {revealMenuRow} from './menu-reveal.js';
+import {revealMenuRow,headingNames} from './menu-reveal.js';
 
 // At phone widths (375x667 and 390x844, portrait) the top bar holds Menu, the design name, undo, redo and Export, at a 52 px
 // bar, and the save status icon sits inside the name field. Every command that left the bar is one tap to open the Menu and
@@ -51,7 +51,7 @@ test('each command that left the bar is one tap to open the Menu and one to choo
  for(const id of ['menuCommandPalette','menuNew','menuSave','menuSaveAs','menuOpen','menuImport','menuExport','menuSettings','menuDuplicate']){
   await expect(await revealMenuRow(list,id),`${id} is in the Menu`).toBeVisible();
  }
- await expect(list.locator('.menu-heading')).toHaveText(['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);
+ expect(await list.locator('.menu-heading').evaluateAll(headingNames)).toEqual(['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);
 
  // Open: a file chooser opens.
  await open();
