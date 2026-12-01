@@ -63,7 +63,7 @@ interface Entry {
  * hides the rows under it. */
 interface Heading {
  heading: string;
- section?: {id: string; open: boolean; toggle: () => void; status?: {icon: string; word?: string; label: string}};
+ section?: {id: string; open: boolean; toggle: () => void; status?: {icon: string; word?: string; label: string}; oneReason?: boolean};
 }
 type Row = Entry | Heading | '-';
 
@@ -177,16 +177,18 @@ function Dropdown({id, label, rows, iconOnly, onOpen, sharedReasons}: {id: strin
   let heading = -1;
   let tally = new Map<string, number>();
   let pending: Entry[] = [];
+  // A group marked oneReason (Arrange) draws no row reasons at all: its one line stands for every disabled row in it.
+  let oneReason = false;
   const close = () => {
    let best: string | undefined;
    for (const [reason, count] of tally) if (best === undefined || count > (tally.get(best) ?? 0)) best = reason;
    if (heading >= 0 && best !== undefined) groupReasons.set(heading, best);
-   for (const row of pending) if (row.reason !== best) rowReasonShown.add(row.id);
+   for (const row of pending) if (!oneReason && row.reason !== best) rowReasonShown.add(row.id);
    pending = [];
   };
   rows.forEach((row, i) => {
    if (row === '-') return;
-   if ('heading' in row) { close(); heading = i; tally = new Map(); return; }
+   if ('heading' in row) { close(); heading = i; oneReason = Boolean(row.section?.oneReason); tally = new Map(); return; }
    if (row.disabled && row.reason) {
     tally.set(row.reason, (tally.get(row.reason) ?? 0) + 1);
     pending.push(row);
@@ -432,10 +434,10 @@ export function PhoneMenu() {
  // Export are one tap away on a fresh profile. A tap on a heading shows or hides its rows. A folded group keeps its heading.
  const defaultUnfolded = (selected: boolean): Record<string, boolean> => (selected ? {View: true, Arrange: true} : {View: true, File: true});
  const [unfolded, setUnfolded] = useState<Record<string, boolean>>(() => defaultUnfolded(reasonCtx.count > 0));
- const group = (name: string, groupRows: Row[], status?: {icon: string; word?: string; label: string}): Row[] => {
+ const group = (name: string, groupRows: Row[], status?: {icon: string; word?: string; label: string}, oneReason?: boolean): Row[] => {
   const open = Boolean(unfolded[name]);
   const id = `menuSection-${name.replace(/\W+/g, '-')}`;
-  return [{heading: t(name), section: {id, open, toggle: () => setUnfolded(u => ({...u, [name]: !open})), status}}, ...(open ? groupRows : [])];
+  return [{heading: t(name), section: {id, open, toggle: () => setUnfolded(u => ({...u, [name]: !open})), status, oneReason}}, ...(open ? groupRows : [])];
  };
  // The reason a disabled row gives. Every disabled row has one; the generic line is only a fallback.
  const why = (id: string) => menuReason(id, reasonCtx) ?? t(NEEDS_ONE);
@@ -512,7 +514,8 @@ export function PhoneMenu() {
   ...group('Edit', edit),
   ...group('Tools', toolRows),
   ...group('Nodes', nodeRows),
-  ...group('Arrange', [...arrange, ...arrangeBarRows]),
+  // Organize shows its reason once, as the section's line; its disabled rows keep their glyph and word.
+  ...group('Arrange', [...arrange, ...arrangeBarRows], undefined, true),
   ...group('Grid and zoom', [
    ...gridRows,
    {id: 'menuFitHoop', label: t('Fit hoop'), icon: 'i-fit', run: () => zoomActions.fitHoop()},
