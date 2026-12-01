@@ -285,6 +285,9 @@ export function EditorIcons() {
         <symbol id={"i-error"} viewBox={"0 0 24 24"}>
           <path d={"M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM9 9l6 6M15 9l-6 6"} />
         </symbol>
+        <symbol id={"i-count"} viewBox={"0 0 24 24"}>
+          <path d={"M4 18l3-12M10.5 18l3-12M17 18l3-12"} strokeWidth={"2"} strokeLinecap={"round"} />
+        </symbol>
         <symbol id={"i-run"} viewBox={"0 0 24 24"}>
           <path d={"M3 12h3M10 12h4M18 12h3"} strokeWidth={"2.4"} />
         </symbol>

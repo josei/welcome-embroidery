@@ -14,7 +14,7 @@ import {MeasureReadout} from './MeasureReadout';
 // stays empty, because the playback bar already names the stitch count there. On a phone and a portrait tablet both live in the top bar instead.
 // The glyph the count shows for each design state. Each state has its own shape, so it reads without hover, and the error mark is
 // not the triangle the issues button uses, so the two controls on one screen never share a glyph.
-const COUNT_GLYPHS = {ready: '#i-run', working: '#i-working', idle: '#i-idle', error: '#i-error'} as const;
+const COUNT_GLYPHS = {ready: '#i-count', working: '#i-working', idle: '#i-idle', error: '#i-error'} as const;
 
 // The stitch count as a glyph and its number. The tablet footer and the phone top bar both draw it. While the design compiles
 // the number is the last count, dimmed beside the working glyph, so it does not vanish and come back.

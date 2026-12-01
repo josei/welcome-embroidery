@@ -1338,7 +1338,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
    that padding on every size; the name field shrinks to fit rather than pushing the bar wider than the screen. The save status icon
    sits inside the name field, after the name's text (see the save status block below). */
 @media (max-width:600px) and (orientation:portrait){
-.top{gap:2px;padding:0 3px}
+.top{gap:2px;padding:0 6px}
 }
 
 

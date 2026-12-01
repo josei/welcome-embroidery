@@ -41,11 +41,11 @@ for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024
   expect(await visibleText(page),'no visible words when nothing is to sew').toBe('');
   expect(await page.locator('#count .figure').getAttribute('aria-label'),'the sentence is the accessible name').not.toBe('');
 
-  // Inside the hoop: the run mark and the stitch count.
+  // Inside the hoop: the stitch-count mark and the stitch count.
   await page.evaluate(()=>localStorage.clear());
   await openDesign(page, lang, {x:0});
   const ready=page.locator('#count');
-  await expect(ready.locator('svg use')).toHaveAttribute('href','#i-run');
+  await expect(ready.locator('svg use')).toHaveAttribute('href','#i-count');
   expect(await visibleText(page),'the count is digits only').toMatch(/^[\d.,\s ]+$/);
   await expect(ready.locator('.figure')).toHaveAttribute('title',/\S/);
   await expect(ready.locator('.figure')).toHaveAttribute('aria-label',lang==='es'?/listo para bordar/:/Ready to sew/);
