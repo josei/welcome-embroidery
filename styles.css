@@ -1443,6 +1443,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){
 #toast{bottom:60px;margin-bottom:0}
 .layout:has(>aside.panel.sheet-open) #toast{bottom:calc(50dvh + 8px)}
+/* The side panel covers the right of the canvas, so the toast centres in the strip left of it, between the tool rail and the panel. */
+.layout:has(>.sheet-open) #toast{left:92px;right:328px;transform:none;width:auto;max-width:none}
 /* The landscape phone's tool rail is a column of six tiles along the canvas's left edge, labelled with words. */
 .canvas .tool-rail.landscape-rail{position:absolute;left:0;top:0;bottom:0;right:auto;z-index:6;width:84px;height:auto;max-height:none;margin:0;padding:4px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:2px;overflow-y:auto;box-sizing:border-box;background:#fff;border:0;border-right:1px solid #e3e6e1;border-radius:0;box-shadow:none}
 .canvas .landscape-rail .chrome-tile{width:100%;height:44px;min-height:44px;flex:none;padding:2px 0}
