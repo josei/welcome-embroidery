@@ -160,8 +160,9 @@ for(const lang of LANGS) for(const [width,height] of SIZES) for(const name of CA
   // That tool is counted with the tiles, so the count still says exactly one, and its state is drawn inside the button too.
   const railSelected=tablet?await page.locator('.tool-rail .active-tool').evaluateAll(els=>els.map(el=>({id:el.id,shadow:getComputedStyle(el).boxShadow}))):[];
   const all=[...selected,...railSelected];
-  // A landscape phone's rail is hidden in Stitches view, as it always was, so no tool tile is there to be selected.
-  expect(all.map(t=>t.id),'exactly one tile is selected').toHaveLength(landscape&&stitches?0:1);
+  // A landscape phone's rail and a portrait phone's dock are hidden in Stitches view, so no tool tile is there to be selected.
+  const phonePortrait=!landscape&&!tablet;
+  expect(all.map(t=>t.id),'exactly one tile is selected').toHaveLength(stitches&&(landscape||phonePortrait)?0:1);
   for(const t of all) expect(t.shadow,'the selected state is an inset border').toContain('inset');
 
   expect(errors).toEqual([]);

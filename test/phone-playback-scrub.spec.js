@@ -149,8 +149,8 @@ for(const lang of ['en','es']) for(const view of ['stitches','preview']){
   test.setTimeout(120000);
   const errors=await openView(page,...PHONE,lang,view);
   const g=await geometry(page);
-  // The tool dock is hidden in the 3D view (as before), so the check holds where the dock is shown.
-  if(view==='stitches') expect(g.phone.b,'the playback bar ends above the tool dock').toBeLessThanOrEqual(g.dock.t);
+  // The tool dock is hidden in the Stitches and 3D views, so the bar has no dock above it to clear there.
+  expect(await page.locator('.phone-dock').isVisible(),'the tool dock is hidden in a playback view').toBe(false);
   expect(g.timeScroll.scrollWidth,`time readout "${await page.locator('#playbackTime').textContent()}"`).toBeLessThanOrEqual(g.timeScroll.clientWidth);
   expect(g.stitchesScroll.scrollWidth,`stitch readout "${await page.locator('#playbackStitches').textContent()}"`).toBeLessThanOrEqual(g.stitchesScroll.clientWidth);
   expect(await linesOf(page,'#playbackTime'),'time readout on one line').toBe(1);

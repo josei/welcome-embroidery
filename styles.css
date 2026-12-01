@@ -1431,6 +1431,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .phone-dock .chrome-tile .tile-word{letter-spacing:-.01em}
 .layout main>.context-bar,.layout main>.phone-playback{grid-row:2}
 .layout main>.phone-dock{grid-row:3}
+/* Stitches and 3D are playback views: the drawing dock leaves, and the playback bar keeps its slot. Only the 2D view draws. */
+.layout main:not(.design-view)>.phone-dock{display:none}
 .layout main>.phone-playback{padding:4px 8px;flex:none}
 /* The toast rises above the bar and the dock on a phone; it is a sibling of the canvas, so it anchors to the main column. */
 @media (max-width:600px) and (orientation:portrait){
