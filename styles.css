@@ -1546,6 +1546,10 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .layout>#inspector .form-field{font-size:16px}
 /* A button in the form's control column: a field-height control whose word is centred. */
 .form-button{cursor:pointer;text-align:center}
+/* A button row has no label, so the button always takes the whole row, at every width and in every language, rather than
+   sitting alone in the control column beside an empty label. The label is hidden, not left as an empty column. */
+.form-row:has(>.form-control>.form-button)>.form-control{flex-basis:100%}
+.layout>#inspector .form-row:has(>.form-control>.form-button)>.form-label{display:none}
 .form-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f6b65 50%),linear-gradient(135deg,#5f6b65 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
 /* The action is a 44 px touch target with its 24 px glyph centred, so it fits the action column beside its field. */
 .form-action-button{width:44px;height:44px;padding:0;border:1px solid var(--field-line);background:#f6f7f5;color:#4d5a54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;box-sizing:border-box}

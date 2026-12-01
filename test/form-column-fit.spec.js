@@ -60,7 +60,7 @@ function measure(){
    const L=labelEl.getBoundingClientRect(),C=r.querySelector('.form-control').getBoundingClientRect();
    const lineHeight=parseFloat(getComputedStyle(labelEl).fontSize)*1.35;
    const row={id:r.id||r.querySelector('[id]')?.id||'',label:labelEl.textContent.trim(),labelLeft:L.left,labelLines:Math.round(L.height/lineHeight),
-    controlLeft:C.left,controlRight:C.right,controlWidth:C.width,stacked:C.top>=L.bottom-1,rowRight:r.getBoundingClientRect().right,select:null};
+    controlLeft:C.left,controlRight:C.right,controlWidth:C.width,stacked:C.top>=L.bottom-1,rowRight:r.getBoundingClientRect().right,select:null,button:!!r.querySelector('.form-button')};
    const s=r.querySelector('.form-control > select:not(.sr-only)');
    if(s){
     const cs=getComputedStyle(s);
@@ -88,7 +88,7 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
   expect(sections.length,'Properties shows form rows').toBeGreaterThan(0);
   for(const sec of sections){
    const where=`${sec.id} (${sec.heading})`;
-   const inline=sec.rows.filter(r=>!r.stacked),stacked=sec.rows.filter(r=>r.stacked);
+   const inline=sec.rows.filter(r=>!r.stacked&&!r.button),stacked=sec.rows.filter(r=>r.stacked&&!r.button);
    const formRight=Math.max(...sec.rows.map(r=>r.rowRight));
    // The control column of this section: where inline controls start. One edge for all of them.
    const lefts=[...new Set(inline.map(r=>Math.round(r.controlLeft)))];
@@ -96,6 +96,11 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
    const columnWidth=lefts.length?formRight-lefts[0]:null;
    for(const r of sec.rows){
     const name=`${where}: "${r.label}"`;
+    // A button row has no label: its label is hidden and the button takes the whole row.
+    if(r.button){
+     expect(r.controlWidth,`${name}: button takes the whole row`).toBeGreaterThanOrEqual(r.rowRight-sec.headingLeft-1);
+     continue;
+    }
     // Labels start at the heading's edge and take at most two lines.
     expect(Math.abs(r.labelLeft-sec.headingLeft),`${name} label left`).toBeLessThanOrEqual(1);
     expect(r.labelLines,`${name} label lines`).toBeLessThanOrEqual(2);
