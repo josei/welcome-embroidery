@@ -39,3 +39,16 @@ export function PreviewTiles() {
   </div>
  );
 }
+
+// The pull key: the colours the Pull estimate paints, from less to more. It sits on the canvas while Pull is on, so the coloured
+// stitches read as the estimate rather than as a glitch.
+export function PullLegend() {
+ const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
+ return (
+  <div id="pullLegend" className="pull-legend" hidden={!preview.pull || !preview.threeD}>
+   <span className="pull-legend-title">{t('Pull')}</span>
+   <span className="pull-legend-scale" role="img" aria-label={`${t('Less pull')} → ${t('More pull')}`} />
+   <span className="pull-legend-ends"><span>{t('Less pull')}</span><span>{t('More pull')}</span></span>
+  </div>
+ );
+}

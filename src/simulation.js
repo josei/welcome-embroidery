@@ -8,6 +8,7 @@ import {setPlayback, playbackActions} from './playbackState.js';
 import {previewState, setPreviewState, previewActions} from './previewState.js';
 import {distortionGrid, hoopSize, threadTotals, threadSpans, sewingSeconds, sewingSecondsUpTo} from './engine.js';
 import {createThreadPreview} from './preview3d.js';
+import {sewnStitchesUpTo} from './fabrics.js';
 import {lang, t} from './i18n.js';
 import {getPlan, getLastPlan, compileNow, getCompileError} from './compileService.js';
 import {editor} from './editorContext.js';
@@ -21,6 +22,8 @@ let preview3d = null;
 let preview3dPlan = null;
 /** @type {string | null} */
 let pullFabric = null;
+/** @type {number | null} */
+let pullLimit = null;
 /** @type {number | null} */
 let playIndex = null;
 /** @type {any} */
@@ -96,12 +99,16 @@ function refreshPull() {
   const state = previewState.get(), doc = documentNow().doc;
   const canvas = document.getElementById('preview3d');
   if (!state.pull || !state.threeD || !preview3dPlan) {
+    pullLimit = null;
     preview3d.setPull(null);
     if (canvas) delete canvas.dataset.pullPeak;
     if (state.note) setPreviewState({note: ''});
     return;
   }
-  const grid = distortionGrid(preview3dPlan, doc.settings.fabric ?? 'woven', hoopSize(doc));
+  // Only the stitches sewn up to the playhead are estimated, so a colour block not yet sewn paints nothing.
+  const limit = playIndex ?? preview3dPlan.stitches.length;
+  pullLimit = limit;
+  const grid = distortionGrid(sewnStitchesUpTo(preview3dPlan, limit), doc.settings.fabric ?? 'woven', hoopSize(doc));
   preview3d.setPull(grid);
   // The peak estimate is on the canvas, so a check can read it without a sentence in the chrome.
   if (canvas) canvas.dataset.pullPeak = String(Math.round(grid.peak * 100));
@@ -203,7 +210,8 @@ export function renderSimulation() {
     }
     const fabricNow = documentNow().doc.settings.fabric ?? 'woven';
     if (preview3d.available) preview3d.setFabric(fabricNow);
-    if (use3d && (fresh || fabricNow !== pullFabric)) { pullFabric = fabricNow; refreshPull(); }
+    const limitNow = active ? playIndex : (plan?.stitches.length ?? null);
+    if (use3d && (fresh || fabricNow !== pullFabric || limitNow !== pullLimit)) { pullFabric = fabricNow; refreshPull(); }
   }
   editor.syncThreads?.();
   editor.renderPlan?.();

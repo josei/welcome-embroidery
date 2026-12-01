@@ -11,7 +11,7 @@ import {sewingCountsState} from '../sewingCountsState.js';
 import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
-import {PreviewTiles, PreviewViews} from './PreviewPanel';
+import {PreviewTiles, PreviewViews, PullLegend} from './PreviewPanel';
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {SelectionHint} from './SelectionHint';
 import {CanvasHint} from './CanvasHint';
@@ -356,6 +356,7 @@ export function EditorLayout() {
           <canvas id={"preview3d"} hidden={true} aria-label={"3D thread preview. Drag to orbit, scroll to zoom, double-click to reset."}>
           </canvas>
           <CanvasHint />
+          <PullLegend />
           {phoneChrome ? null : <ZoomBar />}
           {phone || landscapePhone ? null : floatingBar}
           <svg id={"art"} viewBox={"-60 -60 120 120"} tabIndex={0} role={"application"} aria-label={designName(canvasDoc.doc.objects ?? [], canvasCounts)} {...referenceCanvasHandlers}>

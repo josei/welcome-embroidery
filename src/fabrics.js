@@ -100,3 +100,14 @@ export function distortionGrid(plan,fabric,hoop,cell=2){
   }
   return {cols,rows,cell,x0,y0,values,dirs,peak,stretch,label:profile.label};
 }
+
+/**
+ * The stitches the pull estimate may read: those sewn before the playback position `limit`, so a colour block that is not sewn yet
+ * paints nothing. Pass the stitch count to read the whole plan.
+ * @param {{stitches: any[]}} plan
+ * @param {number} limit
+ * @returns {{stitches: any[]}}
+ */
+export function sewnStitchesUpTo(plan, limit) {
+  return {stitches: plan.stitches.slice(0, Math.max(0, Math.min(limit, plan.stitches.length)))};
+}
