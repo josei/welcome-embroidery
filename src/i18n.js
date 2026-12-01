@@ -41,7 +41,7 @@ export const ES={...ES_ADDITIONS,
   'Giro','Loupe 8×':'Lupa 8×','3D view':'Vista 3D',
 'Design canvas':'Lienzo de diseño','empty':'vacío','1 object':'1 objeto','{n} objects':'{n} objetos',
 'Stitch {n} of {m}':'Puntada {n} de {m}','{n} of {m} stitches':'{n} de {m} puntadas','1 color change':'1 cambio de color','{n} color changes':
-  '{n} cambios de color','1 trim':'1 corte','{n} trims':'{n} cortes','{m} m thread':'{m} m de hilo',
+  '{n} cambios de color','1 trim':'1 corte','{n} trims':'{n} cortes','Changes':'Cambios','Trims':'Cortes','{m} m thread':'{m} m de hilo',
 'Agent connected':'Agente conectado','Waiting for agent':'Esperando al agente','Agent':'Agente','Waiting':'Esperando','Connected':'Conectado','Export format':
   'Formato de exportación',
 '1 stitch':'1 puntada','{n} stitches':'{n} puntadas','not compiled':'sin compilar',

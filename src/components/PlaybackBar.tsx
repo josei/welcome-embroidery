@@ -41,9 +41,9 @@ export function PlaybackBar() {
  const sewnFigure = `${formatCount(p.sewn, lang)} / ${formatCount(p.count, lang)}`;
  const summary = compact ? (
   <>
-   <Figure icon="i-swap" value={String(p.colourChanges)} label={changesText} />
-   <Figure icon="i-trim" value={String(p.trims)} label={trimsText} />
-   <Figure icon="i-spool" value={formatNumber(p.metres, lang, 1)} label={metresText} />
+   <Figure icon="i-swap" word={t('Changes')} value={String(p.colourChanges)} label={changesText} />
+   <Figure icon="i-trim" word={t('Trims')} value={String(p.trims)} label={trimsText} />
+   <Figure icon="i-spool" word={t('Thread')} value={`${formatNumber(p.metres, lang, 1)} m`} label={metresText} />
   </>
  ) : `${changesText} · ${trimsText} · ${metresText}`;
  return (
