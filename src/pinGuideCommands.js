@@ -39,6 +39,7 @@ export function mountPinGuide() {
     const width = box[2] - box[0] || 1, height = box[3] - box[1] || 1, pinKey = String(pinState.get());
     pinState.set(null);
     setArmed(false);
+    editor.canvas.clearHover();
     editor.edit([{op: 'set_object', id: object.id, [pinKey]: [
       Math.max(0, Math.min(1, +((point[0] - box[0]) / width).toFixed(4))),
       Math.max(0, Math.min(1, +((point[1] - box[1]) / height).toFixed(4))),

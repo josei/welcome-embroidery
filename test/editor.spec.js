@@ -762,6 +762,24 @@ test('hovering a selected object shows the guides it already lines up with, and 
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await expect(page.locator('.smart').first()).toBeAttached();
  await page.mouse.move(5,5);await expect(page.locator('.smart')).toHaveCount(0);expect(errors).toEqual([]);
 });
+test.describe('placing a start point clears the smart guides',()=>{
+ test.use({hasTouch:true});
+ for(const [name,place] of [
+  ['a mouse click',async(page,x,y)=>page.mouse.click(x,y)],
+  ['a touch tap',async(page,x,y)=>page.touchscreen.tap(x,y)],
+ ]){
+  test(`${name} on the object clears the guides it showed`,async({page})=>{
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
+   await page.locator('#rect').click();const b=await page.locator('#shapes rect.shape').boundingBox();
+   await page.locator('#pinStart').click();
+   const x=b.x+b.width/2,y=b.y+b.height/2;
+   await page.mouse.move(x,y);await expect(page.locator('.smart').first()).toBeAttached();
+   await place(page,x,y);
+   await expect(page.locator('#controls .pin.start')).toHaveCount(1);
+   await expect(page.locator('.smart')).toHaveCount(0);expect(errors).toEqual([]);
+  });
+ }
+});
 test('dragging a clipping mask moves its cut in the clipped objects while dragging',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#ellipse').click();await page.keyboard.press('Control+a');await expect(page.locator('#clipBtn')).toBeEnabled();await page.locator('#clipBtn').click();

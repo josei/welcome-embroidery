@@ -140,6 +140,8 @@ export function createCanvas(/** @type {any} */ api){
   return [p[0]+(bx?.d??0),p[1]+(by?.d??0)];
   }
   function drawSmart(){drawSmartLines(overlay,smartLines);}
+  // Drops the hover guides, for a click that a tool handles before the canvas sees it.
+  function clearHover(){if(!hintOn&&!smartLines.length)return;hintOn=false;smartLines=[];drawSmart();}
 
   // Hovering a selected object shows the guides it already lines up with, so a drag from here will snap to them.
   function hoverHint(/** @type {any} */ e){
@@ -485,7 +487,7 @@ export function createCanvas(/** @type {any} */ api){
   api.zoomUi?.(zoomAt,fitHoop,fitAll,zoomTo100);
   return {vp,apply,refresh,drawScene,fitHoop,recentreOnNextResize:()=>{recentreUntil=performance.now()+500;},fitAll,fitSelection,fitAboveSheet,revealSelection,panToReveal,viewport,setViewport,visibleArea,zoomAt,zoomTo100,toScreen,scale:()=>vp.s,percent:()=>Math.round(vp.s/PX_PER_MM*100),hit,
     closeMenu,isDragging:()=>Boolean(state),inField,RULER,
-    px:editing.px,drawControls:editing.drawControls,showSnap:editing.showSnap,
+    px:editing.px,drawControls:editing.drawControls,showSnap:editing.showSnap,clearHover,
     snapPt:editing.snapPt,insertNodeAt:editing.insertNodeAt,deleteNode:editing.deleteNode,
     add:tools.add,coord,withGroup:tools.withGroup,setTool:tools.setTool,endPath:tools.endPath,
     drawPathPreview:tools.drawPathPreview,continueDigitizing:tools.continueDigitizing};
