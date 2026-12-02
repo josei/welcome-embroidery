@@ -181,9 +181,9 @@ export function EditorIcons() {
           <path d={"M6 21V4h11l-2.5 4 2.5 4H6"} />
         </symbol>
         <symbol id={"i-pin-center"} viewBox={"0 0 24 24"}>
-          <circle cx={"12"} cy={"12"} r={"7"} />
+          <circle cx={"12"} cy={"12"} r={"7"} fill={"none"} />
           <circle cx={"12"} cy={"12"} r={"3"} />
-          <path d={"M12 2v3M12 19v3M2 12h3M19 12h3"} />
+          <path fill={"none"} d={"M12 2v3M12 19v3M2 12h3M19 12h3"} />
         </symbol>
         <symbol id={"i-node-add"} viewBox={"0 0 24 24"}>
           <path transform={"translate(-0.5 1.5)"}  d={"M4 18c4 0 4-12 8-12s4 12 8 12M18 3v6M15 6h6"} />
