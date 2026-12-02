@@ -1,13 +1,14 @@
 import {stitchRowsState} from '../stitchRowsState.js';
 import {useSyncExternalStore} from 'react';
-import {pinActions, pinClearActions, pinClearState, pinState} from '../pinState.js';
+import {pinActions, pinClearActions, pinSetState, pinState} from '../pinState.js';
 import {pathRowsActions, pathRowsState} from '../pathRowsState.js';
 import {selectClipMask} from '../selectionCommands.js';
 import {photoRowsActions, photoRowsState} from '../photoRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {ThreadSelect} from './ThreadSelect';
 import {stitchPanelActions} from '../stitchPanelState.js';
-import {FormButton, FormNumberRow, FormRow, FormToggle} from './FormControls';
+import {FormAction, FormButton, FormNumberRow, FormRow, FormToggle} from './FormControls';
+import {t} from '../i18n.js';
 import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 function pinClass(pin: string | null, key: string) {
@@ -17,7 +18,7 @@ function pinClass(pin: string | null, key: string) {
 export function StitchPathRows() {
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const pin = useSyncExternalStore(pinState.subscribe, pinState.get);
- const canClear = useSyncExternalStore(pinClearState.subscribe, pinClearState.get);
+ const pinSet = useSyncExternalStore(pinSetState.subscribe, pinSetState.get);
  const path = useSyncExternalStore(pathRowsState.subscribe, pathRowsState.get);
  const photo = useSyncExternalStore(photoRowsState.subscribe, photoRowsState.get);
  const photoSpacing = useDecimalNumber(photo.spacing, text => photoRowsActions.commit('spacing', text), {min: 0.3, max: 2});
@@ -42,12 +43,18 @@ export function StitchPathRows() {
      <FormRow id="photoThread3Row" hidden={rows.photoThread3Row} label="Third thread" control={<ThreadSelect id="photoThread3" label="Third thread" value={photo.thread3} onPick={hex => photoRowsActions.pickThread('thread3', hex)} />} />
      <FormRow id="photoThread4Row" hidden={rows.photoThread4Row} label="Fourth thread" control={<ThreadSelect id="photoThread4" label="Fourth thread" value={photo.thread4} onPick={hex => photoRowsActions.pickThread('thread4', hex)} />} />
     </div>
-    <div id="pinRow" hidden={rows.pinRow}>
-     <FormButton id="pinStart" className={pinClass(pin, 'startAt')} onClick={() => pinActions.press('startAt')} title="Click the canvas to choose where this object starts sewing">Start point</FormButton>
-     <FormButton id="pinEnd" className={pinClass(pin, 'endAt')} onClick={() => pinActions.press('endAt')} title="Click the canvas to choose where this object finishes sewing">End point</FormButton>
-     <FormButton id="pinCenter" className={pinClass(pin, 'rippleCenter')} hidden={rows.pinCenter} onClick={() => pinActions.press('rippleCenter')} title="Click the canvas to choose the point the ripple shrinks towards">Ripple center</FormButton>
-     <FormButton id="pinClear" disabled={!canClear} onClick={() => pinClearActions.clear()} title="Remove the start and end points">Clear</FormButton>
-    </div>
+    <FormRow id="pinRow" hidden={rows.pinRow} label={t('Start and end')} control={<div className="form-action-group">
+     <FormAction id="pinStart" name={t('Start point')} glyph="i-pin-start" label={t('Start')} pressed={pin === 'startAt'} set={pinSet.start}
+      onClick={() => pinActions.press('startAt')} />
+     <FormAction id="pinEnd" name={t('End point')} glyph="i-pin-end" label={t('Finish')} pressed={pin === 'endAt'} set={pinSet.end}
+      onClick={() => pinActions.press('endAt')} />
+     <FormAction id="pinClear" name={t('Clear')} label={t('Clear')} disabled={!(pinSet.start || pinSet.end || pinSet.center)}
+      onClick={() => pinClearActions.clear()} />
+    </div>} />
+    <FormRow id="pinCenterRow" hidden={rows.pinRow || rows.pinCenter} label={t('Ripple center')} control={<div className="form-action-group">
+     <FormAction id="pinCenter" name={t('Click the canvas to choose the point the ripple shrinks towards')} glyph="i-pin-center" label={t('Pick')}
+      pressed={pin === 'rippleCenter'} set={pinSet.center} onClick={() => pinActions.press('rippleCenter')} />
+    </div>} />
     <FormRow id="fillReset" hidden={rows.fillReset} label="Own fill settings" control={<button id="fillResetBtn" type="button" className="form-field form-button" onClick={() => stitchPanelActions.resetFill()}>Use defaults</button>} />
    </>
   );
@@ -78,7 +85,7 @@ export function StitchPathRows() {
     pin, 'rippleCenter')} onClick={() =>
     pinActions.press(
     'rippleCenter')} title="Click the canvas to choose the point the ripple shrinks towards" hidden={rows.pinCenter}>Ripple center</button><button
-      type="button" id="pinClear" disabled={!canClear} onClick={(
+      type="button" id="pinClear" disabled={!(pinSet.start || pinSet.end || pinSet.center)} onClick={(
     ) =>
     pinClearActions.clear(
     )} title="Remove the start and end points">Clear</button></div><label id="fillReset" hidden={rows.fillReset}>{"This object overrides row spacing/angle"}<button id="fillResetBtn" type="button" onClick={() => stitchPanelActions.resetFill()}>Use defaults</button></label></>

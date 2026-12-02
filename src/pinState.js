@@ -6,8 +6,8 @@ import {createStore} from './store.js';
 /** Which point the next canvas click places: the start, the end or the ripple centre. The pin buttons read it; app.js changes it. */
 export const pinState = createStore(/** @type {PinTool} */ (null));
 
-/** Whether Clear has a start or end point to remove. app.js sets it from the selection. */
-export const pinClearState = createStore(false);
+/** Which points the selected object has: Quitar is enabled while any of them is set. app.js sets it from the selection. */
+export const pinSetState = createStore({start: false, end: false, center: false});
 
 /**
  * The pin buttons call press() with the point they arm. app.js sets it at start-up, because arming

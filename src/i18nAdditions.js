@@ -13,6 +13,8 @@ export const ES_ADDITIONS={
 'Smooth node':'Nodo suave','Corner node':'Nodo en esquina','Photo stitch':'Bordado desde foto','Clip':'Recortar con máscara',
 'Release clip':'Quitar máscara','Text on path':'Texto sobre trazado','Detach text':'Separar texto del trazado',
 'Shown now':'Vista actual',
+'Start and end':'Inicio y final','Start':'Inicio','Finish':'Final','Pick':'Elegir',
+'Tap the canvas to place the start point.':'Toca el lienzo para colocar el punto de inicio.','Tap the canvas to place the end point.':'Toca el lienzo para colocar el punto final.','Tap the canvas to place the ripple center.':'Toca el lienzo para colocar el centro de las ondas.',
 'Snap':'Encajar',
 'Snap to objects':'Encajar a objetos',
 'Home':'Inicio','End':'Fin','Enter':'Intro','Backspace':'Retroceso','Del / Backspace':'Supr / Retroceso',

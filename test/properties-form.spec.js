@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=[['es','?lang=es'],['en','']];
-const STATES=['nothing','rectangle','ellipse','fill-path','satin-path','line','lettering','photo','imported','several'];
+const STATES=['nothing','rectangle','ellipse','fill-path','satin-path','ripple-fill','line','lettering','photo','imported','several'];
 const DOC_HEADINGS=/Imagen de referencia|Reference image|Documento|Document|Tela|Fabric|Plan de hilos|Thread plan|Ajustes avanzados|Advanced stitch/i;
 // Array and lettering sections are not converted to the form column in this slice; their own slices check them.
 const OUT_OF_SLICE=/^(secArray|secText)$/;
@@ -43,6 +43,7 @@ async function setUp(page,state){
  if(state==='line'){await page.locator('#line').click();await drawOnCanvas(page,[[0.3,0.5],[0.7,0.5]]);await page.keyboard.press('Control+a');return;}
  if(state==='fill-path'){await page.locator('#path').click();await drawOnCanvas(page,[[0.3,0.6],[0.5,0.4],[0.7,0.6]]);await page.keyboard.press('Enter');return;}
  if(state==='satin-path'){await page.locator('#path').click();await drawOnCanvas(page,[[0.3,0.6],[0.5,0.4],[0.7,0.6]]);await page.keyboard.press('Enter');await page.locator('#type').evaluate(el=>{el.value='satin';el.dispatchEvent(new Event('change',{bubbles:true}));});return;}
+ if(state==='ripple-fill'){await page.locator('#path').click();await drawOnCanvas(page,[[0.3,0.6],[0.5,0.4],[0.7,0.6]]);await page.keyboard.press('Enter');await page.locator('#fillMethod').evaluate(el=>{el.value='ripple';el.dispatchEvent(new Event('change',{bubbles:true}));});return;}
  if(state==='lettering'){await page.locator('#letter').click();await drawOnCanvas(page,[[0.5,0.5]]);return;}
  if(state==='photo'){
   await page.locator('#menuPhotoFile').setInputFiles({name:'thin-band.png',mimeType:'image/png',buffer:readFileSync(path.resolve(process.cwd(),'test/fixtures/thin-band.png'))});
@@ -89,8 +90,20 @@ function measure(TILE_OR_ACTION){
   const radii=[...new Set(controls.map(c=>getComputedStyle(c).borderRadius))];
   // A form row with its label above its control has stacked: the select starts at the heading's edge. Inline controls share one edge.
   const stacked=c=>{const row=c.closest('.form-row'),label=row?.querySelector('.form-label');return Boolean(label)&&c.getBoundingClientRect().top>=label.getBoundingClientRect().bottom-1;};
-  const lefts=[...new Set(controls.filter(c=>!stacked(c)).map(c=>Math.round(c.getBoundingClientRect().left)))];
-  const stackedLefts=[...new Set(controls.filter(stacked).map(c=>Math.round(c.getBoundingClientRect().left)))];
+  // Only the first control of an action group is compared for column alignment: the rest of the group sits beside it.
+  const groupFollower=c=>c.classList.contains('form-action')&&c.previousElementSibling?.classList.contains('form-action');
+  const aligned=controls.filter(c=>!groupFollower(c));
+  const lefts=[...new Set(aligned.filter(c=>!stacked(c)).map(c=>Math.round(c.getBoundingClientRect().left)))];
+  const stackedLefts=[...new Set(aligned.filter(stacked).map(c=>Math.round(c.getBoundingClientRect().left)))];
+  // A labelled action's word keeps 8 px clear of the button's right edge.
+  const wordInset=[...sec.querySelectorAll('.form-action-labelled')].filter(visible).map(b=>{
+   const word=b.querySelector('span');
+   return Math.round(b.getBoundingClientRect().right-word.getBoundingClientRect().right);
+  });
+  // An action group ends inside its row.
+  const groupOverrun=[...sec.querySelectorAll('.form-action-group')].filter(visible).map(g=>
+   Math.round(g.getBoundingClientRect().right-g.closest('.form-row').getBoundingClientRect().right));
+  const strokes=[...sec.querySelectorAll('.form-action svg')].filter(visible).map(svg=>getComputedStyle(svg).stroke);
   const labels=[...sec.querySelectorAll('label')].filter(visible).map(l=>{
    const copy=l.cloneNode(true);copy.querySelectorAll('input,select,button,textarea,.field-range,.clamp-note').forEach(n=>n.remove());
    return {text:copy.textContent.trim(),left:l.getBoundingClientRect().left};
@@ -118,7 +131,7 @@ function measure(TILE_OR_ACTION){
     }
     return found;
    })(),
-   headingLeft,heights,radii,lefts,stackedLefts,labels,overflow,fieldFonts,appearance,units,
+   headingLeft,heights,radii,lefts,stackedLefts,labels,overflow,fieldFonts,appearance,units,wordInset,groupOverrun,strokes,
   };
  });
 }
@@ -158,6 +171,11 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
    for(const a of s.appearance)expect(a,`${where}: select appearance`).toBe('none');
    // 7. A unit appears once per section.
    expect(s.units,`${where}: repeated units`).toEqual([]);
+   // 7b. A labelled action's word sits 8 px inside its button, and an action group stays inside its row.
+   for(const inset of s.wordInset)expect(inset,`${where}: action word inset`).toBeGreaterThanOrEqual(8);
+   for(const overrun of s.groupOverrun)expect(overrun,`${where}: action group past its row`).toBeLessThanOrEqual(1);
+   // 7c. Every action glyph is drawn with a stroke, as the desktop's icons are.
+   for(const stroke of s.strokes)expect(stroke,`${where}: action glyph stroke`).not.toBe('none');
    // 8. The Stitch section: switches and choices instead of ranges, one border width, and no loose sentence or caption.
    if(s.id==='secStitch'){
     // The shared phone and tablet form field height.
@@ -178,3 +196,14 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
   expect(errors).toEqual([]);
  });
 }
+
+// Quitar clears the start, finish and ripple points. It is a word, so it never shares a glyph with the selection bar's delete.
+test('Quitar on a phone is a word with no glyph', async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/?lang=es');
+ await clearDialogs(page);
+ await setUp(page,'satin-path');
+ const clear=page.locator('#pinClear');
+ await expect(clear).toHaveText('Quitar');
+ await expect(clear.locator('svg')).toHaveCount(0);
+});

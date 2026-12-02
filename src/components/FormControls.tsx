@@ -109,19 +109,30 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
   );
 }
 
-/** A glyph-only action beside a field: 24 by 24 with its full name in aria-label and title. */
-export function FormAction({id, name, onClick, glyph, pressed, hidden}: {
+/**
+ * An action in a form row's control column: 24 by 24 with its full name in aria-label and title. A label puts a word
+ * beside the glyph; the name still goes in aria-label and title, so the control keeps its full name.
+ */
+export function FormAction({id, name, onClick, glyph, pressed, set, hidden, label, disabled = false}: {
   id: string;
   name: string;
   onClick: () => void;
-  glyph: string;
+  /** The desktop's icon id; left out for a word-only action, which then shows its label alone. */
+  glyph?: string;
   /** Set for a toggle, such as the pivot picker while it waits for a canvas click. */
   pressed?: boolean;
+  /** Set when the point this action places already exists: its glyph draws filled. */
+  set?: boolean;
   hidden?: boolean;
+  /** A short word shown beside the glyph, for an action a first-time user cannot read from the glyph alone. */
+  label?: string;
+  disabled?: boolean;
 }) {
   return (
-    <button id={id} type="button" className="form-action form-action-button" aria-label={name} title={name} aria-pressed={pressed} hidden={hidden} onClick={onClick}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>
+    <button id={id} type="button" className={`form-action form-action-button${label ? ' form-action-labelled' : ''}`} aria-label={name} title={name}
+      aria-pressed={pressed} data-set={set ? 'true' : undefined} hidden={hidden} disabled={disabled} onClick={onClick}>
+      {glyph && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>}
+      {label && <span>{label}</span>}
     </button>
   );
 }

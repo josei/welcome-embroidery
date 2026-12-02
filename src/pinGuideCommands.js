@@ -22,8 +22,11 @@ export function mountPinGuide() {
     pinState.set(pinState.get() === key ? null : key);
     setArmed(Boolean(pinState.get()));
     if (pinState.get()) {
-      editor.toast(t(key === 'startAt' ? 'Click the canvas to place the start point.' : key === 'endAt' ? 'Click the canvas to place the end point.' :
-        'Click the canvas to place the ripple center.'));
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const hint = key === 'startAt' ? (coarse ? 'Tap the canvas to place the start point.' : 'Click the canvas to place the start point.')
+        : key === 'endAt' ? (coarse ? 'Tap the canvas to place the end point.' : 'Click the canvas to place the end point.')
+        : (coarse ? 'Tap the canvas to place the ripple center.' : 'Click the canvas to place the ripple center.');
+      editor.toast(t(hint));
     }
   };
 

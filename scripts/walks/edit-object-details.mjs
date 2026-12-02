@@ -42,5 +42,36 @@ export default {
         shown.at(-1)?.scrollIntoView({block: 'center'});
       });
     }},
+    // A stitch object takes a start and an end point: arm Inicio, tap the canvas, then choose a ripple centre on a filled leaf.
+    {name: 'start-and-end', run: page => page.locator('#pinRow').scrollIntoViewIfNeeded()},
+    // An earlier step may still have Inicio armed: pressing it again would disarm it, so only press it when it is off.
+    {name: 'arm-start', run: async page => {
+      if (await page.locator('#pinStart[aria-pressed="true"]').count() === 0) await page.locator('#pinStart').click();
+      await page.locator('#pinStart[aria-pressed="true"]').waitFor();
+    }},
+    {name: 'place-start', run: async page => {
+      // Tap a point on the selected shape itself: the middle of its outline, found from the drawing.
+      const point = await page.evaluate(() => {
+        const shape = document.querySelector('#art .shape.selected');
+        if (!shape || !shape.getTotalLength) return null;
+        const at = shape.getPointAtLength(shape.getTotalLength() / 2);
+        const m = shape.getScreenCTM();
+        return {x: at.x * m.a + at.y * m.c + m.e, y: at.x * m.b + at.y * m.d + m.f};
+      });
+      await page.mouse.click(point.x, point.y);
+      await page.locator('#pinStart[data-set="true"]').waitFor();
+    }},
+    {name: 'ripple-center', run: async page => {
+      await openPanel(page, 'layers');
+      await page.locator('.object-row[data-id="leaf"]').click();
+      await closePanel(page, '#layersSheet');
+      await page.locator('.sel-box').waitFor();
+      await openPanel(page, 'properties');
+      await page.locator('#fillMethod').evaluate(el => {
+        el.value = 'ripple';
+        el.dispatchEvent(new Event('change', {bubbles: true}));
+      });
+      await page.locator('#pinCenterRow').scrollIntoViewIfNeeded();
+    }},
   ],
 };

@@ -22,7 +22,7 @@ import {setPhotoRows} from './photoRowsState.js';
 import {setGuideButtons} from './guideButtonState.js';
 import {setActions} from './actionState.js';
 import {setRadius} from './radiusState.js';
-import {pinState, pinClearState} from './pinState.js';
+import {pinState, pinSetState} from './pinState.js';
 import {interactionNow, setInteraction} from './interactionState.js';
 import {underlayState} from './underlayState.js';
 import {cornerRadii, widthAt, nodeFraction} from './engine.js';
@@ -274,7 +274,7 @@ export function syncStitchPanel() {
     // An armed start, end or ripple point belongs to the object that was selected when it was armed: a change of object disarms it.
     if (!one || o?.id !== pinOwnerId) pinState.set(null);
     pinOwnerId = o?.id;
-    pinClearState.set(Boolean(o && (o.startAt || o.endAt)));
+    pinSetState.set({start: Boolean(o?.startAt), end: Boolean(o?.endAt), center: Boolean((o as {rippleCenter?: unknown} | undefined)?.rippleCenter)});
   }
   {
     const rectOnly = Boolean(n === 1 && o?.kind === 'rect');
