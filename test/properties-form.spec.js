@@ -46,6 +46,8 @@ async function setUp(page,state){
  if(state==='lettering'){await page.locator('#letter').click();await drawOnCanvas(page,[[0.5,0.5]]);return;}
  if(state==='photo'){
   await page.locator('#menuPhotoFile').setInputFiles({name:'thin-band.png',mimeType:'image/png',buffer:readFileSync(path.resolve(process.cwd(),'test/fixtures/thin-band.png'))});
+  // The import is read asynchronously and selects the new object; wait until the selection hint hides before the Properties check measures the panel.
+  await expect(page.locator('#selHint')).toBeHidden();
   return;
  }
  if(state==='imported'){
