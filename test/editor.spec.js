@@ -1474,7 +1474,7 @@ test('continue digitizing adds points to the same path instead of starting a new
  await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-30,30],[0,25],[30,30]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}
  const first=toScreen(m,-30,30);await page.mouse.click(first.x,first.y);
  const rows=page.locator('.object-row');const before=await rows.count();await expect(page.locator('.object-row.selected')).toContainText('fill');
- await page.locator('#continueDig').click();const mid=toScreen(m,0,0);await page.mouse.click(mid.x,mid.y);await page.keyboard.press('Enter');
+ await page.locator('#secPath summary').click();await page.locator('#continueDig').click();const mid=toScreen(m,0,0);await page.mouse.click(mid.x,mid.y);await page.keyboard.press('Enter');
  await expect(rows).toHaveCount(before);await expect(page.locator('.object-row.selected')).toContainText('run');expect(errors).toEqual([]);
 });
 
@@ -1768,7 +1768,7 @@ test('organize fonts lists the bundled font a lettering uses, marked as not remo
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);
  await page.locator('#letter').click();await page.locator('#font').selectOption('inkstitch/allegria20');await page.locator('#letteringText').fill('ANA');await page.locator('#letteringText').press('Tab');
- await page.locator('#organizeFonts').click();
+ await page.locator('#fontButton').click();await page.locator('#organizeFonts').click();
  await expect(page.locator('#fontsList')).toContainText('Allegria 20 (bundled, not removed): used by 1 text object');
  await expect(page.locator('#fontsEmpty')).toBeHidden();
  await page.keyboard.press('Escape');
@@ -1779,13 +1779,13 @@ test('organize fonts lists a loaded font with its lettering, and removes it only
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#letter').click();await page.waitForTimeout(300);
  await page.locator('#fontButton').click();await page.locator('#fontFile').setInputFiles('test/fixtures/BebasNeue-Regular.ttf');await expect(page.locator('#toast')).toContainText('Loaded');
- await page.locator('#organizeFonts').click();await expect(page.locator('#fontsList')).toContainText('BebasNeue-Regular: used by 1 text object');
+ await page.locator('#fontButton').click();await page.locator('#organizeFonts').click();await expect(page.locator('#fontsList')).toContainText('BebasNeue-Regular: used by 1 text object');
  await expect(page.locator('#removeUnusedFonts')).toBeDisabled();
  await page.keyboard.press('Escape');
- // Organize fonts sits in the lettering section, so reselect the lettering object before reopening it.
+ // Organize fonts sits in the font picker, so reselect the lettering object and open the picker again before reopening it.
  await page.locator('.object-row').last().click();
  await page.locator('#font').selectOption('inkstitch/allegria20');
- await page.locator('#organizeFonts').click();await expect(page.locator('#fontsList')).toContainText('used by 0 text objects');
+ await page.locator('#fontButton').click();await page.locator('#organizeFonts').click();await expect(page.locator('#fontsList')).toContainText('used by 0 text objects');
  await page.locator('#removeUnusedFonts').click();await expect(page.locator('#toast')).toContainText('Removed 1 unused font');
  await expect(page.locator('#fontsList')).not.toContainText('BebasNeue-Regular');
  expect(errors).toEqual([]);

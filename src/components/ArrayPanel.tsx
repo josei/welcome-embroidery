@@ -7,6 +7,7 @@ import {batchState, setBatchFields} from '../batchState.js';
 import {exportBatch, syncBatchInfo} from '../batchExport.js';
 import {useNumberInput} from './useNumberInput';
 import {useDecimalNumber} from './useDecimalInput';
+import {Fold} from './Fold';
 // The array panel, rendered by React. Ids match the markup it replaced, because tests and the editor look them up by id.
 // The mode, the copies and the steps come from arrayState, and the batch from batchState; the button actions edit the document.
 export function ArrayPanel() {
@@ -23,7 +24,7 @@ export function ArrayPanel() {
  const stepY = useDecimalNumber(fields.stepY, text => setArrayFields({stepY: text}));
  const angle = useDecimalNumber(fields.angle, text => setArrayFields({angle: text}), undefined, {unit: '°'});
  return (
-  <details id="secArray" className="sec-fold" data-sec="" hidden={layout.secArray}><summary>Array</summary>
+  <Fold id="secArray" className="sec-fold" dataSec hidden={layout.secArray} summary="Array">
    <div className="tool-grid">
     <label>Mode<select id="arrMode" value={fields.mode} onChange={e => setArrayMode(e.target.value as ArrayMode)}>
      <option value="linear">Linear</option>
@@ -68,6 +69,6 @@ export function ArrayPanel() {
     <button id="arrBtn" onClick={() => createArray()}
      title="Linear and radial use the selected object; along-path needs the motif and the path selected">Create array</button>
    </div>
-  </details>
+  </Fold>
  );
 }

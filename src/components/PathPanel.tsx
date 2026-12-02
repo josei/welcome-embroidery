@@ -6,11 +6,14 @@ import {stitchPanelState} from '../stitchPanelState.js';
 import {shapePathActions} from '../shapePathState.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {t} from '../i18n.js';
+import {stitchRowsState} from '../stitchRowsState.js';
+import {Fold} from './Fold';
 // The shape and path tools panel, rendered by React. Ids match the markup it replaced, because tests and layout address them.
 export function PathPanel() {
  // The knife's tooltip names the key from the shortcut table.
  const knifeTip = t('Knife ({shortcut}): click two points to cut the selected closed shape along the line between them', {shortcut: shortcutFor('knife')});
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
+ const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const tool = useSyncExternalStore(toolMode.subscribe, toolMode.get);
  const panel = useSyncExternalStore(stitchPanelState.subscribe, stitchPanelState.get);
  // Each number field keeps its committed text here, so each button runs with a value that is inside the field's range.
@@ -27,8 +30,9 @@ export function PathPanel() {
  const simpField = useDecimalNumber(simpTol, setSimpTol, {min: 0.05, max: 10});
  const roundField = useDecimalNumber(roundMm, setRoundMm, {min: 0.5, max: 200});
  return (
-  <details id="secPath" className="sec-fold" data-sec="" hidden={layout.secPath}><summary>Shape &amp;
-    path tools</summary><div className="shape-path-tools"><button type="button" id="redworkOutline" onClick={() =>
+<Fold id="secPath" className="sec-fold" dataSec hidden={layout.secPath} summary={t('Shape & path tools')}>
+<div className="btn-row" hidden={rows.pathProps}><button type="button" id="continueDig" title="Continue digitizing this path">{t('Continue digitizing')}</button></div>
+<div className="shape-path-tools"><button type="button" id="redworkOutline" onClick={() =>
     shapePathActions.redworkOutline(
     )} title="Adds a redwork run that follows the outline of the selected closed shape, out and back"
       data-tooltip="Adds a redwork run that follows the outline of the selected closed shape, out and back">Redwork outline</button><button
@@ -70,6 +74,6 @@ export function PathPanel() {
   )} disabled={panel.pathSplit} title="Split the selected path at the selected node">Split at node</button><button id="joinBtn" onClick={() =>
   shapePathActions.join()} disabled={panel.pathJoin} title="Join the selected open paths end to end">Join</button><button id="selectSame" onClick={() =>
   shapePathActions.selectSameThread()} title="Select every object with this thread color">Select same thread</button></div>
-</details>
+</Fold>
  );
 }

@@ -56,7 +56,7 @@ export const ES={...ES_ADDITIONS,
 'Grid spacing: {n} mm. Click to change.':'Separación de la cuadrícula: {n} mm. Haz clic para cambiarla.','Grid spacing: {n} mm':'Cuadrícula: {n} mm',
 'Drag to orbit':'Arrastra para orbitar','Scroll to zoom':'Rueda para hacer zoom','Pinch to zoom':'Pellizca para hacer zoom',
 'Double-click to reset':'Doble clic para restablecer','Reset':'Restablecer','Double-tap to reset':'Doble toque para restablecer',
-'Zoom':'Ampliación','Color 1':'Color 1','Color 2':'Color 2','Color 3':'Color 3','Color 4':'Color 4','Choose at least two colors for a palette.':
+'Zoom':'Ampliación','Color 1':'Color 1','Color gradient':'Degradado de color','Blend thread':'Hilo del degradado','Direction':'Dirección','From':'Desde','To':'Hasta','Color 2':'Color 2','Color 3':'Color 3','Color 4':'Color 4','Choose at least two colors for a palette.':
   'Elige al menos dos colores para la paleta.','Hand tool: drag to pan':'Herramienta mano: arrastra para mover la vista','Zoom out (−)':'Alejar (−)',
   'Zoom in (+)':'Acercar (+)','Reset to 100% ({shortcut})':'Restablecer al 100% ({shortcut})','Fit the hoop in view':'Ajustar el bastidor a la vista',
   'Fit everything ({shortcut})':'Ajustar todo ({shortcut})','All':'Todo',
@@ -81,6 +81,7 @@ export const ES={...ES_ADDITIONS,
   'Forma del bucle','Stone shape':'Forma de la piedra','Oval':'Óvalo','Twin sequins (two side by side across the path)':
   'Lentejuelas gemelas (dos juntas a lo ancho del trazado)','Turn stones with the path':'Girar las piedras con el trazado','Heart':'Corazón',
   'DXF · paths (CAD)':'DXF · trazados (CAD)','Vertical (one letter under another)':'Vertical (una letra debajo de otra)','Organize fonts':'Organizar fuentes',
+  'Pivot':'Pivote','Style':'Estilo',
   'Remove unused fonts':'Quitar fuentes sin usar','Close':'Cerrar','Satin end inset: start (mm)':'Retracción del inicio del satén (mm)',
   'Satin end inset: end (mm)':'Retracción del final del satén (mm)','Bling fill':'Relleno de piedras','Raised spacing (mm)':
   'Separación del relleno elevado (mm)','Accordion start (mm)':'Inicio del acordeón (mm)','Accordion end (mm)':'Final del acordeón (mm)',
@@ -168,7 +169,7 @@ export const ES={...ES_ADDITIONS,
 'Font size (mm)':'Tamaño de fuente (mm)','Text style':'Estilo de texto','Bold (adds weight to fills and satin columns)':
   'Negrita (añade grosor a rellenos y columnas de satén)','Bold':'Negrita','Italic (slant)':'Cursiva (inclinación)','Italic':'Cursiva',
 'Letter spacing (mm)':'Espaciado de letras (mm)','Word spacing (mm)':'Espaciado de palabras (mm)','Line height (×)':'Interlineado (×)','Bold (mm)':
-  'Negrita (mm)','Italic (°)':'Cursiva (°)','Outline fonts sew as':'Las fuentes de contorno se bordan como','Outline (running)':'Contorno (puntada recta)',
+  'Negrita (mm)','Italic (°)':'Cursiva (°)','Sew as':'Bordar como','Outline (running)':'Contorno (puntada recta)',
 'Shape & path tools':'Herramientas de forma y trazado','Offset (mm)':'Desplazamiento (mm)','Offset':'Desplazar',
   'Grow (positive) or shrink (negative) the selected closed shape':'Agranda (positivo) o reduce (negativo) la forma cerrada seleccionada',
 'Stroke width (mm)':'Grosor del trazo (mm)','Stroke → shape':'Trazo → forma','Turn the selected path into a filled shape of this width':

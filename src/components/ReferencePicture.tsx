@@ -15,6 +15,7 @@ import {
   toggleReferenceMove,
 } from '../referencePicture.js';
 import {useDecimalNumber} from './useDecimalInput';
+import {Fold} from './Fold';
 // The reference image panel, rendered by React. Ids match the markup it replaced; the picture itself is ReferenceLayer.
 export function ReferencePicture() {
   const {doc} = useSyncExternalStore(documentState.subscribe, documentState.get);
@@ -32,13 +33,13 @@ export function ReferencePicture() {
     if (chosen) void loadReference(chosen);
   };
   return (
-    <details
+    <Fold
       id="secRef"
       className="sec-fold"
       open={fields.refOpen}
-      onToggle={e => setReferenceFields({refOpen: e.currentTarget.open})}
+      onToggle={open => setReferenceFields({refOpen: open})}
+      summary={t('Reference image')}
     >
-      <summary>Reference image</summary>
       <p id="refEmpty" className="sel-hint" hidden={Boolean(ref)}>
         Load a picture to draw over: it is shown under your shapes (never sewn), so you can trace it by hand with the drawing tools.
       </p>
@@ -91,6 +92,6 @@ export function ReferencePicture() {
           </button>
         </div>
       </div>
-    </details>
+    </Fold>
   );
 }

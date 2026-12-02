@@ -7,6 +7,7 @@ import {useDecimalNumber} from './useDecimalInput';
 import {t} from '../i18n.js';
 import {threadName} from '../threadPalette.js';
 import {FormChoice, FormNumberRow, FormSelect} from './FormControls';
+import {Fold} from './Fold';
 import {useHoopInProperties} from './HoopFields';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const FILL_METHODS = [
@@ -38,23 +39,23 @@ export function StitchBlendRows() {
  if (stacked) {
   return (
 <>
-    <div id="blendRow" hidden={rows.blendRow}>
-     <FormSelect id="blendThread" label="Blend thread" ariaLabel="Blend thread" value={panel.blendThread} onChange={v => stitchPanelActions.chooseBlendThread(v)}>
+    <Fold id="blendRow" className="blend-fold" hidden={rows.blendRow} summary={t('Color gradient')}>
+     <FormSelect id="blendThread" label={t('Blend thread')} ariaLabel={t('Blend thread')} value={panel.blendThread} onChange={v => stitchPanelActions.chooseBlendThread(v)}>
       {THREAD_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
      </FormSelect>
      <div id="blendPaletteRow">{panel.blendPalette.map((value, k) => (
-      <FormSelect key={k} id={'blendPalette' + k} label={`Color ${k + 1}`} ariaLabel={`Color ${k + 1}`} value={value}
+      <FormSelect key={k} id={'blendPalette' + k} label={t(`Color ${k + 1}`)} ariaLabel={t(`Color ${k + 1}`)} value={value}
        onChange={v => stitchPanelActions.chooseBlendPalette(k, v)}>
        {paletteOptions(value).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </FormSelect>
      ))}</div>
      <div id="blendRange" hidden={rows.blendRange}>
-      <FormNumberRow id="blendAngle" rowId="blendAngleRow" label="Direction" ariaLabel="Direction" field={angle} placeholder="across rows"
-       title="Angle of the blend, −360 to 360°; empty blends across the rows" />
-      <FormNumberRow id="blendStart" label="From" ariaLabel="From" field={start} />
-      <FormNumberRow id="blendEnd" label="To" ariaLabel="To" field={end} />
+      <FormNumberRow id="blendAngle" rowId="blendAngleRow" label={t('Direction')} ariaLabel={t('Direction')} field={angle} placeholder={t('across rows')}
+       title={t('Angle of the blend, −360 to 360°; empty blends across the rows')} />
+      <FormNumberRow id="blendStart" label={t('From')} ariaLabel={t('From')} field={start} />
+      <FormNumberRow id="blendEnd" label={t('To')} ariaLabel={t('To')} field={end} />
      </div>
-    </div>
+    </Fold>
     <FormChoice id="fillMethod" rowId="methodRow" hidden={rows.methodRow} label="Fill pattern" options={FILL_TILES} value={choices.fillMethod}
      onChange={v => stitchChoiceActions.choose('fillMethod', v)} />
    </>
@@ -68,8 +69,8 @@ export function StitchBlendRows() {
     <label key={k}>{`Color ${k + 1}`}<select id={'blendPalette' + k} value={value} onChange={e =>
     stitchPanelActions.chooseBlendPalette(k, e.target.value)}>{paletteOptions(value).map(o =>
     <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}</div><div className="tool-grid" id="blendRange"
-      hidden={rows.blendRange}><label id="blendAngleRow">{"Direction (°)"}<input id="blendAngle" {...angle.inputProps} type="text" inputMode="decimal" step="5" placeholder="across rows"
-      title="Angle of the blend, −360 to 360°; empty blends across the rows" />{angle.note && <span className="clamp-note" role="status">{angle.note}</span>}</label><label>{"From (%)"}<input id="blendStart" {...start.inputProps} type="text" inputMode="decimal" min="0" max="100" step="5" />{start.note && <span className="clamp-note" role="status">{start.note}</span>}</label><label>{"To (%)"}<input id="blendEnd" {...end.inputProps} type="text" inputMode="decimal" min="0" max="100" step="5" />{end.note && <span className="clamp-note" role="status">{end.note}</span>}</label></div></div><label id="methodRow" className="block" hidden={rows.methodRow}>Fill
+      hidden={rows.blendRange}><label id="blendAngleRow">{"Direction (°)"}<input id="blendAngle" {...angle.inputProps} type="text" inputMode="decimal" step="5" placeholder={t('across rows')}
+      title={t('Angle of the blend, −360 to 360°; empty blends across the rows')} />{angle.note && <span className="clamp-note" role="status">{angle.note}</span>}</label><label>{"From (%)"}<input id="blendStart" {...start.inputProps} type="text" inputMode="decimal" min="0" max="100" step="5" />{start.note && <span className="clamp-note" role="status">{start.note}</span>}</label><label>{"To (%)"}<input id="blendEnd" {...end.inputProps} type="text" inputMode="decimal" min="0" max="100" step="5" />{end.note && <span className="clamp-note" role="status">{end.note}</span>}</label></div></div><label id="methodRow" className="block" hidden={rows.methodRow}>Fill
       pattern<IconSelect id="fillMethod" groupLabel="Fill pattern" labelled value={choices.fillMethod} options={FILL_METHODS} onChoose={v =>
     stitchChoiceActions.choose('fillMethod', v)} /></label></>
  );

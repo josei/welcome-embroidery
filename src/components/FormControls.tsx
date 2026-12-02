@@ -110,9 +110,17 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
 }
 
 /** A glyph-only action beside a field: 24 by 24 with its full name in aria-label and title. */
-export function FormAction({id, name, onClick, glyph}: {id: string; name: string; onClick: () => void; glyph: string}) {
+export function FormAction({id, name, onClick, glyph, pressed, hidden}: {
+  id: string;
+  name: string;
+  onClick: () => void;
+  glyph: string;
+  /** Set for a toggle, such as the pivot picker while it waits for a canvas click. */
+  pressed?: boolean;
+  hidden?: boolean;
+}) {
   return (
-    <button id={id} type="button" className="form-action form-action-button" aria-label={name} title={name} onClick={onClick}>
+    <button id={id} type="button" className="form-action form-action-button" aria-label={name} title={name} aria-pressed={pressed} hidden={hidden} onClick={onClick}>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>
     </button>
   );

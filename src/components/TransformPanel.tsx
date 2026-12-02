@@ -7,7 +7,7 @@ import {transformActions, transformState} from '../transformState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SHAPE_SIZE_RANGE} from '../fieldRanges.js';
 import {radiusActions, radiusState} from '../radiusState.js';
-import {FormRow} from './FormControls';
+import {FormAction, FormRow} from './FormControls';
 import {useHoopInProperties} from './HoopFields';
 // The transform panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 export function TransformPanel() {
@@ -41,11 +41,11 @@ export function TransformPanel() {
     {numberRow('sizeW', t('Width'), sizeW)}
     {numberRow('sizeH', t('Height'), sizeH)}
     {numberRow('rotation', 'Rotation (°)', rotation)}
-    <FormRow label="Pivot" htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
-     control={<>
-      <button type="button" id="pivotPick" className="form-field form-button" aria-pressed={picking} onClick={() => pivotActions.togglePick()} title="Choose the point the rotation field turns the selection around">Set pivot</button>
-      <button type="button" id="pivotReset" className="form-field form-button" hidden={!pivot} onClick={() => pivotActions.reset()}>Use center</button>
-     </>} />
+    <FormRow label={t('Pivot')} htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
+     control={<span className="form-action-group">
+      <FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />
+      <FormAction id="pivotReset" name={t('Use center')} glyph="i-reset" hidden={!pivot} onClick={() => pivotActions.reset()} />
+     </span>} />
     <div id="radiusRow" hidden={rows.radiusRow}>
      {numberRow('radius', 'Corner radius', radius)}
      {numberRow('radiusTL', 'Top-left corner', radiusTL)}

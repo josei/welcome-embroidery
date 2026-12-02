@@ -31,7 +31,6 @@ export function StitchPathRows() {
       title="Closed shape: joins the last point to the first, so the path can be filled" />
      <FormToggle id="pathSmooth" label="Smooth curve" checked={path.smooth} disabled={path.disabled} onChange={v => pathRowsActions.choose('smooth', v)}
       title="Smooth curve: rounds the corners of the path" />
-     <FormButton id="continueDig" title="Continue digitizing this path">Continue digitizing</FormButton>
     </div>
     <FormButton id="selectMask" rowId="maskRow" hidden={rows.maskRow} onClick={() => selectClipMask()}
      title="Select the shape that clips this object so it can be moved or edited">Select mask</FormButton>
@@ -60,8 +59,7 @@ export function StitchPathRows() {
     e.target.checked)} title="Closed shape: joins the last point to the first, so the path can be filled" /></label><label>Smooth curve <input
       id="pathSmooth" type="checkbox" className="icon-check" data-icon="smooth" checked={path.smooth} disabled={path.disabled} onChange={e =>
     pathRowsActions.choose('smooth',
-    e.target.checked)} title="Smooth curve: rounds the corners of the path" /></label><button id="continueDig" type="button"
-      title="Continue digitizing this path">Continue digitizing</button></div><div id="maskRow" className="btn-row" hidden={rows.maskRow}><button
+    e.target.checked)} title="Smooth curve: rounds the corners of the path" /></label></div><div id="maskRow" className="btn-row" hidden={rows.maskRow}><button
         type="button" id="selectMask" title="Select the shape that clips this object so it can be moved or edited" onClick={(
     ) => selectClipMask()}>Select mask</button></div><div id="photoBox" hidden={rows.photoBox}><label>{"Photo row spacing (mm)"}<input id="photoSpacing" {...photoSpacing.inputProps} type="text" inputMode="decimal" min="0.3" max="2" step="0.1" />{photoSpacing.note && <span className="clamp-note" role="status">{photoSpacing.note}</span>}</label><label>Photo contrast<input id="photoContrast"
       {...photoContrast.inputProps} type="text" inputMode="decimal" min="0.4" max="3" step="0.1" />{photoContrast.note && <span className="clamp-note" role="status">{photoContrast.note}</span>}</label><label>Invert picture <input id="photoInvert" type="checkbox"

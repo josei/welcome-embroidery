@@ -76,6 +76,9 @@ async function openProperties(page){
 async function showBlendRange(page){
  await addRectangle(page);
  await openProperties(page);
+ // On a phone or tablet the colour rows sit in the Color gradient fold, which opens first.
+ const fold=page.locator('details#blendRow');
+ if(await fold.count()&&!(await fold.evaluate(d=>d.open)))await fold.locator('> summary').click();
  await page.locator('#blendThread').selectOption('#527461');
  await expect(page.locator('#blendRange')).toBeVisible();
  await expect(page.locator('#blendStart')).toBeVisible();

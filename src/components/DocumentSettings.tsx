@@ -5,6 +5,7 @@ import {FABRIC_PROFILES} from '../engine.js';
 import {rangeText} from '../fieldRanges.js';
 import {FormNumber, FormRow, FormSelect} from './FormControls';
 import {useHoopInProperties} from './HoopFields';
+import {Fold} from './Fold';
 
 // The units of these two fields are shown under them, not in the label, so the label fits the inspector's label column.
 const TRIM_RANGE = {min: 2, max: 30};
@@ -60,8 +61,7 @@ export function DocumentSettings() {
  if (stacked) {
   // Phones and tablets: the advanced settings are form rows under the same summary. Each range is the note under its field.
   return (
-   <details id="secDoc" className="doc-settings" open={open} onToggle={e => {documentSettingsOpen = e.currentTarget.open; setOpen(e.currentTarget.open);}}>
-    <summary>Advanced stitch settings</summary>
+   <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings">
     <div className="form-group">
      <FormRow label="Tie-in / tie-off" htmlFor="ties" control={<input id="ties" type="checkbox" className="icon-check" checked={Boolean(settings.ties)} onChange={e => settingsActions.set({ties: e.target.checked})} />} />
      <FormRow label="Trim long jumps" htmlFor="trims" control={<input id="trims" type="checkbox" className="icon-check" checked={Boolean(settings.trims)} onChange={e => settingsActions.set({trims: e.target.checked})} />} />
@@ -71,7 +71,7 @@ export function DocumentSettings() {
      <FormNumber id="comp" label="Pull compensation" ariaLabel="Pull compensation" stored={String(settings.compensation ?? '')}
       commit={text => settingsActions.set({compensation: Number(text)})} range={COMP_RANGE} hint={rangeText(COMP_RANGE, '')} />
     </div>
-   </details>
+   </Fold>
   );
  }
  return (
