@@ -29,8 +29,9 @@ const expectFixed=(before,after,name)=>{
  expect(Math.abs(after.top-before.top),`${name} y stays put`).toBeLessThanOrEqual(0.5);
 };
 
-// The leaf sits under this point on a fresh 768x1024 tablet.
-const LEAF_POINT={x:203,y:544};
+// The leaf sits under this point on a fresh 768x1024 tablet. The Fit hoop fits the drawing beside the Layers column, so the
+// leaf sits at a different point than it did before that fit.
+const LEAF_POINT={x:253,y:545};
 
 for(const pointer of ['touch','mouse']){
  test(`768x1024: a ${pointer} tap on the leaf leaves the hoop where it was`,async({page})=>{

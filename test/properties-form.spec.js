@@ -207,3 +207,51 @@ test('Quitar on a phone is a word with no glyph', async({page})=>{
  await expect(clear).toHaveText('Quitar');
  await expect(clear.locator('svg')).toHaveCount(0);
 });
+
+// When a sheet opens, the hoop must lie wholly in the canvas area the sheet leaves visible: above the sheet in portrait,
+// beside it in landscape. Measured from the page, after the sheet's opening refit has settled.
+async function visibleCanvasArea(page){
+ return page.evaluate(()=>{
+  const r=el=>{const b=el.getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom};};
+  const canvas=r(document.querySelector('.layout main .canvas'));
+  const sheet=document.querySelector('.layout>aside.panel.sheet-open');
+  if(!sheet)return canvas;
+  const s=r(sheet);
+  // A side sheet takes the canvas's right part; a bottom sheet its lower part.
+  if(s.r-s.l>=(canvas.r-canvas.l)*0.9)return {...canvas,b:Math.min(canvas.b,s.t)};
+  return {...canvas,r:Math.min(canvas.r,s.l)};
+ });
+}
+
+async function expectHoopInVisibleArea(page){
+ const area=await visibleCanvasArea(page);
+ const hoop=await page.locator('#hoopOuter').boundingBox();
+ expect(hoop,'hoop is drawn').not.toBeNull();
+ expect(hoop.x,'hoop left edge in the visible canvas').toBeGreaterThanOrEqual(area.l-0.5);
+ expect(hoop.y,'hoop top edge in the visible canvas').toBeGreaterThanOrEqual(area.t-0.5);
+ expect(hoop.x+hoop.width,'hoop right edge in the visible canvas').toBeLessThanOrEqual(area.r+0.5);
+ expect(hoop.y+hoop.height,'hoop bottom edge in the visible canvas').toBeLessThanOrEqual(area.b+0.5);
+}
+
+for(const [width,height] of SIZES)for(const state of ['nothing','rectangle']){
+ test(`hoop stays in the visible canvas with Properties open on ${width}x${height}, ${state}`,async({page})=>{
+  await page.setViewportSize({width,height});
+  await page.goto('/');
+  await clearDialogs(page);
+  await setUp(page,state);
+  await openPropertiesOnPhone(page,width,height);
+  await page.waitForTimeout(450);
+  await expectHoopInVisibleArea(page);
+ });
+}
+
+test('hoop stays in the visible canvas with Layers open on 844x390',async({page})=>{
+ await page.setViewportSize({width:844,height:390});
+ await page.goto('/');
+ await clearDialogs(page);
+ await page.locator('#phoneMenu').click();
+ await page.locator('#menuLayers').click();
+ await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
+ await page.waitForTimeout(450);
+ await expectHoopInVisibleArea(page);
+});

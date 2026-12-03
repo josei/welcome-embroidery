@@ -101,8 +101,7 @@ phoneSheetState.subscribe(() => {
     return;
   }
   // Pan now, once the sheet is laid out, and again when its height transition ends, in case the sheet was still moving.
-  // Layers on a portrait phone refits the design above the sheet; Properties, and Layers in landscape, only pan.
-  const portrait = matchMedia('(orientation: portrait)').matches;
+  // Every sheet refits the design into the part of the canvas it leaves visible: above the sheet in portrait, beside it in landscape.
   // The first frame can run before the sheet is in the DOM, so the pan waits for it: measured without it, the view would
   // centre on the whole canvas and leave the design under the sheet.
   let frames = 0;
@@ -112,8 +111,7 @@ phoneSheetState.subscribe(() => {
       requestAnimationFrame(pan);
       return;
     }
-    if (sheet === 'layers' && portrait) editor.canvas?.fitAboveSheet();
-    else editor.canvas?.panToReveal();
+    editor.canvas?.fitAboveSheet();
   };
   requestAnimationFrame(pan);
   const sheetEl = document.querySelector('.layout>aside.panel.sheet-open');

@@ -61,7 +61,7 @@ async function openProperties(page){
 }
 
 for(const lang of LANGS)for(const [width,height] of PHONES){
- test(`opening Properties pans without zooming, and closing restores the view (${lang} ${width}x${height})`,async({page})=>{
+ test(`opening Properties keeps the selection in view, and closing restores the view (${lang} ${width}x${height})`,async({page})=>{
   const errors=await openPhone(page,width,height,lang);
   await page.locator('#rect').tap();
   await expect(page.locator('.sel-box')).toBeVisible();
@@ -74,7 +74,7 @@ for(const lang of LANGS)for(const [width,height] of PHONES){
   const before={view:await viewBox(page),pct:await page.locator('#zoomPct').textContent()};
   await openProperties(page);
   await expectSelectionInView(page);
-  expect(await page.locator('#zoomPct').textContent(),'zoom is unchanged while Properties is open').toBe(before.pct);
+  // Opening Properties refits the design into the part of the canvas the sheet leaves visible, so zoom may change while it is open.
   await page.locator('#inspector .close-control').click();
   await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
   await expect.poll(()=>viewBox(page)).toEqual(before.view);

@@ -7,7 +7,7 @@ test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 // The leaf sits under this point on a fresh 768x1024 tablet.
-const LEAF_POINT={x:203,y:544};
+const LEAF_POINT={x:253,y:545};
 const selectedIds=page=>page.locator('.object-row.selected').evaluateAll(rows=>rows.map(r=>r.dataset.id));
 const armed=page=>page.locator('#art.art-pin').count().then(n=>n>0);
 

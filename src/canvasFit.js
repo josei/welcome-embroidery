@@ -55,7 +55,7 @@ export function createCanvasFit(/** @type {any} */ {vp,apply,size,container,api,
   function fitAll(){const b=contentBounds();fitRect(b[0],b[1],b[2],b[3],56,railInset(container));}
   function fitSelection(){const ids=api.ids();if(!ids.length)return fitAll();{const b=contentBounds(ids);fitRect(b[0],b[1],b[2],b[3],90,{...toolbarInset(container),...railInset(container)});}}
   // Refits the whole design into the part of the canvas no open phone sheet or toolbar covers, so a design that is larger than that part
-  // still shows its full extent above the sheet. Used when Layers opens on a portrait phone.
+  // still shows its full extent above the sheet. Used when a sheet opens on a phone.
   function fitAboveSheet(){const b=contentBounds(),t=toolbarInset(container),r=railInset(container);fitRect(b[0],b[1],b[2],b[3],56,{top:t.top+r.top,right:t.right+r.right,bottom:t.bottom+r.bottom,left:t.left+r.left});}
   function revealSelection(){const ids=api.ids();if(!ids.length)return;const b=contentBounds(ids),ins=toolbarInset(container),{w,h}=size(),[x0,y0]=toScreen(b[0],b[1]),[x1,y1]=toScreen(b[2],b[3]);if(!(x0<RULER||y0<RULER+ins.top||x1>w-ins.right||y1>h-ins.bottom))return;fitRect(b[0],b[1],b[2],b[3],90,ins);}
   // Pans, without zooming, so the selection sits in the part of the canvas no sheet or floating bar covers. The selection's
