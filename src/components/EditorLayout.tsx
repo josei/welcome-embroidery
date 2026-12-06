@@ -119,23 +119,30 @@ export function EditorLayout() {
  const hand = useSyncExternalStore(handModeState.subscribe, handModeState.get);
  const panning = useSyncExternalStore(panningState.subscribe, panningState.get);
  const deletingGuide = useSyncExternalStore(deletingGuideState.subscribe, deletingGuideState.get);
- // The Layers list is a scroll region on a phone: the sheet marks itself while rows lie past its bottom edge, so the
- // edge fades and shows that more rows can be reached by scrolling. Once the list is read to its end, the mark is cleared.
+ // The Layers list is a scroll region: the sheet marks itself while rows lie past its bottom edge, so the edge fades and
+ // shows that more rows can be reached by scrolling. Once the list is read to its end, the mark is cleared. On a phone the
+ // sheet itself scrolls; at tablet width the sheet is capped and only its list (#objects) scrolls inside it.
  useEffect(() => {
   const sheet = document.getElementById('layersSheet');
   if (!sheet) return;
+  const scroller = () => {
+   const list = document.getElementById('objects');
+   return list && getComputedStyle(list).overflowY === 'auto' && getComputedStyle(sheet).overflowY !== 'auto' ? list : sheet;
+  };
   const update = () => {
-   sheet.dataset.more = String(sheet.scrollTop + sheet.clientHeight < sheet.scrollHeight - 2);
+   const s = scroller();
+   sheet.dataset.more = String(s.scrollTop + s.clientHeight < s.scrollHeight - 2);
   };
   update();
-  sheet.addEventListener('scroll', update, {passive: true});
+  // Scroll events do not bubble, but a capturing listener on the sheet hears the list's scrolling too.
+  sheet.addEventListener('scroll', update, {passive: true, capture: true});
   const resize = new ResizeObserver(update);
   resize.observe(sheet);
   // Rows change with the document, and the sheet's class changes when it opens or closes (a hidden sheet has no size).
   const content = new MutationObserver(update);
   content.observe(sheet, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class']});
   return () => {
-   sheet.removeEventListener('scroll', update);
+   sheet.removeEventListener('scroll', update, {capture: true});
    resize.disconnect();
    content.disconnect();
   };

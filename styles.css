@@ -1086,10 +1086,13 @@ body{height:100dvh;min-height:0;overflow:hidden}
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
 .canvas .floating{left:auto;right:12px;top:68px;transform:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;justify-content:flex-end;gap:4px;width:auto;max-width:calc(100% - 24px);max-height:none;overflow:visible;padding:6px;grid-template-columns:none}
 .canvas .floating .tb-start::before{left:-2px;right:auto;top:5px;bottom:5px;width:1px;height:auto}
-/* The Layers heading stays at the top of its column: only the list scrolls, inside the space under the heading. */
+/* Layers takes the top of the right column, capped at 40% of its height; Properties takes the rest. Its heading stays put and only the
+   list scrolls, inside the space under the heading. When the rows run past the list's bottom edge the edge fades, as on a phone. */
+.layout{grid-template-rows:fit-content(40%) minmax(0,1fr)}
 .layout>#layersSheet{display:flex;flex-direction:column;overflow:hidden;padding-top:0}
 .layout>#layersSheet>.layers-head{flex:none;margin:0;padding:12px 0}
 .layout>#layersSheet #objects{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
+.layout>#layersSheet[data-more=true]{background:linear-gradient(to bottom,#fff calc(100% - 40px),#eef1ef 100%) #fff}
 }
 /* The bar opens with its first button, so a divider above or beside that button would be a stray line. */
 @media (max-width:1024px){.canvas .floating>:first-child.tb-start::before{display:none}}
