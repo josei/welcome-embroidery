@@ -54,7 +54,7 @@ export function createCanvas(/** @type {any} */ api){
   window.addEventListener('pointerup',()=>editing.showSnap(null));
 
   // ---- viewport ---------------------------------------------------------------------------------------------
-  // The drawing area is #art itself: on a portrait tablet the tool rail takes the canvas's left 64 px, and #art is set
+  // The drawing area is #art itself: on a portrait tablet the tool rail takes the canvas's left 78 px, and #art is set
   // beside it. Mapping the scene across the container instead would squeeze it sideways by the rail's share, and a
   // wider container (a folded panel) would stretch it again, so the scene is laid out across #art's own box.
   function drawArea(){const r=svg.getBoundingClientRect(),c=container.getBoundingClientRect();

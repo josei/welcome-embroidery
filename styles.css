@@ -699,8 +699,7 @@ input[type=checkbox]{accent-color:var(--teal)}
 }
 
 /* Portrait tablets (601-1024 px wide, taller than wide) lay out as one screen with no page scroll:
-   a 56 px top bar (Menu, title, Undo, Redo, Save and Export); a 64 px tool rail on the canvas's left edge that shows
-   the desktop's icons alone, each in a 44 px button; the canvas; a 44 px status line; and a 300 px right-hand column with
+   a 56 px top bar (Menu, title, Undo, Redo, Save and Export); a 78 px tool rail on the canvas's left edge, built from the phone's tiles (a glyph over a word); the canvas; a 44 px status line; and a 300 px right-hand column with
    Layers on top and Properties below, both always open, as the desktop shows them side by side. The 2D / Stitches / 3D
    switch sits over the canvas's top-right, as it does on the desktop. The inspector column never overlays the canvas, and
    each panel scrolls inside itself. The zoom control floats bottom-right in the canvas. */
@@ -740,15 +739,12 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .layout>#inspector{grid-column:2;grid-row:2;border-top:1px solid #e3e6e1}
 .layout>#layersSheet .layers-head .inspector-toggle,.layout>#inspector .drawer-head{display:none}
 .canvas{flex:1 1 0;height:auto;min-height:0}
-.canvas .tool-rail{position:absolute;left:0;top:0;bottom:0;width:64px;max-height:none;z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 4px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-right:1px solid #e3e6e1}
-.canvas .tool-rail>button.icon-button,.canvas .tool-rail>.icon-button{width:56px;min-width:56px;height:44px;min-height:44px;align-self:center;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-/* Each tile shows its word under the glyph, as the phone tool dock does, so a first-time user reads Polygon, Photo, Star and
-   Trace without hovering. The word is the same shared tile (.rail-label) the phone dock uses. */
-.canvas .tool-rail .rail-label{display:block;max-width:100%;overflow:hidden;white-space:nowrap;line-height:1.1;color:#4d5a54}
-.canvas .tool-rail .icon-button.active-tool .rail-label{color:var(--teal-deep)}
-.canvas .tool-rail .icon-button .icon{width:20px;height:20px}
-.canvas #art{inset:0 0 0 64px;width:calc(100% - 64px)!important}
-.canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{left:64px}
+.canvas .tool-rail{position:absolute;left:0;top:0;bottom:0;box-sizing:border-box;width:78px;max-height:none;z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-right:1px solid #e3e6e1}
+/* The tablet rail's tiles are the phone's ChromeTile at the rail's width: each shows its glyph over its word, at the phone tile's 44 px height, and twelve of
+   them stack in the column. */
+.canvas .tool-rail .chrome-tile{width:100%;flex:none}
+.canvas #art{inset:0 0 0 78px;width:calc(100% - 78px)!important}
+.canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{left:78px}
 /* The pull estimate sits under the camera presets, which are below the switch, so it never covers a preset. */
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
    small; the element's box is the hit area. The status line grows from 28 to 44 px so the Messages button fits its height. */
@@ -1115,18 +1111,6 @@ html[data-input="touch"] .tool-row .icon-button:not(.active-tool):hover{backgrou
 /* A checkbox and its label share one row at every width and in both languages: the box is centred on the label's line,
    and a label that wraps stays beside the box. */
 label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
-
-/* Phone and tablet tool tiles are the desktop tool row's tiles: the grey fill, and the teal stripe on the armed tool. */
-@media (max-width:1024px){
-/* The label box fills its tile and centres its word, so the box is never narrower than the text: negative tracking
-   can push the ink past a shrink-wrapped box, which overflow:hidden then clips. */
-/* Tablet rail words only; the phone tiles set their own word size (ChromeTile). */
-.canvas .tool-rail .rail-label{font-size:10.5px;letter-spacing:-.02em;width:100%;text-align:center}
-/* Spanish labels are longer ("Seleccionar", "Rectángulo"): a touch smaller keeps a visible margin inside each tile. */
-/* Spanish dock labels run wider than English ones ("Seleccionar" is the longest), so every tile's label is set a half pixel
-   smaller and tighter: at 360 px the longest label then keeps about 4 px clear of each side of its tile. */
-html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.04em}
-}
 
 /* Stitches and 3D on a landscape phone and on tablets. The status row keeps one progress state, the compile or issue text,
    beside the Messages pill: the playback row above already reports how far the simulation has run, so its "Ready to

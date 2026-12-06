@@ -22,7 +22,7 @@ for(const lang of ['en','es']) for(const touch of [false,true]) test(`tool palet
  await page.getByRole('button',{name:/^(Fit hoop|Ajustar bastidor)$/}).click();
  const rail=await box(page,'.canvas .tool-rail');
  const canvas=await box(page,'.canvas');
- const lefts=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.canvas .tool-rail .icon-button')].map(b=>Math.round(b.getBoundingClientRect().left)))]);
+ const lefts=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.canvas .tool-rail button')].map(b=>Math.round(b.getBoundingClientRect().left)))]);
  expect(lefts,'every tool sits in the same column').toHaveLength(1);
  // The palette docks beside the ruler, inside the canvas, and the canvas keeps its full 504 px width at this size.
  expect(rail.l).toBeGreaterThanOrEqual(canvas.l);

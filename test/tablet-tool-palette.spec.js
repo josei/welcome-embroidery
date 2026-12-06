@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 // The tablet portrait tool palette shows the desktop's icons, one per tool, in the same order, with the same accessible
-// names. It shows no text labels, and every button is at least 44 px, the touch target the phone tool dock uses.
+// names. Each tool is a glyph over its word, drawn as the phone tool dock's tile, and every button is at least 44 px, the touch target the phone tool dock uses.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -13,7 +13,7 @@ const palette=page=>page.evaluate(()=>[...document.querySelectorAll('.tool-rail 
   symbol:e.querySelector('use')?.getAttribute('href')??null,
   name:e.getAttribute('aria-label'),
   w:r.width,h:r.height,
-  labels:[...e.querySelectorAll('.rail-label')].filter(l=>getComputedStyle(l).display!=='none'&&l.textContent.trim()).map(l=>l.textContent.trim()),
+  labels:[...e.querySelectorAll('.tile-word')].filter(l=>getComputedStyle(l).display!=='none'&&l.textContent.trim()).map(l=>l.textContent.trim()),
  };}));
 
 async function open(page,width,height,lang){

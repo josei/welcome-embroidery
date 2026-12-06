@@ -31,11 +31,11 @@ for(const lang of ['en','es']){
   const small=await page.evaluate(()=>{const sel='.top button, .top input, .tool-rail button, .canvas .floating button, .canvas .zoombar button, .canvas .canvas-views button, .layers-head button, #layersSheet button, #inspector button, #inspector input:not([type=checkbox]):not(.sr-only), #inspector select:not(.sr-only)';
    return [...document.querySelectorAll(sel)].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&(r.width<43.5||r.height<43.5)}).map(e=>(e.id||e.className||e.tagName)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height));});
   expect(small,'controls under 44x44').toEqual([]);
-  const labels=await page.evaluate(()=>[...document.querySelectorAll('.tool-rail .rail-label')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent.trim()));
+  const labels=await page.evaluate(()=>[...document.querySelectorAll('.tool-rail .tile-word')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent.trim()));
   expect(labels.length,'every tool on the rail shows its word').toBeGreaterThan(10);
   expect(labels.every(Boolean),'no tool word is empty').toBe(true);
   const rail=await rect(page,'.tool-rail');
-  expect(Math.round(rail.width)).toBe(64);
+  expect(Math.round(rail.width)).toBe(78);
   expect(errors).toEqual([]);
  });
 

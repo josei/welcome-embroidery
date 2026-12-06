@@ -50,7 +50,7 @@ const resetLabel = t('Zoom to 100%');
 
 // The add buttons of the dock and the rail: each adds its shape through the same command the desktop uses. A keyboard add
 // moves focus to the new object's Stitch type controls, as the desktop add does; lettering keeps focus where it is.
-function addShape(kind: 'rect' | 'ellipse' | 'text', keyboard: boolean) {
+export function addShape(kind: 'rect' | 'ellipse' | 'text', keyboard: boolean) {
  toolActions.press('select');
  toolbarActions.addShape(kind);
  if (keyboard && kind !== 'text') setTimeout(focusStitchType, 0);
@@ -141,20 +141,20 @@ export function ContextBar({tablet = false}: {tablet?: boolean}) {
 }
 
 // The tool tile's word and name. On a touch screen a path being drawn says "Done", since tapping the tile again finishes it.
-function pathTile(current: string, touch: boolean) {
+export function pathTile(current: string, touch: boolean) {
  const finishing = current === 'path';
  const tip = finishing ? 'Finish path (Enter · click first point to close · Esc cancels)' : t('Draw path ({shortcut})', {shortcut: shortcutFor('path')});
  if (finishing && touch) return {word: t('Done'), name: t('Finish path')};
  return {word: t('Path'), name: finishing ? t('Finish path') : tip};
 }
 
-function useTool() {
+export function useTool() {
  return useSyncExternalStore(toolMode.subscribe, toolMode.get);
 }
 
 // Whether a lettering box is open over the canvas. While it is, the Text tile is the selected one, and the Select tile is not,
 // so the dock never shows two tiles selected at once.
-function useEditingText() {
+export function useEditingText() {
  return useSyncExternalStore(interactionState.subscribe, interactionState.get).canvasText != null;
 }
 

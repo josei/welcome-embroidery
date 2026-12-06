@@ -47,6 +47,7 @@ import {StitchTypeRows} from './StitchTypeRows';
 import {ThreadPlan} from './ThreadPlan';
 import {PathTool, PenTool, SelectTool, ToolButtons} from './ToolButtons';
 import {ContextBar, LandscapeRail, PhoneDock} from './ContextBar';
+import {TabletToolRail} from './TabletToolRail';
 import {TransformPanel} from './TransformPanel';
 import {ObjectList, ObjectListHead} from './ObjectList';
 import {PhotoStitch} from './PhotoStitch';
@@ -349,7 +350,7 @@ export function EditorLayout() {
           </div>
         ) : null}
         <div className={canvasClass}>
-          {phone ? null : landscapePhone ? <LandscapeRail /> : toolRail}
+          {phone ? null : landscapePhone ? <LandscapeRail /> : tabletChrome ? <TabletToolRail onTrace={() => setTraceDialogOpen(true)} /> : toolRail}
           {/* The canvas-top slot: the 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does
               on the desktop, and the 3D camera presets share its row or sit under it. A tablet has the strip above instead. */}
           <div className={"canvas-top"}>

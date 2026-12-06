@@ -17,7 +17,7 @@ async function checkRail(page){
  expect(await rail.evaluate(e=>e.scrollHeight<=e.clientHeight+1),'the rail does not scroll').toBe(true);
  for(const id of RAIL_TOOLS){
   const button=page.locator(`.canvas .tool-rail #${id}`);
-  const word=button.locator('.rail-label');
+  const word=button.locator('.tile-word');
   await expect(button,`${id} is shown`).toBeVisible();
   await expect(word,`${id} shows its word`).toBeVisible();
   const name=await button.getAttribute('aria-label');
