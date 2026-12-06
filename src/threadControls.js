@@ -14,6 +14,8 @@ import {lang, t} from './i18n.js';
 import {getPlan, getCompileError, compileNow} from './compileService.js';
 import {editor} from './editorContext.js';
 import {formatNumber} from './decimalText.js';
+import {replaceThread} from './editOps.js';
+import {STACKED_LAYOUT_QUERY} from './components/HoopFields';
 
 const THREAD_SELECT_IDS = ['#thread', '#blendThread', '#blendPalette0', '#blendPalette1', '#blendPalette2', '#blendPalette3'];
 /** @type {HTMLSelectElement[]} */
@@ -56,7 +58,77 @@ export function syncThreads() {
   }
 }
 
-/** Draws the thread plan panel's rows. */
+/**
+ * Replaces a thread in every object that sews in it, as one undo step. The count is replaceThread's own: the objects it
+ * changed, in their fill, border, blend or blend palette. Stitch layers keep their imported colours, so a plan row that
+ * only comes from a stitch layer changes nothing, and the toast says so rather than naming objects.
+ * @param {string} from
+ * @param {string} to
+ */
+function replaceThreadFromPlan(from, to) {
+  let changed = 0;
+  const applied = editor.transact(() => { changed = replaceThread(/** @type {any} */ (documentNow().doc), from, to); });
+  if (!applied) return;
+  editor.toast(changed
+    ? t('Replaced {thread} in {n} objects.', {thread: from, n: changed})
+    : t('No object sews in {thread}: stitch layers keep their own colours.', {thread: from}));
+}
+
+/**
+ * A thread plan row on phones and tablets: the block's name and its time in a form row, and the panel's thread button in the
+ * control column. The picker opened from it has no "None" choice, and a match from the user's threads shows under the button.
+ * @param {any} block
+ * @param {number} i
+ * @param {{hex: string} | null | undefined} near the user's thread closest to the block's colour, if any
+ * @returns {HTMLElement}
+ */
+function planFormRow(block, i, near) {
+  const row = document.createElement('div');
+  row.className = 'form-row plan-row plan-form-row';
+  const label = document.createElement('div');
+  label.className = 'form-label';
+  const name = document.createElement('span');
+  name.textContent = `${i + 1}. ${t('{n} stitches', {n: block.stitches})}`;
+  const caption = document.createElement('small');
+  caption.className = 'plan-caption';
+  caption.textContent = `${formatNumber(block.mm / 1000, lang, 2)} m · ${blockTimeLabel(blockSeconds(block))}`;
+  label.append(name, caption);
+  const control = document.createElement('div');
+  control.className = 'form-control';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'form-field form-choice-button form-select plan-thread-btn';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.title = t('Replace this thread everywhere');
+  const swatch = document.createElement('span');
+  swatch.className = 'sw';
+  swatch.style.background = block.thread;
+  const thread = document.createElement('span');
+  thread.textContent = threadName(block.thread);
+  button.append(swatch, thread);
+  button.setAttribute('aria-label', `${i + 1}. ${threadName(block.thread)}`);
+  const owner = `plan-${i}`;
+  button.onclick = event => {
+    event.preventDefault();
+    if (threadPopoverState.get().owner?.id === owner) closeThreadPopover();
+    else openThreadPopover({id: owner, value: block.thread, allowNone: false, onPick: hex => replaceThreadFromPlan(block.thread, hex)},
+      button.getBoundingClientRect(), button);
+  };
+  control.append(button);
+  if (near) {
+    const match = document.createElement('span');
+    match.className = 'stock-match';
+    const dot = document.createElement('span');
+    dot.className = 'sw';
+    dot.style.background = near.hex;
+    match.append(dot, ` ${t('Closest of your threads')}: ${near.hex}`);
+    control.append(match);
+  }
+  row.append(label, control);
+  return row;
+}
+
+/** Draws the thread plan panel's rows: a form row each on phones and tablets, a select to replace the thread on desktop. */
 export function renderPlan() {
   const list = /** @type {HTMLElement | null} */ (document.getElementById('planList'));
   if (!list) return;
@@ -66,8 +138,14 @@ export function renderPlan() {
   const stock = threadStock();
   setThreadStock({info: stock.invalid || stock.colours.length ? t('{n} threads, {m} lines ignored', {n: stock.colours.length, m: stock.invalid}) : ''});
   if (!plan) return;
+  const stacked = window.matchMedia(STACKED_LAYOUT_QUERY).matches;
   const blocks = threadPlan(plan);
   blocks.slice(0, 60).forEach((block, i) => {
+    const near = nearestStockThread(block.thread, stock.colours);
+    if (stacked) {
+      list.append(planFormRow(block, i, near));
+      return;
+    }
     const row = document.createElement('div');
     row.className = 'plan-row';
     const pick = document.createElement('select');
@@ -78,13 +156,7 @@ export function renderPlan() {
     pick.append(new Option(t('Replace with…'), ''));
     for (const [name, hex] of THREAD_PALETTE) pick.append(new Option(t(name), hex));
     pick.onchange = () => {
-      const from = block.thread, to = pick.value;
-      if (!to) return;
-      const count =
-        documentNow().doc.objects.filter((/** @type {any} */ object) => object.kind !== 'stitch_layer' && object.thread && object.thread.toLowerCase() ===
-        from.toLowerCase()).length;
-      editor.edit([{op: 'replace_thread', from, to}]);
-      editor.toast(t('Replaced {thread} in {n} objects.', {thread: from, n: count}));
+      if (pick.value) replaceThreadFromPlan(block.thread, pick.value);
     };
     const swatch = document.createElement('span');
     swatch.className = 'sw';
@@ -97,7 +169,6 @@ export function renderPlan() {
     `${blockTimeLabel(blockSeconds(block))}`;
     row.append(swatch, name, count);
     row.append(pick);
-    const near = nearestStockThread(block.thread, stock.colours);
     if (near) {
       const match = document.createElement('span');
       match.className = 'stock-match';
@@ -197,4 +268,6 @@ export function mountThreadControls() {
   syncThreads();
   editor.syncThreads = syncThreads;
   editor.renderPlan = renderPlan;
+  // A phone or tablet turns the plan's rows into form rows, so the rows are drawn again when the layout changes.
+  matchMedia(STACKED_LAYOUT_QUERY).addEventListener('change', renderPlan);
 }

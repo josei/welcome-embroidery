@@ -3,7 +3,8 @@ import {documentState, settingsActions} from '../documentState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {FABRIC_PROFILES} from '../engine.js';
 import {rangeText} from '../fieldRanges.js';
-import {FormNumber, FormRow, FormSelect} from './FormControls';
+import {FormNumber, FormNumberRow, FormSection, FormSelect, FormToggle} from './FormControls';
+import {t} from '../i18n.js';
 import {useHoopInProperties} from './HoopFields';
 import {Fold} from './Fold';
 
@@ -61,15 +62,14 @@ export function DocumentSettings() {
   // Phones and tablets: the advanced settings are form rows under the same summary. Each range is the note under its field.
   return (
    <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings">
-    <div className="form-group">
-     <FormRow label="Tie-in / tie-off" htmlFor="ties" control={<input id="ties" type="checkbox" className="icon-check" checked={Boolean(settings.ties)} onChange={e => settingsActions.set({ties: e.target.checked})} />} />
-     <FormRow label="Trim long jumps" htmlFor="trims" control={<input id="trims" type="checkbox" className="icon-check" checked={Boolean(settings.trims)} onChange={e => settingsActions.set({trims: e.target.checked})} />} />
-     <FormNumber id="trimMm" label="Trim jumps from" ariaLabel="Trim jumps from" stored={String(settings.trimMm ?? '')}
-      commit={text => settingsActions.set({trimMm: text === '' ? 5 : Number(text)})} range={TRIM_RANGE} hint={rangeText(TRIM_RANGE, '')} options={{allowEmpty: true}}
+    <FormSection caption={t('Measures in mm')}>
+     <FormToggle id="ties" label="Tie-in / tie-off" checked={Boolean(settings.ties)} onChange={checked => settingsActions.set({ties: checked})} />
+     <FormToggle id="trims" label="Trim long jumps" checked={Boolean(settings.trims)} onChange={checked => settingsActions.set({trims: checked})} />
+     <FormNumberRow id="trimMm" label="Trim jumps from" ariaLabel="Trim jumps from" field={trim} placeholder="5" hint={rangeText(TRIM_RANGE, '')}
       title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" />
      <FormNumber id="comp" label="Pull compensation" ariaLabel="Pull compensation" stored={String(settings.compensation ?? '')}
       commit={text => settingsActions.set({compensation: Number(text)})} range={COMP_RANGE} hint={rangeText(COMP_RANGE, '')} />
-    </div>
+    </FormSection>
    </Fold>
   );
  }

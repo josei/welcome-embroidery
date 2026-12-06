@@ -31,7 +31,7 @@ export function ThreadPopover() {
   if (!owner) return;
   const onPointer = (e: PointerEvent) => {
    const target = e.target as Element;
-   if (ref.current && !ref.current.contains(target) && !target.closest?.('.thread-btn')) closeThreadPopover();
+   if (ref.current && !ref.current.contains(target) && !target.closest?.('.thread-btn, .plan-thread-btn')) closeThreadPopover();
   };
   const onKey = (e: KeyboardEvent) => {
    if (e.key === 'Escape') {
@@ -62,7 +62,7 @@ export function ThreadPopover() {
   <div id="threadPop" ref={ref} role="dialog" aria-label={t('Choose a thread color')} hidden={!owner} style={{left: place.left, top: place.top}}>
    {owner && (
     <>
-     <button type="button" className="none-btn" onClick={() => pick('')}>{t('None')}</button>
+     {owner.allowNone !== false && <button type="button" className="none-btn" onClick={() => pick('')}>{t('None')}</button>}
      <div className="grid">
       {THREAD_PALETTE.map(([name, hex]) => (
        <button key={hex} type="button" style={{background: hex}} title={t(name)} aria-label={t(name)} aria-pressed={hex === cur} onClick={() => pick(hex)} />

@@ -129,4 +129,7 @@ export const ES_ADDITIONS={
 'Loupe':'Lupa','Reset the camera':'Restablecer la cámara',
 'Measures in mm':'Medidas en mm','Default stitches':'Puntadas por defecto','For objects without their own value':'Para objetos sin valor propio',
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',
+'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
+'Tap a thread to change it everywhere':'Toca un hilo para cambiarlo en todo el diseño',
+'My threads':'Mis hilos','One hex color per line':'Un color hex por línea',
 };

@@ -5,7 +5,7 @@ import {HOOP_SIDE_RANGE} from '../fieldRanges.js';
 import {FormAction, FormRow, FormSection, FormSelect} from './FormControls';
 import {t} from '../i18n.js';
 // The stacked layout, where Layers and Properties panels stack: the same condition styles.css uses for them.
-const STACKED_LAYOUT_QUERY = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)';
+export const STACKED_LAYOUT_QUERY = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)';
 function subscribeStacked(onChange: () => void) {
  const query = window.matchMedia(STACKED_LAYOUT_QUERY);
  query.addEventListener('change', onChange);

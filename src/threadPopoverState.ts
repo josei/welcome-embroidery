@@ -8,6 +8,8 @@ export interface ThreadOwner {
   id: string;
   value: string;
   onPick: (hex: string) => void;
+  /** False hides the picker's "None" choice, for a control that must always name a thread. Defaults to showing it. */
+  allowNone?: boolean;
 }
 
 export interface ThreadPopover {

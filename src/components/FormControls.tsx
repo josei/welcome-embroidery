@@ -368,7 +368,7 @@ export function FormButtonPair({id, rowId, hidden, first, second}: {
  * A labelled text box in the form's row: the label takes the label column and the box fills the control column at the field
  * height, with the field's border and radius. Its value and change handler are the caller's.
  */
-export function FormText({id, rowId, hidden, label, value, onChange, placeholder, inputMode, maxLength, disabled = false}: {
+export function FormText({id, rowId, hidden, label, value, onChange, placeholder, inputMode, maxLength, disabled = false, rows}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -379,6 +379,8 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
   inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
   maxLength?: number;
   disabled?: boolean;
+  /** Set for a list of lines (one value per line): the box is a textarea of that many lines, at the field's width. */
+  rows?: number;
 }) {
   return (
     <FormRow
@@ -386,10 +388,13 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
       hidden={hidden}
       label={label}
       htmlFor={id}
-      control={
+      control={rows ? (
+        <textarea id={id} rows={rows} className="form-field form-textarea" value={value} placeholder={placeholder}
+          disabled={disabled} onChange={e => onChange(e.target.value)} />
+      ) : (
         <input id={id} type="text" className="form-field" value={value} placeholder={placeholder} inputMode={inputMode}
           maxLength={maxLength} disabled={disabled} onChange={e => onChange(e.target.value)} />
-      }
+      )}
     />
   );
 }

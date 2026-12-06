@@ -43,6 +43,7 @@ import {configureFontsDialog} from './fontsDialogCommands.js';
 
 editor.toast = toast;
 editor.edit = edit;
+editor.transact = transact;
 editor.render = render;
 
 initializeDocument();

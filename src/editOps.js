@@ -207,16 +207,29 @@ export function redworkGroup(doc,ids){if(!Array.isArray(ids)||!ids.length)throw 
     colours.flatMap(c=>objs.filter(o=>threadKey(o)===c));const first=doc.objects.findIndex(o=>chosen.has(o.id));
     doc.objects=[...doc.objects.slice(0,first).filter(o=>!chosen.has(o.id)),...grouped,...doc.objects.slice(first).filter(o=>!chosen.has(o.id))];}
 
-// Replace a thread everywhere: every object sewn in `from` (matched without case) takes `to`. Stitch layers keep the colours they were imported with.
+// Replace a thread everywhere: every object sewn in `from` (matched without case) takes `to`, in its fill, its border, its blend and its blend palette. Stitch layers keep the colours they were imported with. Returns how many objects changed.
 /**
  * @param {Doc} doc
  * @param {string} from
  * @param {string} to
- * @returns {void}
+ * @returns {number}
  */
 export function replaceThread(doc,from,to){const hex=/^#[0-9a-fA-F]{6}$/;
   if(typeof from!=='string'||typeof to!=='string'||!hex.test(from)||!hex.test(to))throw Error('Replace thread needs two colors as #rrggbb.');const f=
-  from.toLowerCase(),t=to.toLowerCase();for(const o of doc.objects)if(o.kind!=='stitch_layer'&&o.thread&&o.thread.toLowerCase()===f)o.thread=t;}
+  from.toLowerCase(),t=to.toLowerCase();
+  /** @param {any} v */
+  const hit=v=>typeof v==='string'&&v.toLowerCase()===f;
+  let changed=0;
+  for(const o of doc.objects){
+    if(o.kind==='stitch_layer')continue;
+    let touched=false;
+    if(hit(o.thread)){o.thread=t;touched=true}
+    if(hit(o.borderThread)){o.borderThread=t;touched=true}
+    if(hit(o.blendThread)){o.blendThread=t;touched=true}
+    if(Array.isArray(o.blendPalette)&&o.blendPalette.some(hit)){o.blendPalette=o.blendPalette.map(c=>hit(c)?t:c);touched=true}
+    if(touched)changed++;
+  }
+  return changed;}
 
 /**
  * @param {Doc} doc

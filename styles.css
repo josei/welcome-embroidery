@@ -266,7 +266,15 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 #discardDialog{width:380px}#discardDialog .discard-actions{justify-content:flex-end}#discardDialog .danger{color:#fff;background:#b42318;border-color:#b42318}#discardDialog .primary{color:#fff;background:var(--primary-fill);border-color:var(--primary-fill)}#discardDialog [hidden]{display:none!important}
 
 .keys-list{--keys-track:10em;columns:260px auto;column-gap:28px;font-size:var(--fs-body);max-height:calc(100vh - 140px);overflow:auto}.keys-group{display:grid;grid-template-columns:var(--keys-track) 1fr;gap:5px 14px;align-items:center;break-inside:avoid;margin-bottom:6px}.keys-list kbd{display:inline-block;justify-self:start;box-sizing:border-box;min-width:2em;text-align:center;font-family:inherit;font-weight:var(--fw-emphasis);font-size:var(--fs-caption);line-height:1.4;background:#f1f3ef;border:1px solid var(--field-line);border-radius:4px;padding:2px 6px;white-space:nowrap}.keys-list h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-caption);letter-spacing:.07em;text-transform:uppercase;color:#66726c}
-#keysDialog{width:min(900px,calc(100vw - 24px))}.plan-list{display:grid;gap:4px;font-size:var(--fs-body)}.plan-row{display:flex;align-items:center;gap:8px}.plan-row .sw{width:14px;height:14px;border-radius:50%;border:1px solid #0003;flex:none}.plan-row .n{margin-left:auto;color:#66726c}#planEmpty[hidden]{display:none}
+#keysDialog{width:min(900px,calc(100vw - 24px))}.plan-list{display:grid;gap:4px;font-size:var(--fs-body)}
+/* A thread plan row on phones and tablets: its block name and time in the label column, the thread button in the control column. */
+.layout>#inspector .plan-form-row{align-items:flex-start}
+.layout>#inspector .plan-form-row>.form-label{padding-top:10px}
+.plan-caption{display:block;font-size:var(--fs-caption);color:var(--mute-text)}
+.plan-form-row>.form-control{gap:2px}
+.plan-form-row>.form-control .stock-match{font-size:var(--fs-caption);color:var(--mute-text)}
+.plan-thread-btn{width:100%}
+.plan-row{display:flex;align-items:center;gap:8px}.plan-row .sw{width:14px;height:14px;border-radius:50%;border:1px solid #0003;flex:none}.plan-row .n{margin-left:auto;color:#66726c}#planEmpty[hidden]{display:none}
 .canvas .floating{display:grid;grid-template-columns:repeat(14,30px);gap:6px 4px;justify-content:center;max-width:calc(100% - 64px);width:max-content}
 .floating .tb-start{position:relative}
 .floating .tb-start::before{content:'';position:absolute;left:-2px;top:5px;bottom:5px;width:1px;background:#e3e6e1}
@@ -1544,6 +1552,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-field{width:100%;min-width:0;height:44px;border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's 16 px. */
 .layout>#inspector .form-field{font-size:16px}
+/* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
+.form-textarea{height:auto;min-height:44px;padding:8px 10px;line-height:1.35;resize:vertical}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
 .form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}

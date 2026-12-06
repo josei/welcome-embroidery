@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import neonGlyphs from '../fonts/neon_blinking/glyphs.json' with {type:'json'};
 import {pinnedMachineFixture} from './fixture-archive.js';
 import {encodeJef} from '../src/encoders/jef.js';
+import {replaceThread} from '../src/editOps.js';
 import {FABRIC_PROFILES,distortionGrid,bundledFontUsage,blockSeconds,blockTimeLabel,initialDocument,compile,encode,applyOperations,geometry,objectBounds,validateDocument,jefWarnings,exportSvg,exportPrintTemplate,exportAppliqueTemplates,isClosedShape,HOOP_PRESETS,batchDocuments,customFontUsage,hoopSize,importStitchLayer,measureText,threadPlan,threadSpans,sewingSeconds,sewingSecondsUpTo,sewingWorksheet,designWarnings,TIP_CATEGORIES,visibleTips,measureBetween,nearestStockThread,parseThreadStock,svgPathFill,parseSvgPath,cornerRadii} from '../src/engine.js';
 
 test('browser and MCP semantic operations share editable document behavior',()=>{
@@ -1819,6 +1820,22 @@ test('replace thread: every object in that color takes the new one, without case
  assert.deepEqual(d.objects.map(o=>o.thread),['#d9897e','#D9897E','#d9897e'],'the two green objects take the pink, the pink one keeps its own case');
  assert.equal(threadPlan(compile(d)).length,1,'one block now');
  assert.throws(()=>applyOperations(d,[{op:'replace_thread',from:'red',to:'#000000'}]),/#rrggbb/);
+});
+
+test('replace thread: a border, a blend and a blend palette in that color change too, and the count names the objects changed',()=>{
+ const d=blank();applyOperations(d,[{op:'add_shape',id:'a',kind:'rect',x:-30,y:-10,width:10,height:10,thread:'#111111',stitch:'fill'},
+  {op:'add_shape',id:'b',kind:'rect',x:0,y:-10,width:10,height:10,thread:'#222222',stitch:'fill'},
+  {op:'add_shape',id:'c',kind:'rect',x:20,y:-10,width:10,height:10,thread:'#333333',stitch:'fill'}]);
+ Object.assign(d.objects[0],{border:true,borderThread:'#527461'});
+ Object.assign(d.objects[1],{blendThread:'#527461'});
+ Object.assign(d.objects[2],{blendPalette:['#527461','#444444']});
+ validateDocument(d);
+ const n=replaceThread(d,'#527461','#d9897e');
+ assert.equal(n,3,'all three objects carry the replaced colour somewhere');
+ assert.equal(d.objects[0].borderThread,'#d9897e','the border thread changes');
+ assert.equal(d.objects[1].blendThread,'#d9897e','the blend colour changes');
+ assert.deepEqual(d.objects[2].blendPalette,['#d9897e','#444444'],'the blend palette entry changes');
+ assert.equal(replaceThread(d,'#527461','#d9897e'),0,'nothing left to change: the count is zero');
 });
 
 test('appliqué templates: each appliqué piece prints as its own 1:1 outline with its name and size; the base is not printed',()=>{
