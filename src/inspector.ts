@@ -4,7 +4,7 @@
 import {documentNow} from './documentState.js';
 import {selState} from './selectionState.js';
 import {setInspectorText} from './inspectorTextState.js';
-import type {SourceInfo} from './inspectorTextState.js';
+import type {SourceInfo, SummaryFact} from './inspectorTextState.js';
 import {setTransformFields, transformActions} from './transformState.js';
 import {setLetteringFields} from './letteringFieldsState.js';
 import {pivotActions, pivotState} from './pivotState.js';
@@ -168,7 +168,17 @@ export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null
       .join(' · '),
     issuesTitle: [...errs, ...tips].map(i => t(i.message)).join('\n'),
   });
+  // The figures show only for a compiled design with no errors; any other state shows the sentence in summary.
+  const facts: SummaryFact[] | null = plan && hasObjects && !compileError && !plan.errors.length
+    ? [
+        {name: t('Stitches'), value: formatCount(plan.count, lang)},
+        {name: t('Thread needed'), value: `${formatNumber(plan.threads.lengthMm / 1000, lang, 1)} m`},
+        {name: t('Colors'), value: String(plan.threads.colours)},
+        {name: t('Sewing time'), value: sewTime(plan)},
+      ]
+    : null;
   setInspectorText({
+    facts,
     summary: plan
       ? countLabel(plan, plan.count) +
           ' · ' +

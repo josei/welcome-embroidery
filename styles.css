@@ -1534,7 +1534,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-row[hidden]{display:none}
 .form-row>.form-label{flex:1 1 calc(50% - 4px);min-width:0}
 .form-row>.form-control{flex:1 1 calc(50% - 4px);min-width:0}
-.form-row>.form-control:has(>select, >.form-action-group, >.form-button){flex:1 0 auto;min-width:calc(50% - 4px)}
+.form-row>.form-control:has(>select, >.form-action-group, >.form-button){flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px)}
 .form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(50% - 56px)}
 .form-row>.form-action-slot{flex:0 0 44px;display:flex;align-items:center;justify-content:center}
 .form-label{font-size:var(--fs-body);color:#4d5a54;min-width:0}
@@ -1544,6 +1544,20 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-field{width:100%;min-width:0;height:44px;border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's 16 px. */
 .layout>#inspector .form-field{font-size:16px}
+/* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
+   takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
+.form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
+.form-command:hover{border-color:#7b9a89}
+.form-command:disabled{opacity:.5;cursor:default}
+.form-command.form-command-full{width:100%}
+.form-command.form-command-half{width:calc(50% - 4px)}
+.form-button-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
+.form-button-pair>.form-command{width:100%}
+.form-facts{margin:0}
+.form-fact{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 8px}
+.form-fact>dt.form-label{flex:1 1 0;min-width:0;margin:0}
+.form-fact>dd{flex:1 1 0;min-width:0;margin:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:var(--fs-body);color:#252c29;text-align:right}
+.form-fact-tick{width:18px;height:18px;flex:none;color:var(--teal)}
 /* A button in the form's control column: a field-height control whose word is centred. */
 .form-button{cursor:pointer;text-align:center;white-space:nowrap}
 /* A button row has no label, so the button always takes the whole row, at every width and in every language, rather than

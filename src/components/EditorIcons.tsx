@@ -437,6 +437,9 @@ export function EditorIcons() {
           <path d={"M3 17 17 3l4 4L7 21z"} />
           <path d={"M7 13l2 2M10 10l2 2M13 7l2 2"} />
         </symbol>
+        <symbol id={"i-apply"} viewBox={"0 0 24 24"}>
+          <path d={"M4.5 12.5l4.5 4.5L19.5 7"} />
+        </symbol>
         
         
         

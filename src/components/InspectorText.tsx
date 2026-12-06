@@ -1,6 +1,8 @@
 import {Fragment, useSyncExternalStore} from 'react';
 import {inspectorTextState} from '../inspectorTextState.js';
 import {layoutState} from '../layoutState.js';
+import {FormFacts} from './FormControls';
+import {useHoopInProperties} from './HoopFields';
 // The inspector heading, the design summary line and a stitch layer's source details, rendered by React. Ids match the
 // markup they replaced, because app.js looked them up by id.
 export function SelectionHeading() {
@@ -9,8 +11,11 @@ export function SelectionHeading() {
  return <h3 id="selected" hidden={layout.objectHeadingHidden}>{heading}</h3>;
 }
 
+// On phones and tablets a compiled design shows its four figures as form rows; any other state keeps the sentence.
 export function DesignSummary() {
- const {summary} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
+ const {summary, facts} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
+ const stacked = useHoopInProperties();
+ if (stacked && facts) return <FormFacts id="stats" facts={facts} />;
  return <p id="stats">{summary}</p>;
 }
 

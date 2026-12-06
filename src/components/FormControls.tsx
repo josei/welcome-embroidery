@@ -313,3 +313,120 @@ export function FormButton({id, rowId, hidden, label = '', onClick, title, disab
     />
   );
 }
+
+/**
+ * A full-width or half-width command button at the field height. Its colours are the desktop button's: a white fill, the field
+ * line for its border and the hover edge. The half width leaves the gap a button pair needs; a row's own column uses full.
+ */
+export function FormCommand({id, label, onClick, title, disabled = false, width = 'full', glyph, children}: {
+  id?: string;
+  onClick?: () => void;
+  title?: string;
+  disabled?: boolean;
+  width?: 'full' | 'half';
+  /** The desktop's icon id, drawn before the label. */
+  glyph?: string;
+  /** The button's label; the same words as the desktop's button. */
+  label?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <button id={id} type="button" className={`form-command form-command-${width}`} title={title} disabled={disabled} onClick={onClick}>
+      {glyph && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>}
+      {label ?? children}
+    </button>
+  );
+}
+
+/**
+ * Two equal command halves in one row. The label column is left empty, so the pair starts on the control column's edge
+ * like a field does, and each half keeps FormCommand's height, border and radius.
+ */
+export function FormButtonPair({id, rowId, hidden, first, second}: {
+  id?: string;
+  rowId?: string;
+  hidden?: boolean;
+  first: {id?: string; label: ReactNode; onClick?: () => void; title?: string; disabled?: boolean; glyph?: string};
+  second: {id?: string; label: ReactNode; onClick?: () => void; title?: string; disabled?: boolean; glyph?: string};
+}) {
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label=""
+      control={
+        <div className="form-button-pair" id={id} role="group">
+          <FormCommand {...first} width="full" />
+          <FormCommand {...second} width="full" />
+        </div>
+      }
+    />
+  );
+}
+
+/**
+ * A labelled text box in the form's row: the label takes the label column and the box fills the control column at the field
+ * height, with the field's border and radius. Its value and change handler are the caller's.
+ */
+export function FormText({id, rowId, hidden, label, value, onChange, placeholder, inputMode, maxLength, disabled = false}: {
+  id: string;
+  rowId?: string;
+  hidden?: boolean;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'search';
+  maxLength?: number;
+  disabled?: boolean;
+}) {
+  return (
+    <FormRow
+      id={rowId}
+      hidden={hidden}
+      label={label}
+      htmlFor={id}
+      control={
+        <input id={id} type="text" className="form-field" value={value} placeholder={placeholder} inputMode={inputMode}
+          maxLength={maxLength} disabled={disabled} onChange={e => onChange(e.target.value)} />
+      }
+    />
+  );
+}
+
+/**
+ * A panel body's section: its unit is named once, in a caption under the heading, and the form rows follow it.
+ */
+export function FormSection({caption, children}: {caption?: ReactNode; children: ReactNode}) {
+  return (
+    <div className="form-section">
+      {caption && <p className="form-caption">{caption}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** One read-only fact: a name in the label column and its value at the right. */
+export interface FormFact {
+  name: string;
+  value: ReactNode;
+  /** Shows the desktop's tick beside the value, for a fact that reads as confirmed. */
+  tick?: boolean;
+}
+
+/** Read-only rows: each name starts on the label column's edge, each value sits at the right of the control column. */
+export function FormFacts({id, facts}: {id?: string; facts: FormFact[]}) {
+  return (
+    <dl className="form-facts" id={id}>
+      {facts.map((fact) => (
+        <div className="form-row form-fact" key={fact.name}>
+          <dt className="form-label">{fact.name}</dt>
+          <dd>
+            {fact.tick && <svg className="icon form-fact-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-apply" /></svg>}
+            <span>{fact.value}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

@@ -5,10 +5,9 @@ import {fillValuesActions, fillValuesState} from '../fillValuesState.js';
 import {runRowsActions, runRowsState} from '../runRowsState.js';
 import {underlayActions, underlayState} from '../underlayState.js';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
-import {selectionLabelsState} from '../selectionLabelsState.js';
+import {t} from '../i18n.js';
 import {useDecimalNumber} from './useDecimalInput';
-import {SliderField} from './SliderField';
-import {FormRow, FormSelect} from './FormControls';
+import {FormRow, FormSection, FormSelect} from './FormControls';
 import {ANGLE_RANGE, ROW_SPACING_RANGE, STITCH_LENGTH_RANGE, rangeText} from '../fieldRanges.js';
 
 // The default stitch settings in the Document section on phones and tablets, shown when nothing is selected. It is a form of its
@@ -17,7 +16,6 @@ import {ANGLE_RANGE, ROW_SPACING_RANGE, STITCH_LENGTH_RANGE, rangeText} from '..
 export function DocumentStitchDefaults() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
- const labels = useSyncExternalStore(selectionLabelsState.subscribe, selectionLabelsState.get);
  const fill = useSyncExternalStore(fillValuesState.subscribe, fillValuesState.get);
  const run = useSyncExternalStore(runRowsState.subscribe, runRowsState.get);
  const underlay = useSyncExternalStore(underlayState.subscribe, underlayState.get);
@@ -27,21 +25,16 @@ export function DocumentStitchDefaults() {
  const stitchLength = useDecimalNumber(panel.stitchLength, text => stitchPanelActions.commitValue('stitchLength', text), STITCH_LENGTH_RANGE);
  return (
   <div className="form-group stitch-defaults-form">
-   <h4 id="stitchTitle" className="section-heading">{labels.stitchTitle}</h4>
+   <h4 id="stitchTitle" className="section-heading">{t('Default stitches')}</h4>
+   <FormSection caption={t('For objects without their own value')}>
    {layout.spacingHidden ? null : (
-    <>
-     <FormRow label={layout.spacingLabel} htmlFor="spacing"
-      note={<>
-       <span className="field-range">{rangeText(ROW_SPACING_RANGE, '')}</span>
-       {spacing.note && <span className="clamp-note" role="status">{spacing.note}</span>}
-       {fill.spacingNote && <small className="field-note" id="spacingNote">{fill.spacingNote}</small>}
-      </>}
-      control={<>
-       <input id="spacing" type="text" inputMode="decimal" className="form-field" aria-label={layout.spacingLabel} {...spacing.inputProps} />
-       <SliderField id="spacingSlider" label={layout.spacingLabel} min={0.25} max={1.2} step={0.05} value={fill.spacing}
-        onCommit={text => fillValuesActions.commit('spacing', text)} />
-      </>} />
-    </>
+    <FormRow label={layout.spacingLabel} htmlFor="spacing"
+     note={<>
+      <span className="field-range">{rangeText(ROW_SPACING_RANGE, '')}</span>
+      {spacing.note && <span className="clamp-note" role="status">{spacing.note}</span>}
+      {fill.spacingNote && <small className="field-note" id="spacingNote">{fill.spacingNote}</small>}
+     </>}
+     control={<input id="spacing" type="text" inputMode="decimal" className="form-field" aria-label={layout.spacingLabel} {...spacing.inputProps} />} />
    )}
    {layout.angleHidden ? null : (
     <FormRow label="Angle (°)" htmlFor="angle"
@@ -67,6 +60,7 @@ export function DocumentStitchDefaults() {
      {underlay.types.map(o => <option key={o.value} value={o.value} title={o.hint}>{formUnderlayName(o.label)}</option>)}
     </FormSelect>
    )}
+   </FormSection>
   </div>
  );
 }

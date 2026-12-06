@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {hoopActions, hoopState} from '../hoopState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {HOOP_SIDE_RANGE} from '../fieldRanges.js';
-import {FormAction, FormRow, FormSelect} from './FormControls';
+import {FormAction, FormRow, FormSection, FormSelect} from './FormControls';
 import {t} from '../i18n.js';
 // The stacked layout, where Layers and Properties panels stack: the same condition styles.css uses for them.
 const STACKED_LAYOUT_QUERY = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)';
@@ -26,7 +26,7 @@ export function HoopFields() {
   // Properties on phones and tablets: a form, one row per field. The unit is shown once, in the caption.
   return (
    <div className="form-group hoop-form">
-    <p className="form-caption">{t('Size in mm')}</p>
+    <FormSection caption={t('Measures in mm')}>
     <FormSelect id="hoopPreset" label={t('Hoop')} ariaLabel={t('Hoop preset')} value={hoop.preset} onChange={hoopActions.preset}
      title="Hoop presets: 110 × 110 mm, 4×4 in, 5×7 in and 6×10 in">
      {/* The caption above names the unit, so the presets show their sizes without repeating it. */}
@@ -38,6 +38,7 @@ export function HoopFields() {
     <FormRow label={t('Height')} htmlFor="hoopH" note={height.note && <span className="clamp-note" role="status">{height.note}</span>}
      action={<FormAction id="hoopRotate" name={t('Rotate hoop')} glyph="i-rotate" onClick={() => hoopActions.rotate()} />}
      control={<input id="hoopH" type="text" inputMode="decimal" className="form-field" aria-label={t('Hoop height (mm)')} {...height.inputProps} />} />
+    </FormSection>
    </div>
   );
  }

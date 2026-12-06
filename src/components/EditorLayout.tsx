@@ -420,8 +420,8 @@ export function EditorLayout() {
               {t('Document')}
             </h4>
             <HoopFields />
-            <DesignSummary />
             <FabricSection />
+            <DesignSummary />
             <DocumentStitchDefaults />
             <DocumentSettings />
             {designFolds}

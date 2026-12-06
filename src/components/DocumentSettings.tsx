@@ -18,14 +18,13 @@ export function FabricSection() {
  const stacked = useHoopInProperties();
  if (stacked) {
   // Phones and tablets: the fabric is one row of the Document form, with the same note as the desktop hint.
+  // The row sits under the Measures caption's rows, in the Document form; its explanation is the select's title.
   return (
-   <section className="fabric-section form-group" aria-labelledby="fabricHeading">
-    <h4 id="fabricHeading" className="section-heading">Fabric</h4>
+   <section className="fabric-section form-group" aria-label="Fabric">
     <FormSelect id="fabric" label="Fabric" ariaLabel="Fabric" value={settings.fabric ?? 'woven'} onChange={v => settingsActions.set({fabric: v})}
-     title="Sets the spacing, stitch length and pull compensation for the fabric, and names a stabilizer. Explicit settings still apply.">
+     title="Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.">
      {Object.entries(FABRIC_PROFILES).map(([key, profile]) => <option key={key} value={key}>{formFabricName(key, profile.label)}</option>)}
     </FormSelect>
-    <p className="form-caption">Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.</p>
    </section>
   );
  }

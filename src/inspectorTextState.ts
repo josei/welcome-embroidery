@@ -19,12 +19,21 @@ export interface SourceInfo {
 export interface InspectorText {
   heading: string;
   summary: string;
+  /** The summary as name and value rows, for a compiled design with no errors; null shows the sentence in `summary` instead. */
+  facts: SummaryFact[] | null;
   source: SourceInfo | null;
+}
+
+/** One figure of the design summary: its name and its value, already formatted. */
+export interface SummaryFact {
+  name: string;
+  value: string;
 }
 
 export const inspectorTextState = createStore<InspectorText>({
   heading: 'Select an object',
   summary: 'No generated stitches.',
+  facts: null,
   source: null,
 });
 
