@@ -318,11 +318,13 @@ export function FormButton({id, rowId, hidden, label = '', onClick, title, disab
  * A full-width or half-width command button at the field height. Its colours are the desktop button's: a white fill, the field
  * line for its border and the hover edge. The half width leaves the gap a button pair needs; a row's own column uses full.
  */
-export function FormCommand({id, label, onClick, title, disabled = false, width = 'full', glyph, children}: {
+export function FormCommand({id, label, onClick, title, disabled = false, pressed, width = 'full', glyph, children}: {
   id?: string;
   onClick?: () => void;
   title?: string;
   disabled?: boolean;
+  /** Set for a command that stays on until it is pressed again, such as Move on canvas while it waits for a drag. */
+  pressed?: boolean;
   width?: 'full' | 'half';
   /** The desktop's icon id, drawn before the label. */
   glyph?: string;
@@ -331,7 +333,7 @@ export function FormCommand({id, label, onClick, title, disabled = false, width 
   children?: ReactNode;
 }) {
   return (
-    <button id={id} type="button" className={`form-command form-command-${width}`} title={title} disabled={disabled} onClick={onClick}>
+    <button id={id} type="button" className={`form-command form-command-${width}`} title={title} disabled={disabled} aria-pressed={pressed} onClick={onClick}>
       {glyph && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>}
       {label ?? children}
     </button>

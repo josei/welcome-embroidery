@@ -73,12 +73,13 @@ export function DocumentSettings() {
    </Fold>
   );
  }
+ // Desktop: the same disclosure heading as the other folds, with its chevron; the rows keep the desktop controls.
  return (
-  <details id="secDoc" className="doc-settings" open={open} onToggle={e => {documentSettingsOpen = e.currentTarget.open; setOpen(e.currentTarget.open);}}><summary>Advanced stitch settings</summary><label>Tie-in /
+  <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings"><label>Tie-in /
     tie-off <input id="ties" type="checkbox" checked={Boolean(settings.ties)} onChange={e =>
     settingsActions.set({ties: e.target.checked})} /></label><label>Trim long jumps <input id="trims" type="checkbox" checked={Boolean(
     settings.trims)} onChange={e => settingsActions.set({trims: e.target.checked})} /></label><label>{"Trim jumps from"}<input id="trimMm" type="text" inputMode="decimal" min="2" max="30" step="0.5" placeholder="5"
-      {...trim.inputProps} title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" /><span className="field-range">{rangeText(TRIM_RANGE)}</span>{trim.note && <span className="clamp-note" role="status">{trim.note}</span>}</label><label>{"Pull compensation"}<input id="comp" type="text" inputMode="decimal" min="0" max="2" step="0.05" {...comp.inputProps} /><span className="field-range">{rangeText(COMP_RANGE)}</span>{comp.note && <span className="clamp-note" role="status">{comp.note}</span>}</label></details>
+      {...trim.inputProps} title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" /><span className="field-range">{rangeText(TRIM_RANGE)}</span>{trim.note && <span className="clamp-note" role="status">{trim.note}</span>}</label><label>{"Pull compensation"}<input id="comp" type="text" inputMode="decimal" min="0" max="2" step="0.05" {...comp.inputProps} /><span className="field-range">{rangeText(COMP_RANGE)}</span>{comp.note && <span className="clamp-note" role="status">{comp.note}</span>}</label></Fold>
  );
 }
 

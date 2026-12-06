@@ -296,7 +296,7 @@ export const ES={...ES_ADDITIONS,
   'Skin':'Piel','Reference image':'Imagen de referencia',
   'Load a picture to draw over: it is shown under your shapes (never sewn), so you can trace it by hand with the drawing tools.':
   'Carga una imagen para dibujar encima: se muestra bajo tus formas (nunca se borda), así puedes calcarla a mano con las herramientas de dibujo.',
-  'Load picture…':'Cargar imagen…','Replace picture…':'Cambiar imagen…','Remove':'Quitar','Opacity (%)':'Opacidad (%)','Show the picture':'Mostrar la imagen',
+  'Load picture…':'Cargar imagen…','Replace picture…':'Reemplazar…','Remove':'Quitar','Opacity (%)':'Opacidad (%)','Show the picture':'Mostrar la imagen',
   'Lock its position':'Bloquear su posición','Fit to hoop':'Ajustar al bastidor','Move on canvas':'Mover en el lienzo',
   'Drag the picture on the canvas to position it':'Arrastra la imagen en el lienzo para colocarla','That picture is too large to keep in the project.':
   'Esa imagen es demasiado grande para guardarla en el proyecto.','Reference picture loaded. Draw on top of it; it is not sewn.':

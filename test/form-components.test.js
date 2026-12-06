@@ -33,6 +33,11 @@ test('a command takes the half width by a prop', () => {
   assert.match(html, /class="form-command form-command-half"/);
 });
 
+test('a command that stays on marks its pressed state for the stylesheet', () => {
+  const html = render(createElement(components.FormCommand, {label: 'Move on canvas', pressed: true, onClick: () => {}}));
+  assert.match(html, /aria-pressed="true"/);
+});
+
 test('a command with a glyph keeps the glyph out of its accessible name', () => {
   const html = render(createElement(components.FormCommand, {label: 'Mirror', glyph: 'i-flip-v'}));
   assert.match(html, /<svg[^>]*aria-hidden="true"[^>]*><use href="#i-flip-v"/);
