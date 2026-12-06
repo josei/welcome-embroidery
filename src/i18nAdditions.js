@@ -138,4 +138,10 @@ export const ES_ADDITIONS={
 'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
 'Tap a thread to change it everywhere':'Toca para cambiarlo en todo el diseño',
 'My threads':'Mis hilos','One hex color per line':'Un color hex por línea',
+'Angle applies to row-fill objects; {count} {kind}':'El ángulo se aplica a los objetos de relleno por filas; {count} {kind}','contours':'contornos','other fill methods':'otros métodos de relleno','all {n} use':'todos los {n} usan','{a} of {b} uses':'{a} de {b} usa','{a} of {b} use':'{a} de {b} usan','Corner radius':'Radio de esquina','Top-left corner':'Esquina superior izquierda','Top-right corner':'Esquina superior derecha',
+'Bottom-right corner':'Abajo derecha','Bottom-left corner':'Abajo izquierda',
+'Satin width, 0.5 to 12 mm':'Ancho de satén, 0,5 a 12 mm',
+'Paired motif loops: one loop on each side of the center line, at the satin width (uses Satin width)':'Bucles de motivo en pareja: un bucle a cada lado de la línea central, con el ancho del satén (usa el ancho de satén)',
+'0 sews a plain running outline; more makes a satin border of that width.':'0 borda un contorno de puntada recta; más crea un borde de satén de ese ancho.',
 };
+

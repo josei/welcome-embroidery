@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-// The Stitch type grid is a set of labelled cards. Its last row never holds a lone card, its rows share one height,
+// The Stitch type grid is a set of labelled tiles in its popover. Its last row never holds a lone tile, its rows share one height,
 // and keyboard focus moves through the cards in the order they appear on screen.
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -15,12 +15,9 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
    await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
   }
   await page.locator('#type').selectOption('fill');
-  // On a stacked layout the Stitch type is a choice: its tiles show in the popover it opens.
-  let cards;
-  if(width<=900){
-   await page.locator('#typeChoice').click();
-   cards=page.locator('.tile-grid .tile');
-  } else cards=page.locator('.icon-seg.labelled[data-select="type"] button');
+  // The Stitch type is a choice button: its tiles show in the popover it opens, at every width.
+  await page.locator('#typeChoice').click();
+  const cards=page.locator('.form-choice-pop .tile');
   await expect(cards).toHaveCount(7);
   const boxes=await cards.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return {top:Math.round(r.top),h:Math.round(r.height)};}));
   const rows=[...new Set(boxes.map(b=>b.top))].sort((a,b)=>a-b);
@@ -36,7 +33,8 @@ test('Tab order through the Stitch type grid follows the on-screen order',async(
  await page.goto('/');
  await page.locator('#rect').click();
  await page.locator('#type').selectOption('fill');
- const cards=page.locator('.icon-seg.labelled[data-select="type"] button:not([disabled])');
+ await page.locator('#typeChoice').click();
+ const cards=page.locator('.form-choice-pop .tile:not([disabled])');
  const count=await cards.count();
  const visual=await cards.evaluateAll(bs=>bs
   .map((b,i)=>{const r=b.getBoundingClientRect();return {i,top:Math.round(r.top),left:Math.round(r.left)};})

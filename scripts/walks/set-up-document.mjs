@@ -3,6 +3,8 @@ import {openPanel, closePanel} from '../walk-helpers.mjs';
 
 export default {
   name: 'set-up-document',
+  // The desktop panel is walked too: its Documento section is the same form as the phone's.
+  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1440, 900]],
   steps: [
     {name: 'start', run: async () => {}},
     {name: 'open-properties', run: async page => { await openPanel(page, 'properties'); await page.locator('#hoopPreset').scrollIntoViewIfNeeded(); }},

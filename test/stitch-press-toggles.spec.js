@@ -4,38 +4,38 @@ import {test,expect} from '@playwright/test';
 // so the setting reads without colour. The fill pattern choices are named buttons, and the chosen one is pressed.
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
-test('Raised fill and Border show their on/off state by aria-pressed and in words', async({page})=>{
+test('Raised fill and Border are switches whose checked state says on or off', async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.goto('/');
  await page.locator('#rect').click();
  await page.locator('#type').selectOption('fill');
 
  const raised=page.locator('#fillRaised');
- await expect(raised).toHaveAttribute('aria-pressed','false');
- await expect(page.locator('#fillRaisedRow')).toContainText('Off');
+ await expect(raised).toHaveAttribute('role','switch');
+ await expect(raised).not.toBeChecked();
  await raised.click();
- await expect(raised).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#fillRaisedRow')).toContainText('On');
+ await expect(raised).toBeChecked();
 
  const border=page.locator('#border');
- await expect(border).toHaveAttribute('aria-pressed','false');
+ await expect(border).not.toBeChecked();
  await border.click();
- await expect(border).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#borderRow')).toContainText('On');
+ await expect(border).toBeChecked();
 });
 
-test('Each fill pattern button shows its name and the chosen pattern is pressed', async({page})=>{
+test('Each fill pattern tile shows its name and the chosen pattern is checked', async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.goto('/');
  await page.locator('#rect').click();
  await page.locator('#type').selectOption('fill');
 
+ await page.locator('#fillMethodChoice').click();
  const group=page.getByRole('radiogroup',{name:'Fill pattern'});
  await expect(group.getByRole('radio',{name:'Rows (tatami)'})).toHaveText(/Rows \(tatami\)/);
  await expect(group.getByRole('radio',{name:'Spiral'})).toHaveText(/Spiral/);
  await group.getByRole('radio',{name:'Spiral'}).click();
- await expect(group.getByRole('radio',{name:'Spiral'})).toHaveAttribute('aria-pressed','true');
- await expect(group.getByRole('radio',{name:'Rows (tatami)'})).toHaveAttribute('aria-pressed','false');
+ await page.locator('#fillMethodChoice').click();
+ await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:'Spiral'})).toHaveAttribute('aria-checked','true');
+ await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:'Rows (tatami)'})).toHaveAttribute('aria-checked','false');
 });
 
 // On a phone the Properties panel is a sheet, and the two settings are switches: the knob's position and the checked state

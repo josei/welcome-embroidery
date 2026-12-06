@@ -60,7 +60,7 @@ nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].activ
 .icon-defs{position:absolute;width:0;height:0;overflow:hidden}
 .icon{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .icon-button{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#66726c;flex:0 0 auto}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;z-index:8}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .icon-button:disabled{opacity:.38;cursor:default;background:transparent}
 /* Header Undo/Redo when unavailable: a clearly lighter grey glyph (about 2.2:1 on white, against 5.0:1 for the enabled glyph),
    so the difference shows at arm's length without hover. Disabled controls are exempt from the contrast minimum, so the
@@ -126,19 +126,12 @@ nav .icon-button:first-of-type{margin-left:auto}
 
 .tool-row{flex-wrap:wrap}.sides-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:var(--fs-caption);color:#66726c}.sides-row input{width:56px;border:1px solid var(--field-line);border-radius:6px;padding:4px 6px;font:inherit;background:#f6f7f5}#art.drawing{cursor:crosshair}
 
-.footer.hoop-edit{display:flex;align-items:center;gap:6px;left:16px;width:224px;right:auto;bottom:16px;font-size:var(--fs-caption);color:#66726c}.hoop-edit input{width:52px;border:1px solid var(--field-line);border-radius:6px;padding:4px 6px;font:inherit;background:#f6f7f5}.hoop-edit select{border:1px solid var(--field-line);border-radius:6px;padding:4px;font:inherit;font-size:var(--fs-caption);background:#f6f7f5;width:104px}
-.panel .footer.hoop-edit input{width:46px;padding:4px}.panel .footer.hoop-edit select{width:104px;padding:4px}.footer.hoop-edit{gap:4px;width:224px}
-.hoop-edit{flex-wrap:wrap}
+
 /* Desktop: the object list scrolls in the left column and the hoop row stays fixed under it, so the rows never sit under the footer. */
 @media (min-width:1101px) and (min-height:501px){
  .layout>aside.panel:first-child{display:flex;flex-direction:column;overflow:hidden}
  .layout>aside.panel:first-child>#objects{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:0}
- .layout>aside.panel:first-child>.footer.hoop-edit{position:static;flex:0 0 auto;width:auto;margin:10px 0 0;padding-top:10px;border-top:1px solid #e3e6e1}
 }
-.hoop-edit #hoopRotate{font-size:var(--fs-caption);padding:3px 8px;min-height:24px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#4d5a54}
-/* W/H each stay on one line with their unit; the pair wraps as a unit, and Rotate wraps after it, never between a label and its input. */
-.hoop-dims{display:flex;align-items:center;gap:6px}
-.hoop-dim{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 .icon-button.agent-on{color:var(--teal)}.icon-button.agent-on::before{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#89a377;border:1.5px solid #fff}.icon-button.agent-active::before{background:var(--teal);animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.35)}}
 #agentDialog{width:480px}.agent-field{display:grid;gap:6px;font-size:var(--fs-body);color:#66726c}#agentUrl{width:100%;border:1px solid var(--field-line);border-radius:6px;padding:8px;font:var(--fs-caption) ui-monospace,monospace;background:#f6f7f5}.agent-actions{display:flex;gap:8px}.agent-help{font-size:var(--fs-caption);line-height:1.5}#agentStatus{margin:0;font-weight:var(--fw-emphasis);color:var(--teal)}@media(prefers-reduced-motion:reduce){.icon-button.agent-active::before{animation:none}}
@@ -290,8 +283,6 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .layout>aside.panel:first-child{display:contents}
 .layout>aside.panel:first-child>h3{display:none}
 #objects{order:2;margin:0;padding:0 10px}
-.layout .hoop-edit{order:3;margin:0;padding:8px 10px 14px}
-.layout .footer.hoop-edit{position:static}
 }
 @media (min-width:601px) and (max-width:900px),(max-width:600px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
@@ -693,7 +684,7 @@ input[type=checkbox]{accent-color:var(--teal)}
 .layout>.panel select,.layout>aside select,.sheet-open select,#objects select{min-height:44px}
 }
 @media (max-width:600px){
-.layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout .hoop-edit input{min-height:44px}
+.layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only){min-height:44px}
 }
 /* At 360 px and narrower the bar's gaps and the Export label tighten, so the design name keeps a 44 px box on a 360 px screen. */
 @media (max-width:360px) and (orientation:landscape){
@@ -914,9 +905,9 @@ body{height:100dvh;min-height:0;overflow:hidden}
 
 #toast{margin-bottom:64px;z-index:50}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
-.layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout .hoop-edit input,.layout>aside select,.layout>.panel select,.layout .hoop-edit select{min-height:44px}
-.layout .hoop-edit button,.layout>aside button.inspector-toggle,.layout .footer.hoop-edit button{min-height:44px;min-width:44px}
-#layersSheet .hoop-edit input,#layersSheet .hoop-edit select{width:auto;min-width:0}
+.layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>aside select,.layout>.panel select{min-height:44px}
+.layout>aside button.inspector-toggle{min-height:44px;min-width:44px}
+
 .layout>.panel:last-child.sheet-open summary,.layout>.panel:last-child.sheet-open input[type=range]{min-height:44px}
 .layout>.panel:last-child.sheet-open .sec-fold>summary,.layout>.panel:last-child.sheet-open .doc-settings>summary{display:flex;align-items:center}
 }
@@ -1296,8 +1287,6 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 }
 /* Numeric fields in the panels share one right edge, as the X, Y, W and H fields do. Text fields keep their left alignment. */
 .panel input[inputmode=decimal],.panel input[type=number]{text-align:right}
-/* The Properties button is pressed while the inspector is open, in the same selected style as the chips and segmented controls. */
-.layers-head .inspector-toggle[aria-pressed=true]{background:var(--teal-soft);border-color:var(--field-line);color:var(--teal-deep);font-weight:var(--fw-emphasis);box-shadow:inset 3px 0 0 var(--teal)}
 
 /* The controls along the bottom of the canvas, at tablet and desktop sizes. Phones keep their own rules above.
    The lettering caption sits 8 px above the zoom bar: tablets set the bar 8 px up, 46 px tall (62 px in all); the desktop
@@ -1404,7 +1393,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .chrome-state[aria-pressed=true]:not(:disabled){background:var(--teal-soft);border-color:var(--field-line);color:var(--teal)}
 .chrome-state[aria-pressed=true]:hover:not(:disabled){background:#cde7de;color:var(--teal-deep)}
 .chrome-state[aria-pressed=true]:active:not(:disabled){background:#bfdfd1;color:var(--teal-deep)}
-.chrome-state:focus-visible:not([data-quiet-focus]),.canvas .zoombar>.chrome-state:focus-visible:not([data-quiet-focus]){outline:2px solid var(--teal);outline-offset:-2px;z-index:8}
+.chrome-state:focus-visible:not([data-quiet-focus]),.canvas .zoombar>.chrome-state:focus-visible:not([data-quiet-focus]){outline:2px solid var(--teal);outline-offset:-2px}
 .chrome-state[data-quiet-focus]:not(.active-tool):focus-visible{background:transparent;border-color:transparent;box-shadow:none;color:#66726c}
 .tool-row .chrome-state[data-quiet-focus]:not(.active-tool):focus-visible{background:#f6f7f5}
 
@@ -1540,10 +1529,10 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
    own width, so no row needs a prop or a class. An action sits beside its field, so its field gives up the action's width. */
 .form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
-.form-row>.form-label{flex:1 1 calc(var(--label-share) - 4px);min-width:0}
+.form-row>.form-label{flex:0 0 calc(var(--label-share) - 4px);min-width:0}
 .form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
-.form-row>.form-control:has(>select){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:auto}
-.form-row>.form-control>select.form-field{width:auto;min-width:100%;align-self:flex-start}
+.form-row>.form-control:has(>select){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
+.form-row>.form-control>select.form-field{width:100%;min-width:0;align-self:flex-start}
 .form-row>.form-control:has(>.form-action-group, >.form-button){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:calc(100% - var(--label-share) - 4px)}
 .form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(100% - var(--label-share) - 56px)}
 .form-row>.form-action-slot{flex:0 0 var(--form-h);display:flex;align-items:center;justify-content:center}
@@ -1605,6 +1594,9 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 /* Phone and tablet form switches: a 44 by 26 track at the control column's right edge, the knob at the left when off and the right when on. */
 
 .layout>#inspector .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
+/* A slider stays inside its control column on the desktop panel, whatever the panel's width. */
+.layout>#inspector .form-row>.form-control:has(>input[type=range]){min-width:0;width:100%}
+.layout>#inspector .form-control>input[type=range]{min-width:0;max-width:100%;width:100%;margin:0;box-sizing:border-box}
 .layout>#inspector .form-switch{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;padding:0;flex:none;border:1px solid var(--field-line);border-radius:13px;background:#f6f7f5;cursor:pointer;transition:background .15s}
 .layout>#inspector .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
 .layout>#inspector .form-switch:checked{background:var(--teal);border-color:var(--teal)}
@@ -1672,8 +1664,8 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .zoom-pct:active,.zoom-text:active{background:#cde7de;color:var(--teal-deep)}
 .canvas .zoombar>.chrome-state:hover:not(:disabled){background:var(--teal-soft)}
 .canvas .zoombar>.chrome-state:active:not(:disabled){background:#cde7de}
-.hoop-edit #hoopRotate:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
-.hoop-edit #hoopRotate:active:not(:disabled){background:#cde7de;border-color:var(--teal-deep);color:var(--teal-deep)}
+
+
 /* The camera presets: a selected preset deepens on hover and press in the teal tokens, and a pressed preset takes the same press grey as the others. */
 .segmented button[aria-pressed=true]:hover{background:var(--teal-soft)}
 .segmented button[aria-pressed=true]:active{background:#cde7de}

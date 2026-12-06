@@ -17,13 +17,15 @@ const openAll=page=>page.evaluate(()=>document.querySelectorAll('details').forEa
 // How to bring each object-inspector decimal field on screen. Each recipe starts from a fresh page.
 const recipes={
  rect: async page=>{await selectRect(page);},
+ // The hoop fields are in the Document section, which shows when nothing is selected.
+ nothing: async()=>{},
  // A registry font (the first match for 'pacifico') enables the style fields; the default font is a single-line font, which disables them.
  letter: async page=>{await page.locator('#letter').click();await page.locator('#letteringText').fill('HI');await page.locator('#letteringText').press('Tab');await page.locator('#fontButton').click();await page.locator('#fontSearch').fill('pacifico');await page.locator('#fontSearch').press('Enter');await expect(page.locator('#fontPanel')).toBeHidden();await expect(page.locator('#font')).not.toHaveValue('welcome-mono/1');},
  fillMethodCross: async page=>{await selectRect(page);await page.locator('#fillMethod').selectOption('cross');},
  fillMethodMotif: async page=>{await selectRect(page);await page.locator('#fillMethod').selectOption('motif');},
  underlayContour: async page=>{await selectRect(page);await page.locator('#underlayType').selectOption('contour');},
  underlayLaydown: async page=>{await selectRect(page);await page.locator('#underlayType').selectOption('laydown');},
- blendThread: async page=>{await selectRect(page);await page.locator('#blendThread').selectOption('#527461');},
+ blendThread: async page=>{await selectRect(page);await page.evaluate(()=>{document.getElementById('blendRow').open=true;});await page.locator('#blendThread').selectOption('#527461');},
  fillRaised: async page=>{await selectRect(page);await page.locator('#fillRaised').click();},
  border: async page=>{await selectRect(page);await page.locator('#border').click();},
  applique: async page=>{await selectRect(page);await page.locator('#applique').check();},
@@ -39,7 +41,7 @@ const recipes={
 const table=[
  ['posX','rect'],['posY','rect'],['sizeW','rect'],['sizeH','rect'],['rotation','rect'],
  ['radius','rect'],['radiusTL','rect'],['radiusTR','rect'],['radiusBR','rect'],['radiusBL','rect'],
- ['hoopW','rect',50],['hoopH','rect',50],
+ ['hoopW','nothing',50],['hoopH','nothing',50],
  ['accordionStart','rect',0],['accordionEnd','rect',0],['angle','rect'],['spacing','rect',0],['lengthVariance','rect',0],
  ['stitchLength','rect'],['compensation','rect',0],
  ['offsetMm','rect',0],['strokeW','rect',0],['simpTol','rect',0],['roundMm','rect',0],['smallHoleArea','rect',0],['smallIslandArea','rect',0],
@@ -146,10 +148,12 @@ test.describe('Corner radius and rows, English UI on a Spanish browser',()=>{
   await selectRect(page);
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   expect(await page.locator('#posX').inputValue()).toMatch(/^-?\d+\.\d$/);
-  expect(await page.locator('#hoopW').inputValue()).not.toContain(',');
   await page.locator('#posX').fill('-12.0');
   await page.locator('#posX').press('Enter');
   await expect(page.locator('#posX')).toHaveValue('-12.0');
+  // The hoop fields show when nothing is selected.
+  await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Escape');
+  expect(await page.locator('#hoopW').inputValue()).not.toContain(',');
  });
 });
 

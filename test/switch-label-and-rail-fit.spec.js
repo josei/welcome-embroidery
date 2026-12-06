@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// The Properties switch words keep their own width in English and Spanish on the desktop layout, and a tall tool rail stops above the zoom bar.
+// The desktop Properties switch words keep their own width in English and Spanish, and a tall tool rail stops above the zoom bar.
+// Phones and tablets show the form's knob switches, which have no word.
 const PANEL_SIZES=[[375,667],[390,844],[768,1024],[1024,768]];
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
@@ -16,9 +17,9 @@ for(const lang of ['en','es']){
    }
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const words=page.locator('span.switch-state:visible');
-   // On phones and tablets (a stacked form) the Stitch switches are knobs with no word beside them, so no word shows there.
-   if(width<=900){
-    expect(await words.count(),'no switch word beside a switch on a stacked layout').toBe(0);
+   // On phones and tablets, and on a 1024 px tablet, the Properties form's switches are knobs with no word beside them, so no word shows there.
+   if(width<=1024){
+    expect(await words.count(),'no switch word beside a switch on the form layout').toBe(0);
     await expect(page.locator('#secStitch input[role=switch]').first(),'a Stitch switch is shown').toBeAttached();
     return;
    }

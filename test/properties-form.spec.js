@@ -6,10 +6,11 @@ import path from 'node:path';
 // Properties on phones and tablets is one form: every section uses the same row, control height, border and radius,
 // the labels and controls share their columns, and object Properties never shows the document sections.
 
-const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
+const SIZES=[[360,640],[390,844],[844,390],[768,1024],[1440,900]];
 const LANGS=[['es','?lang=es'],['en','']];
 const STATES=['nothing','rectangle','ellipse','fill-path','satin-path','ripple-fill','line','lettering','photo','imported','several'];
 const DOC_HEADINGS=/Imagen de referencia|Reference image|Documento|Document|Tela|Fabric|Plan de hilos|Thread plan|Ajustes avanzados|Ajustes de puntada|Advanced stitch/i;
+const ENGLISH_WORD=/\b(Width|Height|Rotate|Rotation|Fabric|Hoop|Thread|Stitch|Satin|Border|Underlay|Pivot|Spacing|Document|Preset|Custom|Angle|Stagger|Pull|Trim|Inset|Radius|Corner|Opacity|Reference|Summary)\b/;
 // Array and lettering sections are not converted to the form column in this slice; their own slices check them.
 const OUT_OF_SLICE=/^(secArray|secText)$/;
 const TILE_OR_ACTION='.tile, .form-action, [data-close-control], .sec-fold > summary';
@@ -46,7 +47,9 @@ async function setUp(page,state){
  if(state==='ripple-fill'){await page.locator('#path').click();await drawOnCanvas(page,[[0.3,0.6],[0.5,0.4],[0.7,0.6]]);await page.keyboard.press('Enter');await page.locator('#fillMethod').evaluate(el=>{el.value='ripple';el.dispatchEvent(new Event('change',{bubbles:true}));});return;}
  if(state==='lettering'){await page.locator('#letter').click();await drawOnCanvas(page,[[0.5,0.5]]);return;}
  if(state==='photo'){
-  await page.locator('#menuPhotoFile').setInputFiles({name:'thin-band.png',mimeType:'image/png',buffer:readFileSync(path.resolve(process.cwd(),'test/fixtures/thin-band.png'))});
+  // The phone Menu holds the photo input; on the desktop the rail's photo control does.
+  const photoInput=(await page.locator('#menuPhotoFile').count())?page.locator('#menuPhotoFile'):page.locator('#photoFile');
+  await photoInput.setInputFiles({name:'thin-band.png',mimeType:'image/png',buffer:readFileSync(path.resolve(process.cwd(),'test/fixtures/thin-band.png'))});
   // The import is read asynchronously and selects the new object; wait until the selection hint hides before the Properties check measures the panel.
   await expect(page.locator('#selHint')).toBeHidden();
   return;
@@ -62,8 +65,8 @@ async function setUp(page,state){
 
 // Opens Properties on a phone the way a user does; a tablet already shows it beside the canvas.
 async function openPropertiesOnPhone(page,width,height){
- // Tablets (768 wide, taller than tall) keep Properties open beside the canvas; landscape phones still open the sheet.
- if(width>=768&&height>width)return;
+ // Tablets (768 wide, taller than tall) and the desktop keep Properties open beside the canvas; landscape phones still open the sheet.
+ if((width>=768&&height>width)||(width>=901&&height>=501))return;
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  // With an object selected the Menu has no Properties row; the selection bar's Properties control is the phone's route then.
@@ -131,7 +134,7 @@ function measure(TILE_OR_ACTION){
     }
     return found;
    })(),
-   headingLeft,heights,radii,lefts,stackedLefts,labels,overflow,fieldFonts,appearance,units,wordInset,groupOverrun,strokes,
+   headingLeft,heights,radii,lefts,stackedLefts,labels,overflow,fieldFonts,appearance,units,wordInset,groupOverrun,strokes,text,
   };
  });
 }
@@ -147,6 +150,8 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
   const sections=await page.evaluate(measure,TILE_OR_ACTION);
   expect(sections.length,'Properties has visible sections').toBeGreaterThan(0);
 
+  // The desktop panel has 40 px controls; phones and tablets keep the 44 px touch height.
+  const controlHeight=width>=901&&height>=501?40:44;
   for(const s of sections.filter(x=>!OUT_OF_SLICE.test(x.id))){
    const where=`${s.id} (${s.headingText})`;
    // 1. One control height, border and radius across the section.
@@ -174,13 +179,17 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
    // 7b. A labelled action's word sits 8 px inside its button, and an action group stays inside its row.
    for(const inset of s.wordInset)expect(inset,`${where}: action word inset`).toBeGreaterThanOrEqual(8);
    for(const overrun of s.groupOverrun)expect(overrun,`${where}: action group past its row`).toBeLessThanOrEqual(1);
+   // 7d. In Spanish no English word shows in a section: a label, heading or control that stayed in English is a missed translation.
+   if(lang==='es')expect(s.text.match(ENGLISH_WORD),`${where}: English text`).toBeNull();
    // 7c. Every action glyph is drawn with a stroke, as the desktop's icons are.
    for(const stroke of s.strokes)expect(stroke,`${where}: action glyph stroke`).not.toBe('none');
    // 8. The Stitch section: switches and choices instead of ranges, one border width, and no loose sentence or caption.
    if(s.id==='secStitch'){
     // The shared phone and tablet form field height.
-    expect(s.heights,`${where}: control heights`).toEqual([44]);
-    expect(s.ranges,`${where}: range inputs`).toBe(0);
+    expect(s.heights,`${where}: control heights`).toEqual([controlHeight]);
+    // The row spacing and pull compensation sliders are drawn on the desktop form only; phones and tablets have none.
+    if(controlHeight===40) expect(s.ranges,`${where}: range inputs`).toBeLessThanOrEqual(2);
+    else expect(s.ranges,`${where}: range inputs`).toBe(0);
     expect(s.borders.length,`${where}: border widths ${s.borders}`).toBeLessThanOrEqual(1);
     expect(s.stray,`${where}: text outside a label, heading or control`).toEqual([]);
    }

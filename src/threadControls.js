@@ -223,7 +223,9 @@ export function mountThreadControls() {
   mountThreadSwatches();
   // Object sections mount their thread selects when something is selected, after this runs: mount their swatches as they appear.
   const inspector = document.getElementById('inspector') ?? document.body;
-  new MutationObserver(mountThreadSwatches).observe(inspector, {childList: true, subtree: true});
+  // The worksheet buttons are React-rendered too, and React can re-create them after the first mount, so they are mounted again with the swatches.
+  const mountAll = () => { mountThreadSwatches(); mountWorksheet(); };
+  new MutationObserver(mountAll).observe(inspector, {childList: true, subtree: true});
   mountThreadStock();
   mountWorksheet();
   syncThreads();

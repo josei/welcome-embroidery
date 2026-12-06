@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {useDecimalNumber} from './useDecimalInput';
 import type {FieldRange} from '../numberField.js';
+import {t} from '../i18n.js';
 
 // The Properties form on phones and tablets: one row is a label column, a control column and an optional action column.
 // Every row sets its own height, border and radius here, so a panel body needs no size rules of its own.
@@ -30,7 +31,7 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
-export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step}: {
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, slider}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -47,6 +48,8 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   note?: ReactNode;
   /** The arrow-key step of the field, the same as the desktop field's step attribute. */
   step?: string;
+  /** A range slider drawn under the field in the same control column, for a setting that has a useful range. */
+  slider?: ReactNode;
 }) {
   return (
     <FormRow
@@ -56,7 +59,10 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       htmlFor={id}
       action={action}
       note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
-      control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />}
+      control={<>
+        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />
+        {slider}
+      </>}
     />
   );
 }
@@ -146,6 +152,8 @@ export interface TileOption {
   /** The desktop's icon id for this choice (for example i-fill), drawn at the tile's top. */
   glyph: string;
   disabled?: boolean;
+  /** Gloss for a term the label keeps in English, shown as the option's tooltip. */
+  hint?: string;
 }
 
 /** How a tile grid breaks into rows: threes, and never a lone tile on the last row (7 is 3 + 2 + 2, 10 is 3 + 3 + 2 + 2). */
@@ -271,7 +279,7 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
         <div className="form-choice" ref={wrap}>
           <select id={id} className="sr-only" tabIndex={-1} aria-hidden="true" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
             {!current && <option value="" disabled>{label}</option>}
-            {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+            {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled} title={o.hint && t(o.hint)}>{o.label}</option>)}
           </select>
           <button id={`${id}Choice`} type="button" className="form-field form-choice-button form-select" aria-haspopup="true" aria-expanded={open}
             title={label} disabled={disabled} onClick={() => setOpen(o => !o)}>

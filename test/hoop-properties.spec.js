@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// On phones and tablets the hoop preset, width, height and rotate controls live in
-// Properties, not under the Layers list. On desktop they stay under the Layers list.
+// The hoop preset, width, height and rotate controls live in the Document section of Properties,
+// shown when nothing is selected, at every width. They are not under the Layers list.
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 const HOOP_IDS=['#hoopPreset','#hoopW','#hoopH','#hoopRotate'];
@@ -48,13 +48,14 @@ for(const lang of LANGS){
   expect(errors).toEqual([]);
  });
 
- test(`hoop controls stay under the Layers list on a 1280x800 desktop (${lang})`,async({page})=>{
+ test(`hoop controls sit in the Document section of Properties on a 1280x800 desktop (${lang})`,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:1280,height:800});
   await page.goto(q);
+  // With nothing selected the hoop sits in the Document section of Properties, not under the Layers list.
   for(const id of HOOP_IDS){
-   await expect(page.locator(`#layersSheet ${id}`)).toHaveCount(1);
-   await expect(page.locator(`#inspector ${id}`)).toHaveCount(0);
+   await expect(page.locator(`#layersSheet ${id}`)).toHaveCount(0);
+   await expect(page.locator(`#inspector ${id}`)).toHaveCount(1);
   }
   expect(errors).toEqual([]);
  });

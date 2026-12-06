@@ -38,7 +38,7 @@ try {
   const browser = await chromium.launch({headless: true});
   const failures = [];
   try {
-    for (const walk of walks) for (const [w, h] of SIZES) for (const [lang, query] of LANGS) {
+    for (const walk of walks) for (const [w, h] of walk.sizes ?? SIZES) for (const [lang, query] of LANGS) {
       const dir = path.join(outRoot, sanitise(walk.name), `${lang}-${w}x${h}`);
       await fs.rm(dir, {recursive: true, force: true});
       await fs.mkdir(dir, {recursive: true});

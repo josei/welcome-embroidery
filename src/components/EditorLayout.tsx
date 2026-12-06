@@ -21,7 +21,7 @@ import {AlignButtons} from './AlignButtons';
 import {ArrayPanel} from './ArrayPanel';
 import {DocumentSettings, FabricSection} from './DocumentSettings';
 import {DocumentStitchDefaults} from './DocumentStitchDefaults';
-import {HoopFields, useHoopInProperties} from './HoopFields';
+import {HoopFields} from './HoopFields';
 import {LetteringPanel} from './LetteringPanel';
 import {PathNodeButtons} from './PathNodeButtons';
 import {PathPanel} from './PathPanel';
@@ -64,6 +64,7 @@ import {useCompactLayout} from '../compactLayout';
 import {editModeState} from '../editModeState.js';
 import {deletingGuideState, handModeState, panningState} from '../canvasModeState.js';
 import {setTraceDialogOpen} from '../traceDialogState.js';
+import {useStackedLayout} from './stackedLayout';
 const groupLabel = t('Group ({shortcut})', {shortcut: shortcutLabel([{mod: true, key: 'G'}])});
 const ungroupLabel = t('Ungroup ({shortcut})', {shortcut: shortcutLabel([{mod: true, shift: true, key: 'G'}])});
 // Landscape phones (the bar is 52 px tall there).
@@ -89,14 +90,16 @@ const deleteLabel = t('Delete selected object');
 
 // The editor layout: the object list, the canvas and the inspector. Rendered by React; ids match the markup it
 // replaced, because the keyboard shortcuts and tests address them.
+
 export function EditorLayout() {
  const canvasDoc = useSyncExternalStore(documentState.subscribe, documentState.get);
  const canvasCounts = useSyncExternalStore(sewingCountsState.subscribe, sewingCountsState.get);
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const inspectorOpen = useSyncExternalStore(inspectorOpenState.subscribe, inspectorOpenState.get);
  const tablet = useTabletPortrait();
- // Phones and tablets stack the panels, so the hoop size and rotation move into Properties; desktop keeps them under Layers.
- const hoopInProperties = useHoopInProperties();
+ // Stacked phone and tablet layouts keep the design summary alone under object Properties; desktop also shows the thread plan,
+ // reference picture and document settings there.
+ const stacked = useStackedLayout();
  const phoneSheet = useSyncExternalStore(phoneSheetState.subscribe, phoneSheetState.get);
  const phone = usePhonePortrait();
  const landscapePhone = useSyncExternalStore(subscribeLandscapePhone, landscapePhoneNow);
@@ -333,7 +336,6 @@ export function EditorLayout() {
           <input id={"sides"} type={"number"} min={"3"} max={"12"} defaultValue={"5"} />
         </label>
         <ObjectList />
-        {hoopInProperties ? null : <HoopFields />}
       </aside>
       {/* A portrait tablet keeps Layers and Properties in one right-hand column, as the desktop does; the panels are always both open. */}
       <main className={view === 'design' ? 'design-view' : undefined}>
@@ -414,7 +416,7 @@ export function EditorLayout() {
             stitch settings, the thread plan and the reference image. With an object selected it sits at the end of the panel instead.
             On a phone or tablet the Document form is the nothing-selected view only, so it is a form section there; the design summary
             stays at the end of object Properties, where the selected object's own notes read. */}
-        {selectionLabels.hintHidden ? null : hoopInProperties ? (
+        {selectionLabels.hintHidden ? null : (
           <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
             <h4 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
               {t('Document')}
@@ -426,21 +428,10 @@ export function EditorLayout() {
             <DocumentSettings />
             {designFolds}
           </section>
-        ) : (
-          <div className={"scope-document"}>
-            <h3 className={"section-heading scope-heading"}>
-              {"Document"}
-            </h3>
-            <DesignSummary />
-            <FabricSection />
-            {stitchSection}
-            <DocumentSettings />
-            {designFolds}
-          </div>
         )}
-        {/* On phones and tablets Properties shows the selection or the document, never both: the object panels leave when nothing is selected. */}
+        {/* Properties shows the selection or the document, never both: the object panels leave when nothing is selected. */}
         {/* Hidden rather than unmounted: the panels' controls are wired once at startup, so they stay in the page. */}
-        <div hidden={hoopInProperties && !selectionLabels.hintHidden}>
+        <div hidden={!selectionLabels.hintHidden}>
           <SourceInfo />
           <TransformPanel />
           {selectionLabels.hintHidden ? stitchSection : null}
@@ -449,18 +440,18 @@ export function EditorLayout() {
           <ArrayPanel />
           <SewingOrder />
         </div>
-        {selectionLabels.hintHidden && hoopInProperties ? <DesignSummary /> : null}
-        {selectionLabels.hintHidden && !hoopInProperties ? designFolds : null}
-        {selectionLabels.hintHidden && !hoopInProperties ? (
+        {selectionLabels.hintHidden && !stacked ? designFolds : null}
+        {selectionLabels.hintHidden && !stacked ? (
           <div className={"scope-document"}>
             <h3 className={"section-heading scope-heading"}>
-              {"Document"}
+              {t('Document')}
             </h3>
             <DesignSummary />
             <FabricSection />
             <DocumentSettings />
           </div>
         ) : null}
+        {selectionLabels.hintHidden && stacked ? <DesignSummary /> : null}
       </aside>
     </div>
   </>

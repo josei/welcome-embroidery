@@ -85,28 +85,20 @@ async function showBlendRange(page){
 }
 
 for(const lang of ['en','es']){
- test(`blend From and To labels sit above their own fields at 1440x900 (${lang})`,async({page})=>{
+ test(`blend rows keep each label in the label column beside its own field at 1440x900 (${lang})`,async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto(`/?lang=${lang}`);
   await showBlendRange(page);
-  const m=await page.evaluate(measureBlend);
-  expect(m.columns.length,'blend range columns').toBe(2);
-  for(const [k,label] of m.labels.entries()){
-   const own=m.inputs[k];
-   // The text sits above its own field, not on it.
-   expect(label.text.bottom,`${label.id}: label text above its field`).toBeLessThanOrEqual(own.top+0.5);
-   const overlaps=(a,b)=>a.left<b.right-0.5&&a.right>b.left+0.5&&a.top<b.bottom-0.5&&a.bottom>b.top+0.5;
-   for(const input of m.inputs)expect(overlaps(label.text,input),`${label.id}: label text clear of ${input.id}`).toBe(false);
-   // The text stays inside the label's column.
-   const column=m.columns[k];
-   expect(label.text.left,`${label.id}: text starts inside its column`).toBeGreaterThanOrEqual(column.left-0.5);
-   expect(label.text.right,`${label.id}: text ends inside its column`).toBeLessThanOrEqual(column.right+0.5);
-   // And so does the field.
-   expect(own.left,`${label.id}: field starts inside its column`).toBeGreaterThanOrEqual(column.left-0.5);
-   expect(own.right,`${label.id}: field ends inside its column`).toBeLessThanOrEqual(column.right+0.5);
+  // The Properties form: a label column, then a control column, the same as every other row.
+  const rows=await page.locator('#blendRange .form-row').evaluateAll(rs=>rs.map(r=>{
+   const l=r.querySelector('.form-label').getBoundingClientRect(),c=r.querySelector('.form-control').getBoundingClientRect();
+   return {id:r.querySelector('input')?.id,label:r.querySelector('.form-label').textContent,labelRight:l.right,controlLeft:c.left,controlWidth:c.width};}));
+  expect(rows.length,'blend range rows').toBeGreaterThanOrEqual(2);
+  for(const r of rows){
+   expect(r.labelRight,`${r.id}: label clear of its field`).toBeLessThanOrEqual(r.controlLeft+0.5);
+   expect(r.controlWidth,`${r.id}: field has a control column`).toBeGreaterThan(40);
   }
-  expect(m.reference,`${lang}: a standard Properties row to compare with`).not.toBeNull();
-  expect(m.blend,`${lang}: label and field styles match the other rows`).toEqual(m.reference);
+  expect(new Set(rows.map(r=>Math.round(r.controlLeft))).size,'one control column').toBe(1);
  });
 }
 

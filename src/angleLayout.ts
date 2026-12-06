@@ -17,9 +17,9 @@ export function angleLayout(n: number, fillMethods: (string | null | undefined)[
   if (!fillMethods.length) return {angleHidden: true, angleDisabled: false, angleNote: ''};
   const others = fillMethods.filter(m => m && m !== 'rows');
   if (!others.length) return {angleHidden: false, angleDisabled: false, angleNote: ''};
-  const kind = others.every(m => m === 'contour') ? 'contours' : 'other fill methods';
-  const count = others.length === fillMethods.length ? `all ${fillMethods.length} use` :
-    `${others.length} of ${fillMethods.length} ${others.length === 1 ? 'uses' : 'use'}`;
+  const kind = others.every(m => m === 'contour') ? t('contours') : t('other fill methods');
+  const count = others.length === fillMethods.length ? t('all {n} use', {n: fillMethods.length}) :
+    others.length === 1 ? t('{a} of {b} uses', {a: others.length, b: fillMethods.length}) : t('{a} of {b} use', {a: others.length, b: fillMethods.length});
   return {
     angleHidden: false,
     angleDisabled: true,
