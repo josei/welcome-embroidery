@@ -33,6 +33,13 @@ export default {
       await offset.fill('1');
       await page.locator('#offsetBtn').click();
     }},
+    // The shape tool commands, scrolled into view: the path pairs first, then the cleanup and stitch-building commands.
+    {name: 'shape-tool-paths', run: async page => {
+      await page.locator('#knife').scrollIntoViewIfNeeded();
+    }},
+    {name: 'shape-tool-commands', run: async page => {
+      await page.locator('#selectSame').scrollIntoViewIfNeeded();
+    }},
     {name: 'open-sewing-order', run: page => openFold(page, '#secOrder')},
     {name: 'move-past-hoop', run: async page => {
       // Moved so its right edge runs past the 400 mm hoop: the editor reports one issue, and the top bar shows it.

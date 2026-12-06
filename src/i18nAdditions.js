@@ -133,7 +133,7 @@ export const ES_ADDITIONS={
 'Bottom-right corner radius (mm)':'Radio de esquina inferior derecha (mm)','Bottom-left corner radius (mm)':'Radio de esquina inferior izquierda (mm)',
 'Bold thickness (mm)':'Grosor de negrita (mm)','Italic slant (°)':'Inclinación de cursiva (°)',
 'Loupe':'Lupa','Reset the camera':'Restablecer la cámara',
-'Measures in mm':'Medidas en mm','Default stitches':'Puntadas por defecto','For objects without their own value':'Para objetos sin valor propio',
+'Measures in mm':'Medidas en mm','Edit the path':'Editar la trayectoria','Build stitches':'Crear puntadas','Default stitches':'Puntadas por defecto','For objects without their own value':'Para objetos sin valor propio',
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',
 'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
 'Tap a thread to change it everywhere':'Toca para cambiarlo en todo el diseño',

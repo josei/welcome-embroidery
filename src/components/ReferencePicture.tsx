@@ -79,10 +79,12 @@ export function ReferencePicture() {
               onClick={() => toggleReferenceMove()}
             />
           </div>
-          <FormButtonPair
-            first={{id: 'refLoad', label: t('Replace picture…'), onClick: choosePicture}}
-            second={{id: 'refRemove', label: t('Remove'), onClick: () => removeReference()}}
-          />
+          <FormSection>
+            <FormButtonPair
+              first={{id: 'refLoad', label: t('Replace picture…'), onClick: choosePicture}}
+              second={{id: 'refRemove', label: t('Remove'), onClick: () => removeReference()}}
+            />
+          </FormSection>
         </div>
       ) : (
         <div className="form-section">

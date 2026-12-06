@@ -53,26 +53,30 @@ export function PathPanel() {
      </FormSection>
     </div>
     <div className="form-group">
-     <FormButtonPair
-      first={{id: 'knife', label: t('Knife'), pressed: tool === 'knife', title: knifeTip, onClick: () => toolActions.press('knife')}}
-      second={{id: 'splitBtn', label: t('Split at node'), disabled: panel.pathSplit, title: t('Split the selected path at the selected node'), onClick: () => shapePathActions.split()}}
-     />
-     <FormButtonPair
-      first={{id: 'joinBtn', label: t('Join'), disabled: panel.pathJoin, title: t('Join the selected open paths end to end'), onClick: () => shapePathActions.join()}}
-      second={{id: 'reverseBtn', label: t('Reverse'), disabled: panel.pathReverse, title: t('Reverse the path direction'), onClick: () => shapePathActions.reverse()}}
-     />
-    </div>
-    <div className="form-group" hidden={rows.pathProps}>
-     <FormCommand id="continueDig" label={t('Continue digitizing')} title={t('Continue digitizing this path')} />
+     <FormSection caption={t('Edit the path')}>
+      <div hidden={rows.pathProps}>
+       <FormCommand id="continueDig" label={t('Continue digitizing')} title={t('Continue digitizing this path')} />
+      </div>
+      <FormButtonPair
+       first={{id: 'knife', label: t('Knife'), pressed: tool === 'knife', title: knifeTip, onClick: () => toolActions.press('knife')}}
+       second={{id: 'splitBtn', label: t('Split at node'), disabled: panel.pathSplit, title: t('Split the selected path at the selected node'), onClick: () => shapePathActions.split()}}
+      />
+      <FormButtonPair
+       first={{id: 'joinBtn', label: t('Join'), disabled: panel.pathJoin, title: t('Join the selected open paths end to end'), onClick: () => shapePathActions.join()}}
+       second={{id: 'reverseBtn', label: t('Reverse'), disabled: panel.pathReverse, title: t('Reverse the path direction'), onClick: () => shapePathActions.reverse()}}
+      />
+     </FormSection>
     </div>
     <div className="form-group">
-     <FormCommand id="redworkOutline" label={t('Redwork outline')} title={t('Adds a redwork run that follows the outline of the selected closed shape, out and back')}
-      onClick={() => shapePathActions.redworkOutline()} />
-     <FormCommand id="redworkGroup" label={t('Redwork by color')} title={t('Makes each selected path a redwork run, out and back, and groups them by thread so each thread sews as one block')}
-      onClick={() => shapePathActions.redworkGroup()} />
-     <FormCommand id="appliqueGroup" label={t('Appliqué from selection')} title={t('With two or more closed shapes selected: the bottom-most stays the fabric, and each other shape becomes an appliqué on it')}
-      onClick={() => shapePathActions.appliqueFromSelection()} />
-     <FormCommand id="selectSame" label={t('Select same thread')} title={t('Select every object with this thread color')} onClick={() => shapePathActions.selectSameThread()} />
+     <FormSection caption={t('Build stitches')}>
+      <FormCommand id="redworkOutline" label={t('Redwork outline')} title={t('Adds a redwork run that follows the outline of the selected closed shape, out and back')}
+       onClick={() => shapePathActions.redworkOutline()} />
+      <FormCommand id="redworkGroup" label={t('Redwork by color')} title={t('Makes each selected path a redwork run, out and back, and groups them by thread so each thread sews as one block')}
+       onClick={() => shapePathActions.redworkGroup()} />
+      <FormCommand id="appliqueGroup" label={t('Appliqué from selection')} title={t('With two or more closed shapes selected: the bottom-most stays the fabric, and each other shape becomes an appliqué on it')}
+       onClick={() => shapePathActions.appliqueFromSelection()} />
+      <FormCommand id="selectSame" label={t('Select same thread')} title={t('Select every object with this thread color')} onClick={() => shapePathActions.selectSameThread()} />
+     </FormSection>
     </div>
    </Fold>
   );

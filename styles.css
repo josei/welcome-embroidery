@@ -1523,7 +1523,15 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-range{width:100%;min-width:0;margin:0;accent-color:var(--teal)}
 .form-command.form-command-half{width:calc(50% - 4px)}
 .form-button-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
-.form-button-pair>.form-command{width:100%}
+.form-button-pair>.form-command{width:100%;margin:0}
+/* A section narrower than a pair's two labels at the form's 16 px stacks the pair into full rows, so no label wraps. */
+.form-section{container-type:inline-size}
+@container (max-width:340px){.form-button-pair{grid-template-columns:1fr}}
+/* A command in a section takes the row's 8 px gap below it, so commands and rows stack at one rhythm. */
+.form-section .form-command{margin:0 0 8px}
+/* The inspector's own font rule sets font:inherit on its controls, which would shrink a command to the desktop's 12 px; this rule
+   keeps a command at the form's 16 px, the same size as its fields. */
+.layout>#inspector .form-command{font-size:16px}
 .form-facts{margin:0}
 .form-fact{display:flex;align-items:center;gap:8px;min-height:var(--form-h);margin:0 0 8px}
 .form-fact>dt.form-label{flex:1 1 0;min-width:0;margin:0}

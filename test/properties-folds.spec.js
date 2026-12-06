@@ -56,6 +56,30 @@ function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
  const radii=new Set(controls.map(c=>getComputedStyle(c).borderRadius));
  if(radii.size!==1)findings.push(`controls draw ${radii.size} radii: ${[...radii].join(' | ')}`);
 
+ // Commands: a full row or one half of a pair. Each one spans the form's column (its left and right edges are the fields' edges), each
+ // half of a pair is the same width, and each sets the form's font size and no more than the form's control height.
+ const fields=all.filter(el=>el.matches('.form-field'));
+ if(fields.length){
+  const fieldRect=fields.map(f=>f.getBoundingClientRect());
+  const colRight=Math.max(...fieldRect.map(r=>r.right));
+  const fieldFont=getComputedStyle(fields[0]).fontSize,fieldHeight=fieldRect[0].height;
+  const commands=controls.filter(c=>c.matches('.form-command, .form-button'));
+  for(const c of commands){
+   const r=c.getBoundingClientRect(),pair=c.parentElement.matches('.form-button-pair')?c.parentElement:null;
+   const span=pair?pair.getBoundingClientRect():r;
+   // A full row starts on its section's left edge (the label column is empty for a command) and ends on the field column's edge.
+   const host=c.closest('.form-section')||c.closest('details.fold');
+   const hostLeft=host.getBoundingClientRect().left;
+   if(Math.abs(span.left-hostLeft)>1||Math.abs(span.right-colRight)>1)findings.push(`${describe(c)} spans ${Math.round(span.left)}-${Math.round(span.right)}, not ${Math.round(hostLeft)}-${Math.round(colRight)}`);
+   if(pair){
+    const [a,b]=[...pair.children].map(el=>el.getBoundingClientRect().width);
+    if(Math.abs(a-b)>1)findings.push(`${describe(c)} and its pair are ${Math.round(a)} and ${Math.round(b)} wide, not equal`);
+   }
+   if(getComputedStyle(c).fontSize!==fieldFont)findings.push(`${describe(c)} sets ${getComputedStyle(c).fontSize}, the form sets ${fieldFont}`);
+   if(r.height>fieldHeight+0.5)findings.push(`${describe(c)} is ${Math.round(r.height)}px tall, the form's control is ${Math.round(fieldHeight)}px`);
+  }
+ }
+
  // No two controls closer than six pixels. A control that holds another is one control, not a pair.
  for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
   const a=controls[i],b=controls[j];
