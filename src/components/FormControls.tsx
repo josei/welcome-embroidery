@@ -340,6 +340,17 @@ export function FormCommand({id, label, onClick, title, disabled = false, presse
   );
 }
 
+/** One half of a FormButtonPair: a command, and whether it stays pressed while it is armed. */
+interface PairHalf {
+  id?: string;
+  label: ReactNode;
+  onClick?: () => void;
+  title?: string;
+  disabled?: boolean;
+  pressed?: boolean;
+  glyph?: string;
+}
+
 /**
  * Two equal command halves in one row. The label column is left empty, so the pair starts on the control column's edge
  * like a field does, and each half keeps FormCommand's height, border and radius.
@@ -348,8 +359,8 @@ export function FormButtonPair({id, rowId, hidden, first, second}: {
   id?: string;
   rowId?: string;
   hidden?: boolean;
-  first: {id?: string; label: ReactNode; onClick?: () => void; title?: string; disabled?: boolean; glyph?: string};
-  second: {id?: string; label: ReactNode; onClick?: () => void; title?: string; disabled?: boolean; glyph?: string};
+  first: PairHalf;
+  second: PairHalf;
 }) {
   return (
     <FormRow

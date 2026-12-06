@@ -1,6 +1,11 @@
 // Edit an object's details: select an object, open Properties, change a value, close Properties.
 import {openPanel, closePanel} from '../walk-helpers.mjs';
 
+// Opens a fold by its summary, the way a user taps it; a fold that is already open stays open.
+async function openFold(page, selector) {
+  if (!(await page.locator(selector).evaluate(el => el.open))) await page.locator(`${selector} > summary`).click();
+}
+
 export default {
   name: 'edit-object-details',
   steps: [
@@ -17,6 +22,18 @@ export default {
       await width.fill('30');
       await width.press('Enter');
     }},
+    // The shape and path tools: the fold opens, and the sheet is scrolled back to its top so the fold's first row shows.
+    {name: 'open-shape-tools', run: async page => {
+      await openFold(page, '#secPath');
+      await page.locator('#inspector').evaluate(el => el.scrollTo({top: 0}));
+    }},
+    // An offset of one millimetre, applied from the row's tick.
+    {name: 'offset-shape', run: async page => {
+      const offset = page.locator('#offsetMm');
+      await offset.fill('1');
+      await page.locator('#offsetBtn').click();
+    }},
+    {name: 'open-sewing-order', run: page => openFold(page, '#secOrder')},
     {name: 'move-past-hoop', run: async page => {
       // Moved so its right edge runs past the 400 mm hoop: the editor reports one issue, and the top bar shows it.
       const x = page.locator('#posX');

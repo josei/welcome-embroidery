@@ -2,6 +2,12 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
+'Apply: Offset':'Aplicar: Desplazar','Apply: Round corners':'Aplicar: Redondear esquinas','Apply: Simplify':'Aplicar: Simplificar',
+'Apply: Stroke to shape':'Aplicar: Trazo a forma','Apply: Remove holes':'Aplicar: Quitar agujeros','Apply: Remove islands':'Aplicar: Quitar islas',
+'Stroke to shape':'Trazo a forma','Remove holes':'Quitar agujeros','Remove islands':'Quitar islas',
+'Remove smaller than this area, in mm²':'Quita los menores de esta área, en mm²',
+'Batch':'Lote','Copies':'Copias','Names':'Nombres',
+'Center X':'Centro X','Center Y':'Centro Y','Step X':'Paso X','Step Y':'Paso Y',
 'Raised fill':'Relleno elevado','Raised spacing':'Separación elevada','Raised turn':'Giro elevado','Raised satin':'Satén elevado','Buttonhole':'Ojal','Close edges':'Cerrar bordes','Twin sequins':'Lentejuelas gemelas','Twin beads':'Cuentas gemelas','Paired loops':'Bucles en pareja','Start inset':'Retirada al inicio','End inset':'Retirada al final','Pull right':'Tirón derecho','Pull left':'Tirón izquierdo','Node width':'Ancho del nodo','Cover width':'Ancho de cobertura','Stem width':'Ancho del tallo','Length variation':'Variación de longitud','Inset':'Retirada','Laydown rows':'Filas de base','Photo row spacing':'Separación de filas de foto','Second thread':'Segundo hilo','Third thread':'Tercer hilo','Fourth thread':'Cuarto hilo','Own fill settings':'Ajustes propios del relleno','Blend thread':'Hilo de mezcla','Direction':'Dirección','From':'Desde','To':'Hasta','Accordion start':'Inicio del acordeón','Accordion end':'Final del acordeón','Cross size':'Tamaño de cruz','Satin width':'Ancho del satén','Spacing':'Separación','Size':'Tamaño','Angle':'Ángulo',
 'Lengths in mm, angles in °, percentages in %':'Longitudes en mm, ángulos en °, porcentajes en %',
 'Size in mm':'Tamaño en mm','Width':'Ancho','Height':'Alto',
@@ -51,7 +57,7 @@ export const ES_ADDITIONS={
 'Worksheet format for the download':'Formato de la hoja para descargar',
 'COL · thread colour list':'COL · lista de colores de hilo',
 'EDR · thread colour list (binary)':'EDR · lista de colores de hilo (binaria)',
-'Leave empty for plain copies':'Déjalo vacío para copias sencillas',
+'Empty: copies':'Vacío: copias',
 'Name drop: names, one per line (each name replaces the lettering marked for name drop, or the first lettering if none is marked)':'Sustitución por nombres: un nombre por línea (cada nombre reemplaza al texto marcado para sustitución, o al primero si no hay ninguno marcado)',
 'Hoop preset':'Preajuste del bastidor',
 'Hoop presets: 110 × 110 mm, 4×4 in, 5×7 in and 6×10 in':'Preajustes del bastidor: 110 × 110 mm, 4×4 pulg., 5×7 pulg. y 6×10 pulg.',

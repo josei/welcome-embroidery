@@ -28,15 +28,18 @@ async function openPropertiesOnPhone(page,width,height){
 }
 
 // Everything the fold checks measure. It returns the findings as text, so a failure names the control, the line or the value.
-function audit(){
+// The document folds check the whole panel. The object folds check only the folds named by scope: the other sections keep their own
+// layout, which the object folds do not change.
+function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
  const inspector=document.querySelector('#inspector');
+ const roots=scope?[...document.querySelectorAll(scope)]:[inspector];
  const visible=el=>{
   const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
   return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!el.closest('[hidden]')&&!el.classList.contains('sr-only');
  };
  const describe=el=>el.id?`#${el.id}`:(el.getAttribute('aria-label')||el.textContent.trim().slice(0,30)||el.tagName);
  const findings=[];
- const all=[...inspector.querySelectorAll('*')].filter(visible);
+ const all=(scope?roots.flatMap(r=>[r,...r.querySelectorAll('*')]):[...inspector.querySelectorAll('*')]).filter(visible);
 
  // Controls: the text fields, selects, buttons and thread buttons. Switches and the opacity slider are checked on their own below.
  const controls=all.filter(el=>{
@@ -82,12 +85,12 @@ function audit(){
  for(const el of [...controls,...all.filter(el=>['hidden','clip','auto','scroll'].includes(getComputedStyle(el).overflowX))]){
   if(el.scrollWidth>el.clientWidth+1)findings.push(`${describe(el)} is clipped sideways (${el.scrollWidth} > ${el.clientWidth})`);
  }
- if(inspector.scrollWidth>inspector.clientWidth+1)findings.push(`Properties scrolls sideways (${inspector.scrollWidth} > ${inspector.clientWidth})`);
+ for(const root of roots)if(root.scrollWidth>root.clientWidth+1)findings.push(`${root===inspector?'Properties':describe(root)} scrolls sideways (${root.scrollWidth} > ${root.clientWidth})`);
  if(document.documentElement.scrollWidth>window.innerWidth)findings.push(`the page scrolls sideways (${document.documentElement.scrollWidth} > ${window.innerWidth})`);
 
  // The one range input is the picture's opacity; every checkbox is a switch.
  const ranges=all.filter(el=>el.matches('input[type=range]')).map(el=>el.id||'(no id)');
- if(ranges.join()!=='refOpacity')findings.push(`range inputs are ${ranges.join(', ')||'none'}, not only refOpacity`);
+ if(ranges.join()!==expectedRanges)findings.push(`range inputs are ${ranges.join(', ')||'none'}, not ${expectedRanges}`);
  for(const box of all.filter(el=>el.matches('input[type=checkbox]')))
   if(box.getAttribute('role')!=='switch')findings.push(`checkbox ${describe(box)} is not a switch`);
 
@@ -132,6 +135,42 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS){
   await expect(page.locator('#secPlan .plan-form-row').first()).toBeVisible();
   const findings=await page.evaluate(audit);
   expect(findings,'document folds findings').toEqual([]);
+  expect(errors).toEqual([]);
+ });
+}
+
+// Selects the leaf the way a user does: from the Layers sheet on a phone, or the Layers list beside the canvas on a tablet.
+async function selectLeaf(page){
+ const sheet=page.locator('#layersSheet');
+ if(!(await sheet.isVisible())&&await page.locator('#phoneMenu').isVisible()){
+  await page.locator('#phoneMenu').click();
+  await page.locator('#menuLayers').click();
+ }
+ await page.locator('.object-row[data-id="leaf"]').click();
+ if(await sheet.locator('[data-close-control]').first().isVisible())await sheet.locator('[data-close-control]').first().click();
+ await page.locator('.sel-box').waitFor();
+}
+
+// The object folds this check covers: the shape and path tools, the array and the sewing order.
+const OBJECT_FOLDS='#secPath, #secArray, #secOrder';
+
+// With an object selected, Properties shows the object's folds: the shape and path tools, the array and the sewing order sit among
+// the others. Every fold is opened and the same checks run as for the document folds.
+for(const [width,height] of SIZES)for(const [lang,query] of LANGS){
+ test(`object folds lay out as one form at ${width}x${height} ${lang}`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width,height});
+  await page.goto(`/${query}`);
+  await clearDialogs(page);
+  await page.keyboard.press('Escape');
+  await selectLeaf(page);
+  await openPropertiesOnPhone(page,width,height);
+  await page.locator('#inspector details.fold').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
+  await expect(page.locator('#secPath #offsetBtn')).toBeVisible();
+  await expect(page.locator('#secArray #arrBtn')).toBeVisible();
+  await expect(page.locator('#secOrder #ordSort')).toBeVisible();
+  const findings=await page.evaluate(audit,{ranges:'',scope:OBJECT_FOLDS});
+  expect(findings,'object folds findings').toEqual([]);
   expect(errors).toEqual([]);
  });
 }

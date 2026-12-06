@@ -21,12 +21,12 @@ async function openDesignOnDecimalHoop(page, lang){
 test('the batch fit message writes the hoop size with a comma in Spanish',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
  await openDesignOnDecimalHoop(page,'es');
- await expect(page.locator('#batchInfo')).toContainText('bastidor de 267,4×200 mm');
+ await expect(page.locator('#batchInfo')).toContainText('bastidor de 267,4×200');
  await expect(page.locator('#batchInfo')).not.toContainText('267.4');
 });
 
 test('the batch fit message keeps the dot in English',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
  await openDesignOnDecimalHoop(page,'en');
- await expect(page.locator('#batchInfo')).toContainText('one 267.4×200 mm hoop');
+ await expect(page.locator('#batchInfo')).toContainText('one 267.4×200 hoop');
 });

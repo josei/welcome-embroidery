@@ -74,8 +74,8 @@ export const ES={...ES_ADDITIONS,
   'Separar el texto de su trazado','Flip horizontally':'Voltear horizontalmente','Flip vertically':'Voltear verticalmente',
 'Edit nodes (Enter) — converts rectangles and ellipses to paths':'Editar nodos (Intro) — convierte rectángulos y elipses en trazados','Edit nodes (Enter)':'Editar nodos (Intro)',
   'Paired loops across the width (uses Satin width)':'Bucles en pareja a lo ancho (usa el ancho de satén)','Spacing (mm)':'Separación (mm)',
-  '{perHoop} copies fit one {hoop} mm hoop ({cols} × {rows}). {copies} copies need {hoops} hoop(s).':
-  '{perHoop} copias caben en un bastidor de {hoop} mm ({cols} × {rows}). {copies} copias necesitan {hoops} bastidores.','{perHoop} copies fit one {hoop} mm hoop ({cols} × {rows}). {copies} copies need 1 hoop.':'{perHoop} copias caben en un bastidor de {hoop} mm ({cols} × {rows}). {copies} copias necesitan 1 bastidor.','{n} {fmt} files exported, one per hoop.':
+  '{perHoop} copies fit one {hoop} hoop ({cols} × {rows}). {copies} copies need {hoops} hoop(s).':
+  '{perHoop} copias caben en un bastidor de {hoop} ({cols} × {rows}). {copies} copias necesitan {hoops} bastidores.','{perHoop} copies fit one {hoop} hoop ({cols} × {rows}). {copies} copies need 1 hoop.':'{perHoop} copias caben en un bastidor de {hoop} ({cols} × {rows}). {copies} copias necesitan 1 bastidor.','{n} {fmt} files exported, one per hoop.':
   '{n} archivos {fmt} exportados, uno por bastidor.','Export batch':'Exportar lote','Batch format':'Formato del lote','The design does not fit in one hoop.':
   'El diseño no cabe en un solo bastidor.','Close edges at the mask (back-stitch at cut ends)':'Cerrar bordes en la máscara (pespunte en los cortes)','Loop shape':
   'Forma del bucle','Stone shape':'Forma de la piedra','Oval':'Óvalo','Twin sequins (two side by side across the path)':

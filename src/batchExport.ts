@@ -53,8 +53,8 @@ export function syncBatchInfo() {
     : p.perHoop
       // The singular key is looked up only in Spanish; English keeps its text.
       ? t(lang === 'es' && p.hoopsNeeded === 1
-        ? '{perHoop} copies fit one {hoop} mm hoop ({cols} × {rows}). {copies} copies need 1 hoop.'
-        : '{perHoop} copies fit one {hoop} mm hoop ({cols} × {rows}). {copies} copies need {hoops} hoop(s).', {
+        ? '{perHoop} copies fit one {hoop} hoop ({cols} × {rows}). {copies} copies need 1 hoop.'
+        : '{perHoop} copies fit one {hoop} hoop ({cols} × {rows}). {copies} copies need {hoops} hoop(s).', {
         perHoop: p.perHoop,
         hoop: hoopSizeText(p.hoop, lang),
         cols: p.cols,
