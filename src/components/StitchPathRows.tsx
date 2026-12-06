@@ -40,14 +40,15 @@ export function StitchPathRows() {
     <FormRow id="photoThread3Row" hidden={rows.photoThread3Row} label="Third thread" control={<ThreadSelect id="photoThread3" label="Third thread" value={photo.thread3} onPick={hex => photoRowsActions.pickThread('thread3', hex)} />} />
     <FormRow id="photoThread4Row" hidden={rows.photoThread4Row} label="Fourth thread" control={<ThreadSelect id="photoThread4" label="Fourth thread" value={photo.thread4} onPick={hex => photoRowsActions.pickThread('thread4', hex)} />} />
    </div>
-   <FormRow id="pinRow" hidden={rows.pinRow} label={t('Start and end')} control={<div className="form-action-group">
+   {/* The start and end points are an equal pair, filling the row: a pair cannot share the label's half of a phone row in Spanish. */}
+   <FormRow id="pinRow" hidden={rows.pinRow} label="" control={<div className="form-action-pair" role="group" aria-label={t('Start and end')}>
     <FormAction id="pinStart" name={t('Start point')} glyph="i-pin-start" label={t('Start')} pressed={pin === 'startAt'} set={pinSet.start}
      onClick={() => pinActions.press('startAt')} />
     <FormAction id="pinEnd" name={t('End point')} glyph="i-pin-end" label={t('Finish')} pressed={pin === 'endAt'} set={pinSet.end}
      onClick={() => pinActions.press('endAt')} />
-    <FormAction id="pinClear" name={t('Clear')} label={t('Clear')} disabled={!(pinSet.start || pinSet.end || pinSet.center)}
-     onClick={() => pinClearActions.clear()} />
    </div>} />
+   <FormButton id="pinClear" rowId="pinClearRow" hidden={rows.pinRow} title={t('Clear')} disabled={!(pinSet.start || pinSet.end || pinSet.center)}
+    onClick={() => pinClearActions.clear()}>{t('Clear')}</FormButton>
    <FormRow id="pinCenterRow" hidden={rows.pinRow || rows.pinCenter} label={t('Ripple center')} control={<div className="form-action-group">
     <FormAction id="pinCenter" name={t('Click the canvas to choose the point the ripple shrinks towards')} glyph="i-pin-center" label={t('Pick')}
      pressed={pin === 'rippleCenter'} set={pinSet.center} onClick={() => pinActions.press('rippleCenter')} />

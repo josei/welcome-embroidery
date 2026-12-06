@@ -60,7 +60,11 @@ export default {
       });
     }},
     // A stitch object takes a start and an end point: arm Inicio, tap the canvas, then choose a ripple centre on a filled leaf.
-    {name: 'start-and-end', run: page => page.locator('#pinRow').scrollIntoViewIfNeeded()},
+    // The start and end pair with Clear under it: the screenshot shows the whole row, from the pair to Clear.
+    {name: 'start-and-end', run: async page => {
+      await page.locator('#pinRow').scrollIntoViewIfNeeded();
+      await page.locator('#pinClearRow').scrollIntoViewIfNeeded();
+    }},
     // An earlier step may still have Inicio armed: pressing it again would disarm it, so only press it when it is off.
     {name: 'arm-start', run: async page => {
       if (await page.locator('#pinStart[aria-pressed="true"]').count() === 0) await page.locator('#pinStart').click();
