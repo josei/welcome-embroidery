@@ -43,7 +43,8 @@ const boxes=page=>page.evaluate(()=>{
  const box=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width>0&&r.height>0?{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}:null;};
  return {
   play:box(document.querySelector('#play')),
-  zoom:box(document.querySelector('.canvas .zoombar')),
+  // The canvas is the bar's only neighbour above: a tablet has no floating zoom bar, so the play row starts under the canvas.
+  zoom:box(document.querySelector('.canvas')),
   stitches:box(document.querySelector('#playbackStitches')),
   messages:box(document.querySelector('#messagesBtn')),
   viewport:{w:innerWidth,h:innerHeight},
@@ -55,13 +56,13 @@ const intersects=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>0.5&&Math.min(a.b,b.
 for(const lang of ['en','es']){
  const where=`768x1024 ${lang}`;
 
- test(`the zoom bar does not cover the play button (${where})`,async({page})=>{
+ test(`the play button does not overlap the canvas (${where})`,async({page})=>{
   const errors=await openStitches(page,lang);
   const {play,zoom}=await boxes(page);
   expect(play).not.toBeNull();
   expect(zoom).not.toBeNull();
-  expect(intersects(play,zoom),'the play button and the zoom bar overlap').toBe(false);
-  // The play button is on the playback row, below the canvas's bottom edge where the zoom bar sits.
+  expect(intersects(play,zoom),'the play button and the canvas overlap').toBe(false);
+  // The play button is on the playback row, below the canvas's bottom edge.
   expect(play.t).toBeGreaterThanOrEqual(zoom.b);
   expect(errors).toEqual([]);
  });
@@ -90,7 +91,7 @@ for(const lang of ['en','es']){
 
  test(`every control in the playback bar is 44 px (${where})`,async({page})=>{
   await openStitches(page,lang);
-  const small=await page.evaluate(()=>[...document.querySelectorAll('#resetPlayback,#play,#messagesBtn,.canvas .zoombar button')]
+  const small=await page.evaluate(()=>[...document.querySelectorAll('#resetPlayback,#play,#messagesBtn')]
    .filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&(r.width<43.5||r.height<43.5);})
    .map(e=>`${e.id||e.className} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
   expect(small).toEqual([]);

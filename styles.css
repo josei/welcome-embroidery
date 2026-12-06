@@ -726,8 +726,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .top .export-split button,.top #export{width:auto;min-width:44px;height:44px;min-height:44px;padding:0 10px}
 .top .name-field{display:flex;flex:1 1 0;min-width:0}
 .top #phoneMenu{height:44px;min-height:44px;min-width:44px}
-.canvas .floating{left:72px;right:auto;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 96px);grid-template-columns:none}
-.canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
 .top #name{min-height:44px;height:44px;width:100%;min-width:0}
 .top .export-split{height:44px}.top #export{height:44px;min-height:44px}
 .top .edit-tools{gap:0}
@@ -751,10 +749,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .canvas .tool-rail .icon-button .icon{width:20px;height:20px}
 .canvas #art{inset:0 0 0 64px;width:calc(100% - 64px)!important}
 .canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{left:64px}
-.canvas .zoombar{left:auto;right:12px;bottom:12px;top:auto}
-.canvas .zoombar button{min-width:44px;height:44px;min-height:44px}
-.canvas .zoombar .icon-button{width:44px}
-.canvas .floating{left:72px;top:68px}
 /* The pull estimate sits under the camera presets, which are below the switch, so it never covers a preset. */
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
    small; the element's box is the hit area. The status line grows from 28 to 44 px so the Messages button fits its height. */
@@ -981,23 +975,11 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* The contextual bar stays hidden without a selection at every size below desktop. */
 .canvas .floating[hidden]{display:none}
 
-/* Phone and tablet use the desktop's Export split, zoom bar and dialog controls rather than a stack of large white squares or a
-   separate filled button. Touch sizes stay at 44 px: the Export pill keeps its 44 px header height and the desktop's radius,
-   type and padding; the zoom bar is the desktop's horizontal bar, with its own border, radius and type, and every button in it
-   is 44 px tall. Below 1025 px wide only. */
+/* Phone and tablet use the desktop's Export split rather than a stack of large white squares or a separate filled button.
+   Touch sizes stay at 44 px: the Export pill keeps its 44 px header height and the desktop's radius, type and padding.
+   Below 1025 px wide only. */
 @media (max-width:1024px){
 .top .export-split>#export{padding:0 14px;font-size:var(--fs-body);font-weight:var(--fw-emphasis)}
-.canvas .zoombar{left:8px;right:auto;top:auto;bottom:8px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:2px;width:auto;height:auto;margin:0;padding:0 4px;border:1px solid var(--field-line);border-radius:10px;background:#fff;box-shadow:0 4px 16px #1d292514}
-.canvas .zoombar>button{width:auto;min-width:44px;height:44px;min-height:44px;padding:0 7px;border:0;border-radius:8px;background:transparent;box-shadow:none;font-size:var(--fs-caption);color:#53635b}
-.canvas .zoombar .icon-button{width:44px;min-width:44px}
-.canvas .zoombar #zoomAll{min-width:44px}.canvas .zoombar .zoom-text{display:inline-flex;align-items:center;justify-content:center}
-.canvas .zoombar #zoomPct,.canvas .zoombar .sep{display:revert}
-.canvas .zoombar #zoomIn,.canvas .zoombar #zoomOut,.canvas .zoombar #zoomFit{order:0}
-.canvas .zoombar .sep{width:1px;height:18px;background:#e3e6e1;margin:0 2px;padding:0}
-.canvas .zoombar .zoom-text{font-size:var(--fs-caption)}
-.canvas .zoombar .zoom-fit-icon{display:inline-block;width:20px;height:20px}
-/* On a tablet the tool rail sits over the canvas's left edge, so the zoom bar starts to its right, as it does on desktop. */
-@media (min-width:601px){.canvas .zoombar{left:72px}}
 }
 
 /* The action row at the foot of a dialog (Export, Settings, the keyboard shortcuts sheet). Every size uses the desktop footer:
@@ -1481,10 +1463,9 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .top .issues-count{font-size:var(--fs-caption);line-height:1;font-variant-numeric:tabular-nums}
 }
 
-/* On a portrait tablet the floating selection bar and the zoom bar share one height and one border, and the stitch playback bar
-   under the canvas has the same top border as the other bars, so the bars read as one row of chrome. */
+/* On a portrait tablet the stitch playback bar under the canvas has the same top border as the other bars, so the bars read
+   as one row of chrome. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
-.canvas .floating{height:46px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 .layout main:not(.design-view)>footer{border-top:1px solid var(--field-line)}
 }
 
@@ -1513,6 +1494,9 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .view-foot-row>.context-tiles{align-self:auto}
 }
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
+/* A tablet's view strip: the 2D / Stitches / 3D switch centred above the canvas, in its own 56 px row, so it never covers the design. */
+.tablet-view-strip{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;height:56px;padding:6px 8px;background:#fff;border-bottom:1px solid #e3e6e1}
+.tablet-view-strip .segmented button{min-height:44px;padding:0 15px}
 @media (hover:none){.hover-only{display:none}}
 /* The form control is 44 px, the touch size, wherever the pointer is coarse; a wide mouse desktop (over 1024 px) uses 40 px, the desktop control height,
    and a 45/55 split of label and control rather than the phone's 50/50. */

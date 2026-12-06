@@ -191,6 +191,9 @@ export function EditorLayout() {
    </>
   );
  const phoneChrome = phone || landscapePhone;
+ // A tablet (phone width and landscape phones excluded) has the phone's bottom bar and no floating pills: its view switch sits in a
+ // strip above the canvas, and its zoom and selection commands are in the context bar under it.
+ const tabletChrome = compact && !phoneChrome;
  const floatingBar = (
              <div className={"floating"} role={"toolbar"} aria-label={"Canvas tools"} hidden={(compact || narrow || phone) && (!hasSelection || (phone && view !== 'design'))}>
                {/* Select, Duplicate, Delete and Arrange lead the bar. On phones the bar is not shown at all: its commands are in the Menu. */}
@@ -339,14 +342,22 @@ export function EditorLayout() {
       </aside>
       {/* A portrait tablet keeps Layers and Properties in one right-hand column, as the desktop does; the panels are always both open. */}
       <main className={view === 'design' ? 'design-view' : undefined}>
+        {/* A tablet's view switch sits in a strip above the canvas, not over the design. */}
+        {tabletChrome ? (
+          <div className={"tablet-view-strip"}>
+            <ViewSwitch />
+          </div>
+        ) : null}
         <div className={canvasClass}>
           {phone ? null : landscapePhone ? <LandscapeRail /> : toolRail}
           {/* The canvas-top slot: the 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does
-              on the desktop, and the 3D camera presets share its row or sit under it. */}
+              on the desktop, and the 3D camera presets share its row or sit under it. A tablet has the strip above instead. */}
           <div className={"canvas-top"}>
+            {tabletChrome ? null : (
             <div className={"canvas-views"}>
               <ViewSwitch />
             </div>
+            )}
             <PreviewViews />
           </div>
           <canvas id={"rulerTop"} aria-hidden={"true"}>
@@ -359,8 +370,8 @@ export function EditorLayout() {
           </canvas>
           <CanvasHint />
           <PullLegend />
-          {phoneChrome ? null : <ZoomBar />}
-          {phone || landscapePhone ? null : floatingBar}
+          {phoneChrome || tabletChrome ? null : <ZoomBar />}
+          {phone || landscapePhone || tabletChrome ? null : floatingBar}
           <svg id={"art"} viewBox={"-60 -60 120 120"} tabIndex={0} role={"application"} aria-label={designName(canvasDoc.doc.objects ?? [], canvasCounts)} {...referenceCanvasHandlers}>
             <defs>
               <pattern id={"linen"} width={"2.6"} height={"2.6"} patternUnits={"userSpaceOnUse"}>
@@ -384,8 +395,8 @@ export function EditorLayout() {
           </svg>
           <CanvasTextEditor />
         </div>
-        {/* Phones have one bar under the canvas: the context bar, or the playback bar in Stitches view. The dock is the row under it. */}
-        {phoneChrome ? (view === 'design' ? <ContextBar /> : (
+        {/* Phones and tablets have one bar under the canvas: the context bar, or the playback bar in Stitches and 3D views. The dock is the row under it. */}
+        {phoneChrome || tabletChrome ? (view === 'design' ? <ContextBar tablet={tabletChrome} /> : (
           <div className={"phone-playback"} role={"toolbar"} aria-label={t('Playback')}>
             <div className={"view-foot"}><div className={"view-foot-row"}><PlaybackBar />{view === 'preview' ? <PreviewTiles /> : null}</div></div>
           </div>
@@ -394,12 +405,14 @@ export function EditorLayout() {
         {phoneChrome ? <ToastStack /> : (
         <footer>
           <ToastStack />
+          {tabletChrome ? null : (
           <div className={"view-foot"}>
             <div className={"view-foot-row"}>
               <PlaybackBar />
               {view === 'preview' ? <PreviewTiles /> : null}
             </div>
           </div>
+          )}
           <StatusRun />
         </footer>
         )}

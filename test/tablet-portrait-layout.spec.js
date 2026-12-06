@@ -12,7 +12,7 @@ const rect=(page,sel)=>page.locator(sel).first().evaluate(e=>{const r=e.getBound
 const intersects=(a,b)=>a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5;
 
 // The view-mode switch's buttons: their sprite symbol (when one is drawn), their accessible name and their label.
-const viewButtons=page=>page.locator('.canvas-views button[data-view]').evaluateAll(btns=>btns.map(b=>({
+const viewButtons=page=>page.locator('.segmented:has(> button[data-view]) button[data-view]').evaluateAll(btns=>btns.map(b=>({
  symbol:b.querySelector('use')?.getAttribute('href')??null,
  name:b.getAttribute('aria-label')||b.textContent.trim(),
  label:b.textContent.trim(),
@@ -70,15 +70,15 @@ for(const lang of ['en','es']){
   await expect(page.locator('#inspector .sheet-title')).toHaveText(lang==='es'?'Propiedades':'Properties');
   // No tab strip and no chevron toggle anywhere.
   expect(await page.locator('.inspector-tabs, .inspector-tab, .inspector-collapse').count(),'no tab strip or collapse chevron').toBe(0);
-  // Zoom control floats inside the canvas, bottom-right.
-  const zoom=await rect(page,'.canvas .zoombar');
-  expect(zoom.right).toBeLessThanOrEqual(canvas.right+0.5);
-  expect(zoom.bottom).toBeLessThanOrEqual(canvas.bottom+0.5);
+  // The zoom control is in the context bar under the canvas, not floating over it.
+  const zoom=await rect(page,'.context-bar');
+  expect(zoom.top).toBeGreaterThanOrEqual(canvas.bottom-0.5);
  });
 
  test(`tablet portrait 768x1024 ${lang}: view switch is the desktop's control`,async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto(`/?lang=${lang}`);
+  await page.waitForSelector('.segmented:has(> button[data-view]) button[data-view]');
   const desktop=await viewButtons(page);
   expect(desktop.length,'desktop view buttons').toBe(3);
   await page.setViewportSize({width:768,height:1024});
@@ -92,7 +92,9 @@ for(const lang of ['en','es']){
   }).map(g=>[...g.querySelectorAll('button')].map(b=>b.textContent.trim())));
   expect(groups.length,'an on-screen view control on the tablet').toBe(1);
   expect(groups[0]).toEqual(desktop.map(v=>v.label));
-  expect(await page.locator('.canvas-views').isVisible(),'the switch sits over the canvas, as on the desktop').toBe(true);
+  await expect(page.locator('.tablet-view-strip'),'the switch sits in a strip above the canvas, not over it').toBeVisible();
+  const strip=await rect(page,'.tablet-view-strip'), canvasBox=await rect(page,'.canvas');
+  expect(strip.bottom).toBeLessThanOrEqual(canvasBox.top+0.5);
  });
 }
 

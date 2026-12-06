@@ -24,17 +24,18 @@ test('the Layers heading stays pinned while the list scrolls at tablet portrait'
  expect(errors).toEqual([]);
 });
 
-test('the selection bar sits above the hoop, clear of its top-right corner, at tablet portrait', async({page})=>{
+test('the context bar sits under the canvas, clear of the hoop, at tablet portrait', async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:768,height:1024});
  await page.goto('/');
  await page.locator('#rect').click();
- await expect(page.locator('.canvas .floating')).toBeVisible();
- const {bar,hoop}=await page.evaluate(()=>{
+ await expect(page.locator('.context-bar')).toBeVisible();
+ const {bar,hoop,canvas}=await page.evaluate(()=>{
   const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};};
-  return {bar:r('.canvas .floating'),hoop:r('#hoopOuter')};
+  return {bar:r('.context-bar'),hoop:r('#hoopOuter'),canvas:r('.canvas')};
  });
  const clear=bar.bottom<=hoop.top||bar.top>=hoop.bottom||bar.right<=hoop.left||bar.left>=hoop.right;
- expect(clear,'the selection bar does not overlap the hoop').toBe(true);
+ expect(clear,'the context bar does not overlap the hoop').toBe(true);
+ expect(bar.top,'the context bar sits under the canvas').toBeGreaterThanOrEqual(canvas.bottom-0.5);
  expect(errors).toEqual([]);
 });

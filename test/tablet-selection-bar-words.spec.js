@@ -16,7 +16,7 @@ test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 async function checkWords(page,lang){
- const bar=page.locator('.canvas .floating').first();
+ const bar=page.locator('.context-bar').first();
  await expect(bar).toBeVisible();
  const barBox=await bar.boundingBox();
  const viewport=page.viewportSize();
@@ -26,7 +26,7 @@ async function checkWords(page,lang){
 
  for(const id of CONTROLS){
   const button=page.locator(`#${id}`);
-  const word=button.locator('.bar-word');
+  const word=button.locator('.tile-word');
   await expect(button,`${id} is shown`).toBeVisible();
   await expect(word,`${id} shows its word`).toBeVisible();
   await expect(word).toHaveText(WORDS[lang][id]);

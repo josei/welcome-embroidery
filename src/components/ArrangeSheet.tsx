@@ -11,7 +11,7 @@ import {t} from '../i18n.js';
 
 type Item = {key: string; label: string; icon?: string; disabled: boolean; run: () => void};
 
-export function ArrangeSheet() {
+export function ArrangeSheet({tile = false}: {tile?: boolean}) {
  const [open, setOpen] = useState(false);
  const [place, setPlace] = useState<{top?: number; bottom?: number; left: number}>({left: 0});
  const trigger = useRef<HTMLButtonElement>(null);
@@ -99,9 +99,10 @@ export function ArrangeSheet() {
 
  return (
   <>
-   <button type={"button"} ref={trigger} className={"icon-button chrome-state tb-start"} id={"arrangeBtn"} aria-haspopup={"dialog"} aria-expanded={open}
+   {/* On a tablet the trigger is a context-bar tile, drawn as the phone bar's other tiles are. */}
+   <button type={"button"} ref={trigger} className={tile ? "chrome-tile" : "icon-button chrome-state tb-start"} id={"arrangeBtn"} aria-haspopup={"dialog"} aria-expanded={open}
     aria-controls={"arrangeSheet"} aria-label={t('Arrange')} title={t('Arrange')} data-tooltip={t('Arrange')} onClick={toggle}>
-    <svg className={"icon"}><use href={"#i-arrange"} /></svg><span className={"bar-word"}>{t('Arrange')}</span>
+    <svg className={"icon"}><use href={"#i-arrange"} /></svg><span className={tile ? "tile-word" : "bar-word"}>{t('Arrange')}</span>
    </button>
    {open ? createPortal(body, document.body) : null}
   </>

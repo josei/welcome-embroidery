@@ -12,7 +12,10 @@ import {selectionState} from '../selectionState.js';
 import {multiSelectState} from '../multiSelectState.js';
 import {interactionState} from '../interactionState.js';
 import {togglePhoneSheet} from '../phoneSheetState.js';
+import {editModeState} from '../editModeState.js';
 import {ChromeTile} from './ChromeTile';
+import {ArrangeSheet} from './ArrangeSheet';
+import {PathNodeButtons} from './PathNodeButtons';
 
 // The phone bars, built from one tile (ChromeTile). Three pieces, one per place on a phone:
 // - ContextBar: the bar under the canvas. With nothing selected it holds the view tools (Hand, Hoop, All) and the zoom
@@ -84,8 +87,11 @@ function ZoomMenu({percent, hand}: {percent: string; hand: boolean}) {
  );
 }
 
-export function ContextBar() {
+// On a tablet the Properties panel is always open beside the canvas, so the selection bar leaves its tile out and carries
+// Arrange and Edit nodes instead, the commands a tablet's panels do not show.
+export function ContextBar({tablet = false}: {tablet?: boolean}) {
  const percent = useSyncExternalStore(zoomPercent.subscribe, zoomPercent.get);
+ const editing = useSyncExternalStore(editModeState.subscribe, editModeState.get);
  const hand = useSyncExternalStore(handModeState.subscribe, handModeState.get);
  const selection = useSyncExternalStore(selectionState.subscribe, selectionState.get);
  const several = useSyncExternalStore(multiSelectState.subscribe, multiSelectState.get);
@@ -99,7 +105,17 @@ export function ContextBar() {
        pressed={several} onClick={() => multiSelectState.set(!several)} />
       <ChromeTile id="barDuplicate" icon="copy" label={t('Duplicate')} name={duplicateLabel} onClick={() => toolbarActions.duplicate()} />
       <ChromeTile id="barDelete" icon="delete" label={t('Delete')} name={deleteLabel} onClick={() => toolbarActions.remove()} />
-      <ChromeTile id="barProperties" icon="sliders" label={propertiesLabel} name={propertiesLabel} onClick={() => togglePhoneSheet('properties')} />
+      {tablet ? (
+       <>
+        <ArrangeSheet tile />
+        <ChromeTile id="editNodes" icon="node-edit" label={t('Edit nodes')} name={t('Edit nodes (Enter)')} selected={editing} pressed={editing}
+         onClick={() => toolbarActions.editNodes()} />
+        {/* The node tools exist only while node editing is on; a tablet has no floating bar to hold them. */}
+        {editing ? <PathNodeButtons /> : null}
+       </>
+      ) : (
+       <ChromeTile id="barProperties" icon="sliders" label={propertiesLabel} name={propertiesLabel} onClick={() => togglePhoneSheet('properties')} />
+      )}
      </>
     ) : (
      <>
