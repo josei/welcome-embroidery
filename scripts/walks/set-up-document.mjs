@@ -11,6 +11,16 @@ export default {
       for (const [id, v] of [['#hoopW', '150'], ['#hoopH', '200']]) { await page.locator(id).fill(v); await page.locator(id).press('Enter'); }
     }},
     {name: 'rotate-hoop', run: page => page.locator('#hoopRotate').click()},
+    {name: 'default-stitches', run: page => page.locator('#stitchTitle').scrollIntoViewIfNeeded()},
+    {name: 'advanced-settings', run: async page => {
+      await page.locator('#secDoc > summary').click();
+      await page.locator('#trims').check();
+    }},
+    {name: 'thread-plan', run: page => page.locator('#secPlan > summary').click()},
+    {name: 'replace-thread', run: async page => {
+      await page.locator('#planList .plan-thread-btn').first().click();
+      await page.locator('#threadPop .grid button').first().click();
+    }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
   ],
 };

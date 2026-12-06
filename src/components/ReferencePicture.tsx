@@ -70,15 +70,18 @@ export function ReferencePicture() {
               <FormNumberRow id="refW" label={t('Width')} ariaLabel={t('Width')} field={refW} />
               <FormNumberRow id="refH" label={t('Height')} ariaLabel={t('Height')} field={refH} />
             </FormSection>
-            <FormCommand id="refFit" label={t('Fit to hoop')} onClick={() => fitReference()} />
-            <FormCommand
-              id="refMove"
-              label={t('Move on canvas')}
-              title={t('Drag the picture on the canvas to position it')}
-              disabled={fields.refLocked}
-              pressed={interaction.refMoving}
-              onClick={() => toggleReferenceMove()}
-            />
+            {/* The two full-row commands stack in a group, so they keep the group's gap between them. */}
+            <div className="form-group">
+              <FormCommand id="refFit" label={t('Fit to hoop')} onClick={() => fitReference()} />
+              <FormCommand
+                id="refMove"
+                label={t('Move on canvas')}
+                title={t('Drag the picture on the canvas to position it')}
+                disabled={fields.refLocked}
+                pressed={interaction.refMoving}
+                onClick={() => toggleReferenceMove()}
+              />
+            </div>
             <FormButtonPair
               first={{id: 'refLoad', label: t('Replace picture…'), onClick: choosePicture}}
               second={{id: 'refRemove', label: t('Remove'), onClick: () => removeReference()}}
