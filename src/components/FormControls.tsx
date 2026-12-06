@@ -90,7 +90,7 @@ export function FormNumber({id, rowId, hidden, label, stored, commit, range, act
 }
 
 /** A native select drawn as the product's field: the chevron is the product's own, not the platform's. */
-export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange, title, children, action}: {
+export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange, title, children, action, disabled = false}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -101,6 +101,7 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
   title?: string;
   children: ReactNode;
   action?: ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <FormRow
@@ -110,7 +111,7 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
       htmlFor={id}
       action={action}
       control={
-        <select id={id} className="form-field form-select" aria-label={ariaLabel} title={title} value={value} onChange={e => onChange(e.target.value)}>
+        <select id={id} className="form-field form-select" aria-label={ariaLabel} title={title} value={value} onChange={e => onChange(e.target.value)} disabled={disabled}>
           {children}
         </select>
       }

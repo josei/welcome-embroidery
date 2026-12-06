@@ -1,24 +1,25 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {useModalDialog} from './useModalDialog';
 import {useNumberInput} from './useNumberInput';
-import {useDecimalNumber} from './useDecimalInput';
+import {CloseButton} from './CloseButton';
+import {FormNumber, FormRow, FormSelect, FormToggle} from './FormControls';
 import {setTraceDialogOpen, traceDialogState} from '../traceDialogState.js';
 import {tracePicture} from '../traceCommands.js';
 import {t} from '../i18n.js';
-// The Trace a picture dialog, rendered by React. Its button opens it through traceDialogState; the choices stay as they
-// were left, and the status line shows what happened to the last picture.
+// The Vectorize a picture dialog, rendered by React. Its button opens it through traceDialogState; the choices stay as they
+// were left, and the status line shows what happened to the last picture. Its fields are the product's form rows.
 export function TraceDialog() {
  const open = useSyncExternalStore(traceDialogState.subscribe, traceDialogState.get);
  const [mode, setMode] = useState<'regions' | 'lines'>('regions');
  const [info, setInfo] = useState('');
  const dialog = useRef<HTMLDialogElement>(null);
  const file = useRef<HTMLInputElement>(null);
+ const [pictureName, setPictureName] = useState('');
  const [colorsText, setColorsText] = useState('6');
  const colorsField = useNumberInput(colorsText, setColorsText, {min: 2, max: 16}, {unit: ''});
- const detail = useRef<HTMLSelectElement>(null);
+ const [detail, setDetail] = useState('0.5');
  const [widthText, setWidthText] = useState('60');
- const widthField = useDecimalNumber(widthText, setWidthText, {min: 10, max: 200});
- const background = useRef<HTMLInputElement>(null);
+ const [background, setBackground] = useState(true);
  useModalDialog(dialog, open);
  useEffect(() => {
   if (open) setInfo('');
@@ -34,9 +35,9 @@ export function TraceDialog() {
    const result = await tracePicture(picture, {
     mode,
     colors: Number(colorsText),
-    detail: Number(detail.current?.value) || .5,
+    detail: Number(detail) || .5,
     widthMm: Number(widthText),
-    background: Boolean(background.current?.checked),
+    background,
    });
    setInfo(result.info);
    if (result.done) setTraceDialogOpen(false);
@@ -48,27 +49,39 @@ export function TraceDialog() {
  return (
   <dialog id="traceDialog" ref={dialog} onClose={() => setTraceDialogOpen(false)}>
    <form method="dialog" noValidate>
-    <h2>{"Trace a picture"}</h2>
-    <p className="dlg-note">
-     {"Turns a logo, drawing or clip art into filled shapes, one per color region. For photographs use the photo stitch tool instead."}
-    </p>
-    <label className="agent-field">{"Picture"}<input id="traceFile" ref={file} type="file" accept="image/*" /></label>
-    <label>{"Mode"}<select id="traceMode" value={mode} onChange={e => setMode(e.target.value === 'lines' ? 'lines' : 'regions')}>
-     <option value="regions">{"Color regions (filled shapes)"}</option>
-     <option value="lines">{"Line art (strokes)"}</option>
-    </select></label>
-    <label id="traceColorsRow" hidden={lines}>{"Colors"}<input id="traceColors" type="number" min="2" max="16" {...colorsField.inputProps} />{colorsField.note && <span className="clamp-note" role="status">{colorsField.note}</span>}</label>
-    <label>{"Detail"}<select id="traceDetail" ref={detail} defaultValue="0.5">
-     <option value="0.3">{"Fine"}</option>
-     <option value="0.5">{"Normal"}</option>
-     <option value="1.2">{"Smooth"}</option>
-    </select></label>
-    <label>{"Width (mm)"}<input id="traceWidth" type="text" inputMode="decimal" min="10" max="200" step="1" {...widthField.inputProps} />{widthField.note && <span className="clamp-note" role="status">{widthField.note}</span>}</label>
-    <label id="traceBgRow" hidden={lines}>{"Skip the background color "}<input id="traceBg" ref={background} type="checkbox" defaultChecked={true} /></label>
+    <div className="dialog-head">
+     <h2>{t('Trace a picture')}</h2>
+     <CloseButton onClick={() => setTraceDialogOpen(false)} />
+    </div>
+    <FormRow label={t('Picture')} htmlFor="traceFile" control={
+     <label className="form-file">
+      <input id="traceFile" ref={file} type="file" accept="image/*" className="sr-only"
+       onChange={e => setPictureName(e.target.files?.[0]?.name ?? '')} />
+      <span className="form-file-button">{t('Choose file')}</span>
+      <span className="form-file-name">{pictureName || t('No file')}</span>
+     </label>
+    } />
+    <FormSelect id="traceMode" label={t('Mode')} ariaLabel={t('Mode')} value={mode}
+     onChange={v => setMode(v === 'lines' ? 'lines' : 'regions')}>
+     <option value="regions">{t('Regions')}</option>
+     <option value="lines">{t('Line art')}</option>
+    </FormSelect>
+    <FormRow id="traceColorsRow" hidden={lines} label={t('Colors')} htmlFor="traceColors" control={<>
+     <input id="traceColors" type="number" className="form-field" min="2" max="16" {...colorsField.inputProps} />
+     {colorsField.note && <span className="clamp-note" role="status">{colorsField.note}</span>}
+    </>} />
+    <FormSelect id="traceDetail" label={t('Detail')} ariaLabel={t('Detail')} value={detail} onChange={setDetail}>
+     <option value="0.3">{t('Fine')}</option>
+     <option value="0.5">{t('Normal')}</option>
+     <option value="1.2">{t('Smooth')}</option>
+    </FormSelect>
+    <FormNumber id="traceWidth" label={t('Width (mm)')} ariaLabel={t('Width (mm)')} stored={widthText} commit={setWidthText}
+     range={{min: 10, max: 200}} />
+    <FormToggle id="traceBg" rowId="traceBgRow" hidden={lines} label={t('Skip background')} checked={background}
+     onChange={setBackground} />
     <p id="traceInfo" role="status">{info}</p>
-    <div className="agent-actions">
-     <button type="button" id="traceGo" onClick={() => void trace()}>{"Trace"}</button>
-     <button value="cancel">{"Cancel"}</button>
+    <div className="dialog-actions">
+     <button type="button" id="traceGo" onClick={() => void trace()}>{t('Vectorize image')}</button>
     </div>
    </form>
   </dialog>

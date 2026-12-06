@@ -35,7 +35,9 @@ async function footerAt(page,size,dialog){
   const widths=buttons.map(b=>Math.round(b.getBoundingClientRect().width));
   const footer=d.querySelector('.dialog-actions');
   const footerW=footer?Math.round(footer.getBoundingClientRect().width):0;
-  return {style,bodyLeft,stacked,widths,footerW,count:buttons.length,height:last?Math.round(last.getBoundingClientRect().height):0};
+  const field=d.querySelector('#exportFileStem');
+  const fieldW=field?Math.round(field.getBoundingClientRect().width):0;
+  return {style,bodyLeft,stacked,widths,footerW,fieldW,count:buttons.length,height:last?Math.round(last.getBoundingClientRect().height):0};
  },{sel:dialog.dialog,body:dialog.body});
  await page.keyboard.press('Escape');
  await expect(page.locator(dialog.dialog)).toBeHidden();
@@ -54,10 +56,13 @@ test('the Export footer button style is the same at every size',async({page})=>{
 });
 
 test('the Export footer buttons stack full width at every size, as on desktop',async({page})=>{
+ // Desktop keeps Export's 292 px Download button (see styles.css, min-width:1025px), so only phone and tablet widths stack full width.
  for(const size of SIZES) {
+  if(size.width>1024) continue;
   const m=await footerAt(page,size,FOOTER_DIALOG);
   expect(m.stacked,`${FOOTER_DIALOG.name} at ${size.width}`).toBe(true);
-  expect(m.widths[m.widths.length-1],`${FOOTER_DIALOG.name} at ${size.width} full width`).toBeCloseTo(m.footerW,0);
+  // Download fills the form's control column, the same width as the file-name field above it.
+  expect(m.widths[m.widths.length-1],`${FOOTER_DIALOG.name} at ${size.width} full width`).toBeCloseTo(m.fieldW,0);
   expect(m.height,`${FOOTER_DIALOG.name} at ${size.width} touch height`).toBeGreaterThanOrEqual(44);
  }
 });

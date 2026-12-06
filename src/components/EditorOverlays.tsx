@@ -20,6 +20,7 @@ import {fontsDialogState, setFontsDialogOpen} from '../fontsDialogState.js';
 import {removeUnusedFonts} from '../fontsDialogCommands.js';
 import {SettingsDialog} from './SettingsDialog';
 import {CloseButton} from './CloseButton';
+import {FormRow, FormToggle} from './FormControls';
 import {ThreadPopover} from './ThreadPopover';
 import {agentReachNote, pageBindScope} from '../agentReach.js';
 // Enter on a select only changes its value. Inside a dialog form, Enter would otherwise submit the form and press the
@@ -164,83 +165,70 @@ export function EditorOverlays() {
           </h2>
           <CloseButton type={"submit"} />
         </div>
-        <label htmlFor={"machine"}>
-          {t("Your machine")}
-        </label>
-        <select id={"machine"} value={exportFormat.brand} onChange={e => setExportBrand(e.target.value)} onKeyDown={keepEnterOnSelect}>
-          {MACHINE_BRANDS.map(b => <option key={b.value} value={b.value}>{t(b.label)}</option>)}
-        </select>
-        <label htmlFor={"format"}>
-          {t("File format")}
-        </label>
-        <select id={"format"} value={exportFormat.format} onChange={e => setExportFormat(e.target.value)} onKeyDown={keepEnterOnSelect}>
-          {EXPORT_FORMAT_GROUPS.map(g => (
-            <optgroup key={g.group} label={t(g.label)}>
-              {EXPORT_FORMATS.filter(f => f.group === g.group && (f.group === 'print' || exportFormat.showAll || machineFormats.includes(f.value)))
-                .map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        <label className={"check-row"}>
-          <input type={"checkbox"} id={"allFormats"} checked={exportFormat.showAll} onChange={e => setExportShowAll(e.target.checked)} />
-          {" " + t("Show every format")}
-        </label>
-        <p id={"exportHint"}>
-          {"Check hoop and thread choices for your machine and materials."}
+        <FormRow htmlFor={"machine"} label={t("Your machine")} control={
+          <select className={"form-field form-select"} id={"machine"} value={exportFormat.brand} onChange={e => setExportBrand(e.target.value)} onKeyDown={keepEnterOnSelect}>
+            {MACHINE_BRANDS.map(b => <option key={b.value} value={b.value}>{t(b.label)}</option>)}
+          </select>
+        } />
+        <FormRow htmlFor={"format"} label={t("File format")} control={
+          <select className={"form-field form-select"} id={"format"} value={exportFormat.format} onChange={e => setExportFormat(e.target.value)} onKeyDown={keepEnterOnSelect}>
+            {EXPORT_FORMAT_GROUPS.map(g => (
+              <optgroup key={g.group} label={t(g.label)}>
+                {EXPORT_FORMATS.filter(f => f.group === g.group && (f.group === 'print' || exportFormat.showAll || machineFormats.includes(f.value)))
+                  .map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        } />
+        <FormToggle id={"allFormats"} label={t("Show every format")} checked={exportFormat.showAll} onChange={setExportShowAll} />
+        <p id={"exportHint"} className={"form-hint"}>
+          {"Check hoop and thread for your machine."}
         </p>
-        <label htmlFor={"exportFileStem"}>
-          {t("File name")}
-        </label>
-        <input
-          id={"exportFileStem"}
-          type={"text"}
-          value={exportDialog.fileStem}
-          placeholder={defaultExportStem()}
-          onChange={e => setExportDialog({fileStem: e.target.value})}
-          onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
-        />
-        <p id={"exportFile"}>
-          {"Output file: "}
-          <code id={"exportFileName"}>
-            {exportFileName(exportFormat.format)}
-          </code>
-        </p>
-        <p id={"exportNotice"}>
+        <FormRow htmlFor={"exportFileStem"} label={t("File name")} control={<>
+          <input
+            id={"exportFileStem"}
+            className={"form-field"}
+            type={"text"}
+            value={exportDialog.fileStem}
+            placeholder={defaultExportStem()}
+            onChange={e => setExportDialog({fileStem: e.target.value})}
+            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
+          />
+          <p id={"exportFile"} className={"form-hint"}>
+            {"Output file: "}
+            <code id={"exportFileName"}>
+              {exportFileName(exportFormat.format)}
+            </code>
+          </p>
+        </>} />
+        <p id={"exportNotice"} className={"form-hint"}>
           {"Export does not save your project. Not yet sewn."}
         </p>
         <div id={"worksheetRow"} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}>
-          <label className={"check-row"}>
-            <input
-              type={"checkbox"}
-              id={"withWorksheet"}
-              checked={exportDialog.withWorksheet}
-              onChange={e => setExportDialog({withWorksheet: e.target.checked})}
-            />
-            {" " + t("Also download the sewing worksheet")}
-          </label>
-          <label htmlFor={"withWorksheetFormat"}>
-            {t("Worksheet format")}
-          </label>
-          <select
-            id={"withWorksheetFormat"}
-            onKeyDown={keepEnterOnSelect}
-            value={exportDialog.worksheetFormat}
-            onChange={e => setExportDialog({worksheetFormat: e.target.value === 'svg' ? 'svg' : 'text'})}
-          >
-            <option value={"text"}>
-              {"Text (.txt)"}
-            </option>
-            <option value={"svg"}>
-              {"SVG (printable)"}
-            </option>
-          </select>
+          <FormToggle id={"withWorksheet"} label={t("Sewing sheet")} checked={exportDialog.withWorksheet}
+            onChange={checked => setExportDialog({withWorksheet: checked})} />
+          <FormRow htmlFor={"withWorksheetFormat"} label={t("Worksheet format")} control={
+            <select className={"form-field form-select"} id={"withWorksheetFormat"} disabled={!exportDialog.withWorksheet}
+              onKeyDown={keepEnterOnSelect}
+              value={exportDialog.worksheetFormat}
+              onChange={e => setExportDialog({worksheetFormat: e.target.value === 'svg' ? 'svg' : 'text'})}
+            >
+              <option value={"text"}>
+                {"Text (.txt)"}
+              </option>
+              <option value={"svg"}>
+                {"SVG (printable)"}
+              </option>
+            </select>
+          } />
         </div>
         {exportProblem ? (
           <p id={"exportError"} role={"alert"} className={"export-error"}>
             {exportProblem}
           </p>
         ) : null}
-        <div className={"dialog-actions"}>
+        <div className={"dialog-actions form-row"}>
+          <span className={"form-label"} aria-hidden={"true"} />
           <button
             id={"download"}
             disabled={exportDialog.busy || Boolean(exportDialog.refusal)}

@@ -9,7 +9,7 @@ import {setSewingCounts} from './sewingCountsState.js';
 import {setThreadTotals} from './threadTotalsState.js';
 import {selState, setSelection} from './selectionState.js';
 import {setEditMode} from './editModeState.js';
-import {clone, download, safeProjectFilename} from './appHelpers.js';
+import {clone, displayName, download, safeProjectFilename} from './appHelpers.js';
 import {dxfDocument} from './dxf.js';
 import {withSavedHoop} from './storedPrefs.js';
 import {importSvg} from './svgImport.js';
@@ -169,7 +169,7 @@ export async function projectSave() {
  */
 export async function projectSaveAs() {
   if (!hasFilePicker()) {
-    setSave({saveAsOpen: true, saveAsName: documentNow().doc.name || 'Untitled'});
+    setSave({saveAsOpen: true, saveAsName: displayName(documentNow().doc.name) || t('Untitled design')});
     return;
   }
   try {

@@ -1,5 +1,7 @@
 import {useRef, useSyncExternalStore} from 'react';
 import {useModalDialog} from './useModalDialog';
+import {CloseButton} from './CloseButton';
+import {FormText} from './FormControls';
 import {saveAsDownload} from '../projectIO.js';
 import {saveState, setSave} from '../saveState.js';
 import {t} from '../i18n.js';
@@ -12,14 +14,12 @@ export function SaveAsDialog() {
  return (
   <dialog id="saveAsDialog" ref={ref} onClose={() => setSave({saveAsOpen: false})}>
    <form onSubmit={e => { e.preventDefault(); saveAsDownload(saveAsName); }}>
-    <h2>{t('Save As')}</h2>
-    <p>{t('This browser downloads the project file. The name below is the file name.')}</p>
-    <label className="agent-field">
-     {t('File name')}
-     <input id="saveAsName" value={saveAsName} spellCheck={false} onChange={e => setSave({saveAsName: e.target.value})} />
-    </label>
-    <div className="agent-actions">
-     <button type="button" id="saveAsCancel" onClick={() => setSave({saveAsOpen: false})}>{t('Cancel')}</button>
+    <div className="dialog-head">
+     <h2>{t('Save As')}</h2>
+     <CloseButton onClick={() => setSave({saveAsOpen: false})} />
+    </div>
+    <FormText id="saveAsName" label={t('File name')} value={saveAsName} onChange={v => setSave({saveAsName: v})} />
+    <div className="dialog-actions">
      <button type="submit" id="saveAsConfirm">{t('Save')}</button>
     </div>
    </form>

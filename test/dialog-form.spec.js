@@ -1,0 +1,92 @@
+import {test,expect} from '@playwright/test';
+
+// Every dialog the editor opens is one form: a × in its heading, no word button that closes it, the product's own fields and
+// switches instead of native file inputs or checkboxes, one control height in each dialog, Spanish initial values in Spanish,
+// and no help paragraph that wraps onto a second line.
+
+const SIZES=[{width:360,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1440,height:900}];
+const LANGS=[{lang:'es',query:'/?lang=es',cancel:/^(Cancel|Cancelar|Close|Cerrar)$/},{lang:'en',query:'/?lang=en',cancel:/^(Cancel|Cancelar|Close|Cerrar)$/}];
+// Each dialog and the control that opens it. A dialog missing from this table fails the test, so a new dialog is added here.
+const DIALOGS=[
+ {id:'exportDialog',open:p=>opener(p,'#export','exportDialog')},
+ {id:'traceDialog',open:p=>opener(p,'#traceBtn','traceDialog')},
+ {id:'saveAsDialog',open:p=>p.keyboard.press('ControlOrMeta+Shift+KeyS')},
+];
+
+// Dialogs this spec does not check yet. Their openers need a sign-in, a file or a live session, or they are not part of this redesign.
+// Listed so that a new dialog still fails the check above.
+const NOT_YET_CHECKED=['agentDialog','fontsDialog','messagesDialog','restoreDialog','discardDialog','commandPalette','settingsDialog','keysDialog'];
+// On phones Export and Vectorize sit behind the Menu, so a dialog without its button on screen is opened as the dialog itself.
+async function opener(page,sel,dialogId){
+ const has=await page.evaluate(s=>!!document.querySelector(s),sel);
+ if(has) await page.evaluate(s=>document.querySelector(s).click(),sel);
+ else await page.evaluate(id=>document.getElementById(id).showModal(),dialogId);
+}
+
+test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
+
+async function measure(page,id){
+ return page.evaluate(id=>{
+  const d=document.getElementById(id);
+  const visible=el=>{const r=el.getBoundingClientRect();const cs=getComputedStyle(el);return r.width>2&&r.height>2&&cs.visibility!=='hidden'&&cs.display!=='none'&&!el.closest('[hidden]');};
+  const controls=[...d.querySelectorAll('select.form-field, input.form-field, textarea.form-field, .form-file-button, .form-choice-button, .form-button, .form-command')].filter(el=>visible(el));
+  const heights=controls.map(el=>[el.tagName+(el.id?'#'+el.id:'')+'.'+(el.className||''),Math.round(el.getBoundingClientRect().height)]);
+  const fileInputs=[...d.querySelectorAll('input[type=file]')].filter(visible).length;
+  const nativeChecks=[...d.querySelectorAll('input[type=checkbox]')].filter(el=>visible(el)&&!el.classList.contains('form-switch')).length;
+  const labels=[...d.querySelectorAll('button')].filter(visible).map(b=>(b.textContent||'').trim());
+  const values=[...d.querySelectorAll('input[type=text],input:not([type])')].filter(visible).map(i=>i.value);
+  const paragraphs=[...d.querySelectorAll('p')].filter(visible).map(p=>{const cs=getComputedStyle(p);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return {text:p.textContent.trim(),lines:Math.round(p.getBoundingClientRect().height/lh)};});
+  // Clipped text: a select's selected value wider than its box, or a text run that overflows its own box with an ellipsis.
+  const ctx=document.createElement('canvas').getContext('2d');
+  const clipped=[];
+  for(const sel of d.querySelectorAll('select')){
+   if(!visible(sel)) continue;
+   const cs=getComputedStyle(sel);
+   ctx.font=cs.font;
+   const text=sel.options[sel.selectedIndex]?.text||'';
+   const room=sel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-28;
+   if(ctx.measureText(text).width>room) clipped.push(`${sel.id||'select'}: "${text}"`);
+  }
+  // A label is one line: a wrapped label leaves its row ragged.
+  const wrapped=[...d.querySelectorAll('.form-label')].filter(visible).filter(el=>{const cs=getComputedStyle(el);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return el.getBoundingClientRect().height>lh*1.5;}).map(el=>el.textContent.trim());
+  for(const w of wrapped) clipped.push(`label wraps: "${w}"`);
+  for(const el of d.querySelectorAll('.form-file-name,.form-hint,code')){
+   if(!visible(el)) continue;
+   if(el.scrollWidth>el.clientWidth+1) clipped.push(`${el.className}: "${el.textContent.trim()}"`);
+  }
+  return {heights,fileInputs,nativeChecks,labels,values,paragraphs,clipped};
+ },id);
+}
+
+for(const {lang,query,cancel} of LANGS){
+ for(const size of SIZES){
+  test(`every dialog is one form in ${lang} at ${size.width}×${size.height}`,async({page})=>{
+   await page.setViewportSize(size);
+   await page.goto(query);
+   await expect(page.locator('.canvas')).toBeVisible();
+   // The editor's own dialogs, from the DOM: a dialog with no entry above would otherwise go unchecked.
+   const inDom=await page.evaluate(()=>[...document.querySelectorAll('dialog')].map(d=>d.id).filter(Boolean));
+   for(const id of inDom) expect([...DIALOGS.map(d=>d.id),...NOT_YET_CHECKED],`${id} has no opener in the dialog-form spec`).toContain(id);
+   for(const dialog of DIALOGS){
+    await dialog.open(page);
+    await expect(page.locator(`#${dialog.id}[open]`),`${dialog.id} opens`).toHaveCount(1);
+    const m=await measure(page,dialog.id);
+    const where=`${dialog.id} ${lang} ${size.width}`;
+    // The × is the heading's close control, and nothing in the dialog is a word button that closes it.
+    await expect(page.locator(`#${dialog.id} .dialog-head [data-close-control]`),`${where} has a × close`).toHaveCount(1);
+    expect(m.labels.filter(l=>cancel.test(l)),`${where} word close button`).toEqual([]);
+    expect(m.fileInputs,`${where} visible file input`).toBe(0);
+    expect(m.nativeChecks,`${where} native checkbox`).toBe(0);
+    // One control height in each dialog: the product's field height at this size.
+    const formH=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--form-h')));
+    for(const [name,h] of m.heights) expect(h,`${where} ${name} height`).toBe(formH);
+    // A Spanish dialog never shows an English default.
+    if(lang==='es') for(const v of m.values) expect(['Untitled design','Untitled'],`${where} English initial value`).not.toContain(v);
+    for(const p of m.paragraphs) expect(p.lines,`${where} paragraph "${p.text}" is one line`).toBeLessThanOrEqual(1);
+    expect(m.clipped,`${where} clipped text`).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator(`#${dialog.id}`)).toBeHidden();
+   }
+  });
+ }
+}

@@ -4,7 +4,7 @@ import {createStore} from './store.js';
 export const EXPORT_FORMATS: {value: string; label: string; group: 'machine' | 'print'}[] = [
   {value: 'jef', label: 'JEF · Janome', group: 'machine'},
   {value: 'vp3', label: 'VP3 · Pfaff', group: 'machine'},
-  {value: 'dst', label: 'DST · Tajima (widely supported)', group: 'machine'},
+  {value: 'dst', label: 'DST · Tajima', group: 'machine'},
   {value: 'exp', label: 'EXP · Melco', group: 'machine'},
   {value: 'pec', label: 'PEC · Brother', group: 'machine'},
   {value: 'pes', label: 'PES · Brother (v1)', group: 'machine'},
@@ -40,7 +40,7 @@ export const MACHINE_BRANDS: {value: string; label: string; formats: string[]; f
   {value: 'tajima', label: 'Tajima', formats: ['dst', 'tbf'], format: 'dst'},
   {value: 'barudan', label: 'Barudan', formats: ['u01'], format: 'u01'},
   {value: 'singer', label: 'Singer', formats: ['xxx'], format: 'xxx'},
-  {value: 'unsure', label: 'Other / not sure', formats: ['dst'], format: 'dst'},
+  {value: 'unsure', label: 'Not sure', formats: ['dst'], format: 'dst'},
 ];
 
 /** The brand used when the dialog opens: not sure, so DST. */
