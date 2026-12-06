@@ -187,7 +187,7 @@ export const ES={...ES_ADDITIONS,
 'Layers':'Capas','Design name':'Nombre del diseño','Grid spacing':'Separación de la cuadrícula','Properties':'Propiedades','Sewing order':'Orden de bordado','To back':'Al fondo','Sew first':'Bordar primero','Earlier':'Antes','Sew earlier':'Bordar antes','Later':'Después',
   'Sew later':'Bordar después','To front':'Al frente','Sew last':'Bordar al final','Sort by color':'Ordenar por color',
   'Group objects by thread color to minimize color changes':'Agrupa los objetos por color de hilo para minimizar los cambios de color',
-'Advanced stitch settings':'Ajustes avanzados de puntada','Default underlay':'Base predeterminada','Tie-in / tie-off':'Remates de inicio y fin','Trim long jumps':'Cortar saltos largos',
+'Advanced stitch settings':'Ajustes de puntada','Default underlay':'Base predeterminada','Tie-in / tie-off':'Remates de inicio y fin','Trim long jumps':'Cortar saltos largos',
   'Pull compensation (mm)':'Compensación de tirón (mm)',
 'MCP endpoint (private link)':'Punto de conexión para agentes (enlace privado)','Copy URL':'Copiar URL','Revoke & make new link':'Revocar y crear un enlace nuevo',
 ['Anyone holding this link can read and edit the design open in this tab, so share it only with your agent. The server only relays the agent\'s requests while this tab is open. Closing the tab ends the link.']:

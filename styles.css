@@ -10,7 +10,7 @@ b,strong,th,h1,h2,h3,h4,h5,h6{font-weight:var(--fw-emphasis)}
 select:not(.sr-only){min-height:24px}label:has(input[type=checkbox]){min-height:24px}.panel #stats{border-top:1px solid #eee;padding-top:13px;color:#65716b;line-height:1.6}dialog{width:340px;border:0;border-radius:12px;box-shadow:0 10px 50px #0003}dialog::backdrop{background:#202a2580}dialog form{display:grid;gap:12px;padding:12px}
 #exportDialog select{width:100%}#exportDialog input:not([type=checkbox]){width:100%;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}#exportDialog .export-error{color:#9b2c1f;font-size:var(--fs-body);margin:0}#download:disabled{opacity:.5;cursor:default}dialog h2{margin:0;font-size:var(--fs-large)}dialog p{font-size:var(--fs-body);color:#64706a}#download{background:var(--primary-fill);color:#fff;border:0;padding:10px;border-radius:6px;cursor:pointer}.timeline-block{display:inline-block;height:7px;margin-right:3px;border-radius:5px}/* The stack hangs above the status bar, so it never covers the bar or the sidebars; the footer is its anchor. It keeps
    60 px of clearance, which lifts it above the zoom bar sitting a little way up from the canvas bottom. */.layout main>footer{position:relative}#toast{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:60px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(400px,calc(100vw - 32px));pointer-events:none}#toast .toast-item{display:flex;align-items:center;gap:10px;max-width:100%;background:#243b32;color:white;padding:10px 15px;border-radius:7px;font-size:var(--fs-body);line-height:1.4;box-shadow:0 5px 20px #1d292522}#toast .toast-item.error{background:#7a2a1f;padding-right:8px}#toast .toast-action{pointer-events:auto;background:none;border:1px solid #ffffff66;color:inherit;font:inherit;font-weight:var(--fw-emphasis);padding:2px 9px;border-radius:5px;cursor:pointer}#toast .toast-action:hover{background:#ffffff22}#toast .toast-action:focus-visible{outline:2px solid #fff;outline-offset:-2px}#toast .toast-item button{pointer-events:auto}#toast .toast-item>span{margin-right:auto}.messages-btn{border:1px solid var(--field-line);background:#f6f7f5;color:#42504a;font-size:var(--fs-caption);padding:3px 9px;min-height:24px;border-radius:99px;cursor:pointer}#messagesDialog .messages-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#messagesDialog .messages-list li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #eef0ec}#messagesDialog .messages-list time{color:#66726c;font-variant-numeric:tabular-nums;white-space:nowrap}#messagesDialog .messages-list li.error span{color:#9b2c1f}#openElsewhere{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5a4300;border:1px solid #e0c46b;padding:8px 14px;border-radius:7px;font-size:var(--fs-body);z-index:20;box-shadow:0 4px 14px #5a430022}@media(min-width:601px) and (max-width:900px),(max-width:600px) and (orientation:landscape){.layout{grid-template-columns:175px 1fr}.layout>.panel:last-child{display:none}.top{gap:7px;padding:0 9px}.top>b{margin-right:2px}.top input{width:110px}.footer{position:static;margin-top:30px}}
-.xywh{display:grid;grid-template-columns:1fr;gap:6px}.xywh label{margin:0;padding:0;font-size:var(--fs-caption)}.xywh input{width:100%!important;min-width:0;text-align:right}.panel h4{font-size:var(--fs-caption);color:#6a746e;letter-spacing:.04em;text-transform:uppercase;margin:19px 0 9px}.panel label:has(input[type=checkbox]){justify-content:flex-start}.panel label:has(input[type=checkbox]) input{margin-left:auto}
+.panel h4{font-size:var(--fs-caption);color:#6a746e;letter-spacing:.04em;text-transform:uppercase;margin:19px 0 9px}.panel label:has(input[type=checkbox]){justify-content:flex-start}.panel label:has(input[type=checkbox]) input{margin-left:auto}
 
 /* Refined linen workspace, aligned with design/index2.html's botanical direction. */
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2925;background:#f6f7f5;font-size:var(--fs-body)}
@@ -173,7 +173,7 @@ section[data-sec][hidden]{display:none}
 .canvas{user-select:none;-webkit-user-select:none}
 .canvas textarea,.canvas input,.canvas [contenteditable]{user-select:text;-webkit-user-select:text}
 .canvas{display:block!important;overflow:hidden}#art{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:hidden;cursor:default;touch-action:none;background:none}#art.drawing{cursor:crosshair}.canvas.panning #art,.canvas.hand #art{cursor:grab}.canvas.hand #art{touch-action:none}
-.sel-box{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}.sel-stem{stroke:var(--teal);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}.measure-line{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}.measure-point{fill:var(--teal);pointer-events:none}.pivot-mark{stroke:var(--teal);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;pointer-events:none}.pivot-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.corner-radii{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:4px}.corner-radii label{font-size:var(--fs-caption);display:grid;gap:2px;min-width:0}.corner-radii input{width:100%;min-width:0;box-sizing:border-box}.corner-radii .corner-name{flex:none;white-space:nowrap}.corner-radii .corner-name{flex:none;white-space:nowrap}.stock-label{display:grid;gap:4px;margin-top:8px}.stock-label textarea{font:inherit;padding:6px;border:1px solid var(--field-line);border-radius:6px}.stock-match{display:flex;align-items:center;gap:6px;font-size:var(--fs-body);color:#555}.check-row:not([hidden]){display:flex;gap:6px;align-items:center;min-height:44px;margin:6px 0}#worksheetRow:not([hidden]){display:grid;gap:6px;margin-top:12px}.tips-list{display:grid;gap:4px;padding:6px 0}.tips-list label{display:flex;gap:6px;align-items:center}
+.sel-box{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}.sel-stem{stroke:var(--teal);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}.measure-line{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}.measure-point{fill:var(--teal);pointer-events:none}.pivot-mark{stroke:var(--teal);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;pointer-events:none}.stock-match{display:flex;align-items:center;gap:6px;font-size:var(--fs-body);color:#555}.check-row:not([hidden]){display:flex;gap:6px;align-items:center;min-height:44px;margin:6px 0}#worksheetRow:not([hidden]){display:grid;gap:6px;margin-top:12px}.tips-list{display:grid;gap:4px;padding:6px 0}.tips-list label{display:flex;gap:6px;align-items:center}
 .sel-hit{fill:transparent;pointer-events:all}.sel-hit[data-hit=nw],.sel-hit[data-hit=se]{cursor:nwse-resize}.sel-hit[data-hit=ne],.sel-hit[data-hit=sw]{cursor:nesw-resize}.sel-hit[data-hit=n],.sel-hit[data-hit=s]{cursor:ns-resize}.sel-hit[data-hit=e],.sel-hit[data-hit=w]{cursor:ew-resize}.sel-hit[data-hit=rot],.sel-hit[data-hit=angle]{cursor:grab}
 .sel-handle{fill:#fff;stroke:var(--teal);stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:all}.sel-rotate{cursor:grab}.sel-handle[data-handle=nw],.sel-handle[data-handle=se]{cursor:nwse-resize}.sel-handle[data-handle=ne],.sel-handle[data-handle=sw]{cursor:nesw-resize}.sel-handle[data-handle=n],.sel-handle[data-handle=s]{cursor:ns-resize}.sel-handle[data-handle=e],.sel-handle[data-handle=w]{cursor:ew-resize}.sel-handle:hover{fill:#d7eee7}
 /* On a touch screen the handle marks show only their outline, so small lettering under them stays readable. */
@@ -268,13 +268,12 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .keys-list{--keys-track:10em;columns:260px auto;column-gap:28px;font-size:var(--fs-body);max-height:calc(100vh - 140px);overflow:auto}.keys-group{display:grid;grid-template-columns:var(--keys-track) 1fr;gap:5px 14px;align-items:center;break-inside:avoid;margin-bottom:6px}.keys-list kbd{display:inline-block;justify-self:start;box-sizing:border-box;min-width:2em;text-align:center;font-family:inherit;font-weight:var(--fw-emphasis);font-size:var(--fs-caption);line-height:1.4;background:#f1f3ef;border:1px solid var(--field-line);border-radius:4px;padding:2px 6px;white-space:nowrap}.keys-list h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-caption);letter-spacing:.07em;text-transform:uppercase;color:#66726c}
 #keysDialog{width:min(900px,calc(100vw - 24px))}.plan-list{display:grid;gap:4px;font-size:var(--fs-body)}
 /* A thread plan row on phones and tablets: its block name and time in the label column, the thread button in the control column. */
-.layout>#inspector .plan-form-row{align-items:flex-start}
-.layout>#inspector .plan-form-row>.form-label{padding-top:10px}
+.form-row:has(>.form-control>.form-choice-button)>.form-label,.form-row:has(>.form-control>.form-choice-button)>.form-control{flex-basis:100%}
 .plan-caption{display:block;font-size:var(--fs-caption);color:var(--mute-text)}
 .plan-form-row>.form-control{gap:2px}
 .plan-form-row>.form-control .stock-match{font-size:var(--fs-caption);color:var(--mute-text)}
 .plan-thread-btn{width:100%}
-.plan-row{display:flex;align-items:center;gap:8px}.plan-row .sw{width:14px;height:14px;border-radius:50%;border:1px solid #0003;flex:none}.plan-row .n{margin-left:auto;color:#66726c}#planEmpty[hidden]{display:none}
+.plan-row .sw{width:14px;height:14px;border-radius:50%;border:1px solid #0003;flex:none}#planEmpty[hidden]{display:none}
 .canvas .floating{display:grid;grid-template-columns:repeat(14,30px);gap:6px 4px;justify-content:center;max-width:calc(100% - 64px);width:max-content}
 .floating .tb-start{position:relative}
 .floating .tb-start::before{content:'';position:absolute;left:-2px;top:5px;bottom:5px;width:1px;background:#e3e6e1}
@@ -402,8 +401,8 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .density-row{display:flex;align-items:center;gap:10px}.density-row input[type=range]{flex:1;min-width:0}.density-swatch{width:44px;height:44px;flex:none;border:1px solid var(--field-line);border-radius:6px;background-color:#f6f5f1;background-image:repeating-linear-gradient(0deg,var(--teal) 0 1px,transparent 1px var(--pitch))}
 
 .sel-angle{fill:#fff;stroke:#dba944;stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab}.sel-angle-line{stroke:#dba944;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;pointer-events:none}
-.panel .corner-radii input{width:100%}
-#inspector .corner-radii label:not(#blendPaletteRow>label){display:flex;align-items:center;gap:6px;min-width:0}
+
+
 .scope-document{margin-top:8px}.scope-heading{margin-top:14px}
 .fabric-section{margin-top:14px}.fabric-hint{font-size:var(--fs-caption);color:#66726c;margin:6px 0 0;line-height:1.4}
 #compUseDoc{margin:2px 0 0;font-size:var(--fs-caption);padding:0;border:0;background:none;color:var(--teal);cursor:pointer;text-decoration:underline}#compUseDoc[hidden]{display:none}
@@ -1223,7 +1222,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 }
 /* Two 44 px row buttons take most of the 208 px column, so Layers widens to keep layer names on whole lines. */
 .layout{grid-template-columns:248px minmax(0,1fr) 248px}
-#inspector .corner-radii input{flex:1 1 0;width:auto;min-width:0}
+
 }
 /* On a tablet in landscape (601 to 1100 px wide) the tool palette docks on the canvas's left edge, just inside the ruler, as one
    column of equal tools. Fit hoop keeps the hoop clear of it (railInset in floatingToolbar.js), so a new shape is never drawn
@@ -1526,35 +1525,40 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 }
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
 @media (hover:none){.hover-only{display:none}}
+/* The form control is 44 px, the touch size, wherever the pointer is coarse; a wide mouse desktop (over 1024 px) uses 40 px, the desktop control height,
+   and a 45/55 split of label and control rather than the phone's 50/50. */
+:root{--form-h:44px;--label-share:50%}
+@media (min-width:1025px) and (hover:hover) and (pointer:fine){:root{--form-h:40px;--label-share:45%}}
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){:root{--form-h:44px}}
 /* Properties on phones and tablets is one form. A row sets the height, border and radius of its controls once, so no single
    control gets a size rule of its own. Labels take the heading's left edge; controls share one column. */
-@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+
 .form-group{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 .form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
 /* A form row is a label and a control side by side, in two equal columns, so every control starts on one edge. A select whose
    longest choice is wider than the control column drops under its label and takes the row: the browser decides from the select's
    own width, so no row needs a prop or a class. An action sits beside its field, so its field gives up the action's width. */
-.form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;margin:0 0 8px}
+.form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
-.form-row>.form-label{flex:1 1 calc(50% - 4px);min-width:0}
-.form-row>.form-control{flex:1 1 calc(50% - 4px);min-width:0}
-.form-row>.form-control:has(>select){flex:1 1 calc(50% - 4px);min-width:auto}
+.form-row>.form-label{flex:1 1 calc(var(--label-share) - 4px);min-width:0}
+.form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
+.form-row>.form-control:has(>select){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:auto}
 .form-row>.form-control>select.form-field{width:auto;min-width:100%;align-self:flex-start}
-.form-row>.form-control:has(>.form-action-group, >.form-button){flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px)}
-.form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(50% - 56px)}
-.form-row>.form-action-slot{flex:0 0 44px;display:flex;align-items:center;justify-content:center}
+.form-row>.form-control:has(>.form-action-group, >.form-button){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:calc(100% - var(--label-share) - 4px)}
+.form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(100% - var(--label-share) - 56px)}
+.form-row>.form-action-slot{flex:0 0 var(--form-h);display:flex;align-items:center;justify-content:center}
 .form-label{font-size:var(--fs-body);color:#4d5a54;min-width:0}
 /* The panel's own label rule makes every label a two-column grid with a 100 px track; a form label is one block in the label column. */
 .layout>#inspector .form-row>.form-label{display:block;margin:0}
 .form-control{min-width:0;display:flex;flex-direction:column;gap:4px}
-.form-field{width:100%;min-width:0;height:44px;border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
+.form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's 16 px. */
 .layout>#inspector .form-field{font-size:16px}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
-.form-textarea{height:auto;min-height:44px;padding:8px 10px;line-height:1.35;resize:vertical}
+.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
-.form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
+.form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--form-h);min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
 .form-command:hover{border-color:#7b9a89}
 .form-command:disabled{opacity:.5;cursor:default}
 .form-command.form-command-full{width:100%}
@@ -1564,7 +1568,7 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-button-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
 .form-button-pair>.form-command{width:100%}
 .form-facts{margin:0}
-.form-fact{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 8px}
+.form-fact{display:flex;align-items:center;gap:8px;min-height:var(--form-h);margin:0 0 8px}
 .form-fact>dt.form-label{flex:1 1 0;min-width:0;margin:0}
 .form-fact>dd{flex:1 1 0;min-width:0;margin:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:var(--fs-body);color:#252c29;text-align:right}
 .form-fact-tick{width:18px;height:18px;flex:none;color:var(--teal)}
@@ -1574,9 +1578,9 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
    sitting alone in the control column beside an empty label. The label is hidden, not left as an empty column. */
 .form-row:has(>.form-control>.form-button, >.form-control>.form-button-pair)>.form-control{flex-basis:100%}
 .layout>#inspector .form-row:has(>.form-control>.form-button, >.form-control>.form-button-pair)>.form-label{display:none}
-.form-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f6b65 50%),linear-gradient(135deg,#5f6b65 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.form-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f6b65 50%),linear-gradient(135deg,#5f6b65 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:22px}
 /* The action is a 44 px touch target with its 24 px glyph centred, so it fits the action column beside its field. */
-.form-action-button{width:44px;height:44px;padding:0;border:1px solid var(--field-line);background:#f6f7f5;color:#4d5a54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;box-sizing:border-box}
+.form-action-button{width:var(--form-h);height:var(--form-h);padding:0;border:1px solid var(--field-line);background:#f6f7f5;color:#4d5a54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;box-sizing:border-box}
 .form-action-button svg{width:24px;height:24px}
 .form-action-group{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
 .form-action-button:hover{background:#eaf2ed}
@@ -1591,15 +1595,15 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-action-button[data-set=true] svg{fill:var(--teal-deep);stroke:var(--teal-deep)}
 .form-action-button[aria-pressed=true]{background:#e3f1ec;border-color:var(--teal)}
 .form-action-button:disabled{opacity:.45;cursor:default;background:#f6f7f5}
-}
+
 /* Every field and select in Properties on a stacked layout is the form's control: one height, border and radius, object sections included. */
-@media (max-width:900px),(max-height:500px) and (pointer:coarse){
-.layout>#inspector select,.layout>#inspector input:not([type=checkbox]):not([type=range]):not(.sr-only){height:44px;min-height:44px;box-sizing:border-box;border:1px solid var(--field-line);border-radius:6px}
+
+.layout>#inspector select,.layout>#inspector input:not([type=checkbox]):not([type=range]):not(.sr-only){height:var(--form-h);min-height:var(--form-h);box-sizing:border-box;border:1px solid var(--field-line);border-radius:6px}
 /* A slider keeps the 44 px touch height it had in the inspector; its track is drawn inside that height. */
-.layout>#inspector input[type=range]{min-height:44px}
-}
+.layout>#inspector input[type=range]{min-height:var(--form-h)}
+
 /* Phone and tablet form switches: a 44 by 26 track at the control column's right edge, the knob at the left when off and the right when on. */
-@media (max-width:900px),(max-height:500px) and (pointer:coarse){
+
 .layout>#inspector .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
 .layout>#inspector .form-switch{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;padding:0;flex:none;border:1px solid var(--field-line);border-radius:13px;background:#f6f7f5;cursor:pointer;transition:background .15s}
 .layout>#inspector .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
@@ -1618,10 +1622,12 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .form-choice-button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .form-choice-button .icon{width:20px;height:20px;flex:none;color:var(--teal-deep)}
 .form-choice-button{padding-top:2px;padding-bottom:2px;line-height:1.15}
-.form-choice-button span{min-width:0;overflow-wrap:anywhere}
+.form-choice-button>.sw{flex:none}
+.form-choice-button span{min-width:0}
+.form-choice-button>span:last-child{flex:1 1 auto;white-space:normal;overflow-wrap:anywhere}
 .form-choice-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(264px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 6px 22px #1d292526}
 .form-choice-pop .tile-group{margin:0}
-.form-control>.thread-btn{width:100%;height:44px;min-width:0;border-radius:6px}
+.form-control>.thread-btn{width:100%;height:var(--form-h);min-width:0;border-radius:6px}
 .tile-grid{display:grid;gap:6px}
 .tile-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tile-grid .tile{height:64px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 3px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-caption);cursor:pointer}
@@ -1632,11 +1638,11 @@ html[lang="es"] .canvas .tool-rail .rail-label{font-size:9.5px;letter-spacing:-.
 .tile-grid .tile .icon{width:22px;height:22px}
 .tile-grid .tile span{max-width:100%;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .section-unit{display:block;margin-top:2px;font-size:var(--fs-caption);font-weight:var(--fw-regular);color:var(--mute-text)}
-}
+
 /* A thread choice in a form row takes the form's control height, border and radius, as the selects beside it do. */
-@media (max-width:900px),(max-height:500px) and (pointer:coarse){
-.layout>#inspector .form-control>.thread-btn{width:100%;height:44px;min-height:44px;border-radius:6px;box-sizing:border-box}
-}
+
+.layout>#inspector .form-control>.thread-btn{width:100%;height:var(--form-h);min-height:var(--form-h);border-radius:6px;box-sizing:border-box}
+
 
 /* The Properties folds: the heading's chevron is the Menu's icon, so the native triangle is not drawn. */
 .panel .fold>summary.fold-summary::before{content:none}

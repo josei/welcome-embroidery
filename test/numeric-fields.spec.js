@@ -20,7 +20,8 @@ test('arrow keys and scrubbing step a numeric field with the modifier multiplier
  await w.press('Enter');
  // Scrub: dragging across the W label changes the value, and Shift makes it ten times coarser.
  const before=Number(await w.inputValue());
- const label=page.locator('label:has(#sizeW)');const box=await label.boundingBox();
+ // The form row's label names the field by id, so it is selected by that id rather than by wrapping the field.
+ const label=page.locator('label[for="sizeW"]');const box=await label.boundingBox();
  const y=box.y+box.height/2,x=box.x+4;
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+20,y,{steps:4});await page.mouse.up();
  const scrubbed=Number(await w.inputValue());

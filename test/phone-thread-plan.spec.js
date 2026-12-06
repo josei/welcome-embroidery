@@ -34,7 +34,7 @@ for(const [width,height] of SIZES){
   await openPropertiesOnPhone(page,width,height);
   await page.locator('#secPlan summary').click();
 
-  await expect(page.locator('#secPlan .form-caption',{hasText:'Toca un hilo para cambiarlo en todo el diseño'})).toHaveCount(1);
+  await expect(page.locator('#secPlan .form-caption',{hasText:'Toca para cambiarlo en todo el diseño'})).toHaveCount(1);
   const row=page.locator('#planList .plan-form-row').first();
   await expect(row.locator('.form-label')).toContainText(/^1\. [\d.]+ puntadas/);
   await expect(row.locator('.plan-caption')).toContainText(/\d+,\d+ m · \d+:\d{2}$/);

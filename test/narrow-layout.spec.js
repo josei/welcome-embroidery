@@ -216,9 +216,9 @@ for(const lang of ['en','es']){
   await page.evaluate(()=>document.querySelectorAll('#inspector details').forEach(d=>d.open=true));
   await check('nothing selected, sections open');
   for(const [a,b,c,d] of [[400,300,600,450],[250,500,380,600]]){await page.locator('#rect').click();await page.mouse.move(a,b);await page.mouse.down();await page.mouse.move(c,d,{steps:5});await page.mouse.up();}
-  await expect(page.locator('.plan-replace').first()).toHaveCount(1);
+  await expect(page.locator('.plan-thread-btn').first()).toHaveCount(1);
   await page.evaluate(()=>{document.getElementById('secPlan').open=true;});
-  const replace=await boxIn(page,'.plan-replace'),fabric=await boxIn(page,'#fabric');
+  const replace=await boxIn(page,'.plan-thread-btn'),fabric=await boxIn(page,'#fabric');
   expect(replace,'Replace this thread is shown').not.toBeNull();expect(fabric,'Fabric is shown').not.toBeNull();
   expect(meets(replace,fabric),'Replace this thread and Fabric overlap').toBe(false);
   // The controls the user reaches for are shown.

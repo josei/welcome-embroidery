@@ -5,7 +5,6 @@ import {FABRIC_PROFILES} from '../engine.js';
 import {rangeText} from '../fieldRanges.js';
 import {FormNumber, FormNumberRow, FormSection, FormSelect, FormToggle} from './FormControls';
 import {t} from '../i18n.js';
-import {useHoopInProperties} from './HoopFields';
 import {Fold} from './Fold';
 
 // The units of these two fields are shown under them, not in the label, so the label fits the inspector's label column.
@@ -16,34 +15,13 @@ const COMP_RANGE = {min: 0, max: 2};
 export function FabricSection() {
  const {doc} = useSyncExternalStore(documentState.subscribe, documentState.get);
  const settings = doc.settings ?? {};
- const stacked = useHoopInProperties();
- if (stacked) {
-  // Phones and tablets: the fabric is one row of the Document form, with the same note as the desktop hint.
-  // The row sits under the Measures caption's rows, in the Document form; its explanation is the select's title.
-  return (
-   <section className="fabric-section form-group" aria-label="Fabric">
-    <FormSelect id="fabric" label="Fabric" ariaLabel="Fabric" value={settings.fabric ?? 'woven'} onChange={v => settingsActions.set({fabric: v})}
-     title="Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.">
-     {Object.entries(FABRIC_PROFILES).map(([key, profile]) => <option key={key} value={key}>{formFabricName(key, profile.label)}</option>)}
-    </FormSelect>
-   </section>
-  );
- }
+ // The fabric is one row of the Document form; its explanation is the select's title.
  return (
-  <section className="fabric-section" aria-labelledby="fabricHeading">
-   <h4 id="fabricHeading" className="section-heading">Fabric</h4>
-   <label className="block">
-    <select
-     id="fabric"
-     aria-label="Fabric"
-     value={settings.fabric ?? 'woven'}
-     onChange={e => settingsActions.set({fabric: e.target.value})}
-     title="Sets the spacing, stitch length and pull compensation for the fabric, and names a stabilizer. Explicit settings still apply."
-    >
-     {Object.entries(FABRIC_PROFILES).map(([key, profile]) => <option key={key} value={key}>{profile.label}</option>)}
-    </select>
-   </label>
-   <p className="fabric-hint">Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.</p>
+  <section className="fabric-section form-group" aria-label="Fabric">
+   <FormSelect id="fabric" label="Fabric" ariaLabel="Fabric" value={settings.fabric ?? 'woven'} onChange={v => settingsActions.set({fabric: v})}
+    title="Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.">
+    {Object.entries(FABRIC_PROFILES).map(([key, profile]) => <option key={key} value={key}>{formFabricName(key, profile.label)}</option>)}
+   </FormSelect>
   </section>
  );
 }
@@ -57,29 +35,18 @@ export function DocumentSettings() {
  const settings = doc.settings ?? {};
  const trim = useDecimalNumber(String(settings.trimMm ?? ''), text => settingsActions.set({trimMm: text === '' ? 5 : Number(text)}), {min: 2, max: 30}, {allowEmpty: true});
  const comp = useDecimalNumber(String(settings.compensation ?? ''), text => settingsActions.set({compensation: Number(text)}), {min: 0, max: 2});
- const stacked = useHoopInProperties();
- if (stacked) {
-  // Phones and tablets: the advanced settings are form rows under the same summary. Each range is the note under its field.
-  return (
-   <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings">
-    <FormSection caption={t('Measures in mm')}>
-     <FormToggle id="ties" label="Tie-in / tie-off" checked={Boolean(settings.ties)} onChange={checked => settingsActions.set({ties: checked})} />
-     <FormToggle id="trims" label="Trim long jumps" checked={Boolean(settings.trims)} onChange={checked => settingsActions.set({trims: checked})} />
-     <FormNumberRow id="trimMm" label="Trim jumps from" ariaLabel="Trim jumps from" field={trim} placeholder="5" hint={rangeText(TRIM_RANGE, '')}
-      title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" />
-     <FormNumber id="comp" label="Pull compensation" ariaLabel="Pull compensation" stored={String(settings.compensation ?? '')}
-      commit={text => settingsActions.set({compensation: Number(text)})} range={COMP_RANGE} hint={rangeText(COMP_RANGE, '')} />
-    </FormSection>
-   </Fold>
-  );
- }
- // Desktop: the same disclosure heading as the other folds, with its chevron; the rows keep the desktop controls.
+ // The advanced settings are form rows under the summary. Each range is the note under its field.
  return (
-  <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings"><label>Tie-in /
-    tie-off <input id="ties" type="checkbox" checked={Boolean(settings.ties)} onChange={e =>
-    settingsActions.set({ties: e.target.checked})} /></label><label>Trim long jumps <input id="trims" type="checkbox" checked={Boolean(
-    settings.trims)} onChange={e => settingsActions.set({trims: e.target.checked})} /></label><label>{"Trim jumps from"}<input id="trimMm" type="text" inputMode="decimal" min="2" max="30" step="0.5" placeholder="5"
-      {...trim.inputProps} title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" /><span className="field-range">{rangeText(TRIM_RANGE)}</span>{trim.note && <span className="clamp-note" role="status">{trim.note}</span>}</label><label>{"Pull compensation"}<input id="comp" type="text" inputMode="decimal" min="0" max="2" step="0.05" {...comp.inputProps} /><span className="field-range">{rangeText(COMP_RANGE)}</span>{comp.note && <span className="clamp-note" role="status">{comp.note}</span>}</label></Fold>
+  <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings">
+   <FormSection caption={t('Measures in mm')}>
+    <FormToggle id="ties" label="Tie-in / tie-off" checked={Boolean(settings.ties)} onChange={checked => settingsActions.set({ties: checked})} />
+    <FormToggle id="trims" label="Trim long jumps" checked={Boolean(settings.trims)} onChange={checked => settingsActions.set({trims: checked})} />
+    <FormNumberRow id="trimMm" label="Trim jumps from" ariaLabel="Trim jumps from" field={trim} placeholder="5" step="0.5" hint={rangeText(TRIM_RANGE, '')}
+     title="A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)" />
+    <FormNumber id="comp" label="Pull compensation" ariaLabel="Pull compensation" stored={String(settings.compensation ?? '')}
+     commit={text => settingsActions.set({compensation: Number(text)})} range={COMP_RANGE} step="0.05" hint={rangeText(COMP_RANGE, '')} />
+   </FormSection>
+  </Fold>
  );
 }
 

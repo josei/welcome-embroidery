@@ -569,7 +569,7 @@ test('rotation pivot: Set pivot then click the canvas, and the rotation field tu
  const c0=await read();await page.locator('#rotation').fill('90');await page.locator('#rotation').press('Enter');
  const c1=await read(),want=[P[0]-(c0[1]-P[1]),P[1]+(c0[0]-P[0])];
  expect(Math.abs(c1[0]-want[0])).toBeLessThan(.15);expect(Math.abs(c1[1]-want[1])).toBeLessThan(.15);expect(Number(await page.locator('#rotation').inputValue())).toBe(90);
- await page.locator('#pivotReset').click();await expect(page.locator('#pivotInfo')).toHaveText('');await expect(page.locator('#overlay .pivot-mark')).toHaveCount(0);
+ await page.locator('#pivotReset').click();await expect(page.locator('#pivotInfo')).toHaveCount(0);await expect(page.locator('#overlay .pivot-mark')).toHaveCount(0);
 });
 
 test('sewing tips to show: unticking a category hides its tips from the panel and the count, and the choice is saved in this browser',async({page})=>{
@@ -590,7 +590,7 @@ test('inspector with nothing selected has no sewing tips settings and starts wit
 expect(await page.locator('#selHint').evaluate(hint=>{const panel=hint.closest('aside');
   const next=[...panel.querySelectorAll('section,details')].find(el=>!el.closest('[hidden]')&&el.getClientRects().length&&
    (hint.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));
-  return next?.className;})).toBe('fabric-section');
+  return next?.className;})).toContain('fabric-section');
 });
 
 test('a PES file with header metadata names its layer after the file and shows the author in the info panel',async({page})=>{
@@ -2257,7 +2257,7 @@ test('sewing time per thread: the Thread plan row shows each color block as m:ss
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();
  await page.locator('#secPlan summary').click();
- await expect(page.locator('.plan-row .n').first()).toContainText(/\d+:\d{2}$/);
+ await expect(page.locator('.plan-row .plan-caption').first()).toContainText(/\d+:\d{2}$/);
  expect(errors).toEqual([]);
 });
 
@@ -2367,7 +2367,7 @@ test('replace thread: a Thread plan row picks a color, and every object in that 
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();await page.locator('#rect').click();
  await page.locator('#secPlan summary').click();await expect(page.locator('.plan-row')).toHaveCount(1);
- await page.locator('.plan-replace').first().selectOption({index:3});
+ await page.locator('.plan-thread-btn').first().click();await page.locator('#threadPop .grid').first().locator('button').nth(2).click();
  await expect(page.locator('#toast')).toContainText('Replaced #527461 in 2 objects.');
  await expect(page.locator('.plan-row')).toHaveCount(1);
  expect(errors).toEqual([]);
@@ -2757,7 +2757,7 @@ test('pull compensation is a slider that shows the document value until the obje
  await expect(field).toHaveValue('0.25');await expect(slider).toHaveValue('0.25');await expect(reset).toBeVisible();
  await reset.click();
  await expect(field).toHaveValue('');await expect(slider).toHaveValue('0.2');await expect(reset).toBeHidden();
- await expect(page.locator('#fabric')).toBeVisible();await expect(page.locator('.fabric-section')).toContainText('Sets density');
+ await expect(page.locator('#fabric')).toBeVisible();await expect(page.locator('#fabric')).toHaveAttribute('title',/Sets density/);
  expect(errors).toEqual([]);
 });
 
@@ -4213,7 +4213,7 @@ test('inspector: stitch types lay out 3 + 2 + 2 and every field starts on one le
  expect(new Set(fields.map(f=>f.left)).size,JSON.stringify(fields)).toBe(1);
  expect(new Set(fields.map(f=>f.width)).size,JSON.stringify(fields)).toBe(1);
  // Position X/Y/W/H stacks one field per row on the shared field column; each box must stay inside the panel at 1440 px.
- const xywh=await page.locator('.panel .xywh input').evaluateAll(ins=>ins.map(i=>{const p=i.closest('.panel').getBoundingClientRect();const r=i.getBoundingClientRect();return {right:Math.round(r.right),panelRight:Math.round(p.right)};}));
+ const xywh=await page.locator('.panel #posX, .panel #posY, .panel #sizeW, .panel #sizeH').evaluateAll(ins=>ins.map(i=>{const p=i.closest('.panel').getBoundingClientRect();const r=i.getBoundingClientRect();return {right:Math.round(r.right),panelRight:Math.round(p.right)};}));
  expect(xywh.length).toBeGreaterThanOrEqual(4);for(const x of xywh) expect(x.right,JSON.stringify(xywh)).toBeLessThanOrEqual(x.panelRight);
 });
 

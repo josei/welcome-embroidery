@@ -9,7 +9,7 @@ import path from 'node:path';
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=[['es','?lang=es'],['en','']];
 const STATES=['nothing','rectangle','ellipse','fill-path','satin-path','ripple-fill','line','lettering','photo','imported','several'];
-const DOC_HEADINGS=/Imagen de referencia|Reference image|Documento|Document|Tela|Fabric|Plan de hilos|Thread plan|Ajustes avanzados|Advanced stitch/i;
+const DOC_HEADINGS=/Imagen de referencia|Reference image|Documento|Document|Tela|Fabric|Plan de hilos|Thread plan|Ajustes avanzados|Ajustes de puntada|Advanced stitch/i;
 // Array and lettering sections are not converted to the form column in this slice; their own slices check them.
 const OUT_OF_SLICE=/^(secArray|secText)$/;
 const TILE_OR_ACTION='.tile, .form-action, [data-close-control], .sec-fold > summary';

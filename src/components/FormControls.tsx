@@ -30,7 +30,7 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
-export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note}: {
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -45,6 +45,8 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   disabled?: boolean;
   /** A note under the field: a clamp message from the field, or a line the setting needs. */
   note?: ReactNode;
+  /** The arrow-key step of the field, the same as the desktop field's step attribute. */
+  step?: string;
 }) {
   return (
     <FormRow
@@ -54,13 +56,13 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       htmlFor={id}
       action={action}
       note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
-      control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />}
+      control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />}
     />
   );
 }
 
 /** A number field in a form row: the field keeps useDecimalNumber's draft, separator and range handling. */
-export function FormNumber({id, rowId, hidden, label, stored, commit, range, action, ariaLabel, options, title, hint}: {
+export function FormNumber({id, rowId, hidden, label, stored, commit, range, action, ariaLabel, options, title, hint, step}: {
   id: string;
   /** The row's own id, when app.js shows and hides the row. */
   rowId?: string;
@@ -75,9 +77,10 @@ export function FormNumber({id, rowId, hidden, label, stored, commit, range, act
   title?: string;
   /** The range, shown under the field without its unit. */
   hint?: string;
+  step?: string;
 }) {
   const field = useDecimalNumber(stored, commit, range, options);
-  return <FormNumberRow id={id} rowId={rowId} hidden={hidden} label={label} field={field} action={action} ariaLabel={ariaLabel} title={title} hint={hint} />;
+  return <FormNumberRow id={id} rowId={rowId} hidden={hidden} label={label} field={field} action={action} ariaLabel={ariaLabel} title={title} hint={hint} step={step} />;
 }
 
 /** A native select drawn as the product's field: the chevron is the product's own, not the platform's. */

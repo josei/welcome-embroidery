@@ -15,7 +15,6 @@ import {getPlan, getCompileError, compileNow} from './compileService.js';
 import {editor} from './editorContext.js';
 import {formatNumber} from './decimalText.js';
 import {replaceThread} from './editOps.js';
-import {STACKED_LAYOUT_QUERY} from './components/HoopFields';
 
 const THREAD_SELECT_IDS = ['#thread', '#blendThread', '#blendPalette0', '#blendPalette1', '#blendPalette2', '#blendPalette3'];
 /** @type {HTMLSelectElement[]} */
@@ -75,7 +74,7 @@ function replaceThreadFromPlan(from, to) {
 }
 
 /**
- * A thread plan row on phones and tablets: the block's name and its time in a form row, and the panel's thread button in the
+ * A thread plan row: the block's name and its time in a form row, and the panel's thread button in the
  * control column. The picker opened from it has no "None" choice, and a match from the user's threads shows under the button.
  * @param {any} block
  * @param {number} i
@@ -128,7 +127,7 @@ function planFormRow(block, i, near) {
   return row;
 }
 
-/** Draws the thread plan panel's rows: a form row each on phones and tablets, a select to replace the thread on desktop. */
+/** Draws the thread plan panel's rows: one form row per colour, in sewing order. */
 export function renderPlan() {
   const list = /** @type {HTMLElement | null} */ (document.getElementById('planList'));
   if (!list) return;
@@ -138,47 +137,9 @@ export function renderPlan() {
   const stock = threadStock();
   setThreadStock({info: stock.invalid || stock.colours.length ? t('{n} threads, {m} lines ignored', {n: stock.colours.length, m: stock.invalid}) : ''});
   if (!plan) return;
-  const stacked = window.matchMedia(STACKED_LAYOUT_QUERY).matches;
   const blocks = threadPlan(plan);
   blocks.slice(0, 60).forEach((block, i) => {
-    const near = nearestStockThread(block.thread, stock.colours);
-    if (stacked) {
-      list.append(planFormRow(block, i, near));
-      return;
-    }
-    const row = document.createElement('div');
-    row.className = 'plan-row';
-    const pick = document.createElement('select');
-    // The form's select on phones and tablets: the field and chevron come from the Properties form rules.
-    pick.className = 'plan-replace form-field form-select';
-    pick.title = t('Replace this thread everywhere');
-    pick.setAttribute('aria-label', t('Replace this thread everywhere'));
-    pick.append(new Option(t('Replace with…'), ''));
-    for (const [name, hex] of THREAD_PALETTE) pick.append(new Option(t(name), hex));
-    pick.onchange = () => {
-      if (pick.value) replaceThreadFromPlan(block.thread, pick.value);
-    };
-    const swatch = document.createElement('span');
-    swatch.className = 'sw';
-    swatch.style.background = block.thread;
-    const name = document.createElement('span');
-    name.textContent = `${i + 1}. ${threadName(block.thread)}`;
-    const count = document.createElement('span');
-    count.className = 'n';
-    count.textContent = `${t('{n} stitches', {n: block.stitches})} · ${formatNumber(block.mm / 1000, lang, 2)} m · ` +
-    `${blockTimeLabel(blockSeconds(block))}`;
-    row.append(swatch, name, count);
-    row.append(pick);
-    if (near) {
-      const match = document.createElement('span');
-      match.className = 'stock-match';
-      const dot = document.createElement('span');
-      dot.className = 'sw';
-      dot.style.background = near.hex;
-      match.append(dot, ` ${t('Closest of your threads')}: ${near.hex}`);
-      row.append(match);
-    }
-    list.append(row);
+    list.append(planFormRow(block, i, nearestStockThread(block.thread, stock.colours)));
   });
 }
 
@@ -268,6 +229,4 @@ export function mountThreadControls() {
   syncThreads();
   editor.syncThreads = syncThreads;
   editor.renderPlan = renderPlan;
-  // A phone or tablet turns the plan's rows into form rows, so the rows are drawn again when the layout changes.
-  matchMedia(STACKED_LAYOUT_QUERY).addEventListener('change', renderPlan);
 }

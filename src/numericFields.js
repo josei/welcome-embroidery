@@ -143,7 +143,8 @@ export function mountNumericFields() {
     if (e.button !== 0 || !(e.target instanceof Element)) return;
     const label = e.target.closest('label');
     if (!label || e.target.closest('input, select, textarea, button')) return;
-    const input = label.querySelector('input[type="number"], input[inputmode="decimal"]');
+    // A form row's label names its field by id rather than wrapping it, so the field is the label's control when it has one.
+    const input = label.control instanceof HTMLInputElement ? label.control : label.querySelector('input[type="number"], input[inputmode="decimal"]');
     if (!(input instanceof HTMLInputElement) || input.disabled) return;
     const startX = e.clientX;
     const startValue = shownNumber(input);
