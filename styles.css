@@ -1465,6 +1465,18 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .chrome-tile[aria-expanded=true]{background:#eef1ec;color:var(--teal-deep);box-shadow:inset 0 0 0 1px var(--teal)}
 .chrome-tile:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .chrome-tile:disabled{opacity:.45;cursor:default}
+/* At tablet widths the three controls that drew their own focus are brought onto the shared ring: 2 px teal, inset 2 px. Export sits on
+   a dark fill, so its white ring (set above) gives way to the teal one. The name field is an input whose outline follows its square box.
+   The seek slider draws the same 2 px teal edge as an inset shadow rather than an outline: an outline paints over the slider's thumb,
+   which is the playhead, so the thumb would lose its left edge. The inset shadow is painted under the thumb, so the playhead stays whole.
+   A selected tile drops its 1 px edge while focused, so the ring is not merged with that edge and stays
+   visible on the mint fill (teal on #e1f1ec is about 5:1). Desktop widths keep their own focus styles. */
+@media (min-width:601px) and (max-width:1100px){
+.top .export-split #export:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.top #name:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#seek:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--teal)}
+.chrome-tile.is-selected:focus-visible,.chrome-tile[aria-pressed=true]:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;box-shadow:none}
+}
 .context-bar{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;height:56px;padding:4px 6px;background:#fff;border-top:1px solid #e3e6e1}
 .context-tiles,.context-zoom{display:flex;align-items:center;gap:2px;min-width:0}
 .context-tiles{flex:1 1 auto;min-width:0;overflow:hidden}
