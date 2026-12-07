@@ -139,8 +139,9 @@ for(const lang of LANGS) for(const [width,height] of SIZES) for(const name of CA
   await expect(page.locator('header.top .top-status #count')).toHaveCount(1);
 
   // 4. No bar overlaps the hoop after Fit hoop.
-  // A portrait tablet's zoom bar has the Fit hoop button itself, so it needs no menu.
-  if(name==='nothing selected'||(tablet&&(name==='object selected'||name==='typing lettering'))){
+  // Fit hoop is a button where it is rendered (nothing selected, and a portrait tablet's zoom bar). Where it is not, as with a
+  // selection in the context bar, the zoom menu holds it, so the driver opens the menu and taps the Fit hoop item.
+  if(await page.locator('#zoomFit').count()){
    await page.locator('#zoomFit').tap();
   } else if(name==='object selected'||name==='typing lettering'){
    await page.locator('#zoomPct').tap();
