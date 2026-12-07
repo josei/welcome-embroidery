@@ -309,7 +309,6 @@ body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .zoombar{left:8px;bottom:8px}
 .layout main>footer{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px;gap:8px 10px}
 #cursorPosition{display:none}
-#seek{flex:1 1 100%;min-width:0}
 dialog,#agentDialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
 input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{font-size:var(--fs-large)}
 }
@@ -491,9 +490,6 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
    stitch count, playback position and thread length are read rather than cut off. Wider screens keep the one-line slots above. */
 @media (max-width:600px) and (orientation:landscape){
 .layout main>footer>#count,.layout main>footer>#playbackProgress{width:auto;white-space:normal;overflow:visible;text-overflow:clip}
-.playback-bar .playback-time{width:auto;overflow:visible}
-.playback-bar .playback-time span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.playback-summary{white-space:normal;overflow:visible;text-overflow:clip}
 }
 .layout main>footer{flex-wrap:wrap;align-content:center;row-gap:6px;padding-top:6px;padding-bottom:6px}
 /* The name field draws its own text with an ellipsis at every desktop and tablet width, not only 601 to 1100 px. */
@@ -752,20 +748,10 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* The design view's count and issues are in the top bar, so the footer keeps no row of its own there; the toasts still anchor to it. */
 .layout main.design-view>footer{height:0;min-height:0;padding:0;border-top:0;box-shadow:none}
 .layout main>footer .messages-btn{height:44px;min-height:44px;min-width:44px;padding:0 12px}
-/* In the Stitches and 3D views the playback bar takes a row of its own above the status line, so the play button, the
-   colour strip and the stitch count never sit over the zoom bar or the status text. The zoom bar stays inside the canvas,
-   whose bottom edge is now the top of the playback row. The status row keeps its 44 px height and its Messages button; a
-   long status is cut with an ellipsis inside the row instead of running past the window edge. The design view keeps its
-   single 44 px status line. */
 .layout main:not(.design-view)>footer{height:auto;min-height:0;flex-wrap:wrap;align-content:flex-start;row-gap:0}
-.layout main:not(.design-view)>footer>.view-foot{order:-1;flex:1 1 100%}.layout main:not(.design-view)>footer>.view-foot .playback-bar{height:45px;min-height:45px}
 /* The Messages button keeps its width on the status row, so a long status can only shrink the text beside it. */
 .layout main:not(.design-view)>footer>#messagesBtn{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;min-height:44px}
 .layout main:not(.design-view)>footer>#count,.layout main:not(.design-view)>footer>#playbackProgress{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The time and the stitch label beside the play button are read whole rather than cut: they take their text width, and the
-   track beside them gives up the room. */
-.layout main:not(.design-view) .playback-bar .playback-time{width:auto;flex:none;overflow:visible}
-.layout main:not(.design-view) .playback-bar .playback-time span{white-space:nowrap;overflow:visible;text-overflow:clip}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .layout>#inspector .icon-check,.layout>#layersSheet .icon-check{width:44px!important;height:44px}
 .layout>#inspector button,.layout>#inspector select,.layout>#inspector input:not([type=checkbox]),.layout>#layersSheet button,.layout>#layersSheet select,.layout>#layersSheet input:not([type=checkbox]){min-height:44px}
@@ -811,26 +797,11 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior
    leaves an empty row of no height instead of moving the dock and status line up into its place. */
 .layout main>.floating .icon-button{min-width:44px;height:44px;flex:none}
 .layout main>.floating>#snap,.layout main>.floating>#snapObj,.layout main>.floating>#gridCycle,.layout main>.floating>#grid{display:none}
-/* The playback bar takes two rows at phone portrait. Reset and play, and the time and stitch readout beside them, fill the
-   first; the timeline spans the whole width under them, so the track is as wide as the bar instead of the 160 px that was
-   left over beside the readout, which pushed its right end past the screen edge and put the last stitches out of reach.
-   Reset and play stay 44 px, and the readout keeps the current and total time and stitch count, one label per line. */
-.layout main>.phone-playback{grid-row:3;display:flex;align-items:center;height:auto;min-height:0;min-width:0;box-sizing:border-box;padding:4px 8px;border-top:1px solid #e3e6e1;background:#fff;overflow:hidden}
-.layout main>.phone-playback .playback-bar{display:grid;grid-template-columns:44px 44px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;width:100%;min-width:0}
-.layout main>.phone-playback .playback-control{grid-row:1}
-/* The counter stays on one line, in the row's third column; the track below it takes the width. */
-.layout main>.phone-playback .playback-time{grid-column:3;grid-row:1;width:auto;min-width:0;flex:none;overflow:visible}
-.layout main>.phone-playback .playback-time span{white-space:nowrap;overflow:visible;text-overflow:clip}
-.layout main>.phone-playback .playback-track{grid-column:1/-1;grid-row:2;min-width:0}
-.layout main>.phone-playback .playback-summary{white-space:normal;overflow:visible;text-overflow:clip}
 .layout main:has(.canvas.preview-mode)>.tool-rail{display:none}
 /* At phone portrait the dock is six buttons on one row, each with its label under the
    icon. The six share the row at 44 px minimum, so the dock never scrolls sideways. The other tools are in the Menu. */
 /* An open phone sheet covers the bottom half of the screen, so a toast that appeared over its fields would hide them. While a
    sheet is open the toast rises to sit just above the sheet's top edge (the sheet is 50dvh tall, anchored to the bottom). */
-/* The Stitches and 3D views add the playback row under the canvas: 101 px, since the timeline spans the bar's width
-   under the controls and the readout. The toast keeps its anchor above the status line, so it moves up by the same
-   amount and stays clear of the zoom bar inside the shorter canvas. */
 /* In the Stitches and 3D views the status line has no text of its own (the playback row above it carries the count), so the
    empty row is removed and the canvas takes its height. A message in the count, such as a compile error, brings the row back.
    Toasts hang from the row's bottom edge, which does not move. */
@@ -902,10 +873,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .layout>.panel:last-child.sheet-open .sec-fold>summary,.layout>.panel:last-child.sheet-open .doc-settings>summary{display:flex;align-items:center}
 }
 
-/* On phones and tablets the stitch play and reset buttons are 44 px touch targets. The desktop keeps its 40 px play button. */
-@media (max-width:1024px){
-.layout main .playback-bar #play,.layout main .playback-bar #resetPlayback{width:44px;min-width:44px;height:44px;min-height:44px}
-}
 
 /* The phone Menu is a 44 px icon button in the top bar. It opens a full-height sheet that
    scrolls inside itself, so the page never scrolls. Every row is one line, with an icon, and at least 44 px tall. */
@@ -1074,10 +1041,8 @@ body{height:100dvh;min-height:0;overflow:hidden}
 
 /* A landscape phone (844x390) uses the same zoom bar as the other sizes: one row along the canvas's bottom edge, with the
    percentage, hand tool and All. Fit hoop leaves that band clear (see LANDSCAPE_BAR_RESERVE in canvas.js), so the bar does not
-   cover the hoop, and the playback readouts keep their width. */
+   cover the hoop. */
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){:root{--top-bar-h:45px}
-.layout main:not(.design-view) .playback-bar .playback-time{width:max-content;min-width:0;flex:none;overflow:visible}
-.layout main:not(.design-view) .playback-bar .playback-time span{overflow:visible;text-overflow:clip;white-space:nowrap}
 }
 
 /* Tablet portrait (601 to 1024 px wide): the selection bar is a row under the 2D / Stitches / 3D switch, on the canvas's right. The
@@ -1119,16 +1084,13 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Stitches and 3D on a landscape phone and on tablets. The status row keeps one progress state, the compile or issue text,
    beside the Messages pill: the playback row above already reports how far the simulation has run, so its "Ready to
    simulate" or percentage is not repeated on the status row (the phone portrait layout already drops it). The status text
-   may take two lines inside the 44 px row rather than being cut after a few words. On tablets the playback row is taller,
-   so the thread summary can wrap instead of ending in an ellipsis. */
+   may take two lines inside the 44 px row rather than being cut after a few words. */
 @media (min-width:601px) and (max-width:1024px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){
 .layout main:not(.design-view)>footer>#playbackProgress{display:none}
 .layout main:not(.design-view)>footer>#count{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow:hidden}
 }
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
 .layout main:not(.design-view)>footer{height:auto;min-height:0}
-.layout main:not(.design-view)>footer>.view-foot .playback-bar{height:62px;min-height:62px}
-.layout main:not(.design-view) .playback-bar .playback-summary{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 }
 
 /* One save status at every size: the desktop's text line, in the same words. On phones and tablets it is an icon that sits
@@ -1277,17 +1239,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait) and (min-height:501px){
 .layout main:not(.design-view)>footer{height:auto;min-height:0;align-content:center}
 }
-@media (min-width:601px) and (max-width:1024px) and (orientation:landscape) and (min-height:501px){
-.layout main:not(.design-view) .playback-bar .playback-summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-}
-/* Tablets at 601–1024 px wide hold the playback summary on a grid beside the seek track, not in a column under it, so the thread
-   summary has the bar's full width and reads on one line. The track is dissolved into the grid with display: contents. */
-@media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.layout main:not(.design-view) .playback-bar{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:12px;row-gap:2px}
-.layout main:not(.design-view) .playback-bar .playback-track{display:contents}
-.layout main:not(.design-view) .playback-bar .playback-slider{grid-column:4;grid-row:1;min-width:0}
-.layout main:not(.design-view) .playback-bar .playback-summary{grid-column:3 / 5;grid-row:2;white-space:nowrap;overflow:visible;text-overflow:clip}
-}
 /* The status row is one line whatever its text. A status item whose width would not fit would break onto a third line, and the footer
    then pushes the playback row up into the zoom bar. Each item therefore starts from zero width and grows only to its own natural
    width, so it shows in full when there is room and truncates with an ellipsis when there is not. Messages keeps its width. */
@@ -1305,7 +1256,33 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .figure .icon{width:16px;height:16px;flex:none}
 .layers-count .figure{margin-right:10px}
 .layers-count{display:inline-flex;align-items:center}
-.layout main .playback-bar .playback-summary.playback-figures{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap}
+/* The playback bar at phone and tablet widths (the bar has class compact; the desktop bar keeps its own rules). It is one grid
+   in two forms, chosen by the bar's own width. From 600 px it is one 44 px row: reset, play, the time and stitch readout, the
+   track, then the counts. Below 600 px it is two 44 px lanes: play, the readout and the counts, then reset and the track.
+   Each count is a number over its word. Before the plan exists the number is a dash, so the bar's height never changes. */
+.layout main .playback-frame{display:contents}
+.layout main .playback-frame:has(>.playback-bar.compact){display:flex;flex:1 1 0;min-width:0;container:playback / inline-size}
+.layout main .playback-frame .playback-bar.compact{flex:1 1 0;width:100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:44px auto minmax(0,1fr);grid-template-rows:44px 44px;grid-template-areas:"play readout counts" "reset track track";align-items:center;column-gap:12px;row-gap:4px}
+@container playback (min-width:600px){
+.layout main .playback-frame .playback-bar.compact{grid-template-columns:44px 44px auto minmax(120px,1fr) auto;grid-template-rows:44px;grid-template-areas:"reset play readout track counts"}
+}
+.layout main .playback-frame .playback-bar.compact>#resetPlayback,.layout main .playback-frame .playback-bar.compact>#play{width:44px;min-width:44px;height:44px;min-height:44px}
+.layout main .playback-frame .playback-bar.compact>#resetPlayback{grid-area:reset}
+.layout main .playback-frame .playback-bar.compact>#play{grid-area:play}
+.layout main .playback-frame .playback-bar.compact>.playback-time{grid-area:readout;display:flex;flex-direction:column;justify-content:center;gap:2px;width:auto;min-width:0;height:44px;overflow:visible;line-height:15px}
+.layout main .playback-frame .playback-bar.compact>.playback-time span{width:auto;overflow:visible;text-overflow:clip;white-space:nowrap}
+.layout main .playback-frame .playback-bar.compact>.playback-track{grid-area:track;display:block;min-width:0;height:44px}
+.layout main .playback-frame .playback-bar.compact .playback-slider{position:relative;height:44px;min-width:0}
+.layout main .playback-frame .playback-bar.compact .playback-slider #seek{height:44px}
+.layout main .playback-frame .playback-bar.compact .playback-spans{top:16px}
+.layout main .playback-frame .playback-bar.compact .timeline-marker{top:10px}
+.layout main .playback-frame .playback-bar.compact #playbackSummary{grid-area:counts;display:flex;align-items:center;justify-self:end;align-self:center;gap:14px;height:32px;min-width:0;max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:15px}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure{display:grid;grid-template-rows:15px 15px;row-gap:2px;align-content:center;align-items:start;gap:0;height:32px;line-height:15px}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure-value{grid-row:1;font-weight:600;color:#1d211f}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure-word{grid-row:2;font-weight:400;color:#5c625e}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=zero] .figure-value,.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=pending] .figure-value{font-weight:400;color:#6b726d}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=zero] .figure-word,.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=pending] .figure-word{color:#6b726d}
+.layout main>.phone-playback{background:#fff;border-top:1px solid #e3e6e1;min-width:0;box-sizing:border-box;overflow:hidden}
 
 
 /* On phones and tablets the Export button in the top bar is an icon, the desktop's export glyph, in a 44 px square.

@@ -1,10 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {revealMenuRow} from './menu-reveal.js';
 
-// On a portrait tablet (768x1024) the Stitches view puts the playback bar on a row of its own above the status line. The
-// play button then sits clear of the zoom bar, the stitch label beside it is read whole, the Messages button stays inside
-// the window, and every control in that bar is a 44 px touch target. The design below sews 2,687 stitches, so the label
-// reads "Stitch 2,687 of 2,687" (the long status this layout has to hold).
+// On a portrait tablet (768x1024) the Stitches view puts the playback bar above the status line, clear of the zoom bar. The
+// stitch label beside Play is read whole, the Messages button stays inside the window, and every control in that bar is a
+// 44 px touch target. The design below sews 2,687 stitches, so the label reads "Stitch 2,687 of 2,687" (the long status this
+// layout has to hold).
 
 const WIDTH=768,HEIGHT=1024;
 

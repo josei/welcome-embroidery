@@ -31,6 +31,7 @@ for(const [width,height] of [[390,844],[768,1024]]) test(`${width}x${height} es:
  await expect(page.locator('#play')).toBeVisible();
  await expect(page.locator('#playbackSummary')).not.toBeEmpty();
  await expect(page.locator('#playbackSummary .figure')).toHaveCount(3);
+ // The counts are numbers over their words, so the summary carries no glyph of its own.
  const summary=await iconsIn(page,'#playbackSummary');
  const layers=await iconsIn(page,'.layers-count');
  const count=await iconsIn(page,'#playbackStitches');

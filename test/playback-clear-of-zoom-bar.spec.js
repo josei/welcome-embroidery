@@ -25,7 +25,7 @@ async function openStitchesWithDrawing(page,width,height,lang){
  else await page.waitForTimeout(800);
  if(await page.locator('[data-view=stitches]').isVisible())await page.locator('[data-view=stitches]').click();
  else{await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
- await expect(page.locator('#playbackSummary')).not.toHaveText('',{timeout:30000});
+ await page.waitForFunction(()=>{const s=document.getElementById('playbackSummary');const v=s?.querySelector('.figure-value');return v?v.textContent!=='–':!!s?.textContent;},null,{timeout:30000});
  await page.waitForTimeout(300);
 }
 

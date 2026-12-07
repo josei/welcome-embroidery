@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 
-// On a phone held upright the playback bar takes two rows: Reset and Play with the time and stitch readout beside them on the
-// first, and the timeline across the bar's whole width on the second. The timeline used to be a 160 px column squeezed beside
-// the readout, so its right end, the last colour-change markers and the last stitches sat past the screen edge where a drag
-// could not reach them. These checks drag the handle to the screen edge and read the result.
+// On a phone held upright the playback bar is two 44 px lanes: Play, the time and stitch readout and the counts on the first,
+// Reset and the timeline across the bar's whole width on the second. A timeline that was a narrow column beside the readout
+// left its right end, the last colour-change markers and the last stitches past the screen edge, where a drag could not reach
+// them. These checks drag the handle to the screen edge and read the result.
 // Stitches and 3D both show the bar, in English and Spanish.
 const PHONE=[390,844];
 
@@ -36,7 +36,7 @@ async function openView(page,width,height,lang,view){
  else await page.locator(`[data-view=${view}]`).click();
  await expect(page.locator('#play')).toBeVisible();
  // The plan compiles a moment after the view opens; until it lands the bar has nothing to scrub.
- await expect(page.locator('#playbackSummary')).not.toHaveText('',{timeout:60000});
+ await page.waitForFunction(()=>{const s=document.getElementById('playbackSummary');const v=s?.querySelector('.figure-value');return v?v.textContent!=='–':!!s?.textContent;},null,{timeout:60000});
  return errors;
 }
 

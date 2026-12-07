@@ -63,6 +63,16 @@ export function formatNumber(n, language, digits = 0) {
 }
 
 /**
+ * A thread length in metres for the readouts: one decimal below 10 m, whole metres from 10 m up ("34 m", not "33,6 m").
+ * @param {number} n
+ * @param {string} language  'en' or 'es'
+ * @returns {string}
+ */
+export function formatMetres(n, language) {
+ return formatNumber(n, language, n >= 10 ? 0 : 1);
+}
+
+/**
  * A whole count with thousands grouping in the UI language's style, e.g. "1,234" in English and "1.234" in Spanish.
  * @param {number} n
  * @param {string} language  'en' or 'es'

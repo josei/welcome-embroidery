@@ -3,12 +3,12 @@ import {blockTimeLabel} from '../engine.js';
 import {lang, t} from '../i18n.js';
 import {threadName} from '../threadPalette.js';
 import {playbackActions, playbackState} from '../playbackState.js';
-import {formatCount, formatNumber} from '../decimalText.js';
+import {formatCount, formatMetres, formatNumber} from '../decimalText.js';
 import {groupColourMarkers} from '../timelineMarkers.js';
 import {useCompactLayout} from '../compactLayout';
 import {Figure} from './Figure';
 // The simulation bar below the canvas, rendered by React: play and restart, the time and stitch count, the thread blocks as a
-// track with the seek position on it, and the summary. Ids match the markup it replaced, because app.js and the tests use them.
+// track with the seek position on it, and the counts. Ids match the markup it replaced, because app.js and the tests use them.
 // A thread's name for its marker. A colour with no palette name shows as its hex code, which a reader cannot use, so it is called
 // by its place in the plan instead: the thread's number, counted from 1.
 function threadLabel(spans: {thread: string}[], index: number) {
@@ -35,19 +35,31 @@ export function PlaybackBar() {
  const sewnText = p.ready ? t('Ready to simulate') : t('{n} of {m} stitches', {n: p.sewn, m: p.count});
  const changesText = p.colourChanges === 1 ? t('1 color change') : t('{n} color changes', {n: p.colourChanges});
  const trimsText = p.trims === 1 ? t('1 trim') : t('{n} trims', {n: p.trims});
- const metresText = t('{m} m thread', {m: formatNumber(p.metres, lang, 1)});
- // On a phone or tablet the readouts are icons and numbers; each keeps its sentence as its name and tooltip.
+ const metresText = t('{m} m thread', {m: formatMetres(p.metres, lang)});
+ // On a phone or tablet the counts are figures: a number over its word. Before the plan exists they show a dash, so the bar
+ // has the same height from the first frame. A zero count is drawn lighter, and that is the only difference between the states.
  const compact = useCompactLayout();
  const sewnFigure = `${formatCount(p.sewn, lang)} / ${formatCount(p.count, lang)}`;
- const summary = compact ? (
+ const pending = !p.hasPlan;
+ const counts = (
   <>
-   <Figure icon="i-swap" word={t('Changes')} value={String(p.colourChanges)} label={changesText} />
-   <Figure icon="i-trim" word={t('Trims')} value={String(p.trims)} label={trimsText} />
-   <Figure icon="i-spool" word={t('Thread')} value={`${formatNumber(p.metres, lang, 1)} m`} label={metresText} />
+   <Figure word={t('Changes')} value={pending ? '–' : String(p.colourChanges)} label={changesText}
+    state={pending ? 'pending' : p.colourChanges === 0 ? 'zero' : 'live'} />
+   <Figure word={t('Trims')} value={pending ? '–' : String(p.trims)} label={trimsText}
+    state={pending ? 'pending' : p.trims === 0 ? 'zero' : 'live'} />
+   <Figure word={t('Thread')} value={pending ? '–' : `${formatMetres(p.metres, lang)} m`} label={metresText}
+    state={pending ? 'pending' : 'live'} />
   </>
- ) : `${changesText} · ${trimsText} · ${metresText}`;
+ );
+ const sentence = `${changesText} · ${trimsText} · ${metresText}`;
+ // The counts sit in the bar's own grid beside Play on a phone or tablet, outside the track. On the desktop they stay under the
+ // track, as the sentence always was.
+ const summary = (
+  <span id="playbackSummary" className="playback-summary">{compact ? counts : p.hasPlan ? sentence : ''}</span>
+ );
  return (
-  <div className="playback-bar">
+  <div className="playback-frame">
+  <div className={compact ? 'playback-bar compact' : 'playback-bar'}>
    <button type="button" id="resetPlayback" className="icon-button chrome-state playback-control" aria-label={t('Restart stitch simulation')} title={t(
      'Restart stitch simulation')} data-tooltip={t('Restart simulation')} onClick={() => playbackActions.restart()}>
     <svg className="icon"><use href="#i-reset" /></svg>
@@ -80,7 +92,7 @@ export function PlaybackBar() {
        type="button"
        className="timeline-marker"
        data-index={g.start}
-       style={{'--marker-at': `${g.at * 100}%`, background: g.thread} as React.CSSProperties}
+       style={{'--marker-at': `${g.at * 100}%`, backgroundColor: g.thread} as React.CSSProperties}
        title={label}
        aria-label={label}
        onClick={() => playbackActions.seek(g.start)}
@@ -106,8 +118,10 @@ export function PlaybackBar() {
      onChange={() => undefined}
     />
     </div>
-    <span id="playbackSummary" className={compact ? 'playback-summary playback-figures' : 'playback-summary'}>{p.hasPlan ? summary : ''}</span>
+    {!compact && summary}
    </div>
+   {compact && summary}
+  </div>
   </div>
  );
 }

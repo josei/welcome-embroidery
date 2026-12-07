@@ -4,25 +4,10 @@ export function ReadoutIcons() {
  return (
   <svg className={"icon-defs"} aria-hidden={"true"} focusable={"false"}>
     <defs>
-        <symbol id={"i-spool"} viewBox={"0 0 24 24"}>
-          <rect x={"4"} y={"3"} width={"16"} height={"2.5"} rx={"1"} />
-          <rect x={"4"} y={"18.5"} width={"16"} height={"2.5"} rx={"1"} />
-          <path d={"M7.5 5.5v13M16.5 5.5v13M7.5 9.5h9M7.5 14.5h9M16.5 14.5c2 0 2.5 1.5 1.5 3"} />
-        </symbol>
-        {" "}
         <symbol id={"i-colours"} viewBox={"0 0 24 24"}>
           <circle cx={"9"} cy={"9.5"} r={"4.5"} />
           <circle cx={"15"} cy={"9.5"} r={"4.5"} />
           <circle cx={"12"} cy={"14.5"} r={"4.5"} />
-        </symbol>
-        {" "}
-        <symbol id={"i-swap"} viewBox={"0 0 24 24"}>
-          <path d={"M4 8h13l-3-3M20 16H7l3 3"} />
-        </symbol>
-        {" "}
-        <symbol id={"i-trim"} viewBox={"0 0 24 24"}>
-          <path d={"M3 12h6.5M14.5 12H21"} />
-          <path d={"M10.5 8.5l3 7"} />
         </symbol>
         {" "}
         <symbol id={"i-needle"} viewBox={"0 0 24 24"}>

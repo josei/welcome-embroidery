@@ -33,11 +33,19 @@ export async function closePanel(page, sheet) {
 
 // Chooses a view the way a user does: the 2D / Stitches / 3D switch where it is drawn, otherwise the Menu's View rows.
 export async function viewStep(page, view) {
-  const segment = page.locator(`.canvas-views button[data-view="${view}"]`);
-  if (await segment.isVisible()) {
-    await segment.click();
+  const segment = page.locator(`button[data-view="${view}"]:visible`);
+  if (await segment.count()) {
+    await segment.first().click();
   } else {
     await page.locator('#phoneMenu').click();
-    await page.locator(`#menuView-${view}`).click();
+    // The Menu folds most of its groups, so the View row is opened by tapping its group heading first.
+    const row = page.locator('#phoneMenuList').locator(`#menuView-${view}`);
+    for (;;) {
+      if (await row.count()) break;
+      const folded = page.locator('#phoneMenuList .menu-section[aria-expanded="false"]').first();
+      if (!(await folded.count())) break;
+      await folded.click();
+    }
+    await row.click();
   }
 }
