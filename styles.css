@@ -1089,10 +1089,11 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* Layers takes the top of the right column, capped at 40% of its height; Properties takes the rest. Its heading stays put and only the
    list scrolls, inside the space under the heading. When the rows run past the list's bottom edge the edge fades, as on a phone. */
 .layout{grid-template-rows:fit-content(40%) minmax(0,1fr)}
-.layout>#layersSheet{display:flex;flex-direction:column;overflow:hidden;padding-top:0}
+.layout>#layersSheet{display:flex;flex-direction:column;overflow:hidden;padding-top:0;position:relative}
 .layout>#layersSheet>.layers-head{flex:none;margin:0;padding:12px 0}
 .layout>#layersSheet #objects{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
-.layout>#layersSheet[data-more=true]{background:linear-gradient(to bottom,#fff calc(100% - 40px),#eef1ef 100%) #fff}
+/* The fade is laid over the list, not painted as the sheet's background: the list fills the sheet's lower part and would hide it. */
+.layout>#layersSheet[data-more=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;pointer-events:none;background:linear-gradient(to bottom,rgba(255,255,255,0),#eef1ef)}
 }
 /* The bar opens with its first button, so a divider above or beside that button would be a stray line. */
 @media (max-width:1024px){.canvas .floating>:first-child.tb-start::before{display:none}}

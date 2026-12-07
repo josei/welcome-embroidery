@@ -28,8 +28,14 @@ function wired(): OrderApi {
 export function moveSelection(to: OrderMove) {
   const ids = (documentNow().doc.objects as Array<{id: string}>).map(o => o.id).filter(id => selState().multi.has(id));
   if (to === 'back' || to === 'forward') ids.reverse();
-  if (ids.length) wired().edit(ids.map(id => ({op: 'reorder', id, to})), undefined, undefined, t('reorder'));
+  if (!ids.length) return;
+  wired().edit(ids.map(id => ({op: 'reorder', id, to})), undefined, undefined, t('reorder'));
+  // The selection stays on the moved objects, so the Layers list is told to bring their row into view.
+  window.dispatchEvent(new Event(LAYER_MOVED_EVENT));
 }
+
+/** Fired after an arrange command reorders the selection. The Layers list scrolls the selected row into view on it. */
+export const LAYER_MOVED_EVENT = 'welcome:layer-moved';
 
 /** Groups the document's objects by thread colour, so the machine changes thread as few times as it can. */
 export function sortByColour() {

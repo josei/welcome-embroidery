@@ -8,6 +8,7 @@ import {threadTotalsState} from '../threadTotalsState.js';
 import {compileIssueState} from '../compileIssueState.js';
 import {inspectorOpenState, toggleInspectorOpen} from '../inspectorOpenState.js';
 import {closePhoneSheet} from '../phoneSheetState.js';
+import {LAYER_MOVED_EVENT} from '../sewingOrder.js';
 import {lang, t} from '../i18n.js';
 import {selectionChange} from '../objectListSelection.js';
 import type {Click} from '../objectListSelection.js';
@@ -323,6 +324,18 @@ export function ObjectList() {
   const row = [...listRef.current.querySelectorAll<HTMLElement>('.object-row')].find(r => r.dataset.id === id);
   if (row) revealInPanel(row);
  }, [sel.selected]);
+ // An arrange command keeps the selection, so the moved row is revealed by the command's event, once the list has re-rendered.
+ useEffect(() => {
+  const reveal = () => {
+   requestAnimationFrame(() => {
+    const id = selectionState.get().selected;
+    const row = id && listRef.current ? [...listRef.current.querySelectorAll<HTMLElement>('.object-row')].find(r => r.dataset.id === id) : undefined;
+    if (row) revealInPanel(row);
+   });
+  };
+  window.addEventListener(LAYER_MOVED_EVENT, reveal);
+  return () => window.removeEventListener(LAYER_MOVED_EVENT, reveal);
+ }, []);
  const counts = useSyncExternalStore(sewingCountsState.subscribe, sewingCountsState.get);
  const issue = useSyncExternalStore(compileIssueState.subscribe, compileIssueState.get);
  // The reason a failed compile gives, on the rows it names. The counts above stay on their rows meanwhile.
