@@ -387,8 +387,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .canvas .tool-rail .icon-button{width:44px;min-width:44px;height:44px;flex:none}
 /* The hint sits above the tool strip (two rows of 44px buttons at most), wraps inside the canvas, and leaves the zoom bar uncovered. */
 .canvas .canvas-text-hint{bottom:162px;max-width:calc(100% - 16px);white-space:normal;text-align:center;line-height:1.3}
-/* The empty-design hint sits above the tool strip too, so the strip does not cover its text. */
-.canvas #canvasHint{bottom:162px}
 }
 
 .canvas .floating{top:56px;left:auto;right:12px;transform:none;display:flex;flex-direction:column;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;gap:2px;width:auto;max-width:none;max-height:calc(100% - 76px);padding:6px;overflow:visible;grid-template-columns:none}
@@ -680,7 +678,6 @@ input[type=checkbox]{accent-color:var(--teal)}
 .top .export-split #export{min-height:44px;height:100%}
 @media (max-width:600px) and (orientation:landscape){
 .canvas .tool-rail{bottom:68px}
-.canvas #canvasHint{bottom:184px}
 .canvas .tool-rail .icon-button{width:44px;min-width:44px;height:44px}
 .canvas .zoombar{bottom:8px}
 }
@@ -876,7 +873,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .canvas .floating .icon-button{min-width:44px;height:44px;min-height:44px;flex:none}
 .canvas .floating #grid,.canvas .floating .grid-chip{grid-column:auto;width:auto;height:44px;min-height:44px;min-width:44px;flex:none}
 .canvas .floating .tb-start::before{display:none}
-.canvas .canvas-text-hint,.canvas #canvasHint,.canvas .canvas-hint{bottom:56px;left:8px;right:auto;max-width:calc(100% - 140px)}
+.canvas .canvas-text-hint,.canvas .canvas-hint{bottom:56px;left:8px;right:auto;max-width:calc(100% - 140px)}
 /* The lettering caption is anchored at the left edge, so it must not keep the centring shift of .canvas-hint: that pushed it under the tool rail. */
 .canvas .canvas-text-hint{transform:none}
 /* Stitches and 3D have no drawing palette on a landscape phone: the palette would reach over the playback buttons and leave an
@@ -929,7 +926,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .canvas .floating .icon-button{min-width:44px;height:44px;min-height:44px;flex:none}
 .canvas .floating #grid,.canvas .floating .grid-chip{grid-column:auto;width:auto;height:44px;min-height:44px;min-width:44px;flex:none}
 .canvas .floating .tb-start::before{display:none}
-.canvas .canvas-text-hint,.canvas #canvasHint,.canvas .canvas-hint{bottom:56px;left:8px;right:auto;max-width:calc(100% - 140px)}
+.canvas .canvas-text-hint,.canvas .canvas-hint{bottom:56px;left:8px;right:auto;max-width:calc(100% - 140px)}
 /* The lettering caption is anchored at the left edge, so it must not keep the centring shift of .canvas-hint: that pushed it under the tool rail. */
 .canvas .canvas-text-hint{transform:none}
 /* Stitches and 3D have no drawing palette on a landscape phone: the palette would reach over the playback buttons and leave an
@@ -1778,3 +1775,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
  #exportDialog .form-row #format,#exportDialog .form-row #exportFileStem{width:292px;max-width:none}
  #exportDialog .dialog-actions.form-row>#download{width:292px;flex:0 0 292px;max-width:none}
 }
+
+/* The empty-design hint (#canvasHint) is placed by this one rule for every size. It sits inside the canvas: its left edge clears the
+   tool rail when the tools run down the left, and it sits above the tools when they run along the bottom. Its width comes from its
+   text, up to the space between those edges, so it wraps rather than running off the canvas. */
+.canvas #canvasHint{--hint-left:96px;--hint-bottom:16px;left:var(--hint-left);right:8px;bottom:var(--hint-bottom);width:fit-content;max-width:none;margin:0 auto;transform:none;white-space:normal;text-align:center;line-height:1.3}
+@media (max-width:600px) and (orientation:portrait){.canvas #canvasHint{--hint-left:8px;--hint-bottom:168px}}
+@media (max-width:600px) and (orientation:landscape){.canvas #canvasHint{--hint-left:8px;--hint-bottom:184px}}

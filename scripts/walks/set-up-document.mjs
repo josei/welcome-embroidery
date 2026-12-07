@@ -24,5 +24,13 @@ export default {
       await page.locator('#threadPop .grid button').first().click();
     }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
+    // Last, on a blank design: it shows the start hint on the canvas. New is hidden at phone widths, so it is pressed at desktop width first.
+    {name: 'empty-design', run: async page => {
+      const size = page.viewportSize();
+      await page.setViewportSize({width: 1280, height: 800});
+      await page.locator('#new').click();
+      if (await page.locator('#discardDialog[open]').count()) await page.locator('#discardDiscard').click();
+      await page.setViewportSize(size);
+    }},
   ],
 };

@@ -143,5 +143,8 @@ export const ES_ADDITIONS={
 'Satin width, 0.5 to 12 mm':'Ancho de satén, 0,5 a 12 mm',
 'Paired motif loops: one loop on each side of the center line, at the satin width (uses Satin width)':'Bucles de motivo en pareja: un bucle a cada lado de la línea central, con el ancho del satén (usa el ancho de satén)',
 '0 sews a plain running outline; more makes a satin border of that width.':'0 borda un contorno de puntada recta; más crea un borde de satén de ese ancho.',
+'Start here: pick a tool below, or open an SVG or embroidery file.':'Empieza aquí: elige una herramienta abajo, o abre un SVG o un archivo de bordado.',
+'Nothing selected. Tap an object to select it, tap another to add it, or pick a tool below.':'Nada seleccionado. Toca un objeto para seleccionarlo, toca otro para añadirlo o elige una herramienta abajo.',
+'Nothing selected. Click an object, drag a box around several, or pick a tool below.':'Nada seleccionado. Haz clic en un objeto, arrastra un recuadro alrededor de varios o elige una herramienta abajo.',
 };
 
