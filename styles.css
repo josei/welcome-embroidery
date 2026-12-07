@@ -106,11 +106,16 @@ nav .icon-button:first-of-type{margin-left:auto}
 /* The title field is at least 24px tall, so its click and Tab target meets the minimum. The field has no border, so only its hit area grows. */
 .top .chrome-field>input{min-width:80px;flex:1 1 0;width:auto;min-height:24px}
 .top .chrome-field{display:contents}
-/* The design name takes the bar's spare width, so no empty stretch sits between the menus and the commands. The save status
-   has a fixed slot beside it, always rendered, so the clean and dirty states draw the same box; its words are cut with an ellipsis. */
-@media (min-width:1101px){
-.top .save-status{flex:0 0 200px;width:200px;overflow:hidden;text-overflow:ellipsis}
-}
+/* The design name takes the bar's spare width, so no empty stretch sits between the menus and the commands. The save status is
+   the name field's mark part at every size: a state glyph, then its word (::after) on desktop. Its box comes from custom
+   properties, so a tablet or phone sets its own size without a rule on the element. */
+:root{--status-w:auto;--status-h:auto;--status-ml:0px;--status-mr:0px}
+.top .chrome-field>.save-status{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;width:var(--status-w);height:var(--status-h);margin:0 var(--status-mr) 0 var(--status-ml);padding:0;border:0;background:none;color:#66726c;font-size:var(--fs-body);white-space:nowrap}
+.top .chrome-field>.save-status>.icon{width:20px;height:20px;flex:none}
+.top .chrome-field>.save-status::after{content:attr(data-word)}
+.top .chrome-field>.save-status.saved{color:var(--teal)}
+.top .chrome-field>.save-status.unsaved{color:#8a5a00}
+@media (max-width:1024px){.top .chrome-field>.save-status::after{display:none}}
 .canvas{position:relative;height:calc(100% - 92px)}
 .floating{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:2px;padding:4px 6px;background:#fff;border:1px solid var(--field-line);border-radius:11px;box-shadow:0 4px 18px #1d292518}
 .floating .icon-button{width:30px;height:30px;min-width:30px}
@@ -208,7 +213,11 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .sides-row[hidden]{display:none}
 #guideRow[hidden]{display:none}#guideRow button.armed{background:#e3f1ec;border-color:var(--teal)}.guide-line{fill:none;stroke:#1c8069;stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .canvas.preview-mode #rulerTop,.canvas.preview-mode #rulerLeft,.canvas.preview-mode .ruler-corner,.canvas.preview-mode .floating,.canvas.preview-mode .zoombar{display:none}
-.top .logo{display:flex;align-items:center;margin-right:14px;flex:none}.logo-mark{fill:#2a6b57;height:28px;width:auto}
+/* The logo is a chrome control: its mark carries the control's 36px height and 11px side padding, so the link's box, hover and
+   focus ring match the other controls. Tablets and phones set the same properties to their own sizes. */
+:root{--logo-h:28px;--logo-py:4px;--logo-px:11px;--logo-gap:0px}
+.top .chrome-control>.logo-mark{display:block;box-sizing:content-box;fill:#2a6b57;width:auto;height:var(--logo-h);padding:var(--logo-py) var(--logo-px);margin-right:var(--logo-gap)}
+@media (min-width:1101px){.top .chrome-control{border-radius:8px}}
 
 /* icon controls */
 .icon-check{appearance:none;-webkit-appearance:none;position:relative;width:34px!important;height:30px;padding:0!important;border:1px solid var(--field-line);border-radius:6px;background:#fff;cursor:pointer;flex:none}
@@ -287,8 +296,6 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 @media (max-width:600px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .top{height:auto;flex-wrap:wrap;gap:6px 4px;padding:8px 10px}
-.top .logo{margin-right:0;order:0}
-.top .logo-mark{height:22px}
 .top #name{order:1;flex:1 1 0;min-width:60px;width:auto}
 .top .sep,#helpBtn{display:none}
 .top #export{order:2;margin-left:0}
@@ -314,8 +321,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 }@media (min-width:601px) and (max-width:900px){
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .top{height:auto;flex-wrap:wrap;gap:6px 4px;padding:8px 10px}
-.top .logo{margin-right:0;order:0}
-.top .logo-mark{height:22px}
 .top #name{order:1;flex:1 1 0;min-width:60px;width:auto}
 .top .sep,#helpBtn{display:none}
 .top #export{order:2;margin-left:0}
@@ -435,8 +440,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 /* The split wrapper is a dark fill with overflow:hidden, so the default teal 2 px ring sat on charcoal at 2.06:1 and was clipped at its outer edge. An inset white ring stays inside the wrapper: white on #3a3f3c is 10.7:1, on the blank fill #5f6f69 it is about 5.4:1. */.top .export-split #export:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 
 /* Save feedback and the File menu */
-.save-status{font-size:var(--fs-body);color:#66726c;white-space:nowrap}
-.save-status.unsaved{color:#8a5a00}.export-reason{font-size:var(--fs-body);color:#66726c;white-space:nowrap;align-self:center;margin-left:8px}
 .file-menu{position:relative}
 .file-menu-list{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:grid;gap:2px;min-width:240px;padding:6px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 8px 24px #1d292533}
 .file-menu-list button{display:grid;gap:2px;justify-items:start;width:100%;border:0;padding:8px 10px;text-align:left}
@@ -529,9 +532,9 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
    object list heading lines up with the 10px padding of the object list below it. Below 601px the bar still wraps. */
 @media (min-width:601px) and (max-width:1100px){
 .top{flex-wrap:nowrap;gap:4px;padding:0 6px}
-.top .logo-mark{height:18px}
-/* The logo link is at least 24px tall (its SVG stays 18px, centred), so its click target meets the minimum. */
-.top .logo{min-height:24px}
+/* The logo link is 24px tall: its 18px mark with 3px above and below, so its click target meets the minimum. */
+:root{--logo-h:18px;--logo-px:0px;--logo-py:3px}
+@media (min-width:901px){:root{--logo-gap:14px}}
 .top .icon-button{width:30px;min-width:30px;height:30px}
 .top .name-field{display:flex;position:relative;flex:1 1 0;min-width:48px}
 .top #name{flex:1 1 0;min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -542,8 +545,6 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
 .top #agentPill,.top .icon-button{flex:none}
 .top .agent-pill{padding:0 8px}
 .top .export-split #export{padding:0 10px}
-/* The blank-design reason is still read by screen readers (Export points at it), but it cannot take a row of its own here. */
-.top .export-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .layout>aside.panel:first-child>.layers-head{padding:0 10px}
 }
 
@@ -633,7 +634,6 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
 /* The blank-design reason takes no room in the bar, so the design name keeps its width beside Export. It is not drawn: a tap
    on Export shows it as a toast (Header.tsx), and the sentence stays in the DOM for screen readers. */
 .top{position:relative;z-index:7}
-.top .export-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 }
 /* Between 1101 px and 1439 px the top bar fits on one row in Spanish and with a long project name. The gaps tighten, and the
    project name and the save status give way (the name first, down to its minimum; the status then shrinks to an ellipsis) so the
@@ -641,13 +641,8 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
 @media (min-width:1101px) and (max-width:1439px){
 .top{gap:6px}
 .top #name{flex:1 1 0;min-width:64px;width:auto}
-.top #savedStatus,.top #unsavedMark{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top #unsavedMark{flex:none}
 }
 /* Below 1200px the save status takes only the width its words need (Spanish is about 190 px), not the 200 px slot, so the design name keeps more room. */
-@media (min-width:1101px) and (max-width:1199px){
-.top .save-status{width:auto}
-}
 /* One control style across the top bar. Every command is an icon-only 36 px button with a tooltip (the shortcut is
    in it where one exists); Export is the only text button. The menus are text, centred on the same line. One divider sits between
    each group: menus | file | edit | name | export, help and settings. The name takes the free width, so the right-hand group sits flush.
@@ -742,8 +737,7 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* A tablet's Properties disclosure rows get the 44 px touch height that phone sheets already use. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#inspector .sec-fold>summary,.layout>#inspector .doc-settings>summary{min-height:44px;display:flex;align-items:center}}
 .top{height:56px;padding:0 8px;gap:6px}
-.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn,
-.top .export-reason{display:none}
+.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn{display:none}
 .top .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
 .top .export-split button,.top #export{width:auto;min-width:44px;height:44px;min-height:44px;padding:0 10px}
 .top .name-field{display:flex;flex:1 1 0;min-width:0}
@@ -855,7 +849,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .top .file-menu>button{padding:6px 6px}
 .top .export-split{height:44px}
 .top .export-split #export{min-height:44px;height:100%}
-.top .export-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .layout{display:block;height:auto;grid-template-columns:none;position:fixed;top:var(--top-bar-h);left:0;right:0;bottom:0;overflow:hidden}
 .layout>aside.panel:first-child{display:none}
 .layout>aside.panel:first-child.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;right:0;left:auto;z-index:40;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
@@ -909,7 +902,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .top .file-menu>button{padding:6px 6px}
 .top .export-split{height:44px}
 .top .export-split #export{min-height:44px;height:100%}
-.top .export-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .layout{display:block;height:auto;grid-template-columns:none;position:fixed;top:var(--top-bar-h);left:0;right:0;bottom:0;overflow:hidden}
 .layout>aside.panel:first-child{display:none}
 .layout>aside.panel:first-child.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;right:0;left:auto;z-index:40;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
@@ -1200,9 +1192,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* The input takes the same type as the hidden copy that sizes the field (the heading size, as on desktop). At 16 px the input text
    is wider than that copy, so the field would clip the name's last word. */
 .top .name-field #name{position:absolute;top:0;bottom:0;left:0;right:0;width:auto;height:100%;min-width:0;padding:0 32px 0 8px;font-size:var(--fs-heading);line-height:1.3;text-overflow:ellipsis}
-.top .save-status{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 6px 0 2px;padding:0;border:0;background:none;color:#66726c}
-.top .save-status .icon{width:20px;height:20px}
-.top .save-status.saved{color:var(--teal)}.top .save-status.unsaved{color:#8a5a00}
+:root{--status-w:24px;--status-h:24px;--status-ml:2px;--status-mr:6px}
 }@media (max-width:1024px) and (min-width:601px){
 /* The name field is as wide as its text (a hidden copy of the name sizes it), so the icon follows the text. The field takes
    the bar's spare width on its right through its auto margin, so Export stays at the bar's end. A long name shrinks and
@@ -1214,16 +1204,13 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* The input takes the same type as the hidden copy that sizes the field (the heading size, as on desktop). At 16 px the input text
    is wider than that copy, so the field would clip the name's last word. */
 .top .name-field #name{position:absolute;top:0;bottom:0;left:0;right:0;width:auto;height:100%;min-width:0;padding:0 32px 0 8px;font-size:var(--fs-heading);line-height:1.3;text-overflow:ellipsis}
-.top .save-status{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 6px 0 2px;padding:0;border:0;background:none;color:#66726c}
-.top .save-status .icon{width:20px;height:20px}
-.top .save-status.saved{color:var(--teal)}.top .save-status.unsaved{color:#8a5a00}
+:root{--status-w:24px;--status-h:24px;--status-ml:4px;--status-mr:6px}
 }
 /* On tablets and landscape phones the name takes the bar's free width, so "Untitled design" or "Diseño sin título" is not
    clipped while the bar has room. Export and the other controls keep their places at the end of the bar. Phones keep the
    name at its own width. */
 @media (min-width:601px) and (max-width:1024px){
 .top .name-field{flex:1 1 0;margin-right:0}
-.top .name-field .save-status{margin-left:4px}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:landscape) and (min-height:501px){
 .layout{height:calc(100vh - 48px);height:calc(100dvh - 48px)}
@@ -1239,7 +1226,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .canvas .tool-rail .icon-button,.layout main>.tool-rail .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
 .canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
-.top a.logo{height:44px;min-height:44px}
 .top #fileMenu,.top #editMenu,.top #arrangeMenu,.top #viewMenu{min-width:44px}
 .layout main>footer .messages-btn,.layout main:not(.design-view)>footer>#messagesBtn{height:44px;min-height:44px;min-width:44px}
 #inspector input:not([type=checkbox]),#inspector select,#inspector button,#layersSheet button{min-height:44px}

@@ -12,7 +12,7 @@ import {shortcutFor, shortcutForCommand} from '../shortcutTable.js';
 import {importMachineFile, newProject, openProjectFile, projectSave} from '../projectIO.js';
 import {saveState} from '../saveState.js';
 import {toastActions} from '../toastState.js';
-import {dirtyMark, saveStatusIcon, saveStatusWords} from '../saveMark.js';
+import {dirtyMark, saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../saveMark.js';
 import {toolbarActions} from '../toolbarCommands.js';
 import {t} from '../i18n.js';
 import {ArrangeMenu, EditMenu, FileMenu, PhoneMenu, ViewMenu} from './MenuBar';
@@ -48,73 +48,54 @@ function HistoryButton({undo = false}: {undo?: boolean}) {
  const keys = shortcutForCommand(undo ? 'undo' : 'redo');
  const tip = keys ? `${name} (${keys})` : name;
  return (
-  <ActionButton flag={undo ? 'undo' : 'redo'} className="icon-button chrome-state chrome-control" id={undo ? 'undo' : 'redo'} aria-label={name} title={tip} data-tooltip={tip}
+  <ActionButton flag={undo ? 'undo' : 'redo'} className="icon-button chrome-state chrome-control chrome-square" id={undo ? 'undo' : 'redo'} aria-label={name} title={tip} data-tooltip={tip}
    onClick={() => (undo ? toolbarActions.undo() : toolbarActions.redo())}>
    <svg className="icon"><use href={undo ? '#i-undo' : '#i-redo'} /></svg>
   </ActionButton>
  );
 }
 
-// The save status: the same text line at every size. While the design has changes it reads "Unsaved" (or "Autosaved in this
-// browser" until a file exists); otherwise the time of the last save in this tab and the file it wrote to. The words come from
-// saveStatusWords, which the phone Menu shows as a status line at the top of its File group.
-// Phones and tablets (up to 1024 px wide) show a mark instead, placed inside the design name field right after the name's
-// text: a file with a check when the design matches its file, a browser window when it is only autosaved in this browser,
-// and a file with an alert when the file is out of date. saveStatusIcon picks the glyph. The mark is not a control: it has no
-// tap action, and its words are its accessible name and tooltip.
-const ICON_QUERY = '(max-width: 1024px)';
-function subscribeIconStatus(onChange: () => void) {
- const query = window.matchMedia(ICON_QUERY);
- query.addEventListener('change', onChange);
- return () => query.removeEventListener('change', onChange);
-}
-function useIconStatus(): boolean {
- return useSyncExternalStore(subscribeIconStatus, () => window.matchMedia(ICON_QUERY).matches);
-}
-
+// The save status is the name field's mark at every size: a glyph for the state, and at desktop widths its short word beside
+// it (the word is drawn by CSS, see styles.css). The full sentence is its accessible name and tooltip. The glyph is decorative
+// to a screen reader, so a live region announces the sentence each time it changes.
 function SaveStatus() {
  const {dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
  const {savedAt, savedFileName} = useSyncExternalStore(saveState.subscribe, saveState.get);
- const iconOnly = useIconStatus();
  // The status is always rendered, so the bar keeps its shape as the state changes: a clean design that has not been saved
  // shows the same autosave words as a dirty one.
  const text = saveStatusWords(dirty, savedAt, savedFileName, t);
- const icon = (symbol: string) => <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${symbol}`} /></svg>;
- // On a phone or tablet the mark is a picture of the state: no focus, no press, no tap. Its words are the accessible name.
- const phone = (id: string, className: string, symbol: string) => <span id={id} className={className} role="img"
-  aria-label={text} title={text}>{icon(symbol)}</span>;
- if (dirty) {
-  const mark = dirtyMark(savedFileName, t);
-  const className = mark.unsaved ? 'save-status unsaved' : 'save-status autosaved';
-  if (iconOnly) return phone('unsavedMark', className, saveStatusIcon(dirty, savedAt, savedFileName));
-  return <span id="unsavedMark" className={className} title={text}>{text}</span>;
- }
- if (savedAt === null) {
-  if (iconOnly) return phone('idleStatus', 'save-status autosaved', saveStatusIcon(dirty, savedAt, savedFileName));
-  return <span id="idleStatus" className="save-status autosaved" title={text}>{text}</span>;
- }
- if (iconOnly) return phone('savedStatus', 'save-status saved', saveStatusIcon(dirty, savedAt, savedFileName));
- return <span id="savedStatus" className="save-status" role="status">{text}</span>;
+ const word = saveStatusShortWord(dirty, savedAt, savedFileName, t);
+ const symbol = saveStatusIcon(dirty, savedAt, savedFileName);
+ const id = dirty ? 'unsavedMark' : savedAt === null ? 'idleStatus' : 'savedStatus';
+ const className = dirty
+  ? (dirtyMark(savedFileName, t).unsaved ? 'save-status unsaved' : 'save-status autosaved')
+  : savedAt === null ? 'save-status autosaved' : 'save-status saved';
+ return (
+  <>
+   <span id={id} className={className} data-word={word} role="img" aria-label={text} title={text}>
+    <svg className="icon" aria-hidden="true" focusable="false"><use href={'#' + symbol} /></svg>
+   </span>
+   <span className="sr-only" role="status">{text}</span>
+  </>
+ );
 }
 
 // Export: the one Export button opens the export dialog, where the format is chosen. Its name never changes with the format.
-// On a phone (600 px and narrower) a blank design shows its reason as a toast when Export is tapped, since the bar has no
-// room for a caption. Wider layouts keep the caption beneath the button and do nothing on tap.
-const PHONE_QUERY = '(max-width: 600px)';
+// A blank design keeps the button focusable (aria-disabled, not disabled) so keyboard users reach the reason. While it is blank
+// the reason is the button's tooltip and its accessible description, and a click shows it as a toast at every size.
 function ExportSplit() {
  const {doc} = useSyncExternalStore(documentState.subscribe, documentState.get);
  const exportTip = t('Export ({shortcut})', {shortcut: shortcutFor('export')});
  const blank = (doc.objects ?? []).length === 0;
- // A blank design keeps the button focusable (aria-disabled, not disabled) so keyboard users reach the reason,
- // which sits outside the teal fill, and activating it does nothing.
+ const reason = t(EMPTY_EXPORT_REASON);
  return (
   <>
-   {blank && <span id="exportReason" className="export-reason">{t(EMPTY_EXPORT_REASON)}</span>}
+   {blank && <span id="exportReason" className="sr-only">{reason}</span>}
    <div className={blank ? 'export-split chrome-primary is-blank' : 'export-split chrome-primary'}>
     {/* On phones and tablets (1024 px and below) the stylesheet swaps the word for the export glyph; the name stays in aria-label. */}
-    <button id="export" className="chrome-control" aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={t('Export')} data-tooltip={exportTip} onClick={() => {
+    <button id="export" className="chrome-control" aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={blank ? reason : t('Export')} data-tooltip={blank ? reason : exportTip} onClick={() => {
      if (!blank) openExportDialog();
-     else if (window.matchMedia(PHONE_QUERY).matches) toastActions.push(t(EMPTY_EXPORT_REASON), 'status');
+     else toastActions.push(reason, 'status');
     }}><span className="export-label">{t('Export')}</span><svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg></button>
    </div>
   </>
@@ -137,7 +118,6 @@ function withKeys(name: string, command: string) {
 // because app.js wires its controls by id.
 export function Header() {
  const phone = usePhoneMenu();
- const iconOnly = useIconStatus();
  // A portrait tablet gets the phone Menu (one Menu button, not the three desktop menus).
  const tablet = useTabletPortrait();
  // Grid and snap leave the canvas at compact widths, so the desktop menus gain a View menu for them.
@@ -159,7 +139,7 @@ export function Header() {
  const duplicateTip = withKeys('Duplicate', 'duplicate');
  const deleteTip = withKeys('Delete', 'delete');
  return (
-  <><header className="top"><h1 className="sr-only">{t('Welcome Embroidery')}</h1><a className="logo chrome-control" href="/" aria-label="Welcome"><svg className="logo-mark" viewBox="50 -939 3454 944" width="95.1" height="26"
+  <><header className="top"><h1 className="sr-only">{t('Welcome Embroidery')}</h1><a className="logo chrome-control chrome-state" href="/" aria-label="Welcome" title="Welcome"><svg className="logo-mark" viewBox="50 -939 3454 944" width="95.1" height="26"
     role="img" aria-label="Welcome"><path fillRule="evenodd"
       d={"M804 -305L817 -302L827 -295L835 -268L830 -233L814 -209L768 -189L710 -180L646 -182L606 -191L527 -73L485 -26L443 0L409 5L374 -3L360 -12L341 -40L326 " +
         "-101L318 -201L263 -73L238 -36L214 -12L177 3L137 3L104 -13L92 -27L76 -58L65 -102L51 -299L50 -408L52 -428L68 -454L98 -466L142 -464L158 -455L167 " +
@@ -196,7 +176,7 @@ export function Header() {
       aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="save" aria-label={saveLabel}
       title={saveLabel} data-tooltip={saveLabel} onClick={() => projectSave()}><svg className="icon"><use href="#i-save"/></svg></button><span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
       aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton><ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={iconOnly ? <SaveStatus /> : null} />}{iconOnly ? null : <SaveStatus />}<span className="sep" aria-hidden="true" /><ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} />}<span className="sep" aria-hidden="true" /><ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
       id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button><input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>

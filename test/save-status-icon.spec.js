@@ -90,14 +90,16 @@ test('the idle, autosaved, saved and unsaved states each show their own visible 
  await page.screenshot({path:'test-results/save-status-icon-768x1024-en-unsaved.png'});
 });
 
-test('1280 x 800 en: desktop keeps the save status as its text line',async({page})=>{
+test('1280 x 800 en: desktop shows the save status as a glyph and its word inside the name field',async({page})=>{
  await page.setViewportSize({width:1280,height:800});
  await page.goto('/?lang=en');
  await expect(page.locator('.canvas')).toBeVisible();
  await page.locator('#rect').click();
  const status=page.locator('#unsavedMark');
- await expect(status).toHaveText('Autosaved in this browser');
- expect(await status.evaluate(e=>e.querySelector('svg')===null),'desktop shows no icon in the status').toBe(true);
+ await expect(status).toHaveAttribute('aria-label','Autosaved in this browser');
+ expect(await status.evaluate(e=>e.closest('.chrome-field')!==null),'the status sits inside the name field').toBe(true);
+ expect(await status.evaluate(e=>e.querySelector('svg')!==null),'desktop draws the state glyph').toBe(true);
+ expect(await status.evaluate(e=>getComputedStyle(e,'::after').content),'desktop draws the short word').toBe('"Autosaved"');
  await page.screenshot({path:'test-results/save-status-icon-1280x800-en.png'});
 });
 

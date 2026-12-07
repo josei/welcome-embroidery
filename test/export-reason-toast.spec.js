@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// A blank design explains why Export is dimmed. On a phone (600 px and narrower) the sentence is not drawn under the
-// bar: a tap on the dimmed Export shows it as a toast. On a tablet and the desktop the caption stays where it was.
+// A blank design explains why Export is dimmed. The sentence is never drawn in the bar at any size: it is the Export tooltip and
+// screen-reader text, and a tap on the dimmed Export shows it as a toast at every size.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -50,13 +50,13 @@ test('tapping a blank design\'s Export at 390x844 shows the reason as a toast',a
  expect(errors).toEqual([]);
 });
 
-test('a blank design at 768x1024 keeps its reason out of sight and shows no toast on tap',async({page})=>{
+test('a blank design at 768x1024 keeps its reason out of sight and shows it as a toast on tap',async({page})=>{
  const errors=await openBlankDesign(page,768,1024);
  // The tablet bar has never drawn the caption (it is screen-reader text only); that is unchanged.
  expect(await reasonDrawn(page),'caption drawn on a tablet').toBe(false);
  await expect(page.locator('#exportReason')).toHaveText(REASON);
  await page.locator('#export').click({force:true});
- await expect(page.locator('#toast .toast-item')).toHaveCount(0);
+ await expect(page.locator('#toast .toast-item')).toHaveText(REASON);
  await expect(page.locator('#exportDialog[open]')).toHaveCount(0);
  expect(errors).toEqual([]);
 });

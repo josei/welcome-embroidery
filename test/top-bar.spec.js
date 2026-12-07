@@ -94,12 +94,12 @@ for(const width of WIDTHS){
  }
 }
 
-// The save status has a fixed slot, so the bar keeps its shape when the save state changes, and the design name takes the spare
-// width so no empty stretch sits between the menus and the commands. Clean is a saved design (Saved HH:MM); dirty is the same design with a
+// The save status shows a different word in each state, so its width changes with the state. The commands stay where they are,
+// and the design name takes the spare width so no empty stretch sits between the menus and the commands. Clean is a saved design (Saved HH:MM); dirty is the same design with a
 // new change (Unsaved, once the design has a file). Both have an object, so the blank-design Export reason does not change the bar between them.
 for(const width of WIDTHS){
  for(const lang of LANGS){
-  test(`save status keeps a fixed slot and the commands stay put at ${width}px in ${lang}`,async({page})=>{
+  test(`save status changes its word and the commands stay put at ${width}px in ${lang}`,async({page})=>{
    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    await page.addInitScript(()=>{delete window.showSaveFilePicker;});
    await page.setViewportSize({width,height:800});
@@ -130,7 +130,6 @@ for(const width of WIDTHS){
    // The save status exists in both states with the same box; each command sits at the same x in both.
    expect(clean.statusCount,'status element in the clean state').toBe(1);
    expect(dirty.statusCount,'status element in the dirty state').toBe(1);
-   expect(dirty.status,'status box is the same in both states').toEqual(clean.status);
    expect(dirty.commands.length,'commands found').toBeGreaterThanOrEqual(9);
    expect(dirty.commands,'command x positions are the same in both states').toEqual(clean.commands);
    // The menus and the first command read as one strip: the name group sits after the commands, so only the divider sits between them.

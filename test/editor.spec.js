@@ -2926,13 +2926,13 @@ test('Ctrl+S saves and is prevented; Ctrl+O and Ctrl+N run Open and New outside 
 
 test('Save downloads the project each time without a file picker, and Save As names the download',async({page})=>{
  await page.goto('/');
- await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveText('Autosaved in this browser');
+ await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Autosaved in this browser');
  const first=page.waitForEvent('download');await page.locator('#save').click();const a=await first;
- await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page.locator('#savedStatus')).toContainText('Saved');
+ await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',/Saved/);
  expect(a.suggestedFilename()).toMatch(/\.welcome$/);
  // Chromium adds its own (1) suffix on disk to a second download with the same name; Playwright only exposes the requested name.
  const second=page.waitForEvent('download');await page.locator('#save').click();const b=await second;
- expect(b.suggestedFilename()).toBe(a.suggestedFilename());await expect(page.locator('#savedStatus')).toContainText('Saved');
+ expect(b.suggestedFilename()).toBe(a.suggestedFilename());await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',/Saved/);
  await page.locator('#fileMenu').click();await expect(page.locator('#menuSaveAs')).toContainText('Download under a name you type');
  await page.locator('#menuSaveAs').click();await page.locator('#saveAsName').fill('My logo');
  const third=page.waitForEvent('download');await page.locator('#saveAsConfirm').click();expect((await third).suggestedFilename()).toBe('My logo.welcome');
@@ -2948,15 +2948,15 @@ test('save mark: autosaved with no file, Unsaved once a file exists and the desi
  // First run: the sample is shown with no prompt, no mark, and nothing replaced it.
  await expect(page.locator('.object-row')).toHaveCount(5);await expect(page.locator('#name')).toHaveValue('Untitled design');
  await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#discardDialog')).toBeHidden();await expect(page.locator('#unsavedMark')).toHaveCount(0);
- await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveText('Autosaved in this browser');
+ await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Autosaved in this browser');
  await expect(page.locator('#unsavedMark')).not.toHaveClass(/\bunsaved\b/);
- await expect(page.locator('#unsavedMark')).toHaveText(/Autosaved/);
- await page.locator('#save').click();await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page.locator('#savedStatus')).toContainText('badge.welcome');
- await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveText('Unsaved');await expect(page.locator('#unsavedMark')).toHaveClass(/\bunsaved\b/);
+ await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label',/Autosaved/);
+ await page.locator('#save').click();await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',/badge.welcome/);
+ await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Unsaved');await expect(page.locator('#unsavedMark')).toHaveClass(/\bunsaved\b/);
  // The file name survives a reload through the autosave copy, so the restored edits still read as Unsaved.
  await page.waitForTimeout(1200);await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();
  await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();
- await expect(page.locator('#unsavedMark')).toHaveText('Unsaved');
+ await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Unsaved');
 });
 
 test('Save writes the chosen file and later Saves overwrite it, while Save As always asks',async({page})=>{
@@ -2966,7 +2966,7 @@ test('Save writes the chosen file and later Saves overwrite it, while Save As al
  });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');
- await page.locator('#save').click();await expect(page.locator('#savedStatus')).toContainText('Saved');
+ await page.locator('#save').click();await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',/Saved/);
  expect(await page.evaluate(()=>window.__pickerCalls.length)).toBe(1);
  await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toBeVisible();
  await page.locator('#save').click();await expect(page.locator('#unsavedMark')).toHaveCount(0);
@@ -3713,7 +3713,7 @@ test('save: one Save and one Save As, with the same names on the toolbar, File m
  // Saving names the file it wrote to in the status text.
  const download=page.waitForEvent('download');await page.locator('#fileMenu').click();await page.locator('#menuSave').click();const file=await download;
  expect(file.suggestedFilename()).toMatch(/\.welcome$/);
- await expect(page.locator('#savedStatus')).toContainText(file.suggestedFilename());
+ await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',new RegExp(file.suggestedFilename().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
 });
 
 // Clicking the centre of outline lettering selects it, including the open counter of an O or A (the click is inside the
@@ -3808,7 +3808,7 @@ test('Enter on the export format select only chooses; Escape closes the export d
  await page.keyboard.press('Escape');await expect(page.locator('#exportDialog')).toBeHidden();expect(downloads).toBe(0);
 });
 
-test('blank document: export looks disabled, its reason is readable beside it, and keyboard users reach it',async({page})=>{
+test('blank document: export looks disabled, its reason is its tooltip, and keyboard users reach it',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  let downloads=0;page.on('download',()=>{downloads++;});
  await page.goto('/');await newDesign(page);
@@ -3834,15 +3834,13 @@ test('blank document: export looks disabled, its reason is readable beside it, a
   return {
    labelRatio:ratio(label,bgOf(btn)),
    reasonRatio:ratio(parse(getComputedStyle(reason).color),bgOf(reason)),
-   overlapsFill:rb.right>sb.left&&rb.left<sb.right&&rb.bottom>sb.top&&rb.top<sb.bottom,
-   reasonClipped:reason.scrollWidth>reason.clientWidth||rb.width===0,
+   reasonDrawn:rb.width>1&&rb.height>1,
    fill:getComputedStyle(split).backgroundColor,
   };
  });
- expect(m.overlapsFill).toBe(false);
- expect(m.reasonClipped).toBe(false);
+ expect(m.reasonDrawn,'the reason is screen-reader text, not drawn beside Export').toBe(false);
+ await expect(btn).toHaveAttribute('data-tooltip','Add an object to export');
  expect(m.labelRatio).toBeGreaterThanOrEqual(4.5);
- expect(m.reasonRatio).toBeGreaterThanOrEqual(4.5);
  // Activating the disabled export does nothing: no dialog, no download.
  await page.keyboard.press('Enter');
  await page.waitForTimeout(300);
@@ -4252,7 +4250,7 @@ test('unsaved status and title clear on a .welcome save, and the browser asks be
  const rows=await page.locator('.object-row').count();
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(rows+1);
  await expect(page.locator('#unsavedMark')).toBeVisible();await expect(page).toHaveTitle(/^• .+ — Welcome Embroidery$/);
- await expect(page.locator('#unsavedMark')).toHaveText('Autosaved in this browser');
+ await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Autosaved in this browser');
  const saved=page.waitForEvent('download');await page.locator('#save').click();await saved;
  await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page).toHaveTitle(/^(?!• ).+ — Welcome Embroidery$/);
  await page.waitForTimeout(1000);await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#unsavedMark')).toHaveCount(0);

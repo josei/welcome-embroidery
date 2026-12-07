@@ -122,10 +122,14 @@ function offenders(source) {
    return [d.slice(0, i).trim().toLowerCase(), d.slice(i + 1).trim()];
   });
   const layout = decls.filter(([p, v]) => !p.startsWith('--') && LAYOUT.test(p) && !(p === 'display' && /^none\b/.test(v)));
-  if (!layout.length) continue;
+  // A custom property is a size in disguise: inside the bar it may be set only on :root or on a component class.
+  const custom = decls.filter(([p]) => p.startsWith('--'));
+  if (!layout.length && !custom.length) continue;
   for (const sel of r.selector.split(/,(?![^(]*\))/).map(s => s.trim())) {
    if (!BAR.test(sel) || NOT_BAR.test(sel)) continue;
    const where = r.media.length ? r.media.join(' & ') : 'every width';
+   if (custom.length && !componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets custom property ${custom.map(([p]) => p).join(', ')}`);
+   if (!layout.length) continue;
    // Inside a tablet media query only custom properties and display:none are allowed, even on a component.
    if (r.media.length) bad.push(`line ${r.line} [${where}] ${sel} sets ${layout.map(([p]) => p).join(', ')}`);
    else if (!componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets ${layout.map(([p]) => p).join(', ')}`);
@@ -147,6 +151,7 @@ test('the check tells a component rule from a rule on one element', () => {
   '.top .export-split:has(>#export.chrome-primary){height:44px}',
   '.top .file-menu>button.chrome-control{height:44px}',
   '.top .name-field::before{padding-right:32px}',
+  '.top .logo{--chrome-pad:7px}',
   '.logo-mark{height:18px}',
   '@media (min-width:601px) and (max-width:1100px){.top .chrome-control{height:44px}}',
   '@media (max-width:1024px){.top .export-split>#export{width:44px}}',
@@ -156,6 +161,8 @@ test('the check tells a component rule from a rule on one element', () => {
  for (const rule of caught) assert.equal(offenders(rule).length, 1, `not caught: ${rule}`);
  const allowed = [
   '.top .chrome-control{height:var(--chrome-h);padding:0 var(--chrome-pad)}',
+  '.top .chrome-control{--logo-gap:0px}',
+  ':root{--logo-h:18px}',
   '.top .chrome-square{width:var(--chrome-h);padding:0}',
   '.top .chrome-field>input{padding:0;width:0;min-width:100%}',
   '.chrome-field>.save-status{width:24px}',
