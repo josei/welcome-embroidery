@@ -46,7 +46,8 @@ for(const [width,height] of SIZES){
     await expect(button,`${id} is shown`).toBeVisible();
     await expect(word,`${id} shows its word`).toBeVisible();
     await expect(word).toHaveText(WORDS[lang][id]);
-    await expect(button).toHaveAttribute('aria-label',FULL[lang][id]);
+    // The toggle's name is its word; its full sentence is its title. The other controls keep their full names.
+    await expect(button).toHaveAttribute('aria-label',id==='selectToggle'?WORDS[lang][id]:FULL[lang][id]);
     await expect(button).toHaveAttribute('title',FULL[lang][id]);
 
     const buttonBox=await button.boundingBox();

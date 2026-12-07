@@ -12,6 +12,7 @@ const palette=page=>page.evaluate(()=>[...document.querySelectorAll('.tool-rail 
   id:e.id,
   symbol:e.querySelector('use')?.getAttribute('href')??null,
   name:e.getAttribute('aria-label'),
+  title:e.getAttribute('title'),
   w:r.width,h:r.height,
   labels:[...e.querySelectorAll('.tile-word')].filter(l=>getComputedStyle(l).display!=='none'&&l.textContent.trim()).map(l=>l.textContent.trim()),
  };}));
@@ -30,7 +31,9 @@ for(const lang of ['en','es']) test(`tablet tool palette uses the desktop's icon
  const tablet=await palette(page);
  expect(tablet.map(t=>t.id),'tools in the same order').toEqual(desktop.map(t=>t.id));
  expect(tablet.map(t=>t.symbol),'same sprite symbol for every tool').toEqual(desktop.map(t=>t.symbol));
- expect(tablet.map(t=>t.name),'same accessible name for every tool').toEqual(desktop.map(t=>t.name));
+ // A tablet tool shows its word, so its name is that word; the full command name, with its shortcut, is its tooltip.
+ tablet.forEach((t,i)=>expect(t.title,`${t.id} tooltip names the desktop command`).toContain(desktop[i].name));
+ for(const t of tablet) expect(t.name.startsWith(t.labels[0]),`${t.id} name starts with its word`).toBe(true);
 });
 
 for(const lang of ['en','es']) test(`tablet tool palette shows a word under every tool at 768x1024 (${lang})`,async({page})=>{

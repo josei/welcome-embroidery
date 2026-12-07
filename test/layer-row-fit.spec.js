@@ -125,7 +125,7 @@ test('desktop 1440x900 cuts a long layer name with an ellipsis and keeps the ful
   expect(names.length,`${lang} rows`).toBeGreaterThan(0);
   for(const row of names){
    expect(row.ellipsis,`"${row.name}" ends in an ellipsis in ${lang}`).toBe('ellipsis');
-   expect(row.title,`title of "${row.name}" in ${lang}`).toBe(row.name);
+   expect(row.title,`title of "${row.name}" in ${lang}`).toBe(row.name.trim());
   }
  }
 });

@@ -22,7 +22,7 @@ test('the add-to-selection toggle shows the word Varios in es-ES at 768x1024', a
  await expect(toggle.locator('.bar-word, .tile-word')).toHaveText('Varios');
  await expect(toggle.locator('.bar-word, .tile-word')).toBeVisible();
  expect(await toggle.locator('svg use').getAttribute('href'),'glyph unchanged').toBe('#i-select-add');
- await expect(toggle).toHaveAttribute('aria-label',name.es);
+ await expect(toggle).toHaveAttribute('aria-label','Varios');
  await expect(toggle).toHaveAttribute('title',name.es);
  const bar=page.locator('.canvas .floating').first();
  const fits=await bar.evaluate(e=>e.scrollWidth<=e.clientWidth+1);
@@ -37,7 +37,7 @@ test('the toggle keeps its glyph and full name with a word in es-ES at 1024x768'
  await openWithSelection(page,1024,768,'es');
  const toggle=page.locator('#selectToggle');
  await expect(toggle.locator('.bar-word, .tile-word')).toHaveText('Varios');
- await expect(toggle).toHaveAttribute('aria-label',name.es);
+ await expect(toggle).toHaveAttribute('aria-label','Varios');
 });
 
 test('the phone selection bar shows the toggle with its word Varios in es-ES at 390x844', async({page})=>{
@@ -46,7 +46,7 @@ test('the phone selection bar shows the toggle with its word Varios in es-ES at 
  await expect(bar).toBeVisible();
  const toggle=bar.locator('#selectToggle');
  await expect(toggle.locator('.bar-word, .tile-word')).toHaveText('Varios');
- await expect(toggle).toHaveAttribute('aria-label',name.es);
+ await expect(toggle).toHaveAttribute('aria-label','Varios');
  await expect(toggle).toHaveAttribute('title',name.es);
  expect(await bar.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the phone bar does not overflow').toBe(true);
 });

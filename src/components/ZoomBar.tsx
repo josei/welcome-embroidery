@@ -28,7 +28,7 @@ export function ZoomBar() {
    <button type="button" id="zoomOut" className="icon-button chrome-state" aria-label="Zoom out (−)" title="Zoom out (−)" onClick={() => zoomActions.zoomOut()}>
     <svg className="icon"><use href="#i-minus"/></svg>
    </button>
-   <button type="button" id="zoomPct" className="zoom-pct" aria-label={resetLabel} title={resetLabel} onClick={() => zoomActions.zoom100()}>
+   <button type="button" id="zoomPct" className="zoom-pct" aria-label={percent} title={resetLabel} onClick={() => zoomActions.zoom100()}>
     {percent}
    </button>
    <button type="button" id="zoomIn" className="icon-button chrome-state" aria-label="Zoom in (+)" title="Zoom in (+)" onClick={() => zoomActions.zoomIn()}>
@@ -50,8 +50,8 @@ export function ZoomBar() {
     {desktop && fitHoopLabel}
     <svg className="icon zoom-fit-icon" aria-hidden="true"><use href="#i-fit"/></svg>
    </button>
-   <button type="button" id="zoomAll" className="zoom-text chrome-state" title={fitAllLabel} aria-label={fitAllLabel} onClick={() => zoomActions.fitAll()}>
-    {desktop && 'All'}
+   <button type="button" id="zoomAll" className="zoom-text chrome-state" aria-label={desktop ? t('All') : fitAllLabel} title={fitAllLabel} onClick={() => zoomActions.fitAll()}>
+    {desktop && t('All')}
     <svg className="icon zoom-fit-icon" aria-hidden="true"><use href="#i-fit-all"/></svg>
    </button>
   </div>

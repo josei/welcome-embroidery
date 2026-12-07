@@ -72,7 +72,7 @@ function ZoomMenu({percent, hand}: {percent: string; hand: boolean}) {
  const choose = (run: () => void) => () => { setOpen(false); run(); };
  return (
   <div className="zoom-menu-wrap" ref={wrap}>
-   <ChromeTile id="zoomPct" name={t('Zoom')} expanded={open} onClick={() => setOpen(!open)}>{percent}</ChromeTile>
+   <ChromeTile id="zoomPct" name={percent} title={t('Zoom')} expanded={open} onClick={() => setOpen(!open)}>{percent}</ChromeTile>
    {open ? (
     <div className="zoom-menu" role="menu" aria-label={t('Zoom')}>
      <button type="button" role="menuitem" onClick={choose(() => zoomActions.zoomIn())}>{t('Zoom in')}</button>
@@ -101,7 +101,7 @@ export function ContextBar({tablet = false}: {tablet?: boolean}) {
    <div className="context-tiles">
     {hasSelection ? (
      <>
-      <ChromeTile id="selectToggle" icon="select-add" label={t('Several')} name={t('Tap objects to add them to the selection')} selected={several}
+      <ChromeTile id="selectToggle" icon="select-add" label={t('Several')} name={t('Several')} title={t('Tap objects to add them to the selection')} selected={several}
        pressed={several} onClick={() => multiSelectState.set(!several)} />
       <ChromeTile id="barDuplicate" icon="copy" label={t('Duplicate')} name={duplicateLabel} onClick={() => toolbarActions.duplicate()} />
       <ChromeTile id="barDelete" icon="delete" label={t('Delete')} name={deleteLabel} onClick={() => toolbarActions.remove()} />
@@ -120,8 +120,8 @@ export function ContextBar({tablet = false}: {tablet?: boolean}) {
     ) : (
      <>
       <ChromeTile id="handTool" icon="hand" label={t('Hand')} name={handLabel} selected={hand} pressed={hand} onClick={() => handModeState.set(!hand)} />
-      <ChromeTile id="zoomFit" icon="fit" label={t('Hoop')} name={fitHoopLabel} onClick={() => zoomActions.fitHoop()} />
-      <ChromeTile id="zoomAll" icon="fit-all" label={t('All')} name={fitAllLabel} onClick={() => zoomActions.fitAll()} />
+      <ChromeTile id="zoomFit" icon="fit" label={t('Hoop')} name={t('Hoop')} title={fitHoopLabel} onClick={() => zoomActions.fitHoop()} />
+      <ChromeTile id="zoomAll" icon="fit-all" label={t('All')} name={t('All')} title={fitAllLabel} onClick={() => zoomActions.fitAll()} />
      </>
     )}
    </div>
@@ -131,7 +131,7 @@ export function ContextBar({tablet = false}: {tablet?: boolean}) {
     ) : (
      <>
       <ChromeTile id="zoomOut" icon="minus" name={zoomOutLabel} onClick={() => zoomActions.zoomOut()} />
-      <ChromeTile id="zoomPct" name={resetLabel} onClick={() => zoomActions.zoom100()}>{percent}</ChromeTile>
+      <ChromeTile id="zoomPct" name={percent} title={resetLabel} onClick={() => zoomActions.zoom100()}>{percent}</ChromeTile>
       <ChromeTile id="zoomIn" icon="zoom-in" name={zoomInLabel} onClick={() => zoomActions.zoomIn()} />
      </>
     )}
@@ -144,8 +144,8 @@ export function ContextBar({tablet = false}: {tablet?: boolean}) {
 export function pathTile(current: string, touch: boolean) {
  const finishing = current === 'path';
  const tip = finishing ? 'Finish path (Enter · click first point to close · Esc cancels)' : t('Draw path ({shortcut})', {shortcut: shortcutFor('path')});
- if (finishing && touch) return {word: t('Done'), name: t('Finish path')};
- return {word: t('Path'), name: finishing ? t('Finish path') : tip};
+ if (finishing && touch) return {word: t('Done'), title: t('Finish path')};
+ return {word: t('Path'), title: finishing ? t('Finish path') : tip};
 }
 
 export function useTool() {
@@ -168,13 +168,13 @@ export function PhoneDock() {
   <div className="phone-dock tool-row tool-rail" role="toolbar" aria-label={t('Tools')}>
    <ChromeTile id="select" icon="select" label={t('Select')} name={t('Select ({shortcut})', {shortcut: shortcutFor('select')})}
     selected={selectOn} pressed={selectOn} onClick={() => toolActions.press('select')} />
-   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
+   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name={t('Rectangle')} title={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
     onClick={event => addShape('rect', event.detail === 0)} />
-   <ChromeTile id="path" icon="path" label={path.word} name={path.name} selected={current === 'path'} pressed={current === 'path'}
+   <ChromeTile id="path" icon="path" label={path.word} name={path.word} title={path.title} selected={current === 'path'} pressed={current === 'path'}
     onClick={() => toolActions.press('path')} />
-   <ChromeTile id="letter" icon="text" label={t('Text')} name={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
+   <ChromeTile id="letter" icon="text" label={t('Text')} name={t('Text')} title={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
     selected={editingText} pressed={editingText} onClick={event => addShape('text', event.detail === 0)} />
-   <ChromeTile id="line" icon="line" label={t('Line')} name={t('Line ({shortcut}, drag)', {shortcut: shortcutFor('line')})}
+   <ChromeTile id="line" icon="line" label={t('Line')} name={t('Line')} title={t('Line ({shortcut}, drag)', {shortcut: shortcutFor('line')})}
     selected={current === 'line'} pressed={current === 'line'} onClick={() => toolActions.press('line')} />
   </div>
  );
@@ -188,15 +188,15 @@ export function LandscapeRail() {
   <div className="tool-rail landscape-rail" role="toolbar" aria-label={t('Tools')}>
    <ChromeTile id="select" icon="select" label={t('Select')} name={t('Select ({shortcut})', {shortcut: shortcutFor('select')})}
     selected={selectOn} pressed={selectOn} onClick={() => toolActions.press('select')} />
-   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
+   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name={t('Rectangle')} title={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
     onClick={event => addShape('rect', event.detail === 0)} />
-   <ChromeTile id="ellipse" icon="ellipse" label={t('Ellipse')} name={t('Add ellipse ({shortcut})', {shortcut: shortcutFor('ellipse')})}
+   <ChromeTile id="ellipse" icon="ellipse" label={t('Ellipse')} name={t('Ellipse')} title={t('Add ellipse ({shortcut})', {shortcut: shortcutFor('ellipse')})}
     onClick={event => addShape('ellipse', event.detail === 0)} />
-   <ChromeTile id="path" icon="path" label={t('Path')} name={t('Draw path ({shortcut})', {shortcut: shortcutFor('path')})}
+   <ChromeTile id="path" icon="path" label={t('Path')} name={t('Path')} title={t('Draw path ({shortcut})', {shortcut: shortcutFor('path')})}
     selected={current === 'path'} pressed={current === 'path'} onClick={() => toolActions.press('path')} />
-   <ChromeTile id="letter" icon="text" label={t('Text')} name={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
+   <ChromeTile id="letter" icon="text" label={t('Text')} name={t('Text')} title={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
     selected={editingText} pressed={editingText} onClick={event => addShape('text', event.detail === 0)} />
-   <ChromeTile id="line" icon="line" label={t('Line')} name={t('Line ({shortcut}, drag)', {shortcut: shortcutFor('line')})}
+   <ChromeTile id="line" icon="line" label={t('Line')} name={t('Line')} title={t('Line ({shortcut}, drag)', {shortcut: shortcutFor('line')})}
     selected={current === 'line'} pressed={current === 'line'} onClick={() => toolActions.press('line')} />
   </div>
  );

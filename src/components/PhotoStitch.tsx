@@ -10,7 +10,7 @@ export function PhotoStitch({tile = false}: {tile?: boolean}) {
  return (
   <>
    {tile ? (
-    <ChromeTile id="photo" icon="photo" label={t('Photo')} name="Photo stitch from a picture" onClick={open} />
+    <ChromeTile id="photo" icon="photo" label={t('Photo')} name={t('Photo')} title="Photo stitch from a picture" onClick={open} />
    ) : (
    <button
     className="icon-button chrome-state"

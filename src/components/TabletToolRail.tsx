@@ -23,19 +23,19 @@ export function TabletToolRail({onTrace}: {onTrace: () => void}) {
   <div className="tool-rail tablet-rail" role="toolbar" aria-label={t('Tools')}>
    <ChromeTile id="select" icon="select" label={t('Select')} name={t('Select ({shortcut})', {shortcut: shortcutFor('select')})}
     selected={selectOn} pressed={selectOn} onClick={() => toolActions.press('select')} />
-   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name="Add rectangle" title={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
+   <ChromeTile id="rect" icon="rect" label={t('Rectangle')} name={t('Rectangle')} title={t('Add rectangle ({shortcut})', {shortcut: shortcutFor('rect')})}
     onClick={event => addShape('rect', event.detail === 0)} />
-   <ChromeTile id="ellipse" icon="ellipse" label={t('Ellipse')} name="Add ellipse" title={t('Add ellipse ({shortcut})', {shortcut: shortcutFor('ellipse')})}
+   <ChromeTile id="ellipse" icon="ellipse" label={t('Ellipse')} name={t('Ellipse')} title={t('Add ellipse ({shortcut})', {shortcut: shortcutFor('ellipse')})}
     onClick={event => addShape('ellipse', event.detail === 0)} />
-   <ChromeTile id="path" icon="path" label={path.word} name={path.name} selected={current === 'path'} pressed={current === 'path'}
+   <ChromeTile id="path" icon="path" label={path.word} name={path.word} title={path.title} selected={current === 'path'} pressed={current === 'path'}
     onClick={() => toolActions.press('path')} />
-   <ChromeTile id="letter" icon="text" label={t('Text')} name="Add lettering" title={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
+   <ChromeTile id="letter" icon="text" label={t('Text')} name={t('Text')} title={t('Add lettering ({shortcut})', {shortcut: shortcutFor('letter')})}
     selected={editingText} pressed={editingText} onClick={event => addShape('text', event.detail === 0)} />
    {drawTile('line', 'line', 'line', t('Line'), t('Line ({shortcut}, drag)', {shortcut: shortcutFor('line')}))}
    {drawTile('measure', 'measure', 'measure', t('Measure'), t('Measure ({shortcut})', {shortcut: shortcutFor('measure')}))}
    {drawTile('polygon', 'polygon', 'polygon', t('Polygon'), t('Polygon ({shortcut}, drag from center)', {shortcut: shortcutFor('polygon')}))}
    {drawTile('star', 'star', 'star', t('Star'), t('Star ({shortcut}, drag from center)', {shortcut: shortcutFor('star')}))}
-   <ChromeTile id="traceBtn" icon="trace" label={t('Trace')} name="Trace a picture into filled shapes" onClick={onTrace} />
+   <ChromeTile id="traceBtn" icon="trace" label={t('Trace')} name={t('Trace')} title="Trace a picture into filled shapes" onClick={onTrace} />
    <PhotoStitch tile />
    {drawTile('pen', 'pen', 'pen', t('Pen'), t('Pen with curves ({shortcut}, drag for handles)', {shortcut: shortcutFor('pen')}))}
   </div>

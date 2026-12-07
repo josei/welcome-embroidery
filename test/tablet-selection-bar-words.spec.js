@@ -32,7 +32,8 @@ async function checkWords(page,lang){
   await expect(word).toHaveText(WORDS[lang][id]);
   const name=await button.getAttribute('aria-label');
   expect(name,`${id} keeps its full name`).toBeTruthy();
-  await expect(button).toHaveAttribute('title',name);
+  expect(name.startsWith(WORDS[lang][id]),`${id}'s name starts with its word`).toBe(true);
+  await expect(button).toHaveAttribute('title',/\S/);
 
   const buttonBox=await button.boundingBox();
   const m=await word.evaluate(el=>{

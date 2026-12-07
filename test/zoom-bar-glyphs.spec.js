@@ -43,14 +43,18 @@ for(const lang of ['en','es'])for(const size of PHONE_SIZES){
 
 test('the fit buttons keep their command names as accessible names (en)',async({page})=>{
  await openEditor(page,'en',[390,844]);
- await expect(page.locator('#zoomFit')).toHaveAttribute('aria-label','Fit hoop');
- await expect(page.locator('#zoomAll')).toHaveAttribute('aria-label','Fit everything (⇧1)');
+ await expect(page.locator('#zoomFit')).toHaveAttribute('aria-label','Hoop');
+ await expect(page.locator('#zoomFit')).toHaveAttribute('title','Fit hoop');
+ await expect(page.locator('#zoomAll')).toHaveAttribute('aria-label','All');
+ await expect(page.locator('#zoomAll')).toHaveAttribute('title','Fit everything (⇧1)');
 });
 
 test('the fit buttons keep their command names as accessible names (es)',async({page})=>{
  await openEditor(page,'es',[390,844]);
- await expect(page.locator('#zoomFit')).toHaveAttribute('aria-label','Ajustar bastidor');
- await expect(page.locator('#zoomAll')).toHaveAttribute('aria-label','Ajustar todo (⇧1)');
+ await expect(page.locator('#zoomFit')).toHaveAttribute('aria-label','Bastidor');
+ await expect(page.locator('#zoomFit')).toHaveAttribute('title','Ajustar bastidor');
+ await expect(page.locator('#zoomAll')).toHaveAttribute('aria-label','Todo');
+ await expect(page.locator('#zoomAll')).toHaveAttribute('title','Ajustar todo (⇧1)');
 });
 
 test('the desktop zoom bar keeps its words',async({page})=>{

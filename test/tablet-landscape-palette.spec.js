@@ -19,7 +19,7 @@ const box=(page,sel)=>page.evaluate(s=>{const e=document.querySelector(s);if(!e)
 
 for(const lang of ['en','es']) for(const touch of [false,true]) test(`tool palette is one column clear of the hoop at 1024x768 (${lang}, ${touch?'touch':'mouse'})`,async({browser})=>{
  const {ctx,page}=await open(browser,{lang,touch});
- await page.getByRole('button',{name:/^(Fit hoop|Ajustar bastidor)$/}).click();
+ await page.getByRole('button',{name:/^(Hoop|Bastidor)$/}).click();
  const rail=await box(page,'.canvas .tool-rail');
  const canvas=await box(page,'.canvas');
  const lefts=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.canvas .tool-rail button')].map(b=>Math.round(b.getBoundingClientRect().left)))]);

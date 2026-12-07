@@ -12,7 +12,7 @@ export function ThreadSelect(
  const name = value ? threadName(value) : t('None');
  return (
   <>
-   <select id={id} className="sr-only" tabIndex={-1} value={value} disabled={disabled} onChange={e => onPick(e.target.value)}>
+   <select id={id} className="sr-only" aria-hidden="true" tabIndex={-1} value={value} disabled={disabled} onChange={e => onPick(e.target.value)}>
     <option value="">None</option>
     {options.map(hex => <option key={hex} value={hex}>{threadName(hex)}</option>)}
    </select>
