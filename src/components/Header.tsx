@@ -20,7 +20,7 @@ import {TopIssues, TopStatusLine} from './StatusRun';
 import {ViewSwitch} from './ViewSwitch';
 import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu, usePhonePortrait} from '../phoneSheetState.js';
-import {useLandscapePhone, useTabletPortrait} from '../tabletLayoutState.js';
+import {useLandscapePhone, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
 // The project name field: it shows the document name, and a committed change is an edit (see documentActions).
 function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
  const {doc, dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
@@ -146,6 +146,8 @@ export function Header() {
  const phonePortrait = usePhonePortrait();
  const landscapePhone = useLandscapePhone();
  const tabletChrome = compact && !phonePortrait && !landscapePhone;
+ // Above 1024 px the switch stays over the canvas (EditorLayout), so the top bar keeps room for its name and status.
+ const switchInBar = useViewSwitchInBar();
  // The toolbar Save names the action and its shortcut, the same label the File menu and shortcut sheet use.
  const saveLabel = `${t('Save')} (${shortcutLabel([{mod: true, key: 'S'}])})`;
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
@@ -194,7 +196,7 @@ export function Header() {
       aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="save" aria-label={saveLabel}
       title={saveLabel} data-tooltip={saveLabel} onClick={() => projectSave()}><svg className="icon"><use href="#i-save"/></svg></button><span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
       aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton><ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={iconOnly ? <SaveStatus /> : null} />}{iconOnly ? null : <SaveStatus />}<span className="sep" aria-hidden="true" /><ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={iconOnly ? <SaveStatus /> : null} />}{iconOnly ? null : <SaveStatus />}<span className="sep" aria-hidden="true" /><ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
       id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button><input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>

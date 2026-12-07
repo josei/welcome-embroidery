@@ -1,6 +1,6 @@
 import {layoutState} from '../layoutState.js';
 import {inspectorOpenState} from '../inspectorOpenState.js';
-import {useLandscapePhone, useTabletPortrait} from '../tabletLayoutState.js';
+import {useLandscapePhone, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
 import {closePhoneSheet, isPhoneSheetLayout, phoneSheetState, togglePhoneSheet, usePhonePortrait} from '../phoneSheetState.js';
 import {selectionState} from '../selectionState.js';
 import {selectionLabelsState} from '../selectionLabelsState.js';
@@ -194,6 +194,7 @@ export function EditorLayout() {
  // A tablet (phone width and landscape phones excluded) has the phone's bottom bar and no floating pills: its view switch is in the
  // top bar, and its zoom and selection commands are in the context bar under it.
  const tabletChrome = compact && !phoneChrome;
+ const switchInBar = useViewSwitchInBar();
  const floatingBar = (
              <div className={"floating"} role={"toolbar"} aria-label={"Canvas tools"} hidden={(compact || narrow || phone) && (!hasSelection || (phone && view !== 'design'))}>
                {/* Select, Duplicate, Delete and Arrange lead the bar. On phones the bar is not shown at all: its commands are in the Menu. */}
@@ -347,7 +348,7 @@ export function EditorLayout() {
           {/* The canvas-top slot: the 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does
               on the desktop, and the 3D camera presets share its row or sit under it. A tablet has it in the top bar instead. */}
           <div className={"canvas-top"}>
-            {tabletChrome ? null : (
+            {tabletChrome && switchInBar ? null : (
             <div className={"canvas-views"}>
               <ViewSwitch />
             </div>

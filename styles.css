@@ -1589,8 +1589,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .view-foot-row>.context-tiles{align-self:auto}
 }
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
-/* On a tablet the segmented controls, the view switch in the top bar among them, take the same 44 px touch height as the phone's. */
-@media (min-width:601px) and (max-width:1024px){.segmented button{min-height:44px}}
+/* On a tablet the segmented controls take the same 44 px touch height as the phone's. The top bar's gap tightens to 3 px, a shared spacing value, so the bar stays within its width. */
+@media (min-width:601px) and (max-width:1024px){.segmented button{min-height:44px}.top{gap:3px}}
 @media (hover:none){.hover-only{display:none}}
 /* The form control is 44 px, the touch size, wherever the pointer is coarse; a wide mouse desktop (over 1024 px) uses 40 px, the desktop control height,
    and a 45/55 split of label and control rather than the phone's 50/50. */
