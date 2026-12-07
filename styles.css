@@ -1406,7 +1406,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .zoom-menu button[aria-checked=true]{background:var(--teal-soft);color:var(--teal-deep)}
 .phone-dock{box-sizing:border-box;flex:none;display:flex;align-items:stretch;gap:0;margin:0;height:calc(56px + env(safe-area-inset-bottom));padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3e6e1}
 .phone-dock .chrome-tile{flex:1 1 0;min-width:0;padding:2px 0}
-.phone-dock .chrome-tile .tile-word{letter-spacing:-.01em}
+
 .layout main>.context-bar,.layout main>.phone-playback{grid-row:2}
 .layout main>.phone-dock{grid-row:3}
 /* Stitches and 3D are playback views: the drawing dock leaves, and the playback bar keeps its slot. Only the 2D view draws. */
