@@ -84,3 +84,81 @@ test('a thread with no palette name is labelled by its place in the plan',async(
  expect(labels.join(' | ')).toContain('Thread 2');
  expect(errors).toEqual([]);
 });
+
+// Nothing a colour-change marker or Play draws may fall outside its own box. The check screenshots the control's box with a
+// margin around it, hides only that control, screenshots again, and compares the pixels in the margin: any difference is paint
+// the control drew outside its box. A pixel counts only when it lies more than a pixel outside the box, so anti-aliased edges
+// of a box at a fractional position do not count.
+const PAD=6;
+async function paintOutsideBox(page,locator){
+ // A tooltip is a separate popup that a hover shows above the control, so it is left out of the measurement.
+ // Hover and press fades take about 150 ms; the measurement waits for them to settle so it compares finished paint.
+ await page.waitForTimeout(400);
+ const style=await page.addStyleTag({content:'[data-tooltip]::after{display:none!important}'});
+ const box=await locator.boundingBox();
+ const clip={x:box.x-PAD,y:box.y-PAD,width:box.width+2*PAD,height:box.height+2*PAD};
+ const shown=(await page.screenshot({clip})).toString('base64');
+ await locator.evaluate(e=>{e.style.visibility='hidden';});
+ const hidden=(await page.screenshot({clip})).toString('base64');
+ await locator.evaluate(e=>{e.style.visibility='';});
+ await style.evaluate(e=>e.remove());
+ return page.evaluate(async([a,b,geo])=>{
+  const load=async s=>{const img=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/png'}));
+   const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const cx=cv.getContext('2d');cx.drawImage(img,0,0);
+   return cx.getImageData(0,0,img.width,img.height).data;};
+  const A=await load(a),B=await load(b);
+  const {w,h,pad,bw,bh}=geo;let outside=0,worst=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const cx=x+0.5-pad,cy=y+0.5-pad;
+   if(cx>-1&&cx<bw+1&&cy>-1&&cy<bh+1)continue;
+   const i=(y*w+x)*4;
+   const d=Math.max(Math.abs(A[i]-B[i]),Math.abs(A[i+1]-B[i+1]),Math.abs(A[i+2]-B[i+2]),Math.abs(A[i+3]-B[i+3]));
+   if(d>8)outside++;worst=Math.max(worst,d);
+  }
+  return {outside,worst};
+ },[shown,hidden,{w:Math.round(box.width+2*PAD),h:Math.round(box.height+2*PAD),pad:PAD,bw:box.width,bh:box.height}]);
+}
+
+for(const lang of ['en','es']){
+ test(`colour-change markers draw nothing outside their box at rest, hover and press (${lang})`,async({page})=>{
+  test.setTimeout(120000);
+  const errors=await openStitches(page,768,1024,lang);
+  const marker=page.locator('.timeline-marker').first();
+  await page.mouse.move(0,0);
+  expect((await paintOutsideBox(page,marker)).outside,'marker at rest').toBe(0);
+  await marker.hover();
+  expect((await paintOutsideBox(page,marker)).outside,'marker on hover').toBe(0);
+  const box=await marker.boundingBox();
+  await page.mouse.down();
+  expect((await paintOutsideBox(page,marker)).outside,'marker pressed').toBe(0);
+  await page.mouse.up();
+  await page.mouse.move(0,0);
+  // The marker's box is its 24 px size: hover and press do not enlarge it.
+  expect((await marker.boundingBox()).width,'marker width after hover and press').toBeCloseTo(box.width,1);
+  expect(errors).toEqual([]);
+ });
+
+ test(`Play draws nothing outside its box while paused and playing, and hovers the same (${lang})`,async({page})=>{
+  test.setTimeout(120000);
+  const errors=await openStitches(page,768,1024,lang);
+  const play=page.locator('#play');
+  await page.mouse.move(0,0);
+  expect((await paintOutsideBox(page,play)).outside,'Play paused at rest').toBe(0);
+  await play.hover();
+ expect((await paintOutsideBox(page,play)).outside,'Play paused on hover').toBe(0);
+  // The border is 0 wide on Play, so its colour is never drawn and is left out of the comparison.
+  const pausedHover=await play.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.boxShadow];});
+  await page.mouse.move(0,0);
+  await play.click();
+  await expect(play).toHaveClass(/playing/);
+  await page.mouse.move(0,0);
+  await expect.poll(async()=>(await paintOutsideBox(page,play)).outside,{message:'Play playing at rest'}).toBe(0);
+  await play.hover();
+  await expect.poll(async()=>(await paintOutsideBox(page,play)).outside,{message:'Play playing on hover'}).toBe(0);
+  const playingHover=await play.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.boxShadow];});
+  expect(playingHover,'Play hover is the same while playing as paused').toEqual(pausedHover);
+  await page.mouse.move(0,0);
+  await play.click();
+  expect(errors).toEqual([]);
+ });
+}
