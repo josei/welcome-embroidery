@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The hoop preset, width, height and rotate controls live in the Document section of Properties,
 // shown when nothing is selected, at every width. They are not under the Layers list.
@@ -15,7 +16,7 @@ for(const lang of LANGS){
   await page.setViewportSize({width:390,height:844});
   await page.goto(q);
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuProperties').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();
   await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
   for(const id of HOOP_IDS){
    const control=page.locator(`#inspector ${id}`);

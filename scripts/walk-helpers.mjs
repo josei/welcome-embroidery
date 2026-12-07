@@ -21,7 +21,15 @@ export async function openPanel(page, which) {
     await page.locator(bar).click();
   } else {
     await page.locator('#phoneMenu').click();
-    await page.locator(MENU_ROW[which]).click();
+    // A Menu row can sit in a group that starts folded: open the folded groups until the row shows, as a user would.
+    const row = page.locator('#phoneMenuList').locator(MENU_ROW[which]);
+    for (;;) {
+      if (await row.count()) break;
+      const folded = page.locator('#phoneMenuList .menu-section[aria-expanded="false"]').first();
+      if (!(await folded.count())) break;
+      await folded.click();
+    }
+    await row.click();
   }
   await page.waitForFunction(s => document.querySelector(s)?.classList.contains('sheet-open'), sheet);
 }
@@ -48,4 +56,16 @@ export async function viewStep(page, view) {
     }
     await row.click();
   }
+}
+
+// Opens the phone Menu with its File group open, as a first-time user sees it, and leaves it open for the screenshot.
+// On a tablet the Menu button is not drawn, so the step does nothing there.
+export async function showMenu(page) {
+  if (!(await page.locator('#phoneMenu').isVisible())) return;
+  if (!(await page.locator('#phoneMenuList').isVisible())) await page.locator('#phoneMenu').click();
+}
+
+// Closes the phone Menu again, so the next step starts from the editor.
+export async function hideMenu(page) {
+  if (await page.locator('#phoneMenuList').isVisible()) await page.keyboard.press('Escape');
 }

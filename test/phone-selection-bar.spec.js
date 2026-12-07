@@ -71,6 +71,8 @@ for(const [width,height] of PHONES){
     await page.locator('#phoneMenu').tap();
     const list=page.locator('#phoneMenuList');
     await expect(list).toBeVisible();
+    // The Menu opens with File unfolded; View, which holds Layers and the view switch, is opened by its heading.
+    await page.locator('#menuSection-View').tap();
     const listBox=await list.boundingBox();
     for(const id of ['menuLayers','menuView-design','menuView-stitches','menuView-preview']){
      const row=page.locator(`#${id}`);
@@ -85,11 +87,13 @@ for(const [width,height] of PHONES){
     expect(errors).toEqual([]);
    });
 
-   test(`with nothing selected, the first Menu section holds Properties too, at ${width}x${height} (${lang})`,async({page})=>{
+   test(`with nothing selected, the View section holds Properties too once opened, at ${width}x${height} (${lang})`,async({page})=>{
     const errors=await openPhone(page,width,height,lang);
     await page.locator('#phoneMenu').tap();
     const list=page.locator('#phoneMenuList');
     await expect(list).toBeVisible();
+    // Nothing selected, the Menu opens with File unfolded; View, which holds Properties, is opened by its heading.
+    await page.locator('#menuSection-View').tap();
     const listBox=await list.boundingBox();
     const row=page.locator('#menuProperties');
     await expect(row,'menuProperties is a Menu row').toHaveCount(1);

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Every panel, sheet and dialog closes with the one shared close control: a × glyph (i-close) with no words, the same component
 // (CloseButton.tsx, marked data-close-control) at every size, drawn no bigger than the top bar's icon buttons and no taller than
@@ -84,7 +85,7 @@ for(const [width,height] of [[390,844],[844,390]]) for(const [lang,path] of LANG
   await page.goto(path);
   for(const [item,sheet] of [['#menuLayers','#layersSheet'],['#menuProperties','#inspector']]){
    await page.locator('#phoneMenu').click();
-   await page.locator(item).click();
+   await (await revealMenuRow(page.locator('#phoneMenuList'),item.slice(1))).click();
    await expect(page.locator(sheet)).toHaveClass(/sheet-open/);
    const close=page.locator(sheet).getByRole('button',{name:/^(Close|Cerrar)$/});
    await expect(close).toHaveCount(1);

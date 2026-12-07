@@ -45,7 +45,7 @@ const overlaps=(a,b)=>a&&b&&Math.min(a.r,b.r)-Math.max(a.l,b.l)>0.5&&Math.min(a.
 // Layers and Properties are Menu rows on a phone; the rail holds tools only.
 const openSheet=async(page,sheet)=>{
  await page.locator('#phoneMenu').click();
- await page.locator(sheet==='layers'?'#menuLayers':'#menuProperties').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),sheet==='layers'?'menuLayers':'menuProperties')).click();
 };
 
 for(const lang of ['en','es']){
@@ -246,7 +246,7 @@ for(const [w,h] of [[390,844]]) for(const lang of ['en','es']) for(const view of
  test(`the portrait playback counter is one line, ${view} view (${lang})`,async({page})=>{
   test.setTimeout(120000);
   const errors=await openSatinDesign(page,w,h,lang);
-  await page.locator('#phoneMenu').click();await page.locator(`#menuView-${view}`).click();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();
   await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#playbackStitches')).toBeVisible();
   // A long satin gives a four-digit total (over 3,000), so the label is near its widest.

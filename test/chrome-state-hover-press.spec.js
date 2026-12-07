@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Every enabled chrome button must show its hover and its pressed state as a change to its own fill, border or text
 // colour, read from computed styles. Pseudo-elements such as the tooltip are not part of the element's computed style,
@@ -17,7 +18,7 @@ async function openView(page,view){
  if(view==='design') return;
  if(await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator(`#menuView-${view}`).click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();
  }else await page.locator(`[data-view=${view}]`).click();
  await page.waitForTimeout(300);
 }

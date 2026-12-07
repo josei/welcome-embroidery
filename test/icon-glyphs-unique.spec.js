@@ -73,6 +73,7 @@ test('the Save and Save As, Front and Back, Messages and Issues rows each have t
  await expect(page.locator('header.top #name')).toBeVisible();
  // Moving an object outside the hoop adds an issue, which the status bar's issues chip shows (the Menu has no row for it).
  await page.locator('#phoneMenu').click();
+ await page.locator('#menuSection-View').click();
  await page.locator('#menuLayers').click();
  await page.locator('.object-row').first().click();
  // The Layers sheet covers the selection bar, so it closes before the bar's Properties control is tapped.
@@ -99,6 +100,7 @@ test('phone Copy has its own glyph, and Duplicate matches the selection bar (390
  await page.goto('/');
  await expect(page.locator('header.top #name')).toBeVisible();
  await page.locator('#phoneMenu').click();
+ await page.locator('#menuSection-View').click();
  await page.locator('#menuLayers').click();
  await page.locator('.object-row').first().click();
  await page.locator('#phoneMenu').click();

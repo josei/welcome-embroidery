@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At 844x390 landscape the context bar runs along the bottom of the canvas column, clear of the hoop at its default fit, in both
 // the design and Stitches views. It holds the zoom stepper (or the zoom menu with an object selected). The Stitches playback readouts are not cut off by it, in English and Spanish.
@@ -34,7 +35,7 @@ for(const lang of ['en','es']){
  test(`the playback bar stays off the hoop in the Stitches view (${lang})`,async({page})=>{
   await openEditor(page,lang);
   await page.locator('#phoneMenu').click();
-  await page.locator('#phoneMenuList button, #phoneMenuList [role=menuitem]').filter({hasText:lang==='en'?'Stitches':'Puntadas'}).first().click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
   await expect(page.locator('.layout main:not(.design-view)')).toHaveCount(1);
   expect(overlaps(await box(page,'.phone-playback'),await box(page,'#hoopOuter'))).toBe(false);
  });
@@ -42,7 +43,7 @@ for(const lang of ['en','es']){
  test(`the Stitches playback text and status line are not truncated (${lang})`,async({page})=>{
   await openEditor(page,lang);
   await page.locator('#phoneMenu').click();
-  await page.locator('#phoneMenuList button, #phoneMenuList [role=menuitem]').filter({hasText:lang==='en'?'Stitches':'Puntadas'}).first().click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
   await expect(page.locator('.layout main:not(.design-view)')).toHaveCount(1);
   expect(await clipped(page,['#playbackTime','#playbackStitches','#count','#playbackProgress'])).toEqual([]);
  });

@@ -1,5 +1,5 @@
 // Edit an object's details: select an object, open Properties, change a value, close Properties.
-import {openPanel, closePanel} from '../walk-helpers.mjs';
+import {openPanel, closePanel, showMenu, hideMenu} from '../walk-helpers.mjs';
 
 // Opens a fold by its summary, the way a user taps it; a fold that is already open stays open.
 async function openFold(page, selector) {
@@ -10,12 +10,18 @@ export default {
   name: 'edit-object-details',
   steps: [
     {name: 'start', run: async () => {}},
+    // The Menu with File open, before any row is tapped: New must show in full, with nothing selected.
+    {name: 'menu-nothing-selected', run: page => showMenu(page)},
+    {name: 'menu-close', run: page => hideMenu(page)},
     {name: 'select-object', run: async page => {
       await openPanel(page, 'layers');
       await page.locator('.object-row[data-id="leaf"]').click();
       await closePanel(page, '#layersSheet');
       await page.locator('.sel-box').waitFor();
     }},
+    // The Menu with an object selected: View opens with Layers and the view switch, and New must still show in full.
+    {name: 'menu-selected', run: page => showMenu(page)},
+    {name: 'menu-selected-close', run: page => hideMenu(page)},
     {name: 'open-properties', run: page => openPanel(page, 'properties')},
     {name: 'change-width', run: async page => {
       const width = page.locator('#sizeW');

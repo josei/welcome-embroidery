@@ -1,5 +1,5 @@
 // Set up the document: with nothing selected, open Properties, choose a hoop preset, type a width and a height, rotate the hoop.
-import {openPanel, closePanel} from '../walk-helpers.mjs';
+import {openPanel, closePanel, showMenu, hideMenu} from '../walk-helpers.mjs';
 
 export default {
   name: 'set-up-document',
@@ -7,6 +7,9 @@ export default {
   sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1440, 900]],
   steps: [
     {name: 'start', run: async () => {}},
+    // The Menu with File open, before any row is tapped: New must show in full, with nothing selected.
+    {name: 'menu-nothing-selected', run: page => showMenu(page)},
+    {name: 'menu-close', run: page => hideMenu(page)},
     {name: 'open-properties', run: async page => { await openPanel(page, 'properties'); await page.locator('#hoopPreset').scrollIntoViewIfNeeded(); }},
     {name: 'choose-preset', run: page => page.locator('#hoopPreset').selectOption('5x7in')},
     {name: 'type-width-height', run: async page => {

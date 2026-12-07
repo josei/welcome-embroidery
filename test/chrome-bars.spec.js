@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Every chrome control on the editor, at every phone and tablet size, in both languages and in four states (nothing selected, an
 // object selected, Stitches view, 3D view). A control is found from the DOM (any visible button or tab outside the Properties and
@@ -32,11 +33,11 @@ async function arrange(page,name){
  if(name==='object selected'){ await page.locator('#rect').tap(); await page.waitForTimeout(100); }
  if(name==='stitches'){
   const segment=page.locator('[data-view=stitches]').first();
-  if(await segment.isVisible()) await segment.tap(); else { await page.locator('#phoneMenu').tap(); await page.locator('#menuView-stitches').tap(); }
+  if(await segment.isVisible()) await segment.tap(); else { await page.locator('#phoneMenu').tap(); await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).tap(); }
  }
  if(name==='3d'){
   const segment=page.locator('[data-view=preview]').first();
-  if(await segment.isVisible()) await segment.tap(); else { await page.locator('#phoneMenu').tap(); await page.locator('#menuView-preview').tap(); }
+  if(await segment.isVisible()) await segment.tap(); else { await page.locator('#phoneMenu').tap(); await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).tap(); }
   await page.waitForTimeout(300);
  }
  // A tap leaves the pointer over the tile it hit, which would show the hover fill. Measure the rest state with the pointer away.

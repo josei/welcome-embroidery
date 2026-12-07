@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The controls along the bottom of the canvas (the zoom bar, the colour timeline, the playback bar, the lettering caption,
 // the toast, the status line and its Messages button) never cover one another and each sits fully inside the window, at
@@ -38,7 +39,7 @@ async function openStitches(page){
  if(await page.locator('[data-view=stitches]').isVisible()){
   await page.locator('[data-view=stitches]').click();
  }else{
-  await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
  }
  await expect(page.locator('#play')).toBeVisible();
  await expect(page.locator('.timeline-marker')).toHaveCount(1);

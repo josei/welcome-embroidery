@@ -429,11 +429,14 @@ export function PhoneMenu() {
  const nodes = useSyncExternalStore(nodeButtonsState.subscribe, nodeButtonsState.get);
  const selectAdd = useSyncExternalStore(multiSelectState.subscribe, multiSelectState.get);
  const reasonCtx = useReasonContext();
- // Which groups are unfolded when the Menu opens. View opens too, so Layers, Properties and the view switch are one tap away. The
- // second group is Arrange when something is selected, since its rows act on the selection, otherwise File, so New, Open and
- // Export are one tap away on a fresh profile. A tap on a heading shows or hides its rows. A folded group keeps its heading.
- const defaultUnfolded = (selected: boolean): Record<string, boolean> => (selected ? {View: true, Arrange: true} : {View: true, File: true});
- const [unfolded, setUnfolded] = useState<Record<string, boolean>>(() => defaultUnfolded(reasonCtx.count > 0));
+ // Which groups are unfolded when the Menu opens. With an object selected, View (Layers and the view switch) and Arrange open, since
+ // Arrange's rows act on the selection. With nothing selected only File opens, so New, Open and Export are visible at once on every
+ // phone size, including landscape where a second open group would push New below the fold. View stays one tap away.
+ // A tap on a heading shows or hides its rows.
+ // File is the only group open by default, in both states: at 844×390 the list is 345 px tall, and New must show without a scroll.
+// View, Arrange and the rest open with a tap on their heading.
+const defaultUnfolded = (): Record<string, boolean> => ({File: true});
+ const [unfolded, setUnfolded] = useState<Record<string, boolean>>(() => defaultUnfolded());
  const group = (name: string, groupRows: Row[], status?: {icon: string; word?: string; label: string}, oneReason?: boolean): Row[] => {
   const open = Boolean(unfolded[name]);
   const id = `menuSection-${name.replace(/\W+/g, '-')}`;
@@ -528,7 +531,7 @@ export function PhoneMenu() {
  ];
  return (
   <>
-   <Dropdown id="phoneMenu" label={t('Menu')} iconOnly rows={rows} onOpen={() => setUnfolded(defaultUnfolded(reasonCtx.count > 0))} />
+   <Dropdown id="phoneMenu" label={t('Menu')} iconOnly rows={rows} onOpen={() => setUnfolded(defaultUnfolded())} />
    <input ref={photoInput} type="file" accept="image/*" hidden id="menuPhotoFile" onChange={event => {
     const file = event.target.files?.[0];
     event.target.value = '';

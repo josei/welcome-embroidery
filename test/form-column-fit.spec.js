@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Properties on phones and tablets is one form. A form row is either inline (its label in the label column, its control in
 // the control column) or stacked: the label above and the select across the form. A row may stack only when its select's
@@ -44,7 +45,7 @@ async function openProperties(page,width,height){
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  // With an object selected the Menu has no Properties row; the selection bar's Properties control is the phone's route then.
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 
