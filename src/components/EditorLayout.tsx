@@ -1,6 +1,6 @@
 import {layoutState} from '../layoutState.js';
 import {inspectorOpenState} from '../inspectorOpenState.js';
-import {useTabletPortrait} from '../tabletLayoutState.js';
+import {useLandscapePhone, useTabletPortrait} from '../tabletLayoutState.js';
 import {closePhoneSheet, isPhoneSheetLayout, phoneSheetState, togglePhoneSheet, usePhonePortrait} from '../phoneSheetState.js';
 import {selectionState} from '../selectionState.js';
 import {selectionLabelsState} from '../selectionLabelsState.js';
@@ -78,14 +78,6 @@ const subscribeNarrow = (listen: () => void) => {
  return () => media.removeEventListener('change', listen);
 };
 const narrowNow = () => window.matchMedia(NARROW_QUERY).matches;
-// A landscape phone, where the tool rail is a two-column grid inside the window. Same window as the landscape block in styles.css.
-const LANDSCAPE_PHONE_QUERY = '(orientation: landscape) and (max-height: 500px) and (max-width: 1000px)';
-const subscribeLandscapePhone = (listen: () => void) => {
- const media = window.matchMedia(LANDSCAPE_PHONE_QUERY);
- media.addEventListener('change', listen);
- return () => media.removeEventListener('change', listen);
-};
-const landscapePhoneNow = () => window.matchMedia(LANDSCAPE_PHONE_QUERY).matches;
 const duplicateLabel = t('Duplicate selected object');
 const deleteLabel = t('Delete selected object');
 
@@ -103,7 +95,7 @@ export function EditorLayout() {
  const stacked = useStackedLayout();
  const phoneSheet = useSyncExternalStore(phoneSheetState.subscribe, phoneSheetState.get);
  const phone = usePhonePortrait();
- const landscapePhone = useSyncExternalStore(subscribeLandscapePhone, landscapePhoneNow);
+ const landscapePhone = useLandscapePhone();
  const selection = useSyncExternalStore(selectionState.subscribe, selectionState.get);
  const hasSelection = selection.selected !== null || selection.multi.size > 0;
  // Below desktop the selection bar is contextual: it is shown only with a selection, so an empty bar never covers the drawing.
@@ -199,8 +191,8 @@ export function EditorLayout() {
    </>
   );
  const phoneChrome = phone || landscapePhone;
- // A tablet (phone width and landscape phones excluded) has the phone's bottom bar and no floating pills: its view switch sits in a
- // strip above the canvas, and its zoom and selection commands are in the context bar under it.
+ // A tablet (phone width and landscape phones excluded) has the phone's bottom bar and no floating pills: its view switch is in the
+ // top bar, and its zoom and selection commands are in the context bar under it.
  const tabletChrome = compact && !phoneChrome;
  const floatingBar = (
              <div className={"floating"} role={"toolbar"} aria-label={"Canvas tools"} hidden={(compact || narrow || phone) && (!hasSelection || (phone && view !== 'design'))}>
@@ -350,16 +342,10 @@ export function EditorLayout() {
       </aside>
       {/* A portrait tablet keeps Layers and Properties in one right-hand column, as the desktop does; the panels are always both open. */}
       <main className={view === 'design' ? 'design-view' : undefined}>
-        {/* A tablet's view switch sits in a strip above the canvas, not over the design. */}
-        {tabletChrome ? (
-          <div className={"tablet-view-strip"}>
-            <ViewSwitch />
-          </div>
-        ) : null}
         <div className={canvasClass}>
           {phone ? null : landscapePhone ? <LandscapeRail /> : tabletChrome ? <TabletToolRail onTrace={() => setTraceDialogOpen(true)} /> : toolRail}
           {/* The canvas-top slot: the 2D / Stitches / 3D switch sits over the canvas at every width that shows the canvas, as it does
-              on the desktop, and the 3D camera presets share its row or sit under it. A tablet has the strip above instead. */}
+              on the desktop, and the 3D camera presets share its row or sit under it. A tablet has it in the top bar instead. */}
           <div className={"canvas-top"}>
             {tabletChrome ? null : (
             <div className={"canvas-views"}>

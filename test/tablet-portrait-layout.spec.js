@@ -92,9 +92,12 @@ for(const lang of ['en','es']){
   }).map(g=>[...g.querySelectorAll('button')].map(b=>b.textContent.trim())));
   expect(groups.length,'an on-screen view control on the tablet').toBe(1);
   expect(groups[0]).toEqual(desktop.map(v=>v.label));
-  await expect(page.locator('.tablet-view-strip'),'the switch sits in a strip above the canvas, not over it').toBeVisible();
-  const strip=await rect(page,'.tablet-view-strip'), canvasBox=await rect(page,'.canvas');
-  expect(strip.bottom).toBeLessThanOrEqual(canvasBox.top+0.5);
+  await expect(page.locator('.segmented:has(> button[data-view])'),'the switch is visible in the top bar').toBeVisible();
+  const bar=await rect(page,'header.top'), seg=await rect(page,'.segmented:has(> button[data-view])');
+  expect(seg.left).toBeGreaterThanOrEqual(bar.left-0.5);
+  expect(seg.right).toBeLessThanOrEqual(bar.right+0.5);
+  expect(seg.top).toBeGreaterThanOrEqual(bar.top-0.5);
+  expect(seg.bottom).toBeLessThanOrEqual(bar.bottom+0.5);
  });
 }
 
