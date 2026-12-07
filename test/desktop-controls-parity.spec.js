@@ -15,14 +15,12 @@ async function snapshot(page){
  return page.evaluate(()=>{
   const style=(el,props)=>{if(!el)return null;const cs=getComputedStyle(el);return Object.fromEntries(props.map(p=>[p,cs.getPropertyValue(p)]));};
   const exp=document.querySelector('#export');
-  const zoom=[...document.querySelectorAll('.zoombar > button, .zoombar > span.sep')];
+  // The zoom commands by id. The desktop zoom bar and the tablet context bar both hold these tiles; the tablet's are checked by glyph.
+  const zoomIds=['handTool','zoomFit','zoomAll','zoomOut','zoomPct','zoomIn'];
   return {
    exportIds:[...exp.closest('.export-split').querySelectorAll('button')].map(b=>b.id),
    exportStyle:style(exp,['background-color','color','border-radius','font-weight','font-family']),
-   zoomIds:zoom.map(b=>b.id||b.className),
-   zoomClasses:zoom.map(b=>b.className),
-   zoomIcons:[...document.querySelectorAll('.zoombar use')].map(u=>u.getAttribute('href')),
-   zoomBarStyle:style(document.querySelector('.zoombar'),['border-top-width','border-radius','background-color','font-family']),
+   zoomGlyphs:Object.fromEntries(zoomIds.filter(id=>document.getElementById(id)).map(id=>[id,document.querySelector(`#${id} use`)?.getAttribute('href')??null])),
    // The phone context bar's stepper is a tile (not a desktop zoom bar), so it is compared by its glyphs.
    stepIcons:['zoomOut','zoomIn'].map(id=>document.querySelector(`#${id} use`)?.getAttribute('href')??null),
   };
@@ -47,10 +45,8 @@ for(const lang of ['en','es']) test(`Export and the zoom bar share the desktop's
    expect(s.stepIcons,`${name} zoom stepper glyphs`).toEqual(desk.stepIcons);
    continue;
   }
-  expect(s.zoomIds,`${name} zoom bar controls`).toEqual(desk.zoomIds);
-  expect(s.zoomClasses,`${name} zoom bar classes`).toEqual(desk.zoomClasses);
-  expect(s.zoomIcons,`${name} zoom bar icons`).toEqual(desk.zoomIcons);
-  expect(s.zoomBarStyle,`${name} zoom bar frame`).toEqual(desk.zoomBarStyle);
+  // The tablet has no floating zoom bar: its zoom commands are tiles in the context bar. Each one has the desktop's glyph.
+  expect(s.zoomGlyphs,`${name} zoom commands and glyphs`).toEqual(desk.zoomGlyphs);
  }
 });
 

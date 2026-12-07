@@ -52,7 +52,8 @@ async function bars(page){
   return [...found].filter(el=>visible(el)&&!el.matches('.layout,main')&&!el.closest(excluded)&&(!el.closest('.canvas')||el.matches('.tool-rail,[role=toolbar]')))
    .map(el=>{const r=el.getBoundingClientRect();const cs=getComputedStyle(el);
     return {id:el.id,cls:String(el.className),role:el.getAttribute('role'),x:r.x,y:r.y,w:r.width,h:r.height,
-     bg:cs.backgroundColor,border:`${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
+     // A transparent bar paints whatever it sits on, so the painted fill is the first opaque background up the tree.
+     bg:(()=>{let e=el;let c=getComputedStyle(e).backgroundColor;while(c==='rgba(0, 0, 0, 0)'&&e.parentElement){e=e.parentElement;c=getComputedStyle(e).backgroundColor;}return c;})(),border:`${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
      inCanvas:!!el.closest('.canvas'),canvasBottom:canvas.bottom,canvasL:canvas.left,canvasR:canvas.right,canvasT:canvas.top,mainW:main.width,
      tiles:[...el.querySelectorAll('.chrome-tile')].map(t=>{const b=t.getBoundingClientRect();const s=getComputedStyle(t);
        const word=t.querySelector('.tile-word');const w=word?word.getBoundingClientRect():null;
@@ -67,7 +68,9 @@ async function bars(page){
 // On a portrait tablet the playback bar is the footer's bar, so its text is bar text and is skipped as bar text is on every size.
 async function chromeText(page,tablet){
  return page.evaluate(tablet=>{
-  const out=[];const skip='script,style,#art,.canvas,#toast,[role=toolbar],'+(tablet?'.playback-bar,':'')+'header,dialog,aside,.sr-only,.skip-link,#tooltip,[hidden]';
+  const out=[];
+  // A portrait tablet's view switch sits under the top bar as its own group; chrome-bars.spec.js checks it.
+  const skip='script,style,#art,.canvas,#toast,[role=toolbar],'+(tablet?'.playback-bar,.tablet-view-strip,':'')+'header,dialog,aside,.sr-only,.skip-link,#tooltip,[hidden]';
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n=walker.nextNode();n;n=walker.nextNode()){
    const text=n.textContent.trim();if(!text)continue;
