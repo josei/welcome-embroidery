@@ -4,6 +4,7 @@ import {exportFormatState, exportKind} from './exportFormatState.js';
 import {EMPTY_EXPORT_REASON, exportDialogState, setExportDialog} from './exportDialogState.js';
 import {download, designExportStem, designLabel, exportStem, forWorker} from './appHelpers.js';
 import {exportAppliqueTemplates, exportPrintTemplate, exportSvg, jefWarnings, sewingWorksheet} from './engine.js';
+import type {WrittenStitchCount} from './exportStitchCount.js';
 import {exportDxf} from './dxf.js';
 import {t} from './i18n.js';
 
@@ -16,7 +17,7 @@ export const MACHINE_FORMATS = ['jef', 'vp3', 'dst', 'exp', 'pec', 'pes', 'pes6'
 /** What the export dialog needs from the editor, supplied by app.js. */
 export interface ExportApi {
   /** Sends one export job to the stitch worker. */
-  request(data: Record<string, unknown>): Promise<{bytes: BlobPart; plan: ExportPlan}>;
+  request<T = {bytes: BlobPart; plan: ExportPlan}>(data: Record<string, unknown>): Promise<T>;
   /** Loads the fonts the export needs before it runs. */
   ensureFonts(): Promise<void>;
   toast(message: string, kind?: 'status' | 'error'): void;
@@ -67,6 +68,27 @@ export function exportFileName(format: string): string {
   if (format === 'print') return `${base}-template.svg`;
   if (format === 'svg') return `${base}.svg`;
   return `${base}.${format === 'pes6' ? 'pes' : format}`;
+}
+
+/**
+ * The stitch count the chosen machine format's file holds, from its writer, with the preview's count for comparison.
+ * Null for a format that is not a stitch file, or when the writer cannot be read back. Nothing is downloaded.
+ */
+export async function writtenStitchCount(format: string): Promise<WrittenStitchCount | null> {
+  if (!MACHINE_FORMATS.includes(format)) return null;
+  const doc = documentNow().doc;
+  try {
+    const result = await wired().request<WrittenStitchCount>({
+      type: 'writtenCount',
+      document: forWorker(doc),
+      format,
+      color: selectedObject()?.thread || '#527461',
+      label: designLabel(doc),
+    });
+    return {revision: result.revision, written: result.written, preview: result.preview};
+  } catch {
+    return null;
+  }
 }
 
 /** How long one export may take, from the click to the download, before the dialog reports that it did not finish. */

@@ -1,4 +1,4 @@
-import {useRef, useSyncExternalStore} from 'react';
+import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {useModalDialog} from './useModalDialog';
 import {KeysDialog} from './KeysDialog';
 import {CommandPalette} from './CommandPalette';
@@ -12,8 +12,9 @@ import {agentDialogState, copyAgentLink, revokeAgentLink, setAgentDialogOpen} fr
 import {EXPORT_FORMAT_GROUPS, EXPORT_FORMATS, MACHINE_BRANDS, exportFormatState, exportKind, formatsForBrand, setExportBrand, setExportFormat, setExportShowAll} from '../exportFormatState.js';
 import {t} from '../i18n.js';
 import {exportDialogState, setExportDialog} from '../exportDialogState.js';
-import {defaultExportStem, exportCurrent, exportFileName, MACHINE_FORMATS} from '../exportCommands.js';
-import {documentState} from '../documentState.js';
+import {defaultExportStem, exportCurrent, exportFileName, MACHINE_FORMATS, writtenStitchCount} from '../exportCommands.js';
+import {differingStitchCount, type WrittenStitchCount} from '../exportStitchCount.js';
+import {documentNow, documentState} from '../documentState.js';
 import {bundledFontUsage, customFontUsage} from '../engine.js';
 import {getFont} from '../fonts.js';
 import {fontsDialogState, setFontsDialogOpen} from '../fontsDialogState.js';
@@ -23,6 +24,24 @@ import {CloseButton} from './CloseButton';
 import {FormRow, FormToggle} from './FormControls';
 import {ThreadPopover} from './ThreadPopover';
 import {agentReachNote, pageBindScope} from '../agentReach.js';
+// The stitch count the chosen format's file holds, when it differs from the preview's. Shown only while the export dialog is open.
+function ExportStitchNote({format, open}: {format: string; open: boolean}) {
+ const revision = useSyncExternalStore(documentState.subscribe, () => documentNow().doc.revision);
+ const [count, setCount] = useState<WrittenStitchCount | null>(null);
+ useEffect(() => {
+  let current = true;
+  setCount(null);
+  if (open) void writtenStitchCount(format).then(next => { if (current) setCount(next); });
+  return () => { current = false; };
+ }, [format, open, revision]);
+ const differs = count && count.revision === revision ? differingStitchCount(count) : null;
+ if (!differs) return null;
+ return (
+  <p id={"exportStitchNote"} className={"form-hint"}>
+   {t('{fmt}: {n} stitches (the preview shows {p})', {fmt: exportKind(format), n: differs.written, p: differs.preview})}
+  </p>
+ );
+}
 // Enter on a select only changes its value. Inside a dialog form, Enter would otherwise submit the form and press the
 // default button (Download), so the export format select would start a download as soon as it was chosen.
 function keepEnterOnSelect(e: React.KeyboardEvent<HTMLSelectElement>) {
@@ -180,6 +199,7 @@ export function EditorOverlays() {
             ))}
           </select>
         } />
+        <ExportStitchNote format={exportFormat.format} open={exportDialog.open} />
         <FormToggle id={"allFormats"} label={t("Show every format")} checked={exportFormat.showAll} onChange={setExportShowAll} />
         <p id={"exportHint"} className={"form-hint"}>
           {"Check hoop and thread for your machine."}
