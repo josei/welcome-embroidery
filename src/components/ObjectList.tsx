@@ -180,7 +180,9 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
  // visually hidden, so the name keeps the room it needs; the full label stays in the count's title and in the DOM.
  const countParts = count !== undefined ? countLabel.match(/^(\S+) (.+)$/) : null;
  // The row's spoken name and its tooltip carry the type word, which a mouse desktop hides on screen.
- const rowLabel = [name, kindText, countLabel].filter(Boolean).join(', ');
+ // The spoken name goes through the translation too, so a Spanish label does not carry an English object name such as "Wildflower".
+ const spokenName = t(name);
+ const rowLabel = [spokenName, kindText, countLabel].filter(Boolean).join(', ');
  // Hide and Lock are siblings of the row, not descendants: a list item may hold buttons, a button may not hold buttons. The row
  // takes its name from its visible text (name, stitch type and count), so the spoken name matches what is on screen.
  return (
@@ -206,7 +208,7 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
     <i className="swatch" style={{background: o.thread}} />
     {stitchIcon && <svg className="icon row-icon" aria-hidden="true"><use href={`#${stitchIcon}`} /></svg>}
     <span className="row-text">
-     {renaming ? <RenameField name={o.name || ''} onDone={onRenameDone} /> : <span className="row-name" title={name}>{name}</span>}
+     {renaming ? <RenameField name={o.name || ''} onDone={onRenameDone} /> : <span className="row-name" title={spokenName}>{name}</span>}
      <span className="row-tag">
       {/* The type label may shorten; the count is its own box and never does, so a long label cannot cut the number.
           On a mouse desktop the type label is visually hidden (the row is one line of name and count) but stays in the DOM, so the spoken name is complete. */}
