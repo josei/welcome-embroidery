@@ -5,21 +5,21 @@
 :root{--fs-caption:11px;--fs-body:12px;--fs-heading:14px;--fs-large:16px;--fw-regular:400;--fw-emphasis:600}
 /* Browser defaults for headings and bold text are 700; fold them into the emphasis weight. */
 b,strong,th,h1,h2,h3,h4,h5,h6{font-weight:var(--fw-emphasis)}
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#252c29;background:#f5f4f0;font-size:var(--fs-body);font-synthesis:none}*{box-sizing:border-box}body{margin:0;height:100vh;min-height:620px;overflow:hidden}.top{height:58px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;gap:14px;padding:0 18px}.top>b{font-size:var(--fs-large);letter-spacing:-.5px;color:#284c40;margin-right:16px}.top input{border:0;font:inherit;font-weight:var(--fw-emphasis);width:180px}:where(.top button,button){font:inherit;color:inherit;border:1px solid var(--field-line);background:#fff;border-radius:6px;padding:7px 11px;cursor:pointer}:where(.top button:hover,button:hover){border-color:#7b9a89}.top #export{margin-left:auto;background:var(--teal);color:white;border-color:var(--teal);padding:9px 17px}.layout{height:calc(100vh - 58px);display:grid;grid-template-columns:230px minmax(420px,1fr) 265px}.panel{background:#fff;padding:18px 15px;overflow:auto}.layout>.panel:first-child{border-right:1px solid #e6e6e1}.layout>.panel:last-child{border-left:1px solid #e6e6e1}.panel h3{font-size:var(--fs-body);margin:0 0 16px}.panel>button{display:inline-block;padding:6px 8px;margin:0 3px 10px 0}.canvas{height:calc(100% - 112px);min-height:360px;display:grid;place-items:center;overflow:hidden;background-color:#f2f1ed;background-image:radial-gradient(#c8cbc5 .7px,transparent .7px);background-size:18px 18px}.layout main{min-width:0;display:flex;flex-direction:column}nav{height:54px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;padding:0 14px;gap:7px}nav button[data-view]{border:0}.hoop{fill:#fff;stroke:#c9cec8;stroke-width:.45;stroke-dasharray:1.2 1.2}#art{width:min(72vh,76%);height:min(72vh,76%);background:#fff;box-shadow:0 2px 18px #3331}.shape{cursor:move;stroke-width:.45;vector-effect:non-scaling-stroke}.shape.selected{stroke:#1c8069!important;stroke-width:.8}.stitch-path{fill:none;stroke-width:.16;stroke-linecap:round;opacity:.84;pointer-events:none}.stitch-path.jump{stroke:#d05f44;stroke-dasharray:.8 .8;opacity:.65}#objects{margin-top:10px}.object-row{display:flex;width:100%;align-items:center;gap:8px;border:0;text-align:left;padding:9px 7px}.object-row.selected{background:#eaf2ed}.swatch{width:10px;height:10px;border-radius:50%}.footer{position:absolute;bottom:24px;font-size:var(--fs-caption);color:#888}.layout main>footer{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-top:1px solid #e6e6e1;font-size:var(--fs-caption)}#seek{flex:1}.panel label:not(.form-label){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#606863}.panel input:not([type=checkbox]):not(.form-field),.panel select:not(.form-field),dialog select{width:120px;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#252c29;background:#f5f4f0;font-size:var(--fs-body);font-synthesis:none}*{box-sizing:border-box}body{margin:0;height:100vh;min-height:620px;overflow:hidden}.top{height:58px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;gap:14px;padding:0 18px}.chrome-field>input{border:0;font:inherit;font-weight:var(--fw-emphasis);width:180px}:where(button){font:inherit;color:inherit;border:1px solid var(--field-line);background:#fff;border-radius:6px;padding:7px 11px;cursor:pointer}:where(button:hover){border-color:#7b9a89}.layout{height:calc(100vh - 58px);display:grid;grid-template-columns:230px minmax(420px,1fr) 265px}.panel{background:#fff;padding:18px 15px;overflow:auto}.layout>.panel:first-child{border-right:1px solid #e6e6e1}.layout>.panel:last-child{border-left:1px solid #e6e6e1}.panel h3{font-size:var(--fs-body);margin:0 0 16px}.panel>button{display:inline-block;padding:6px 8px;margin:0 3px 10px 0}.canvas{height:calc(100% - 112px);min-height:360px;display:grid;place-items:center;overflow:hidden;background-color:#f2f1ed;background-image:radial-gradient(#c8cbc5 .7px,transparent .7px);background-size:18px 18px}.layout main{min-width:0;display:flex;flex-direction:column}nav{height:54px;background:#fff;border-bottom:1px solid #e6e6e1;display:flex;align-items:center;padding:0 14px;gap:7px}nav button[data-view]{border:0}.hoop{fill:#fff;stroke:#c9cec8;stroke-width:.45;stroke-dasharray:1.2 1.2}#art{width:min(72vh,76%);height:min(72vh,76%);background:#fff;box-shadow:0 2px 18px #3331}.shape{cursor:move;stroke-width:.45;vector-effect:non-scaling-stroke}.shape.selected{stroke:#1c8069!important;stroke-width:.8}.stitch-path{fill:none;stroke-width:.16;stroke-linecap:round;opacity:.84;pointer-events:none}.stitch-path.jump{stroke:#d05f44;stroke-dasharray:.8 .8;opacity:.65}#objects{margin-top:10px}.object-row{display:flex;width:100%;align-items:center;gap:8px;border:0;text-align:left;padding:9px 7px}.object-row.selected{background:#eaf2ed}.swatch{width:10px;height:10px;border-radius:50%}.footer{position:absolute;bottom:24px;font-size:var(--fs-caption);color:#888}.layout main>footer{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-top:1px solid #e6e6e1;font-size:var(--fs-caption)}#seek{flex:1}.panel label:not(.form-label){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#606863}.panel input:not([type=checkbox]):not(.form-field),.panel select:not(.form-field),dialog select{width:120px;border:1px solid var(--field-line);border-radius:5px;padding:7px;font:inherit;background:#fff}
 /* WCAG 2.5.8: 24px minimum target. Selects (visually hidden ones excluded) and checkbox rows, where the whole label is the target. */
 select:not(.sr-only){min-height:24px}label:has(input[type=checkbox]){min-height:24px}.panel #stats{border-top:1px solid #eee;padding-top:13px;color:#65716b;line-height:1.6}dialog{width:340px;border:0;border-radius:12px;box-shadow:0 10px 50px #0003}dialog::backdrop{background:#202a2580}dialog form{display:grid;gap:12px;padding:12px}
 #exportDialog .export-error{color:#9b2c1f;font-size:var(--fs-body);margin:0}#download:disabled{opacity:.5;cursor:default}dialog h2{margin:0;font-size:var(--fs-large)}dialog p{font-size:var(--fs-body);color:#64706a}#download{background:var(--primary-fill);color:#fff;border:0;padding:10px;border-radius:6px;cursor:pointer}.timeline-block{display:inline-block;height:7px;margin-right:3px;border-radius:5px}/* The stack hangs above the status bar, so it never covers the bar or the sidebars; the footer is its anchor. It keeps
-   60 px of clearance, which lifts it above the zoom bar sitting a little way up from the canvas bottom. */.layout main>footer{position:relative}#toast{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:60px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(400px,calc(100vw - 32px));pointer-events:none}#toast .toast-item{display:flex;align-items:center;gap:10px;max-width:100%;background:#243b32;color:white;padding:10px 15px;border-radius:7px;font-size:var(--fs-body);line-height:1.4;box-shadow:0 5px 20px #1d292522}#toast .toast-item.error{background:#7a2a1f;padding-right:8px}#toast .toast-action{pointer-events:auto;background:none;border:1px solid #ffffff66;color:inherit;font:inherit;font-weight:var(--fw-emphasis);padding:2px 9px;border-radius:5px;cursor:pointer}#toast .toast-action:hover{background:#ffffff22}#toast .toast-action:focus-visible{outline:2px solid #fff;outline-offset:-2px}#toast .toast-item button{pointer-events:auto}#toast .toast-item>span{margin-right:auto}.messages-btn{border:1px solid var(--field-line);background:#f6f7f5;color:#42504a;font-size:var(--fs-caption);padding:3px 9px;min-height:24px;border-radius:99px;cursor:pointer}#messagesDialog .messages-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#messagesDialog .messages-list li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #eef0ec}#messagesDialog .messages-list time{color:#66726c;font-variant-numeric:tabular-nums;white-space:nowrap}#messagesDialog .messages-list li.error span{color:#9b2c1f}#openElsewhere{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5a4300;border:1px solid #e0c46b;padding:8px 14px;border-radius:7px;font-size:var(--fs-body);z-index:20;box-shadow:0 4px 14px #5a430022}@media(min-width:601px) and (max-width:900px),(max-width:600px) and (orientation:landscape){.layout{grid-template-columns:175px 1fr}.layout>.panel:last-child{display:none}.top{gap:7px;padding:0 9px}.top>b{margin-right:2px}.top input{width:110px}.footer{position:static;margin-top:30px}}
+   60 px of clearance, which lifts it above the zoom bar sitting a little way up from the canvas bottom. */.layout main>footer{position:relative}#toast{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:60px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(400px,calc(100vw - 32px));pointer-events:none}#toast .toast-item{display:flex;align-items:center;gap:10px;max-width:100%;background:#243b32;color:white;padding:10px 15px;border-radius:7px;font-size:var(--fs-body);line-height:1.4;box-shadow:0 5px 20px #1d292522}#toast .toast-item.error{background:#7a2a1f;padding-right:8px}#toast .toast-action{pointer-events:auto;background:none;border:1px solid #ffffff66;color:inherit;font:inherit;font-weight:var(--fw-emphasis);padding:2px 9px;border-radius:5px;cursor:pointer}#toast .toast-action:hover{background:#ffffff22}#toast .toast-action:focus-visible{outline:2px solid #fff;outline-offset:-2px}#toast .toast-item button{pointer-events:auto}#toast .toast-item>span{margin-right:auto}.messages-btn{border:1px solid var(--field-line);background:#f6f7f5;color:#42504a;font-size:var(--fs-caption);padding:3px 9px;min-height:24px;border-radius:99px;cursor:pointer}#messagesDialog .messages-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#messagesDialog .messages-list li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #eef0ec}#messagesDialog .messages-list time{color:#66726c;font-variant-numeric:tabular-nums;white-space:nowrap}#messagesDialog .messages-list li.error span{color:#9b2c1f}#openElsewhere{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5a4300;border:1px solid #e0c46b;padding:8px 14px;border-radius:7px;font-size:var(--fs-body);z-index:20;box-shadow:0 4px 14px #5a430022}@media (max-width:600px) and (orientation:landscape){.layout{grid-template-columns:175px 1fr}.layout>.panel:last-child{display:none}.top{gap:7px;padding:0 9px}.top>b{margin-right:2px}.top input{width:110px}.footer{position:static;margin-top:30px}}@media (min-width:601px) and (max-width:900px){.layout{grid-template-columns:175px 1fr}.layout>.panel:last-child{display:none}.top{gap:7px;padding:0 9px}.top>b{margin-right:2px}.top input{width:110px}.footer{position:static;margin-top:30px}}
 .panel h4{font-size:var(--fs-caption);color:#6a746e;letter-spacing:.04em;text-transform:uppercase;margin:19px 0 9px}.panel label:has(input[type=checkbox]){justify-content:flex-start}.panel label:has(input[type=checkbox]) input{margin-left:auto}
 
 /* Refined linen workspace, aligned with design/index2.html's botanical direction. */
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2925;background:#f6f7f5;font-size:var(--fs-body)}
 body{background:#f6f7f5;min-height:580px}
 .top{height:48px;padding:0 14px;gap:7px;border-color:#e3e6e1}
-.top>b{color:var(--teal);font-size:var(--fs-large);letter-spacing:-.4px}
-.top input{width:180px;font-weight:var(--fw-emphasis)}
+
+
 .top button{border-color:transparent;color:#66726c}.top button:hover{background:#eef1ec;border-color:transparent}
-.top #export{background:var(--primary-fill);border-color:var(--primary-fill);border-radius:7px;padding:8px 14px;font-weight:var(--fw-emphasis)}
+
 .layout{height:calc(100vh - 48px);grid-template-columns:256px minmax(0,1fr) 256px}
 /* Desktop: the Properties button folds the inspector away and its column goes to the canvas. */
 @media (min-width:1101px){.layout>.panel.inspector-collapsed:last-child{display:none}.layout:has(>.panel.inspector-collapsed:last-child){grid-template-columns:256px minmax(0,1fr)}}
@@ -69,9 +69,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .top .icon-button:disabled:hover{background:transparent;border-color:transparent;color:#aab3ae}
 .icon-button[data-tooltip]::after{content:attr(data-tooltip);position:absolute;z-index:20;left:50%;bottom:calc(100% + 7px);transform:translate(-50%,3px);padding:5px 8px;border-radius:6px;background:#1d2925;color:#fff;font:var(--fw-regular) var(--fs-caption)/1.2 Inter,ui-sans-serif,system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
 .icon-button[data-tooltip]:hover::after,.icon-button[data-tooltip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
-.top .icon-button{width:36px;height:36px}
+
 .agent-state{margin:0 0 10px;font-size:var(--fs-body);color:#66726c}
-.top #export{display:flex;align-items:center;justify-content:center;min-height:36px}
+
 .tool-row{display:flex;gap:4px;margin:0 0 10px}
 .tool-row .icon-button{background:#f6f7f5;color:#53635b}
 nav .icon-button{width:36px;height:36px}
@@ -83,9 +83,9 @@ nav .icon-button:first-of-type{margin-left:auto}
 #play.playing:hover{background:#176454;color:white}
 #seek{min-width:80px;accent-color:var(--teal)}
 #needleMarker{fill:var(--teal);stroke:#fff;stroke-width:.32;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 .35px #1d2925)}
-@media(min-width:601px) and (max-width:1000px),(max-width:600px) and (orientation:landscape){#playbackProgress{min-width:82px}#needlePosition{display:none}.top .icon-button{width:32px;min-width:32px;height:32px}}
+@media (max-width:600px) and (orientation:landscape){#playbackProgress{min-width:82px}#needlePosition{display:none}.top .icon-button{width:32px;min-width:32px;height:32px}}@media (min-width:601px) and (max-width:1000px){#playbackProgress{min-width:82px}#needlePosition{display:none}.top .icon-button{width:32px;min-width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.icon-button[data-tooltip]::after{transition:none}}
-.top .icon-button[data-tooltip]::after{top:calc(100% + 7px);bottom:auto}
+.top .chrome-control[data-tooltip]::after{top:calc(100% + 7px);bottom:auto}
 
 /* Single top bar: views and edit tools live in the header; the canvas gets the freed height. */
 .top .sep{width:1px;height:20px;background:#e3e6e1;flex:0 0 auto}
@@ -99,13 +99,13 @@ nav .icon-button:first-of-type{margin-left:auto}
 .segmented button[aria-pressed=true]{background:#fff;color:var(--teal);font-weight:var(--fw-emphasis);box-shadow:0 1px 2px #1d29251f}
 @media(hover:hover){.segmented button[aria-pressed=true]:hover{background:#eef3ee}}
 .segmented button[aria-pressed=true]:active{background:#e1e9e1}
-.edit-tools{display:flex;gap:2px}
+.top .chrome-group{display:flex;gap:2px}
 /* Delete sits apart from Duplicate and turns red only on hover, so a slip is less likely; its focus ring is the shared one. */
 /* Delete sits apart from Duplicate and turns red only on hover, so a slip is less likely; its focus ring is the shared one. */
-.edit-tools #remove{margin-left:8px}.edit-tools #remove:hover:not(:disabled){color:#9b2c1f;border-color:#d9a79e;background:#fbeeea}
+.top .chrome-group>.chrome-control:last-child{margin-left:8px}.edit-tools #remove:hover:not(:disabled){color:#9b2c1f;border-color:#d9a79e;background:#fbeeea}
 /* The title field is at least 24px tall, so its click and Tab target meets the minimum. The field has no border, so only its hit area grows. */
-.top #name{min-width:80px;flex:1 1 0;width:auto;min-height:24px}
-.top .name-field{display:contents}
+.top .chrome-field>input{min-width:80px;flex:1 1 0;width:auto;min-height:24px}
+.top .chrome-field{display:contents}
 /* The design name takes the bar's spare width, so no empty stretch sits between the menus and the commands. The save status
    has a fixed slot beside it, always rendered, so the clean and dirty states draw the same box; its words are cut with an ellipsis. */
 @media (min-width:1101px){
@@ -284,7 +284,34 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .layout>aside.panel:first-child>h3{display:none}
 #objects{order:2;margin:0;padding:0 10px}
 }
-@media (min-width:601px) and (max-width:900px),(max-width:600px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+@media (max-width:600px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
+.top{height:auto;flex-wrap:wrap;gap:6px 4px;padding:8px 10px}
+.top .logo{margin-right:0;order:0}
+.top .logo-mark{height:22px}
+.top #name{order:1;flex:1 1 0;min-width:60px;width:auto}
+.top .sep,#helpBtn{display:none}
+.top #export{order:2;margin-left:0}
+.top>.icon-button{order:5}
+/* Tablet order: status, then Save, then Export at the right edge. The Export wrapper carries the order, not the button inside it. */
+.top #save{order:2}
+.top .export-split{order:3}
+.edit-tools{order:0}
+.top .icon-button{width:34px;height:34px;min-width:34px}
+.edit-tools{gap:2px}
+.layout{height:auto;display:flex;flex-direction:column;grid-template-columns:none}
+.layout main{order:1}
+.layout .tool-row{order:0;display:grid;grid-auto-flow:column;grid-auto-columns:36px;justify-content:start;gap:4px;margin:0;padding:10px 10px 8px;background:#fff;border-top:1px solid #e3e6e1;overflow-x:auto;scrollbar-width:none}
+.canvas{height:62vh;height:62dvh;min-height:340px}
+.canvas .floating{left:8px;right:8px;top:28px;width:auto;max-width:none;transform:none;justify-content:start;overflow-x:auto;scrollbar-width:none;grid-template-columns:repeat(14,30px);gap:6px 4px;padding:6px}
+@media (min-width:601px) and (max-width:1100px){.canvas .floating{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow-x:visible}.canvas .floating #grid{width:64px;grid-column:auto}}
+.canvas .floating .icon-button{min-width:30px;height:30px}
+.zoombar{left:8px;bottom:8px}
+.layout main>footer{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px;gap:8px 10px}
+#cursorPosition{display:none}
+dialog,#agentDialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
+input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{font-size:var(--fs-body)}
+}@media (min-width:601px) and (max-width:900px){
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .top{height:auto;flex-wrap:wrap;gap:6px 4px;padding:8px 10px}
 .top .logo{margin-right:0;order:0}
@@ -335,7 +362,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 
 .design-view>footer .playback-bar{display:none}.playback-bar{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:12px}#play{width:40px;height:40px;border-radius:50%;border:0;background:var(--primary-fill);color:#fff;flex:none}#play:hover{background:var(--primary-fill-hover);color:#fff}#resetPlayback{flex:none}.playback-time{display:flex;flex-direction:column;gap:2px;min-width:118px;white-space:nowrap;font-variant-numeric:tabular-nums}#playbackTime{font-weight:var(--fw-emphasis);font-size:var(--fs-body);color:#1d211f}#playbackStitches{font-size:var(--fs-body);color:#5c625e}.playback-track{flex:1 1 160px;min-width:100px;display:flex;flex-direction:column;gap:2px}.playback-slider{position:relative;height:28px}.playback-spans{position:absolute;left:0;right:0;top:8px;height:12px;display:flex;gap:3px;pointer-events:none}.playback-spans span{border-radius:2px;min-width:2px}.playback-slider #seek{position:absolute;inset:0;width:100%;height:28px;margin:0;min-width:0;background:transparent;-webkit-appearance:none;appearance:none}.playback-slider #seek::-webkit-slider-runnable-track{background:transparent;height:28px}.playback-slider #seek::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:28px;border:0;border-radius:2px;background:#1d211f;box-shadow:0 0 0 2px #fff}.playback-slider #seek::-moz-range-track{background:transparent}.playback-slider #seek::-moz-range-thumb{width:4px;height:28px;border:0;border-radius:2px;background:#1d211f;box-shadow:0 0 0 2px #fff}.playback-summary{font-size:var(--fs-body);color:#4f5551;line-height:1.3}
 
-/* The primary action is a neutral charcoal fill, not the teal accent, which marks selection and focus only. Fill #3a3f3c with a white label is 10.7:1; hover #252a28 is 14.6:1; pressed #161a18 is darker again, plus an inset edge, so a press reads. Not on the blank state, which has no live fill. */.export-split{display:flex;align-items:stretch;height:32px;border-radius:8px;overflow:hidden;background:var(--primary-fill)}.export-split #export{height:auto;border:0;border-radius:0;background:transparent;color:#fff;padding:0 14px;font-weight:var(--fw-emphasis)}.export-split #export:hover{background:var(--primary-fill-hover)}.export-split:not(.is-blank) #export:active{background:var(--primary-fill-press);box-shadow:inset 0 1px 3px #0003}.agent-pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--field-line);border-radius:8px;background:#fff;color:#3c423e;font:inherit;font-weight:var(--fw-regular);cursor:pointer}.agent-pill:hover{background:#f6f5f1}.agent-pill .agent-dot{width:8px;height:8px;border-radius:50%;background:#a7aba6}.agent-pill.on .agent-dot{background:#2f9e57}
+/* The primary action is a neutral charcoal fill, not the teal accent, which marks selection and focus only. Fill #3a3f3c with a white label is 10.7:1; hover #252a28 is 14.6:1; pressed #161a18 is darker again, plus an inset edge, so a press reads. Not on the blank state, which has no live fill. */.export-split{background:var(--primary-fill)}.top .chrome-primary{display:flex;align-items:stretch;height:36px;border-radius:8px;overflow:hidden;margin-left:auto;flex:none}.top .chrome-primary>.chrome-control{display:flex;align-items:center;justify-content:center;height:100%;min-height:0;border:0;border-radius:0;background:transparent;color:#fff;padding:0 14px;font-weight:var(--fw-emphasis)}.export-split #export:hover{background:var(--primary-fill-hover)}.export-split:not(.is-blank) #export:active{background:var(--primary-fill-press);box-shadow:inset 0 1px 3px #0003}
 
 #blendPaletteRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#blendPaletteRow label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}#blendPaletteRow .thread-btn{width:100%;min-width:0}
 
@@ -404,8 +431,8 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .canvas .floating .grid-chip{width:30px;height:auto;margin:0;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:6px;background:transparent;color:#53635b;font:inherit;cursor:pointer}.canvas .floating .grid-chip:hover,.canvas .floating .grid-chip:focus-visible{background:var(--teal-soft);color:var(--teal)}.grid-tile{display:block;width:22px;height:18px;border:1px solid var(--field-line);border-radius:3px;background-color:#fbfbf9;background-image:linear-gradient(to right,#9aa39a 1px,transparent 1px),linear-gradient(to bottom,#9aa39a 1px,transparent 1px);background-size:var(--cell) var(--cell)}.grid-label{font-size:var(--fs-caption);line-height:1.1;font-weight:var(--fw-emphasis);font-variant-numeric:tabular-nums;text-align:center;max-width:30px}
 
 /* Export group and settings gear sit together at the header's right edge; both are 36 px tall, so the export split is 36 px too. */
-.top .export-split{margin-left:auto;height:36px;flex:none}
-.top .export-split #export{height:100%;min-height:0}/* The split wrapper is a dark fill with overflow:hidden, so the default teal 2 px ring sat on charcoal at 2.06:1 and was clipped at its outer edge. An inset white ring stays inside the wrapper: white on #3a3f3c is 10.7:1, on the blank fill #5f6f69 it is about 5.4:1. */.top .export-split #export:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+
+/* The split wrapper is a dark fill with overflow:hidden, so the default teal 2 px ring sat on charcoal at 2.06:1 and was clipped at its outer edge. An inset white ring stays inside the wrapper: white on #3a3f3c is 10.7:1, on the blank fill #5f6f69 it is about 5.4:1. */.top .export-split #export:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 
 /* Save feedback and the File menu */
 .save-status{font-size:var(--fs-body);color:#66726c;white-space:nowrap}
@@ -635,7 +662,7 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
 .top .export-split{margin-left:0}
 }
 /* Duplicate, Delete, New and Import are icon-only at every width; their names stay on the buttons for screen readers and tooltips. */
-.top #duplicate,.top #remove,.top #new,.top #importMachine{width:36px;min-width:36px;padding:0}.top #duplicate .icon-label,.top #remove .icon-label,.top #new .icon-label,.top #importMachine .icon-label{display:none}
+.top .chrome-square{width:36px;min-width:36px;padding:0}.top #duplicate .icon-label,.top #remove .icon-label,.top #new .icon-label,.top #importMachine .icon-label{display:none}
 /* Checkboxes show a 24px box, the WCAG 2.5.8 minimum for the visible control, not just its label row. Icon checkboxes keep their own size. */
 input[type=checkbox]:not(.icon-check):not(.switch-input){width:24px;height:24px;min-width:24px;margin:0;flex:none}
 /* A tick takes the product's green, the same accent a selected segmented control uses, rather than the browser's blue. */
@@ -817,7 +844,61 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior
    the canvas, from the Menu, and never overlap the rail. Every visible control is 44 px square or
    more. The rulers, the 2D / Stitches / 3D switch (Menu > View on phones) and the zoom and canvas toolbars move with the layout.
    Desktop and the portrait layouts do not match this query, so they are unchanged. */
-@media (orientation:landscape) and (max-height:500px) and (max-width:1000px){:root{--top-bar-h:45px}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1000px) and (max-width:600px){:root{--top-bar-h:45px}
+/* The sheets are #layersSheet and #inspector: their id rules (tablet and desktop) outrank the classes above, so the landscape sheet sets its box again here. */
+.layout>#layersSheet.sheet-open,.layout>#inspector.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;left:auto;right:0;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;z-index:40;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
+body{height:100dvh;min-height:0;overflow:hidden}
+.top{position:fixed;top:0;left:0;right:0;z-index:7;height:var(--top-bar-h);min-height:var(--top-bar-h);flex-wrap:nowrap;gap:4px;padding:0 6px;overflow:hidden}
+.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #save,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn{display:none}
+.top .file-menu>button,.top .icon-button,.top #undo,.top #redo,.top #settingsBtn,.top #export{min-width:44px;height:44px;min-height:44px}
+.top .icon-button{width:44px}
+.top .file-menu>button{padding:6px 6px}
+.top .export-split{height:44px}
+.top .export-split #export{min-height:44px;height:100%}
+.top .export-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.layout{display:block;height:auto;grid-template-columns:none;position:fixed;top:var(--top-bar-h);left:0;right:0;bottom:0;overflow:hidden}
+.layout>aside.panel:first-child{display:none}
+.layout>aside.panel:first-child.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;right:0;left:auto;z-index:40;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
+.layout>.panel:last-child{display:none}
+.layout>.panel:last-child.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;right:0;left:auto;z-index:40;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
+.layout>.panel.inspector-collapsed:last-child{display:none}
+.layout>aside.panel:first-child.sheet-open>.layers-head,.layout>aside.panel:first-child.sheet-open>.sheet-head{flex-wrap:nowrap}
+.layers-head{flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+.layers-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.layers-head h2{white-space:nowrap}
+.layers-head .inspector-toggle{display:none}
+/* The Layers and Properties buttons sit in the status line, at its right end, so an open sheet (which stops above the status line) never covers them. */
+.sheet-bar{display:flex;position:absolute;top:auto;bottom:0;right:0;height:44px;z-index:6;gap:6px;margin:0;padding:0 8px 0 0;background:#fff;border:0}
+.sheet-bar button{min-width:44px;min-height:44px;height:44px;padding:0 10px;border:1px solid var(--field-line);border-radius:10px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);font-weight:var(--fw-emphasis);cursor:pointer;white-space:nowrap}
+.sheet-bar button[aria-expanded=true]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
+.sheet-bar button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.sheet-head,.drawer-head{display:flex;justify-content:flex-end;gap:8px;margin:0 0 4px}
+.drawer-head{display:none}
+.layout>.panel:last-child.sheet-open .drawer-head{display:none}
+.layout main{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;min-height:0;width:auto;margin:0;order:0}
+.canvas{position:relative;flex:1 1 0;height:auto;min-height:0;margin-left:0;overflow:hidden}
+.canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{display:none}
+.canvas .canvas-views{display:none}
+.canvas .floating{position:absolute;top:6px;left:8px;right:auto;bottom:auto;z-index:5;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;align-content:center;gap:4px;width:auto;max-width:calc(100% - 120px);height:44px;max-height:none;margin:0;padding:0 6px;transform:none;overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid var(--field-line);border-radius:10px;grid-template-columns:none;scrollbar-width:none}
+.canvas .floating .icon-button{min-width:44px;height:44px;min-height:44px;flex:none}
+.canvas .floating #grid,.canvas .floating .grid-chip{grid-column:auto;width:auto;height:44px;min-height:44px;min-width:44px;flex:none}
+.canvas .floating .tb-start::before{display:none}
+.canvas .canvas-text-hint,.canvas #canvasHint,.canvas .canvas-hint{bottom:56px;left:8px;right:auto;max-width:calc(100% - 140px)}
+/* The lettering caption is anchored at the left edge, so it must not keep the centring shift of .canvas-hint: that pushed it under the tool rail. */
+.canvas .canvas-text-hint{transform:none}
+/* Stitches and 3D have no drawing palette on a landscape phone: the palette would reach over the playback buttons and leave an
+   empty column beside the 3D view. The canvas takes the full width. */
+.layout main:not(.design-view) .canvas{margin-left:0}
+.layout main:not(.design-view) .canvas .tool-rail{display:none}
+
+#toast{margin-bottom:64px;z-index:50}
+.row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
+.layout>aside input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>.panel input:not([type=checkbox]):not([type=range]):not(.sr-only),.layout>aside select,.layout>.panel select{min-height:44px}
+.layout>aside button.inspector-toggle{min-height:44px;min-width:44px}
+
+.layout>.panel:last-child.sheet-open summary,.layout>.panel:last-child.sheet-open input[type=range]{min-height:44px}
+.layout>.panel:last-child.sheet-open .sec-fold>summary,.layout>.panel:last-child.sheet-open .doc-settings>summary{display:flex;align-items:center}
+}@media (orientation:landscape) and (max-height:500px) and (max-width:1000px) and (min-width:601px){:root{--top-bar-h:45px}
 /* The sheets are #layersSheet and #inspector: their id rules (tablet and desktop) outrank the classes above, so the landscape sheet sets its box again here. */
 .layout>#layersSheet.sheet-open,.layout>#inspector.sheet-open{display:flex;flex-direction:column;position:fixed;top:var(--top-bar-h);bottom:0;left:auto;right:0;width:320px;height:auto;max-height:none;margin:0;padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain;z-index:40;background:#fff;border:0;border-left:1px solid #e3e6e1;border-radius:0;box-shadow:-6px 0 24px #1d292533}
 body{height:100dvh;min-height:0;overflow:hidden}
@@ -876,7 +957,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 
 /* The phone Menu is a 44 px icon button in the top bar. It opens a full-height sheet that
    scrolls inside itself, so the page never scrolls. Every row is one line, with an icon, and at least 44 px tall. */
-.top .file-menu>button.menu-trigger{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
+.top .file-menu>.chrome-trigger.chrome-square{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
 #phoneMenuList{position:fixed;top:var(--top-bar-h,52px);left:0;right:0;bottom:0;width:auto;min-width:0;max-height:none;height:auto;border:0;border-radius:0;box-shadow:none;padding:8px;overflow-y:auto;overscroll-behavior:contain;z-index:40}
 #phoneMenuList .menu-search{background:#f1f3ef}
 #phoneMenuList .menu-item{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;white-space:nowrap}
@@ -906,7 +987,14 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* A landscape phone (height 500 px or less, up to 900 px wide, such as 844x390) shows the phone Menu too. Its top bar
    keeps Menu, the design name, Undo, Redo and Export, as the phone portrait bar does; New, Open, Import, Save and Duplicate are
    in the Menu's File and Edit groups. */
-@media (max-height:500px) and (max-width:900px){
+@media (max-height:500px) and (max-width:900px) and (max-width:600px){
+.top .logo,.top #new,.top #open,.top #importMachine,.top #save,.top #duplicate{display:none}
+/* On a landscape phone the Menu is one 320 px column of icon-and-label rows, not a full-width sheet. */
+#phoneMenuList{right:auto;width:320px;max-width:100vw}
+/* The Menu starts below the 44 px top bar, so a tap on the bar dismisses it, and the 2D / Stitches / 3D switch is in Menu > View only. */
+#phoneMenuList{top:var(--top-bar-h)}
+.canvas .canvas-views{display:none}
+}@media (max-height:500px) and (max-width:900px) and (min-width:601px){
 .top .logo,.top #new,.top #open,.top #importMachine,.top #save,.top #duplicate{display:none}
 /* On a landscape phone the Menu is one 320 px column of icon-and-label rows, not a full-width sheet. */
 #phoneMenuList{right:auto;width:320px;max-width:100vw}
@@ -923,7 +1011,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
    buttons stay in the bar from 1025px; below that the Arrange sheet holds them. */
 .floating .bar-edit{display:none}
 .floating .bar-direct{display:contents}
-@media (max-width:1024px){.floating .bar-edit{display:inline-flex;align-items:center;justify-content:center}.floating .bar-direct{display:none}.top .edit-tools #duplicate,.top .edit-tools #remove{display:none}}
+@media (max-width:1024px) and (max-width:600px){.floating .bar-edit{display:inline-flex;align-items:center;justify-content:center}.floating .bar-direct{display:none}.top .edit-tools #duplicate,.top .edit-tools #remove{display:none}}@media (max-width:1024px) and (min-width:601px){.floating .bar-edit{display:inline-flex;align-items:center;justify-content:center}.floating .bar-direct{display:none}.top .edit-tools #duplicate,.top .edit-tools #remove{display:none}}
 /* On tablets the toggle carries its word beside the glyph, since a plus in a square alone does not say it adds to the selection. */
 .floating .bar-word{display:none}
 @media (max-width:1024px){.floating .icon-button{width:auto}.floating .bar-word{display:block;padding:0 6px;font-size:var(--fs-caption);line-height:1;white-space:nowrap;color:#4d5a54}.floating .icon-button[aria-pressed=true] .bar-word{color:var(--teal-deep)}}
@@ -941,7 +1029,9 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* Phone and tablet use the desktop's Export split rather than a stack of large white squares or a separate filled button.
    Touch sizes stay at 44 px: the Export pill keeps its 44 px header height and the desktop's radius, type and padding.
    Below 1025 px wide only. */
-@media (max-width:1024px){
+@media (max-width:1024px) and (max-width:600px){
+.top .export-split>#export{padding:0 14px;font-size:var(--fs-body);font-weight:var(--fw-emphasis)}
+}@media (max-width:1024px) and (min-width:601px){
 .top .export-split>#export{padding:0 14px;font-size:var(--fs-body);font-weight:var(--fw-emphasis)}
 }
 
@@ -1099,7 +1189,21 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    is saved to a file, a bare check is autosaved in this browser, and a ringed amber alert means the file is out of date.
    The icon is a button: a tap shows the words in a toast. The words stay as its accessible name and tooltip. The icon's
    right margin, plus the bar's 2 px gap, keeps it 8 px from Export. */
-@media (max-width:1024px){
+@media (max-width:1024px) and (max-width:600px){
+/* The name field is as wide as its text (a hidden copy of the name sizes it), so the icon follows the text. The field takes
+   the bar's spare width on its right through its auto margin, so Export stays at the bar's end. A long name shrinks and
+   its input ends in an ellipsis before the icon. */
+.top .name-field{display:flex;align-items:center;position:relative;flex:0 1 auto;min-width:0;max-width:100%;margin-right:auto}
+.top .name-field::before{content:attr(data-shown);visibility:hidden;white-space:pre;overflow:hidden;flex:0 1 auto;min-width:0;padding:0 0 0 8px;font-family:inherit;font-size:var(--fs-heading);font-weight:var(--fw-emphasis);line-height:1.3}
+.top .name-field::after{display:none}
+.top .name-field:not(:focus-within) #name{color:inherit}
+/* The input takes the same type as the hidden copy that sizes the field (the heading size, as on desktop). At 16 px the input text
+   is wider than that copy, so the field would clip the name's last word. */
+.top .name-field #name{position:absolute;top:0;bottom:0;left:0;right:0;width:auto;height:100%;min-width:0;padding:0 32px 0 8px;font-size:var(--fs-heading);line-height:1.3;text-overflow:ellipsis}
+.top .save-status{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 6px 0 2px;padding:0;border:0;background:none;color:#66726c}
+.top .save-status .icon{width:20px;height:20px}
+.top .save-status.saved{color:var(--teal)}.top .save-status.unsaved{color:#8a5a00}
+}@media (max-width:1024px) and (min-width:601px){
 /* The name field is as wide as its text (a hidden copy of the name sizes it), so the icon follows the text. The field takes
    the bar's spare width on its right through its auto margin, so Export stays at the bar's end. A long name shrinks and
    its input ends in an ellipsis before the icon. */
@@ -1288,7 +1392,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* On phones and tablets the Export button in the top bar is an icon, the desktop's export glyph, in a 44 px square.
    The word stays in the accessible name, so the name field keeps the room the word took. Desktop keeps the word. */
 .top .export-icon{display:none}
-@media (max-width:1024px){
+@media (max-width:1024px) and (max-width:600px){
+.top .export-split>#export{width:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+.top .export-split .export-label{display:none}
+.top .export-split .export-icon{display:block;width:20px;height:20px}
+}@media (max-width:1024px) and (min-width:601px){
 .top .export-split>#export{width:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center}
 .top .export-split .export-label{display:none}
 .top .export-split .export-icon{display:block;width:20px;height:20px}
@@ -1303,7 +1411,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* On a phone or tablet the Issues chip is the Issues icon and its count, and its hit area is the 44 px target the rest of the
    status row keeps. The chip stays a short pill, so the glyph sits centred inside the 44 px box. */
-@media (max-width:1100px){.layout main>footer>#issuesBtn{min-width:44px;min-height:44px;height:44px}.layout main>footer>#issuesBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px}.issues-btn .icon{width:16px;height:16px}}
+@media (max-width:1100px) and (max-width:600px){.layout main>footer>#issuesBtn{min-width:44px;min-height:44px;height:44px}.layout main>footer>#issuesBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px}.issues-btn .icon{width:16px;height:16px}}@media (max-width:1100px) and (min-width:601px){.layout main>footer>#issuesBtn{min-width:44px;min-height:44px;height:44px}.layout main>footer>#issuesBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px}.issues-btn .icon{width:16px;height:16px}}
 
 /* On a phone or tablet the Messages button is a word in the top bar's button style, not a round outline, and it sits at the right
    end of the status row in every view. Its order and auto left margin keep it there whether or not the playback row is shown
@@ -1418,7 +1526,22 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    is one 44 px field with two lines, the name and its save mark on the first and the stitch count on the second. The input covers the
    whole field and keeps its text on the first line, so a tap on the name or on the count renames. The count is an indicator (it
    passes taps through); the issues button is a top-bar icon button, drawn as Undo is. */
-@media (max-width:600px),(max-height:500px) and (max-width:900px),(min-width:601px) and (max-width:1024px) and (orientation:portrait){
+@media (max-width:600px),(max-height:500px) and (max-width:900px) and (max-width:600px){
+.top .top-design{display:flex;align-items:center;flex:1 1 0;min-width:0;gap:2px;overflow:hidden}
+.top .name-field{height:44px}
+.top .name-field.has-line{display:grid;grid-template-columns:minmax(0,auto) auto minmax(0,1fr);grid-template-rows:24px 16px;align-content:center;align-items:center;justify-items:start;min-width:0}
+.top .name-field.has-line::before{grid-row:1;grid-column:1}
+.top .name-field.has-line>.save-status{grid-row:1;grid-column:2}
+.top .name-field.has-line #name{padding-bottom:16px}
+.top .top-status{grid-row:2;grid-column:1 / -1;position:relative;display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding-left:8px;font-size:var(--fs-caption);line-height:16px;color:#4d5a54;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;pointer-events:none}
+.top .top-status .figure{gap:4px;min-width:0}
+.top .top-status .figure .icon{width:14px;height:14px;flex:none}
+.top .top-status .error,.top .top-status .count-figure.error{color:var(--warn)}
+.top .top-status .figure-stale{opacity:.55}
+.top .issues-tile[hidden]{display:none}
+.top .issues-tile.warning{color:var(--warn)}
+.top .issues-count{font-size:var(--fs-caption);line-height:1;font-variant-numeric:tabular-nums}
+}@media (max-height:500px) and (max-width:900px) and (min-width:601px),(min-width:601px) and (max-width:1024px) and (orientation:portrait){
 .top .top-design{display:flex;align-items:center;flex:1 1 0;min-width:0;gap:2px;overflow:hidden}
 .top .name-field{height:44px}
 .top .name-field.has-line{display:grid;grid-template-columns:minmax(0,auto) auto minmax(0,1fr);grid-template-rows:24px 16px;align-content:center;align-items:center;justify-items:start;min-width:0}

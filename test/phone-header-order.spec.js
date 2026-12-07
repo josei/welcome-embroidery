@@ -13,7 +13,7 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']) {
   const order=await page.evaluate(()=>[...document.querySelectorAll('header.top button, header.top input, header.top .export-split')]
    .filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';})
    .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
-   .map(e=>e.id||e.className));
+   .map(e=>e.id||(e.classList.contains('export-split')?'export-split':e.className)));
   expect(order.filter(id=>['phoneMenu','undo','redo','name','export-split'].includes(id))).toEqual(['phoneMenu','undo','redo','name','export-split']);
  });
 

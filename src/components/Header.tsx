@@ -35,7 +35,7 @@ function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
  // or tablet the save status sits inside the wrapper, after the input, so it follows the name's text.
  return (
   // On a phone the count is the field's second line: the input covers both lines, so a tap on the name or the count renames.
-  <span className={line ? 'name-field has-line' : 'name-field'} data-shown={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
+  <span className={line ? 'name-field chrome-field has-line' : 'name-field chrome-field'} data-shown={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
  );
 }
 
@@ -48,7 +48,7 @@ function HistoryButton({undo = false}: {undo?: boolean}) {
  const keys = shortcutForCommand(undo ? 'undo' : 'redo');
  const tip = keys ? `${name} (${keys})` : name;
  return (
-  <ActionButton flag={undo ? 'undo' : 'redo'} className="icon-button chrome-state" id={undo ? 'undo' : 'redo'} aria-label={name} title={tip} data-tooltip={tip}
+  <ActionButton flag={undo ? 'undo' : 'redo'} className="icon-button chrome-state chrome-control" id={undo ? 'undo' : 'redo'} aria-label={name} title={tip} data-tooltip={tip}
    onClick={() => (undo ? toolbarActions.undo() : toolbarActions.redo())}>
    <svg className="icon"><use href={undo ? '#i-undo' : '#i-redo'} /></svg>
   </ActionButton>
@@ -110,9 +110,9 @@ function ExportSplit() {
  return (
   <>
    {blank && <span id="exportReason" className="export-reason">{t(EMPTY_EXPORT_REASON)}</span>}
-   <div className={blank ? 'export-split is-blank' : 'export-split'}>
+   <div className={blank ? 'export-split chrome-primary is-blank' : 'export-split chrome-primary'}>
     {/* On phones and tablets (1024 px and below) the stylesheet swaps the word for the export glyph; the name stays in aria-label. */}
-    <button id="export" aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={t('Export')} data-tooltip={exportTip} onClick={() => {
+    <button id="export" className="chrome-control" aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={t('Export')} data-tooltip={exportTip} onClick={() => {
      if (!blank) openExportDialog();
      else if (window.matchMedia(PHONE_QUERY).matches) toastActions.push(t(EMPTY_EXPORT_REASON), 'status');
     }}><span className="export-label">{t('Export')}</span><svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg></button>
@@ -123,7 +123,7 @@ function ExportSplit() {
 // The agent connection shows on the Settings button, which opens the dialog where the agent link lives: a dot while an
 // agent is waiting or active, and the tooltip says which.
 function settingsButtonClass(agent: AgentLink) {
- return ['icon-button chrome-state', agent.waiting || agent.active ? 'agent-on' : '', agent.active ? 'agent-active' : ''].filter(Boolean).join(' ');
+ return ['icon-button chrome-state chrome-control', agent.waiting || agent.active ? 'agent-on' : '', agent.active ? 'agent-active' : ''].filter(Boolean).join(' ');
 }
 function settingsTip(agent: AgentLink) {
  return agent.active ? t('Settings: agent connected') : agent.waiting ? t('Settings: waiting for agent') : t('Settings');
