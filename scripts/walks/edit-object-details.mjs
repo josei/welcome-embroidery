@@ -22,6 +22,11 @@ export default {
       await width.fill('30');
       await width.press('Enter');
     }},
+    // The Stitch section (Puntadas) of the selected object: its labels, field values and thread button are seen side by side here.
+    {name: 'stitch-section', run: async page => {
+      await page.locator('#secStitch').waitFor();
+      await page.locator('#secStitch').evaluate(el => el.scrollIntoView({block: 'start'}));
+    }},
     // The shape and path tools: the fold opens, and the sheet is scrolled back to its top so the fold's first row shows.
     {name: 'open-shape-tools', run: async page => {
       await openFold(page, '#secPath');

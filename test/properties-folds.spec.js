@@ -277,3 +277,47 @@ for(const [width,height] of SIZES){
   expect(errors).toEqual([]);
  });
 }
+
+// One text size in a form: every label and every control's own text in Properties takes the label size (--fs-body), with every fold
+// open, with nothing selected and with an object selected. Section headings and unit captions keep their own smaller token.
+const LABEL_SIZE_SCOPE='#inspector .form-label, #inspector dd, #inspector button, #inspector select, #inspector textarea, #inspector input:not([type=checkbox]):not([type=range]), #inspector .thread-btn .nm';
+const CAPTION_SCOPE='h4, summary, .section-heading, .field-range, .clamp-note, .plan-caption, .form-caption, .field-note, .fabric-hint, .sel-hint';
+async function measureFormTextSizes(page){
+ return page.evaluate(([labelScope,captionScope])=>{
+  const inspector=document.querySelector('#inspector');
+  const visible=el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!el.closest('[hidden]');};
+  const body=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs-body'));
+  const sizes=[];
+  for(const el of inspector.querySelectorAll(labelScope)){
+   if(el.closest(captionScope)||!visible(el))continue;
+   const hasText=el.matches('input,select,textarea,button')?true:[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+   if(!hasText)continue;
+   sizes.push({what:el.id?`#${el.id}`:(el.getAttribute('aria-label')||el.textContent.trim().slice(0,30)||el.tagName),size:parseFloat(getComputedStyle(el).fontSize)});
+  }
+  return {body,sizes};
+ },[LABEL_SIZE_SCOPE,CAPTION_SCOPE]);
+}
+
+for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const state of ['nothing selected','object selected']){
+ test(`Properties text is one size at ${width}x${height} ${lang}, ${state}`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width,height});
+  await page.goto(`/${query}`);
+  await clearDialogs(page);
+  await page.keyboard.press('Escape');
+  if(state==='object selected')await selectLeaf(page);
+  await openPropertiesOnPhone(page,width,height);
+  await page.locator('#inspector details.fold').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
+  if(state==='nothing selected'){
+   await page.locator('#refFile').setInputFiles(PICTURE);
+   await expect(page.locator('#refControls')).toBeVisible();
+  }else{
+   await expect(page.locator('#secPath #offsetBtn')).toBeVisible();
+  }
+  const {body,sizes}=await measureFormTextSizes(page);
+  expect(sizes.length,'form text elements measured').toBeGreaterThan(10);
+  const off=sizes.filter(s=>s.size!==body);
+  expect(off,`text not at the label size ${body}px`).toEqual([]);
+  expect(errors).toEqual([]);
+ });
+}

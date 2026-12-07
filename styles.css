@@ -310,7 +310,7 @@ body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .layout main>footer{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px;gap:8px 10px}
 #cursorPosition{display:none}
 dialog,#agentDialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
-input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{font-size:var(--fs-large)}
+input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{font-size:var(--fs-body)}
 }
 
 .icon-seg.labelled{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -955,7 +955,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 #exportDialog form{padding:24px}
 
 /* Phone and tablet lay the Export dialog out as the desktop dialog is: a 340 px card whose fields keep the desktop's width,
-   with the same stacked footer. Field text stays 16 px. Below the desktop breakpoint only. */
+   with the same stacked footer. Field text takes the form's label size, as every form does. Below the desktop breakpoint only. */
 @media (max-width:1100px){
 #exportDialog{width:340px;max-width:calc(100vw - 24px)}
 #exportDialog form{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
@@ -1493,9 +1493,9 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* The panel's own label rule makes every label a two-column grid with a 100 px track; a form label is one block in the label column. */
 .layout>#inspector .form-row>.form-label{display:block;margin:0}
 .form-control{min-width:0;display:flex;flex-direction:column;gap:4px}
-.form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:16px;color:#252c29;box-sizing:border-box}
-/* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's 16 px. */
-.layout>#inspector .form-field{font-size:16px}
+.form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:var(--fs-body);color:#252c29;box-sizing:border-box}
+/* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's label size. */
+.layout>#inspector .form-field{font-size:var(--fs-body)}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
 .form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
@@ -1509,14 +1509,14 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-command.form-command-half{width:calc(50% - 4px)}
 .form-button-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
 .form-button-pair>.form-command{width:100%;margin:0}
-/* A section narrower than a pair's two labels at the form's 16 px stacks the pair into full rows, so no label wraps. */
+/* A section narrower than a pair's two labels at the form's label size stacks the pair into full rows, so no label wraps. */
 .form-section{container-type:inline-size}
 @container (max-width:340px){.form-button-pair{grid-template-columns:1fr}}
 /* A command in a section takes the row's 8 px gap below it, so commands and rows stack at one rhythm. */
 .form-section .form-command{margin:0 0 8px}
-/* The inspector's own font rule sets font:inherit on its controls, which would shrink a command to the desktop's 12 px; this rule
-   keeps a command at the form's 16 px, the same size as its fields. */
-.layout>#inspector .form-command{font-size:16px}
+/* The inspector's own font rule sets font:inherit on its controls, which would change a command's size; this rule keeps a command at
+   the form's label size, the same size as its fields. */
+.layout>#inspector .form-command{font-size:var(--fs-body)}
 .form-facts{margin:0}
 .form-fact{display:flex;align-items:center;gap:8px;min-height:var(--form-h);margin:0 0 8px}
 .form-fact>dt.form-label{flex:1 1 0;min-width:0;margin:0}
@@ -1540,10 +1540,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-action-button:active{background:#dbe8e0}
 /* The focus ring is drawn inside the button's 44 px box, as the other controls' rings are. */
 .form-action-button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-/* A labelled action keeps the 44 px height and the field's border; its 16 px word sits beside the 24 px glyph and never shrinks. A
+/* A labelled action keeps the 44 px height and the field's border; its word, at the form's label size, sits beside the 24 px glyph and never shrinks. A
    group wider than the control column takes the whole row under its label, as a select does. A pressed toggle, such as a start or
    end point waiting for a canvas click, takes the teal the armed tools take. A point that is set draws its glyph filled. */
-.form-action-labelled{width:auto;flex:none;padding:0 8px;gap:4px;font:inherit;font-size:16px;color:#4d5a54;white-space:nowrap}
+.form-action-labelled{width:auto;flex:none;padding:0 8px;gap:4px;font:inherit;font-size:var(--fs-body);color:#4d5a54;white-space:nowrap}
 .form-action-labelled svg{flex:none}
 .form-action-button[data-set=true] svg{fill:var(--teal-deep);stroke:var(--teal-deep)}
 .form-action-button[aria-pressed=true]{background:#e3f1ec;border-color:var(--teal)}

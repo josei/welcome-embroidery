@@ -170,8 +170,8 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
    }
    // 4. No control's text overflows.
    expect(s.overflow,`${where}: overflowing controls`).toEqual([]);
-   // 5. Fields and selects are 16 px text.
-   for(const f of s.fieldFonts)expect(f,`${where}: field font size`).toBe(16);
+   // 5. Fields and selects are the label's size (--fs-body, 12 px), the same as every label and command in the form.
+   for(const f of s.fieldFonts)expect(f,`${where}: field font size`).toBe(12);
    // 6. Selects use the product's own chevron.
    for(const a of s.appearance)expect(a,`${where}: select appearance`).toBe('none');
    // 7. A unit appears once per section.
