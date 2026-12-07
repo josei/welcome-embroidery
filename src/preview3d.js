@@ -3,7 +3,7 @@
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
 // right, drag down to look more from above), zoom with the wheel, double-click to reset.
-// Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe magnifies the pixels under the pointer.
+// Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
 layout(location=0) in vec2 a_corner;      // x: 0/1 along the segment, y: -1/1 across it
@@ -163,19 +163,65 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
   function target(){return [design.cx,design.cy];}
-  // The loupe copies the pixels under the pointer, enlarged, so it shows the frame the view is drawing.
+  // The loupe draws the scene again through a camera magnified LOUPE_ZOOM times around the pointer, so thread and fabric gain
+  // detail rather than screen pixels. The loupe's own buffer is multisampled and resolved before it is read back.
   function showLoupe(){
-    if(!loupeOn||!hover||drag||!visible){hideLoupe();return;}
+    if(!loupeOn||!hover||drag||!visible||!lastVp){hideLoupe();return;}
+    const dpr=Math.min(MAX_DPR,devicePixelRatio||1),s=Math.round(LOUPE_PX*dpr);
     if(!loupeCanvas){
-      loupeCanvas=document.createElement('canvas');loupeCanvas.id='preview3dLoupe';loupeCanvas.width=loupeCanvas.height=LOUPE_PX;
+      loupeCanvas=document.createElement('canvas');loupeCanvas.id='preview3dLoupe';
       loupeCanvas.hidden=true;document.body.append(loupeCanvas);
     }
-    const r=canvas.getBoundingClientRect(),k=canvas.width/r.width,src=LOUPE/LOUPE_ZOOM*k;
-    const cx=(hover.x-r.left)*k,cy=(hover.y-r.top)*k,ctx=/** @type {CanvasRenderingContext2D} */(loupeCanvas.getContext('2d'));
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(canvas,cx-src/2,cy-src/2,src,src,0,0,LOUPE_PX,LOUPE_PX);
+    if(loupeCanvas.width!==s){loupeCanvas.width=loupeCanvas.height=s;}
+    loupeCanvas.style.width=loupeCanvas.style.height=`${LOUPE_PX}px`;
+    const r=canvas.getBoundingClientRect(),span=LOUPE/LOUPE_ZOOM,sx=r.width/span,sy=r.height/span;
+    const cx=2*(hover.x-r.left)/r.width-1,cy=1-2*(hover.y-r.top)/r.height;
+    // Maps the NDC point under the pointer to the centre and scales the square loupe area up to fill the buffer.
+    const magnify=new Float32Array([sx,0,0,0, 0,sy,0,0, 0,0,1,0, -sx*cx,-sy*cy,0,1]);
+    loupeTargets(s);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,loupeMsFbo);drawScene(mul(magnify,lastVp),s,s);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,loupeMsFbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,loupeOutFbo);
+    gl.blitFramebuffer(0,0,s,s,0,0,s,s,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,loupeOutFbo);
+    const px=new Uint8Array(s*s*4);gl.readPixels(0,0,s,s,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    // readPixels returns the bottom row first; the 2D canvas wants the top row first.
+    const ctx=/** @type {CanvasRenderingContext2D} */(loupeCanvas.getContext('2d')),img=ctx.createImageData(s,s);
+    for(let y=0;y<s;y++)img.data.set(px.subarray((s-1-y)*s*4,(s-y)*s*4),y*s*4);
+    ctx.putImageData(img,0,0);
     loupeCanvas.style.left=`${hover.x+16}px`;loupeCanvas.style.top=`${hover.y+16}px`;loupeCanvas.hidden=false;
   }
   function hideLoupe(){if(loupeCanvas)loupeCanvas.hidden=true;}
+  // Framebuffers for the loupe: a multisampled one it draws into, and a plain texture-backed one it is resolved into and read from.
+  let loupeSize=0;
+  /** @type {WebGLFramebuffer|null} */
+  let loupeMsFbo=null;
+  /** @type {WebGLFramebuffer|null} */
+  let loupeOutFbo=null;
+  /** @type {WebGLRenderbuffer[]} */
+  let loupeRbs=[];
+  /** @type {WebGLTexture|null} */
+  let loupeTex=null;
+  function loupeTargets(/** @type {number} */ s){
+    if(s===loupeSize)return;
+    loupeSize=s;
+    // Release the buffers of the previous size before making new ones, so resizes do not leak GPU memory.
+    for(const rb of loupeRbs)gl.deleteRenderbuffer(rb);
+    if(loupeTex)gl.deleteTexture(loupeTex);
+    if(loupeMsFbo)gl.deleteFramebuffer(loupeMsFbo);
+    if(loupeOutFbo)gl.deleteFramebuffer(loupeOutFbo);
+    const samples=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
+    loupeMsFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,loupeMsFbo);
+    const colour=gl.createRenderbuffer(),depth=gl.createRenderbuffer();loupeRbs=[colour,depth];
+    gl.bindRenderbuffer(gl.RENDERBUFFER,colour);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.RGBA8,s,s);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,colour);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.DEPTH_COMPONENT16,s,s);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    loupeOutFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,loupeOutFbo);
+    const out=gl.createTexture();loupeTex=out;gl.bindTexture(gl.TEXTURE_2D,out);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,s,s,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,out,0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
   // The shares of the view's width and height the design's bounds cover, from the same matrix the design is drawn with (1 is the
   // full width or height).
   /** @param {Float32Array} vp */
@@ -186,11 +232,22 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
     return {w:(Math.max(...xs)-Math.min(...xs))/2,h:(Math.max(...ys)-Math.min(...ys))/2};
   }
+  // The main view's buffer is the canvas's CSS size times the screen's pixel ratio, so a 3x phone draws every thread at full density.
+  const MAX_DPR=4;
+  /** @type {Float32Array|null} */
+  let lastVp=null;
   function draw(){
-    raf=0;if(!visible)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}const dpr=Math.min(2,devicePixelRatio||1),w=
-      Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const vp=matrix(w/h);
+    raf=0;if(!visible)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
+    const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);drawScene(lastVp,w,h);
+    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
+      canvas.dataset.zoom=zoom.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
+  }
+  // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
+  function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h){
+    gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);gl.uniformMatrix4fv(u.fvp,false,vp);
       gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
@@ -204,9 +261,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
-    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
-      canvas.dataset.zoom=zoom.toFixed(3);const span=designSpan(vp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
   }
   const schedule=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw);};
   /** @type {{x: number, y: number, id: number}|null} */
