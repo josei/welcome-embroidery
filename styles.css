@@ -1146,8 +1146,11 @@ body{height:100dvh;min-height:0;overflow:hidden}
    border and fill made the tapped Shape tile look selected next to the active tool, so under touch the hover state is not
    drawn on a control that is not armed. A control that has keyboard focus after its box closed shows no ring or tooltip
    (data-quiet-focus, set by focusQuietly in CanvasTextEditor.tsx). The 3D hint stays on one line at phone widths. */
-html[data-input="touch"] .icon-button:not(.active-tool):hover{background:transparent;border-color:transparent;color:#66726c}
-html[data-input="touch"] .tool-row .icon-button:not(.active-tool):hover{background:#f6f7f5;border-color:transparent;color:#66726c}
+/* One tap highlight for every tablet chrome control: the browser's grey box would stand in for the control's own pressed fill. */
+.chrome-control,.chrome-state,.segmented button,.row-btn,.object-row,.timeline-marker,#seek{-webkit-tap-highlight-color:transparent}
+/* The sticky hover a tap leaves is dropped, except while the finger is still down (:active keeps the pressed fill), and never on a disabled control. */
+html[data-input="touch"] .icon-button:not(.active-tool):not(:disabled):hover:not(:active){background:transparent;border-color:transparent;color:#66726c}
+html[data-input="touch"] .tool-row .icon-button:not(.active-tool):not(:disabled):hover:not(:active){background:#f6f7f5;border-color:transparent;color:#66726c}
 [data-quiet-focus]:focus-visible{outline:none}
 /* A tool tile keeps its grey fill when it is the quiet-focus control, so the dock looks the same after an action. */
 .tool-row .icon-button[data-quiet-focus]:not(.active-tool):focus-visible{background:#f6f7f5}
