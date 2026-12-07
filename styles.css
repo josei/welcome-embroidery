@@ -1415,11 +1415,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* The toast rises above the bar and the dock on a phone; it is a sibling of the canvas, so it anchors to the main column. */
 @media (max-width:600px) and (orientation:portrait){
 .layout main{position:relative}
-#toast{bottom:calc(52px + 56px + 8px + env(safe-area-inset-bottom));margin-bottom:0}
+#toast{bottom:calc(52px + 56px + 12px + env(safe-area-inset-bottom));margin-bottom:0}
 .layout:has(>aside.panel.sheet-open) #toast{bottom:calc(50dvh + 8px)}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){
-#toast{bottom:60px;margin-bottom:0}
+#toast{bottom:64px;margin-bottom:0}
 .layout:has(>aside.panel.sheet-open) #toast{bottom:calc(50dvh + 8px)}
 /* The side panel covers the right of the canvas, so the toast centres in the strip left of it, between the tool rail and the panel. */
 .layout:has(>.sheet-open) #toast{left:92px;right:328px;transform:none;width:auto;max-width:none}
@@ -1428,6 +1428,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .canvas .landscape-rail .chrome-tile{width:100%;height:44px;min-height:44px;flex:none;padding:2px 0}
 /* The canvas column fills the layout below the top bar and ends at the context bar. */
 .layout main>.canvas{flex:1 1 0;height:auto;min-height:0}
+}
+/* On a portrait tablet the context bar is the bottom row of the screen. The toast keeps a clear gap above its top edge, so it
+   floats over the canvas rather than resting on the bar's tiles. */
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+#toast{margin-bottom:64px}
 }
 /* The phone top bar (a phone in portrait, or a landscape phone): one row of 44 px controls on a bar --top-bar-h tall. The design name
    is one 44 px field with two lines, the name and its save mark on the first and the stitch count on the second. The input covers the
