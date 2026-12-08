@@ -132,6 +132,7 @@ export function mountSimulation() {
   };
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
   previewActions.resetCamera = () => { if (preview3d.available) preview3d.reset(); setPreviewState({orbited: false}); };
+  previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();

@@ -19,12 +19,13 @@ export function PreviewViews() {
  );
 }
 
-// The 3D tiles: Pull (a toggle), Loupe (a toggle for devices with a hovering pointer, since a finger never hovers) and Reset.
+// The 3D tiles: Pull (a toggle), Loupe (a toggle for devices with a hovering pointer, since a finger never hovers), Wave and Reset.
 export function PreviewTiles() {
  const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
  const pullLabel = t('Show pull for the fabric');
  const loupeLabel = t('Loupe 8×');
  const resetLabel = t('Reset the camera');
+ const waveLabel = t('Wave the cloth');
  const touch = useSyncExternalStore(inputMode.subscribe, inputMode.get) === 'touch';
  // A touch screen has no double-click, so the reset tooltip names the gesture the device has.
  const resetHint = touch ? t('Double-tap to reset') : t('Double-click to reset');
@@ -34,6 +35,7 @@ export function PreviewTiles() {
     onClick={() => previewActions.choosePull(!preview.pull)} />
    <ChromeTile id="showLoupe" className="hover-only" icon="loupe" label={t('Loupe')} name={loupeLabel} selected={preview.loupe} pressed={preview.loupe}
     onClick={() => previewActions.chooseLoupe(!preview.loupe)} />
+   <ChromeTile id="previewWave" icon="wave" label={t('Wave')} name={waveLabel} onClick={() => previewActions.waveCloth()} />
    <ChromeTile id="previewReset" icon="view-cube" label={t('Reset')} name={resetLabel}
     title={resetHint} onClick={() => previewActions.resetCamera()} />
   </div>

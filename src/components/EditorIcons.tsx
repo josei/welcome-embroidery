@@ -134,6 +134,9 @@ export function EditorIcons() {
         <symbol id={"i-view-cube"} viewBox={"0 0 24 24"}>
           <path d={"M12 3 20 7.5v9L12 21l-8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9"} />
         </symbol>
+        <symbol id={"i-wave"} viewBox={"0 0 24 24"}>
+          <path d={"M2 8c2.5-3 5-3 7 0s4.5 3 7 0 4-2.5 6 0M2 16c2.5-3 5-3 7 0s4.5 3 7 0 4-2.5 6 0"} />
+        </symbol>
         <symbol id={"i-pull"} viewBox={"0 0 24 24"}>
           <path d={"M7 7h10v10H7ZM3 12h4M17 12h4M5 10l-2 2 2 2M19 10l2 2-2 2"} />
         </symbol>

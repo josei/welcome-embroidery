@@ -61,7 +61,7 @@ async function touchSession(page){
 test.describe('mouse',()=>{
  test('a drag orbits and leaves the target where it was',async({page})=>{
   const canvas=await openPreview(page);const before=await camera(canvas);
-  const box=await canvas.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+  const box=await canvas.boundingBox();const {x,y}=emptySpot(box);
   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+80,y,{steps:8});await page.mouse.up();
   const after=await camera(canvas);
   expect(after.yaw,'dragging right turns the design').not.toBeCloseTo(before.yaw,2);
@@ -118,7 +118,7 @@ test.describe('touch',()=>{
  test('one finger orbits and leaves the target where it was',async({page})=>{
   const canvas=await openPreview(page);const cdp=await touchSession(page);
   const before=await camera(canvas);const box=await canvas.boundingBox();
-  const x=box.x+box.width/2,y=box.y+box.height/2;
+  const {x,y}=emptySpot(box);
   await touch(cdp,'touchStart',[{x,y}]);
   for(let i=1;i<=8;i++)await touch(cdp,'touchMove',[{x:x+10*i,y}]);
   await touch(cdp,'touchEnd',[]);
@@ -161,9 +161,12 @@ test.describe('touch',()=>{
  });
 });
 
+// A point at the canvas's top-left corner, where the fabric does not reach at the default view. A press there orbits; a press on the fabric dents it.
+function emptySpot(box){return {x:box.x+6,y:box.y+6};}
+
 // Turns the design by dragging the mouse left or right: each pixel turns it 0.008 radians, so 196 px is about a quarter turn.
 async function orbitBy(page,canvas,px){
- const box=await canvas.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+ const box=await canvas.boundingBox();const {x,y}=emptySpot(box);
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+px,y,{steps:10});await page.mouse.up();
 }
 

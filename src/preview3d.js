@@ -1,11 +1,23 @@
 // @ts-check
+import {createCloth, CLOTH_CELLS} from './cloth.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
-// soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
-// right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button, Shift-drag, or two fingers, double-click to reset.
+// soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). The fabric is cloth: press on it to dent
+// it under the finger, drag to move the dent, and the cloth ripples and settles back (the Wave tile shakes the whole piece). Orbit by dragging the empty
+// space around the fabric (drag right to turn it right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button,
+// Shift-drag, or two fingers, double-click to reset.
 // Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe redraws the scene magnified under the pointer.
+// The cloth's height (mm) at a point of the frame, read from the node texture the simulation fills and bilinear between its nodes.
+const CLOTH_GLSL=`uniform highp sampler2D u_cloth;uniform vec4 u_rect;
+float clothAt(vec2 p){
+  vec2 g=clamp((p-u_rect.xy)/u_rect.zw*${CLOTH_CELLS}.,0.,${CLOTH_CELLS}.);
+  ivec2 i=ivec2(min(floor(g),vec2(${CLOTH_CELLS-1}.)));vec2 f=g-vec2(i);
+  float a=texelFetch(u_cloth,i,0).r,b=texelFetch(u_cloth,i+ivec2(1,0),0).r,c=texelFetch(u_cloth,i+ivec2(0,1),0).r,d=texelFetch(u_cloth,i+ivec2(1,1),0).r;
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+}`;
 const VERT=`#version 300 es
 precision highp float;
+${CLOTH_GLSL}
 layout(location=0) in vec2 a_corner;      // x: 0/1 along the segment, y: -1/1 across it
 layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, sequence 0..1
@@ -15,7 +27,7 @@ void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
   float w=u_width*(u_shadow.x>0.?1.5:1.);
   vec2 p=mix(a_seg.xy,a_seg.zw,a_corner.x)+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
-  float z=u_shadow.x>0.?0.:u_lift*a_color.a+w*.18;
+  float z=clothAt(p)+(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18);
   v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;
@@ -38,11 +50,19 @@ void main(){
   vec3 c=v_color*(.24+.78*diff)*ao*fiber+vec3(1.,.97,.9)*spec*mix(.5,1.,diff);
   o=vec4(c,edge*u_alpha);
 }`;
+// The fabric is a grid of CLOTH_CELLS squares, each two triangles; its nodes sit at the cloth's heights, and the slope there tilts the shading.
 const FABRIC_VERT=`#version 300 es
-precision highp float;layout(location=0) in vec2 a_corner;uniform mat4 u_vp;uniform vec4 u_rect;out vec2 v_mm;
-void main(){vec2 p=u_rect.xy+a_corner*u_rect.zw;v_mm=p;gl_Position=u_vp*vec4(p,0.,1.);}`;
+precision highp float;layout(location=0) in vec2 a_node;uniform mat4 u_vp;
+out vec2 v_mm;out vec3 v_world;out vec2 v_slope;
+${CLOTH_GLSL}
+void main(){
+  vec2 p=u_rect.xy+a_node/${CLOTH_CELLS}.*u_rect.zw;float z=clothAt(p);
+  vec2 ex=vec2(u_rect.z/${CLOTH_CELLS}.,0.),ey=vec2(0.,u_rect.w/${CLOTH_CELLS}.);
+  v_slope=vec2((clothAt(p+ex)-clothAt(p-ex))/(2.*ex.x),(clothAt(p+ey)-clothAt(p-ey))/(2.*ey.y));
+  v_mm=p;v_world=vec3(p,z);gl_Position=u_vp*vec4(p,z,1.);
+}`;
 const FABRIC_FRAG=`#version 300 es
-precision highp float;in vec2 v_mm;uniform vec4 u_rect;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;
+precision highp float;in vec2 v_mm;in vec3 v_world;in vec2 v_slope;uniform vec4 u_rect;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;
 uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
 // Integer hash: stable at any coordinate, unlike fract(sin()) whose argument loses precision far from the origin.
 float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p))+ivec2(40000));uint h=q.x*1597334677u^q.y*3812015801u;h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h)*(1./4294967296.);}
@@ -138,8 +158,8 @@ void main(){
   }
   // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
   float s=lod(period,fw);
-  vec3 L=normalize(u_light),V=normalize(u_eye-vec3(v_mm,0.)),H=normalize(L+V);
-  vec3 N=normalize(mix(vec3(0,0,1),y.n,s));
+  vec3 L=normalize(u_light),V=normalize(u_eye-v_world),H=normalize(L+V);
+  vec3 N=normalize(mix(vec3(0,0,1),y.n,s)+vec3(-v_slope,0.));
   float diff=max(dot(N,L),0.);float th=dot(y.t,H);float kk=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*s;
   float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
   float tone=mix(avgTone,y.tone,s);
@@ -151,9 +171,17 @@ void main(){
   o=vec4(base*mix(.88,1.,rim),1.);
 }`;
 // Fabric textures by index: the shader branches on it, woven (0) keeps the plain weave.
+// The fabric's triangles: one quad per cloth cell, as node coordinates (0 to CLOTH_CELLS) the vertex shader scales to the frame.
+const FABRIC_MESH=(()=>{const C=CLOTH_CELLS,a=new Float32Array(C*C*12);let k=0;
+  for(let j=0;j<C;j++)for(let i=0;i<C;i++)for(const [x,y] of [[i,j],[i+1,j],[i,j+1],[i+1,j],[i+1,j+1],[i,j+1]]){a[k++]=x;a[k++]=y;}
+  return a;})();
+// The 3D view's frame rim, in mm, around the hoop: the cloth covers the frame.
+const RIM=3;
 /** @type {Record<string, number>} */
 const FABRIC_INDEX={woven:0,knit:1,towel:2,denim:3};
 const LOUPE=150,LOUPE_ZOOM=8,LOUPE_PX=300,SPIN_STEP=.008;
+// The simulation advances by this much per drawn frame, at 60 frames a second.
+const FRAME_SECONDS=1/60;
 const hex=(/** @type {any} */ c)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');
 const v=m?parseInt(m[1],16):0x527461;
 return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];
@@ -204,6 +232,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** @type {any} */ let talpha=null;
   /** @type {any} */ let flight=null;
   /** @type {any} */ let feye=null;
+  /** @type {any} */ let clothTex=null;
+  /** @type {any} */ let uClothFabric=null;
+  /** @type {any} */ let uClothThread=null;
+  /** @type {any} */ let uRectThread=null;
   // Creates the programs, buffers, vertex arrays, uniform locations and textures. It runs again when the browser restores a lost context.
   function initGl(){
     threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
@@ -211,7 +243,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const quad=new Float32Array([0,-1,1,-1,0,1,1,1]);
     quadBuf=gl.createBuffer();instBuf=gl.createBuffer();fabBuf=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER,FABRIC_MESH,gl.STATIC_DRAW);
     vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
@@ -223,12 +255,20 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
     ffabric=U(fabricProg,'u_fabric');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
+    uClothFabric=U(fabricProg,'u_cloth');uClothThread=U(threadProg,'u_cloth');uRectThread=U(threadProg,'u_rect');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
+    // The cloth's node heights, one float per node, read with texelFetch so no float filtering is needed.
+    clothTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,clothTex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   }
   try{initGl();}catch(error){console.warn('Thread preview disabled:',/** @type {any} */(error).message);
   return {available:false};
   }
   let count=0,shown=-1,hoop={w:110,h:110},extent=120,yaw=0,tilt=.95,zoom=1,visible=false,raf=0;
+  // The cloth covers the frame around the hoop. It is rebuilt when the plan's hoop or stitches change.
+  let cloth=createCloth(-hoop.w/2-RIM,-hoop.h/2-RIM,hoop.w+2*RIM,hoop.h+2*RIM);
+  /** @type {any} */ let clothShown=null;let clothVer=-1;
   // The share of the view's tighter axis the design's bounds fill at rest: a 14 % margin to each edge.
   const FRAME_FILL=.72;
   /** @type {number[]} */
@@ -391,22 +431,40 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let lastVp=null;
   function draw(){
     raf=0;if(!visible||lost)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
+    // The cloth moves on while it is pressed, waved or not yet flat; the frame loop keeps running until it is still.
+    cloth.advance(FRAME_SECONDS);
+    if(!raf&&cloth.active())raf=requestAnimationFrame(draw);
+    if(clothShown!==cloth||clothVer!==cloth.version){uploadCloth();}
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);drawScene(lastVp,w,h);
+    canvas.dataset.dent=cloth.low().toFixed(3);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
   }
+  // Copies the cloth's node heights to the GPU. The texture sits on unit 2, which neither the pull overlay nor the thread uses.
+  function uploadCloth(){
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,clothTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,cloth.nodes,cloth.nodes,0,gl.RED,gl.FLOAT,cloth.heights);
+    clothShown=cloth;clothVer=cloth.version;
+  }
+  // The frame the cloth covers, as x, y, width and height in mm.
+  function frameRect(){return [-hoop.w/2-RIM,-hoop.h/2-RIM,hoop.w+2*RIM,hoop.h+2*RIM];}
+  // Whether a design point (mm) lies on the cloth, so a press there dents it rather than orbiting.
+  function onCloth(/** @type {number[]|null} */ X){
+    if(!X)return false;const [x,y,w,h]=frameRect();return X[0]>=x&&X[0]<=x+w&&X[1]>=y&&X[1]<=y+h;
+  }
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h){
     gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const {eye,light}=lightAndEye();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
-      gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.activeTexture(gl.TEXTURE0);
+    const {eye,light}=lightAndEye();const [fx,fy,fw,fh]=frameRect();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
+      gl.uniform4f(u.frect,fx,fy,fw,fh);gl.uniform1i(uClothFabric,2);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
-      gl.uniform1f(fpullOn,pullOn?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      gl.uniform1f(fpullOn,pullOn?1:0);gl.drawArrays(gl.TRIANGLES,0,CLOTH_CELLS*CLOTH_CELLS*6);
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
+      gl.uniform4f(uRectThread,fx,fy,fw,fh);gl.uniform1i(uClothThread,2);
       gl.uniform1f(u.width,.5);gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
@@ -425,7 +483,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // A lost context draws nothing until the browser restores it; the restored one gets every GL object rebuilt and the scene redrawn.
   canvas.addEventListener('webglcontextlost',(/** @type {any} */ e)=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;hideLoupe();});
   canvas.addEventListener('webglcontextrestored',()=>{
-    lost=false;initGl();pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
+    lost=false;initGl();clothVer=-1;pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
     if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);}
     schedule();
   });
@@ -433,7 +491,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // button or Shift); two pointers pinch: their midpoint pans and their distance zooms about that midpoint.
   /** @type {Map<number, {x: number, y: number}>} */
   const pressed=new Map();
-  /** @type {{x: number, y: number, id: number, pan: boolean}|null} */
+  /** @type {{x: number, y: number, id: number, pan: boolean, dent?: boolean}|null} */
   let drag=null;
   /** @type {{dist: number, x: number, y: number}|null} */
   let pinch=null;
@@ -444,9 +502,15 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     try{canvas.setPointerCapture?.(e.pointerId);}catch{}
     hideLoupe();
     if(pressed.size===2){
+      if(drag)endHold(drag);
       drag=null;const [a,b]=[...pressed.values()];
       pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    }else if(pressed.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId,pan:e.button===2||e.shiftKey};
+    }else if(pressed.size===1){
+      // A press or drag that starts on the cloth dents it under the finger; one that starts on empty space orbits or pans.
+      const pan=e.button===2||e.shiftKey,X=pan?null:designUnder(e.clientX,e.clientY);
+      drag={x:e.clientX,y:e.clientY,id:e.pointerId,pan,dent:false};
+      if(X&&onCloth(X)){drag.dent=true;cloth.press(X[0],X[1]);schedule();}
+    }
   });
   // Safari on iPhone sends its own gesture events for a two-finger pinch, and may also send pointer events for the same fingers.
   // While a gesture is running its scale does the zooming and the pointers only pan, so a pinch never zooms twice.
@@ -463,16 +527,21 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       pinch={dist,x:mx,y:my};schedule();return;
     }
     if(!drag||drag.id!==e.pointerId)return;
+    if(drag.dent){const X=designUnder(e.clientX,e.clientY);if(X)cloth.press(X[0],X[1]);drag.x=e.clientX;drag.y=e.clientY;schedule();return;}
     const dx=e.clientX-px,dy=e.clientY-py;
     if(dx||dy)onCamera(false);
     if(drag.pan)moveView(px,py,e.clientX,e.clientY,1);
     else{yaw-=dx*.008;tilt=Math.max(0,Math.min(1.3,tilt-dy*.006));}
     drag.x=e.clientX;drag.y=e.clientY;schedule();
   });
+  // Ends a drag's cloth contact: a dent let go lets the cloth settle.
+  function endHold(/** @type {{dent?: boolean}} */ d){
+    if(d.dent){d.dent=false;cloth.release();}
+  }
   const end=(/** @type {any} */ e)=>{
     pressed.delete(e.pointerId);
     if(pinch&&pressed.size<2)pinch=null;
-    if(drag&&drag.id===e.pointerId)drag=null;
+    if(drag&&drag.id===e.pointerId){endHold(drag);drag=null;schedule();}
     if(pressed.size===0)gesturing=false;
     // A finger left on the canvas after a pinch carries on orbiting from where it is, without a jump.
     if(!drag&&pressed.size===1){const [id,p]=[...pressed.entries()][0];drag={x:p.x,y:p.y,id,pan:false};}
@@ -516,7 +585,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       }
       design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd.push(segs.length/8);count=segs.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
-        lastSegs=new Float32Array(segs);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);schedule();
+        lastSegs=new Float32Array(segs);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);
+        // A new plan or hoop starts the cloth flat, with the stitched area stiffened.
+        cloth=createCloth(-hoop.w/2-RIM,-hoop.h/2-RIM,hoop.w+2*RIM,hoop.h+2*RIM);cloth.setStitches(segs,8);clothVer=-1;schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
@@ -543,5 +614,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       schedule();
     },
     reset(){reset();schedule();},
+    /** Shakes the cloth once, a travelling swell across the whole piece. */
+    wave(){cloth.wave();schedule();},
   };
 }

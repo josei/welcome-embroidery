@@ -29,9 +29,11 @@ export const previewActions: {
   chooseView: (view: PreviewView) => void;
   chooseLoupe: (on: boolean) => void;
   resetCamera: () => void;
+  waveCloth: () => void;
 } = {
   choosePull() {},
   chooseView() {},
   chooseLoupe() {},
   resetCamera() {},
+  waveCloth() {},
 };

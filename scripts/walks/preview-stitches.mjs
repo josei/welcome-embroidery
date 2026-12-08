@@ -1,5 +1,6 @@
 // Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pan down,
-// pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
+// pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, press the cloth,
+// wave it, go back to 2D.
 import {viewStep, openPanel, closePanel} from '../walk-helpers.mjs';
 
 // Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
@@ -137,6 +138,23 @@ export default {
     }},
     {name: 'reset', run: async page => {
       await page.locator('#previewReset').click();
+    }},
+    {name: 'press-cloth', run: async page => {
+      // A press on the fabric dents it under the finger; the step holds the press so the screenshot shows the dent.
+      const c = await canvasCentre(page);
+      await page.mouse.move(c.x, c.y);
+      await page.mouse.down();
+      await page.waitForTimeout(400);
+    }},
+    {name: 'release-cloth', run: async page => {
+      // Releasing lets the cloth ripple back to flat; the wait lets the ripple show before the screenshot.
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+    }},
+    {name: 'wave-cloth', run: async page => {
+      // The Wave tile sets the whole piece travelling; the wait catches the swell mid-way.
+      await page.locator('#previewWave').click();
+      await page.waitForTimeout(700);
     }},
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
