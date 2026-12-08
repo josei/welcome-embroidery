@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 // On a phone the Menu's Issues row selects the object with the sewing tip, and its warning text shows in the Properties sheet. The
-// issues chip under the design name counts the issues and opens Messages.
+// issues chip under the design name counts the issues and opens the issues sheet, which shows the same words as text.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -28,15 +28,20 @@ test('390x844 es: the Menu Issues row opens the sewing tip with its warning text
  await expect(page.locator('#sewTips')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
 });
 
-test('390x844 es: the status line issues chip counts the issue and opens Messages', async({page})=>{
- page.on('dialog',d=>d.accept());
- await page.setViewportSize({width:390,height:844});
- await openSquareOutsideHoop(page,'es');
- const chip=page.locator('#issuesBtn');
- await expect(chip).toHaveText('1');
- await expect(page.locator('button#issuesBtn')).toHaveCount(1);
- await chip.click();
- await expect(page.locator('#messagesDialog[open]')).toHaveCount(1);
- await page.keyboard.press('Escape');
- await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
-});
+for (const [w,h] of [[390,844],[360,640]]) {
+ test(`${w}x${h} es: the issues chip opens its own warning text, not Messages`, async({page})=>{
+  page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width:w,height:h});
+  await openSquareOutsideHoop(page,'es');
+  const chip=page.locator('#issuesBtn');
+  await expect(chip).toHaveText('1');
+  await expect(page.locator('button#issuesBtn')).toHaveCount(1);
+  await chip.click();
+  await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
+  await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
+  await expect(page.locator('#messagesDialog[open]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#issuesSheet[open]')).toHaveCount(0);
+  await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
+ });
+}

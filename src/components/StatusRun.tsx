@@ -1,8 +1,11 @@
-import {useSyncExternalStore} from 'react';
+import {useRef, useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
 import {statusActions, statusState} from '../statusState.js';
 import {viewMode} from '../viewMode.js';
 import {toastActions} from '../toastState.js';
+import {issuesSheetState} from '../issuesSheetState';
+import {useModalDialog} from './useModalDialog';
+import {CloseButton} from './CloseButton';
 import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu} from '../phoneSheetState.js';
 import {useTabletPortrait} from '../tabletLayoutState.js';
@@ -94,14 +97,35 @@ export function TopStatusLine() {
 }
 
 // The phone top bar's issues button: a top-bar icon button, the same size and style as Undo, with the warning triangle (or the
-// sewing-tip bulb) over the count. It opens Messages, where the issues are listed; hidden when there is nothing to show.
+// sewing-tip bulb) over the count. It opens the issues sheet, which writes the warning and tips out in words; hidden when there is
+// nothing to show.
 export function TopIssues() {
  const s = useSyncExternalStore(statusState.subscribe, statusState.get);
  return (
   <button type="button" id="issuesBtn" className={s.issuesWarning ? 'icon-button chrome-state chrome-control issues-tile warning' : 'icon-button chrome-state chrome-control issues-tile'}
-   hidden={s.issuesHidden} aria-label={s.issuesText} title={`${s.issuesText}\n${s.issuesTitle}`} onClick={() => toastActions.setLogOpen(true)}>
+   hidden={s.issuesHidden} aria-label={s.issuesText} title={`${s.issuesText}\n${s.issuesTitle}`} onClick={() => issuesSheetState.set(true)}>
    <svg className="icon" aria-hidden="true" focusable="false"><use href={s.issuesWarning ? '#i-issues' : '#i-tip'} /></svg>
    <span className="issues-count" aria-hidden="true">{s.issuesCount}</span>
   </button>
+ );
+}
+
+// The issues sheet on a phone: the caption is the count ("1 issue · 2 sewing tips") and the body lists each warning and tip as
+// its own line of text, so the words are visible without hover.
+export function IssuesSheet() {
+ const s = useSyncExternalStore(statusState.subscribe, statusState.get);
+ const open = useSyncExternalStore(issuesSheetState.subscribe, issuesSheetState.get);
+ const ref = useRef<HTMLDialogElement>(null);
+ useModalDialog(ref, open);
+ const lines = s.issuesTitle ? s.issuesTitle.split('\n') : [];
+ return (
+  <dialog id={"issuesSheet"} ref={ref} aria-labelledby={"issuesSheetTitle"} onClose={() => issuesSheetState.set(false)}>
+   <form method={"dialog"}>
+    <div className={"dialog-head"}><h2 id={"issuesSheetTitle"}>{s.issuesText}</h2><CloseButton type={"submit"} /></div>
+    <ul id={"issuesSheetList"} className={"issues-sheet-list"}>
+     {lines.map((line, i) => <li key={i}>{line}</li>)}
+    </ul>
+   </form>
+  </dialog>
  );
 }

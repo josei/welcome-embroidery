@@ -3,6 +3,7 @@ import {useModalDialog} from './useModalDialog';
 import {KeysDialog} from './KeysDialog';
 import {CommandPalette} from './CommandPalette';
 import {MessagesDialog} from './ToastStack';
+import {IssuesSheet} from './StatusRun';
 import {RestoreDialog} from './RestoreDialog';
 import {DiscardDialog} from './DiscardDialog';
 import {SaveAsDialog} from './SaveAsDialog';
@@ -268,6 +269,7 @@ export function EditorOverlays() {
       </form>
     </dialog>
     <MessagesDialog />
+    <IssuesSheet />
     <div id={"openElsewhere"} role={"status"} hidden={true}>
       {"This document is open in another tab. Each tab keeps its own edits and autosave copy."}
     </div>
