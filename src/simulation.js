@@ -219,6 +219,10 @@ export function renderSimulation() {
   editor.autosave?.schedule();
   const shapes = /** @type {HTMLElement} */ (document.getElementById('shapes'));
   shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : viewMode.get() === 'preview' && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
+  // The selection frame and its handles sit in the overlay layer, under the stitches. While the simulation runs they would show
+  // through the thread, so they are hidden until playback pauses or stops.
+  const overlay = /** @type {HTMLElement | null} */ (document.getElementById('overlay'));
+  if (overlay) overlay.style.display = playbackTimer ? 'none' : '';
   const controls = /** @type {HTMLElement} */ (document.getElementById('controls'));
   controls.style.display = viewMode.get() === 'design' ? '' : 'none';
   syncPlaybackControls();
