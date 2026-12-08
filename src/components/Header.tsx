@@ -35,7 +35,7 @@ function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
  // or tablet the save status sits inside the wrapper, after the input, so it follows the name's text.
  return (
   // On a phone the count is the field's second line: the input covers both lines, so a tap on the name or the count renames.
-  <span className={line ? 'name-field chrome-field has-line' : 'name-field chrome-field'} data-shown={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
+  <span className={line ? 'name-field chrome-field has-line' : 'name-field chrome-field'} data-shown={shown} title={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
  );
 }
 
