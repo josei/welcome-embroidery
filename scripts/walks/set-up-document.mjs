@@ -24,7 +24,7 @@ export default {
     {name: 'thread-plan', run: page => page.locator('#secPlan > summary').click()},
     {name: 'replace-thread', run: async page => {
       await page.locator('#planList .plan-thread-btn').first().click();
-      await page.locator('#threadPop .grid button').first().click();
+      await page.locator('#threadPop .thread-grid button').first().click();
     }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
     // Last, on a blank design: it shows the start hint on the canvas. New is hidden at phone widths, so it is pressed at desktop width first.

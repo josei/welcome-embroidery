@@ -44,7 +44,7 @@ for(const [width,height] of SIZES){
   await row.locator('.plan-thread-btn').click();
   await expect(page.locator('#threadPop')).toBeVisible();
   await expect(page.locator('#threadPop .none-btn')).toHaveCount(0);
-  await page.locator('#threadPop .grid button').nth(3).click();
+  await page.locator('#threadPop .thread-grid button').nth(3).click();
   await expect(page.locator('#threadPop')).toBeHidden();
 
   // The toast reads the count replaceThread returned: both rectangles sew in the picked thread.

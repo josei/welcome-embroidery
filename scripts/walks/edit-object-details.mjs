@@ -33,6 +33,16 @@ export default {
       await page.locator('#secStitch').waitFor();
       await page.locator('#secStitch').evaluate(el => el.scrollIntoView({block: 'start'}));
     }},
+    // The thread picker opened from the object's Thread button: a sheet with its close control at phone and tablet sizes, and a
+    // popover on the desktop. Its swatches and the Custom colour fold are seen at each size.
+    {name: 'open-thread-picker', run: async page => {
+      await page.locator('#thread + .thread-btn').click();
+      await page.locator('#threadPop').waitFor();
+    }},
+    {name: 'close-thread-picker', run: async page => {
+      await page.locator('#threadPop [data-close-control]').click();
+      await page.locator('#threadPop').waitFor({state: 'hidden'});
+    }},
     // The shape and path tools: the fold opens, and the sheet is scrolled back to its top so the fold's first row shows.
     {name: 'open-shape-tools', run: async page => {
       await openFold(page, '#secPath');

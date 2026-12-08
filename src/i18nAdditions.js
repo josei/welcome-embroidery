@@ -156,5 +156,6 @@ export const ES_ADDITIONS={
 'Start here: pick a tool below, or open an SVG or embroidery file.':'Empieza aquí: elige una herramienta abajo, o abre un SVG o un archivo de bordado.',
 'Nothing selected. Tap an object to select it, tap another to add it, or pick a tool below.':'Nada seleccionado. Toca un objeto para seleccionarlo, toca otro para añadirlo o elige una herramienta abajo.',
 'Nothing selected. Click an object, drag a box around several, or pick a tool below.':'Nada seleccionado. Haz clic en un objeto, arrastra un recuadro alrededor de varios o elige una herramienta abajo.',
+'No thread':'Ninguno','Custom colour':'Personalizado','Use this colour':'Usar este color',
 };
 

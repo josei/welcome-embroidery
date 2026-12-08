@@ -247,7 +247,7 @@ for(const [width,height] of SIZES){
   await button.click();
   await expect(page.locator('#threadPop')).toBeVisible();
   // The fourth colour of the palette is the pick. Its hex is read from the swatch, so the test follows the palette's order.
-  const choice=page.locator('#threadPop .grid button').nth(3);
+  const choice=page.locator('#threadPop .thread-grid button').nth(3);
   const [r,g,b]=(await choice.evaluate(el=>getComputedStyle(el).backgroundColor)).match(/\d+/g).map(Number);
   const REPLACEMENT='#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('');
   expect(REPLACEMENT).not.toBe(X);

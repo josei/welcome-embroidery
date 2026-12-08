@@ -1,25 +1,36 @@
 import {useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {THREAD_PALETTE, recents, remember} from '../threadPalette.js';
+import {THREAD_PALETTE, recents, remember, threadName} from '../threadPalette.js';
 import {closeThreadPopover, threadPopoverState} from '../threadPopoverState.js';
-// The thread colour picker, rendered by React once for every thread select. Ids and classes match the picker it replaced,
-// because the styles and the tests use them.
+import {CloseButton} from './CloseButton';
+// The thread colour picker, rendered by React once for every thread select. It is a sheet with the same frame as the font
+// picker: at phone and tablet widths it takes the Properties sheet's box, and on desktop it is a popover beside its button
+// with smaller swatches. Ids and classes match the picker it replaced, because the styles and the tests use them.
+const TOUCH_MAX_WIDTH = 1024;
+
 export function ThreadPopover() {
  const {owner, anchor} = useSyncExternalStore(threadPopoverState.subscribe, threadPopoverState.get);
  const ref = useRef<HTMLDivElement>(null);
- const [place, setPlace] = useState({left: 0, top: 0});
+ const [place, setPlace] = useState<{left: number; top: number; width?: number; height?: number}>({left: 0, top: 0});
+ const [hover, setHover] = useState<string | null>(null);
+ const [hexText, setHexText] = useState('');
  const cur = (owner?.value || '').toLowerCase();
  const valid = /^#[0-9a-f]{6}$/.test(cur);
- const [colour, setColour] = useState('#527461');
- const [hexText, setHexText] = useState('');
  useEffect(() => {
-  setColour(valid ? cur : '#527461');
   setHexText(valid ? cur : '');
+  setHover(null);
  }, [owner?.id, cur, valid]);
- // Place the picker beside its button, after it has been drawn so its size is known.
+ // At phone and tablet widths the sheet takes the Properties sheet's box; on desktop it sits beside its button, after it has
+ // been drawn so its size is known.
  useLayoutEffect(() => {
   const pop = ref.current;
-  if (!owner || !anchor || !pop) return;
+  if (!owner || !pop) return;
+  if (window.innerWidth <= TOUCH_MAX_WIDTH) {
+   const box = document.getElementById('inspector')?.getBoundingClientRect();
+   if (box) setPlace({left: box.left, top: box.top, width: box.width, height: box.height});
+   return;
+  }
+  if (!anchor) return;
   const h = pop.offsetHeight, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
   setPlace({
    left: Math.max(6, Math.min(vw - pop.offsetWidth - 6, anchor.right - pop.offsetWidth)),
@@ -57,30 +68,48 @@ export function ThreadPopover() {
   const v = hexText.trim().toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(v)) pick(v);
  };
- const recent = owner ? recents() : [];
+ // Colours the user picked before and the palette does not hold, so a custom colour is kept for the next pick.
+ const saved = owner ? recents().filter(hex => !THREAD_PALETTE.some(([, x]) => x === hex)) : [];
+ const shown = hover ?? (owner?.value ? threadName(owner.value) : t('No thread'));
+ const swatch = (hex: string, name: string, key: string) => (
+  <button key={key} type="button" className="thread-swatch" data-hex={hex} style={{background: hex}} title={name} aria-label={name}
+   aria-pressed={hex === cur} onClick={() => pick(hex)} onPointerEnter={() => setHover(name)} onFocus={() => setHover(name)}
+   onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)} />
+ );
  return (
-  <div id="threadPop" ref={ref} role="dialog" aria-label={t('Choose a thread color')} hidden={!owner} style={{left: place.left, top: place.top}}>
+  <div id="threadPop" ref={ref} role="dialog" aria-label={t('Choose a thread color')} hidden={!owner} className="picker-sheet thread-sheet"
+   style={{left: place.left, top: place.top, width: place.width, height: place.height}}>
    {owner && (
     <>
-     {owner.allowNone !== false && <button type="button" className="none-btn" onClick={() => pick('')}>{t('None')}</button>}
-     <div className="grid">
-      {THREAD_PALETTE.map(([name, hex]) => (
-       <button key={hex} type="button" style={{background: hex}} title={t(name)} aria-label={t(name)} aria-pressed={hex === cur} onClick={() => pick(hex)} />
-      ))}
+     <div className="sheet-head thread-head">
+      <span className="picker-caption">{t('Thread')}</span>
+      <CloseButton onClick={() => closeThreadPopover(true)} />
      </div>
-     {recent.length > 0 && (
-      <>
-       <h5>{t('Recent')}</h5>
-       <div className="grid">
-        {recent.map(hex => <button key={hex} type="button" style={{background: hex}} title={hex} aria-label={hex} onClick={() => pick(hex)} />)}
+     <div className="thread-current">
+      <span className={owner.value ? 'sw' : 'sw none'} style={owner.value ? {background: owner.value} : undefined} aria-hidden="true" />
+      <span className="thread-current-name">{owner.value ? threadName(owner.value) : t('No thread')}</span>
+     </div>
+     <div className="thread-body">
+      <div className="thread-grid">
+       {owner.allowNone !== false && (
+        <button type="button" className="thread-swatch none-btn" aria-pressed={!cur} aria-label={t('No thread')} title={t('No thread')}
+         onClick={() => pick('')} onPointerEnter={() => setHover(t('No thread'))} onPointerLeave={() => setHover(null)}
+         onFocus={() => setHover(t('No thread'))} onBlur={() => setHover(null)} />
+       )}
+       {THREAD_PALETTE.map(([name, hex]) => swatch(hex, t(name), hex))}
+       {saved.map(hex => swatch(hex, hex, `saved-${hex}`))}
+      </div>
+      <p className="thread-name" aria-live="polite">{shown}</p>
+      <details className="thread-custom">
+       <summary>{t('Custom colour')}</summary>
+       <div className="thread-hex">
+        <input type="text" value={hexText} placeholder="#rrggbb" maxLength={7} aria-label={t('Hex color')} onChange={e =>
+          setHexText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); useTyped(); } }} />
+        <button type="button" className="thread-apply" aria-label={t('Use this colour')} title={t('Use this colour')} onClick={useTyped}>
+         <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-apply" /></svg>
+        </button>
        </div>
-      </>
-     )}
-     <div className="custom">
-      <input type="color" value={colour} aria-label={t('Custom color')} onChange={e => { setColour(e.target.value); setHexText(e.target.value); }} />
-      <input type="text" value={hexText} placeholder="#rrggbb" maxLength={7} aria-label={t('Hex color')} onChange={e =>
-        setHexText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); useTyped(); } }} />
-      <button type="button" onClick={useTyped}>{t('Use')}</button>
+      </details>
      </div>
     </>
    )}

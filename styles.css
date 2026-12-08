@@ -264,13 +264,40 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .thread-btn{display:flex;align-items:center;gap:8px;width:120px;padding:5px 8px!important;border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;font:inherit;cursor:pointer}
 .thread-btn .sw{width:16px;height:16px;border-radius:50%;border:1px solid #0003;flex:none}.thread-btn .sw.none{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 50%/8px 8px}.thread-btn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-body)}
 .thread-btn:disabled{opacity:.5;cursor:default}
-#threadPop{position:fixed;z-index:99990;width:272px;padding:10px;background:#fff;border:1px solid #d8ddd6;border-radius:10px;box-shadow:0 10px 36px #0003}
-#threadPop[hidden]{display:none}
-#threadPop .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
-#threadPop .grid button{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #0003}#threadPop .grid button[aria-pressed=true]{outline:2px solid var(--teal);outline-offset:-2px}
-#threadPop h5{margin:8px 0 5px;font-size:var(--fs-caption);letter-spacing:.07em;text-transform:uppercase;color:#66726c}
-#threadPop .custom{display:flex;gap:6px;align-items:center;margin-top:8px}#threadPop .custom input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--field-line);border-radius:6px}#threadPop .custom input[type=text]{width:90px}
-#threadPop .none-btn{margin-bottom:6px;font-size:var(--fs-body)}
+/* The thread picker takes the font picker's sheet frame (.picker-sheet): a 272 px popover beside its button on desktop, and at
+   phone and tablet widths a sheet over the Properties sheet's box, flat with no radius or shadow, as the font picker is. */
+.picker-sheet{position:fixed;z-index:99990;display:flex;flex-direction:column;gap:8px;width:272px;padding:10px;background:#fff;border:1px solid #d8ddd6;border-radius:10px;box-shadow:0 10px 36px #0003;overflow:hidden;box-sizing:border-box}
+.picker-sheet[hidden]{display:none}
+.picker-sheet .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0}
+.picker-sheet .picker-caption{font-size:var(--fs-caption);font-weight:var(--fw-emphasis);letter-spacing:.04em;color:var(--mute-text);text-transform:uppercase}
+.thread-current{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-body);color:#1d2925}
+.thread-current .sw{width:24px;height:24px;border-radius:50%;border:1px solid #0003;flex:none}
+.thread-current .sw.none,.thread-swatch.none-btn{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 50%/8px 8px}
+.thread-current-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread-body{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden}
+/* The swatches are 28 px on desktop; a swatch's ring is drawn inside its own box, so it never spills into the next swatch. */
+.thread-grid{display:grid;grid-template-columns:repeat(auto-fill,28px);justify-content:space-between;gap:6px}
+.thread-swatch{width:28px;height:28px;padding:0;border:1px solid #0003;border-radius:50%;background-clip:padding-box;cursor:pointer}
+.thread-swatch:hover{border-color:#7b9a89}
+.thread-swatch[aria-pressed=true],.thread-swatch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.thread-name{margin:0;min-height:1.4em;font-size:var(--fs-body);color:var(--mute-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread-custom summary{cursor:pointer;font-size:var(--fs-body);color:#3c423e;padding:4px 0}
+.thread-hex{display:flex;gap:6px;align-items:center;margin-top:6px;min-width:0}
+.thread-hex input{flex:1 1 auto;min-width:0;height:32px;padding:0 8px;border:1px solid var(--field-line);border-radius:6px;background:#fff;font:inherit;font-size:var(--fs-body);color:#1d2925}
+.thread-apply{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--field-line);border-radius:6px;background:#fff;cursor:pointer}
+.thread-apply:hover{border-color:#7b9a89}.thread-apply:active{background:var(--teal-soft);border-color:var(--teal)}
+.thread-apply .icon{width:16px;height:16px}
+.thread-apply:focus-visible,.thread-custom summary:focus-visible,.thread-hex input:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+/* Phone and tablet: the thread picker is a sheet with the font picker's frame, and its swatches and fields are 40 px and 44 px
+   touch targets. The sheet is placed over the Properties sheet from the script, so its box and the font picker's match. */
+@media (max-width:1024px){
+.picker-sheet{left:0;top:0;width:320px;padding:10px 12px 12px;border:0;border-radius:0;box-shadow:none;z-index:40}
+.picker-sheet .sheet-head{min-height:44px}
+.thread-grid{grid-template-columns:repeat(auto-fill,40px);gap:8px}
+.thread-swatch{width:40px;height:40px}
+.thread-hex input,.thread-apply,.thread-custom summary{min-height:44px;height:44px}
+.thread-custom summary{display:flex;align-items:center}
+}
 #restoreDialog [hidden]{display:none!important}
 #discardDialog{width:380px}#discardDialog .discard-actions{justify-content:flex-end}#discardDialog .danger{color:#fff;background:#b42318;border-color:#b42318}#discardDialog .primary{color:#fff;background:var(--primary-fill);border-color:var(--primary-fill)}#discardDialog [hidden]{display:none!important}
 

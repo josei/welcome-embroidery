@@ -24,6 +24,7 @@ const pickFormat=async(page,fmt)=>{if(!(await page.locator(`#format option[value
 const pickTile=async(page,choice,value,{force=false}={})=>{await page.locator(choice).click();await page.locator(`.form-choice-pop [data-value="${value}"]`).click({force});};
 // A fold that is closed by default: opened for a test that reads the rows inside it.
 const openFold=(page,id)=>page.evaluate(i=>{document.getElementById(i).open=true;},id);
+const openCustom=async page=>{const fold=page.locator('#threadPop .thread-custom');if(!(await fold.evaluate(el=>el.open)))await fold.locator('summary').click();};
 const newDesign=async page=>{await page.locator('#new').click();if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();};
 // Moves the second object onto the first, so two shapes added with no drag overlap. Adds now land in separate slots.
 const stackOnFirst=async page=>{const rows=page.locator('.object-row');await rows.nth(0).click();const x=await page.locator('#posX').inputValue(),y=await page.locator('#posY').inputValue();
@@ -1294,13 +1295,13 @@ test('3D preview views: close-up and turntable change the camera, the loupe magn
 test('thread colors: swatch palette, custom color, recent colors, None for blends',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await page.locator('#rect').click();
- const btn=page.locator('#thread + .thread-btn');await expect(btn).toContainText('Forest');await btn.click();await expect(page.locator('#threadPop')).toBeVisible();expect(await page.locator('#threadPop .grid button').count()).toBeGreaterThanOrEqual(48);
- await page.locator('#threadPop .grid button[title="Red"]').click();await expect(page.locator('#threadPop')).toBeHidden();await expect(page.locator('#thread')).toHaveValue('#c8281e');await expect(btn).toContainText('Red');
+ const btn=page.locator('#thread + .thread-btn');await expect(btn).toContainText('Forest');await btn.click();await expect(page.locator('#threadPop')).toBeVisible();expect(await page.locator('#threadPop .thread-grid button').count()).toBeGreaterThanOrEqual(48);
+ await page.locator('#threadPop .thread-grid button[title="Red"]').click();await expect(page.locator('#threadPop')).toBeHidden();await expect(page.locator('#thread')).toHaveValue('#c8281e');await expect(btn).toContainText('Red');
  const id=await page.locator('.object-row.selected').getAttribute('data-id');await expect(page.locator(`#shapes [data-id="${id}"]`)).toHaveAttribute('fill','#c8281e');
- await btn.click();await page.locator('#threadPop input[type=text]').fill('#123abc');await page.locator('#threadPop input[type=text]').press('Enter');await expect(page.locator('#thread')).toHaveValue('#123abc');await expect(page.locator(`#shapes [data-id="${id}"]`)).toHaveAttribute('fill','#123abc');
- await btn.click();await expect(page.locator('#threadPop h5')).toContainText('Recent');await page.keyboard.press('Escape');await expect(page.locator('#threadPop')).toBeHidden();
+ await btn.click();await openCustom(page);await page.locator('#threadPop input[type=text]').fill('#123abc');await openCustom(page);await page.locator('#threadPop input[type=text]').press('Enter');await expect(page.locator('#thread')).toHaveValue('#123abc');await expect(page.locator(`#shapes [data-id="${id}"]`)).toHaveAttribute('fill','#123abc');
+ await btn.click();await expect(page.locator('#threadPop .thread-name')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#threadPop')).toBeHidden();
  // None for the blend colour
- await openFold(page,'blendRow');const blend=page.locator('#blendThread + .thread-btn');await expect(blend).toContainText('None');await blend.click();await page.locator('#threadPop .grid button[title="Gold"]').click();await expect(page.locator('#blendThread')).toHaveValue('#c9962b');await blend.click();await page.locator('#threadPop .none-btn').click();await expect(page.locator('#blendThread')).toHaveValue('');
+ await openFold(page,'blendRow');const blend=page.locator('#blendThread + .thread-btn');await expect(blend).toContainText('None');await blend.click();await page.locator('#threadPop .thread-grid button[title="Gold"]').click();await expect(page.locator('#blendThread')).toHaveValue('#c9962b');await blend.click();await page.locator('#threadPop .none-btn').click();await expect(page.locator('#blendThread')).toHaveValue('');
  await expect(page.locator('#stats')).toContainText('to sew');
  expect(errors).toEqual([]);
 });
@@ -2378,7 +2379,7 @@ test('replace thread: a Thread plan row picks a color, and every object in that 
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();await page.locator('#rect').click();
  await page.locator('#secPlan summary').click();await expect(page.locator('.plan-row')).toHaveCount(1);
- await page.locator('.plan-thread-btn').first().click();await page.locator('#threadPop .grid').first().locator('button').nth(2).click();
+ await page.locator('.plan-thread-btn').first().click();await page.locator('#threadPop .thread-grid').first().locator('button').nth(2).click();
  await expect(page.locator('#toast')).toContainText('Replaced #527461 in 2 objects.');
  await expect(page.locator('.plan-row')).toHaveCount(1);
  expect(errors).toEqual([]);
@@ -3780,16 +3781,16 @@ test('thread picker returns focus to its button after a pick, Use and Escape; th
  await expect(btn).toHaveAttribute('title',"Change this object's thread color");
  // Keyboard: open, pick a swatch with Enter, focus returns to the button
  await btn.focus();await page.keyboard.press('Enter');await expect(page.locator('#threadPop')).toBeVisible();
- await page.locator('#threadPop .grid button[title="Red"]').focus();await page.keyboard.press('Enter');
+ await page.locator('#threadPop .thread-grid button[title="Red"]').focus();await page.keyboard.press('Enter');
  await expect(page.locator('#threadPop')).toBeHidden();await expect(btn).toBeFocused();await expect(page.locator('#thread')).toHaveValue('#c8281e');
  // Hex field and Use
- await btn.press('Enter');await page.locator('#threadPop input[type=text]').fill('#123abc');await page.getByRole('button',{name:'Use',exact:true}).click();
+ await btn.press('Enter');await openCustom(page);await page.locator('#threadPop input[type=text]').fill('#123abc');await page.getByRole('button',{name:'Use this colour',exact:true}).click();
  await expect(page.locator('#threadPop')).toBeHidden();await expect(btn).toBeFocused();await expect(page.locator('#thread')).toHaveValue('#123abc');
  // Escape closes without a change and returns focus
  await btn.press('Enter');await expect(page.locator('#threadPop')).toBeVisible();await page.keyboard.press('Escape');
  await expect(page.locator('#threadPop')).toBeHidden();await expect(btn).toBeFocused();await expect(page.locator('#thread')).toHaveValue('#123abc');
  // Swatch names keep title and aria-label
- await btn.press('Enter');await expect(page.locator('#threadPop .grid button[title="Red"]')).toHaveAttribute('aria-label','Red');
+ await btn.press('Enter');await expect(page.locator('#threadPop .thread-grid button[title="Red"]')).toHaveAttribute('aria-label','Red');
  await page.keyboard.press('Escape');
  expect(errors).toEqual([]);
 });
