@@ -69,3 +69,18 @@ for(const [width,height] of SIZES){
     expect((await boxes(page)).hoop.w).toBeCloseTo(before,0);
   });
 }
+
+// The hoop is checked while Properties is still open: the sheet covers part of the canvas, and the hoop must clear it.
+for(const [width,height] of [...SIZES,[844,390]]){
+  test(`A preset chosen with Properties open leaves the hoop clear of the sheet at ${width}x${height}`,async({page})=>{
+    await setUp(page,width,height);
+    await openPanel(page,'properties');
+    await page.locator('#hoopPreset').selectOption('5x7in');
+    await page.waitForTimeout(300);
+    const {canvas,hoop}=await boxes(page);
+    const sheet=await page.evaluate(()=>{const b=document.querySelector('#inspector').getBoundingClientRect();return {t:b.top,l:b.left,r:b.right,b:b.bottom};});
+    expectInside({canvas,hoop});
+    const visibleBottom=sheet.l<canvas.r&&sheet.r>canvas.l&&sheet.t<canvas.b?Math.min(canvas.b,sheet.t):canvas.b;
+    expect(hoop.b).toBeLessThanOrEqual(visibleBottom);
+  });
+}

@@ -34,7 +34,10 @@ export function createCanvasFit(/** @type {any} */ {vp,apply,size,container,api,
   // leaves the hoop 22 px from the top of the canvas and 4 px from the bottom, and the zoom bar would cover that bottom
   // edge. Here the hoop is centred between the ruler and the zoom bar's band instead; the horizontal centring is left as
   // fitRect set it.
-  function fitHoop(){const hs=hoopSize(api.doc()),{w,h}=size(),margin=currentFitMargin(Math.min(w,h)),f=4;
+  // While a phone sheet is open the hoop is fitted into the part of the canvas the sheet leaves visible, the same fit a sheet
+  // opening uses, so a hoop change made in Properties never leaves the hoop under the sheet.
+  function fitHoop(){if(document.querySelector('.layout>aside.panel.sheet-open'))return fitAboveSheet();
+    const hs=hoopSize(api.doc()),{w,h}=size(),margin=currentFitMargin(Math.min(w,h)),f=4;
     const x0=-hs.w/2-f,y0=-hs.h/2-f,x1=hs.w/2+f,y1=hs.h/2+f;
     fitRect(x0,y0,x1,y1,margin,{top:0,right:0,bottom:0,...railInset(container)});
     // Phone portrait: the ruler takes RULER px on the left, so fitRect centres the hoop on the space beside it, 9 px right of
