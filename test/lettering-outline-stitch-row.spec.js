@@ -26,7 +26,7 @@ async function placeLetteringWithFont(page,width,height,{chip,search}){
  await page.locator('#letteringText').fill('Hola');
  await page.locator('#letteringText').press('Tab');
  await page.locator('#fontButton').click();
- if(chip)await page.locator(`#fontChips [data-cat=${chip}]`).click();
+ if(chip){await page.locator('#fontFilterChoice').click();await page.locator(`.font-show-option[data-cat="${chip}"]`).click();}
  await page.locator('#fontSearch').fill(search);
  await page.locator('#fontSearch').press('ArrowDown');
  await page.locator('#fontSearch').press('ArrowUp');

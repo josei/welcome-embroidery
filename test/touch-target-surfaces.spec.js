@@ -72,35 +72,27 @@ async function openFontPicker(page,lang){
 }
 
 for(const [w,h] of SIZES) for(const lang of ['en','es']){
- test(`font picker search and category chips are 44 px at ${w}x${h} (${lang})`,async({page})=>{
+ test(`font picker search and Show menu are 44 px at ${w}x${h} (${lang})`,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.setViewportSize({width:w,height:h});
   await openFontPicker(page,lang);
   const where=`${w}x${h} ${lang} font picker`;
-  await expectTouchTargets(page,'#fontSearch, #fontChips .chip',where);
+  await expectTouchTargets(page,'#fontSearch, #fontFilterChoice',where);
 
-  // The full bundled list is offered before any category narrows it.
-  const chips=page.locator('#fontChips .chip');
-  expect(await chips.count(),`${where}: category chips`).toBe(12);
+  // The full bundled list is offered before the Show menu narrows it.
+  await page.locator('#fontFilterChoice').click();
+  const options=page.locator('#fontFilter .font-show-option');
+  expect(await options.count(),`${where}: categories`).toBe(12);
+  await expectTouchTargets(page,'#fontFilter .font-show-option',where);
+  await page.locator('#fontFilterChoice').click();
   const all=await page.locator('.font-row').count();
   expect(all,`${where}: bundled fonts listed`).toBeGreaterThan(150);
 
-  // Every chip is reachable in the scrolling row and picking it presses it.
-  for(let i=0;i<12;i++){
-   const chip=chips.nth(i);
-   await chip.scrollIntoViewIfNeeded();
-   await chip.tap();
-   await expect(chip,`${where}: chip ${i} is pressed`).toHaveAttribute('aria-pressed','true');
-  }
-
-  // Picking a category still filters the list.
-  const satin=page.locator('#fontChips [data-cat=satin]');
-  await satin.scrollIntoViewIfNeeded();
-  await satin.tap();
+  // Picking a category in the Show menu narrows the list.
+  await page.locator('#fontFilterChoice').click();await page.locator('.font-show-option[data-cat="satin"]').click();
   const filtered=await page.locator('.font-row').count();
   expect(filtered,`${where}: Satin narrows the list`).toBeGreaterThan(0);
   expect(filtered,`${where}: Satin narrows the list`).toBeLessThan(all);
-  expect(await page.locator('#fontChips [aria-pressed=true]').count(),`${where}: one category pressed`).toBe(1);
   expect(errors).toEqual([]);
  });
 }

@@ -36,7 +36,7 @@ for(const [width,height] of SIZES){
   await page.locator('#fontButton').click();
   await expect(page.locator('#fontPanel')).toBeVisible();
   await page.screenshot({path:`${SHOTS}/picker-${width}x${height}.png`});
-  await page.locator('#fontChips [data-cat=tt]').click();
+  await page.locator('#fontFilterChoice').click();await page.locator('.font-show-option[data-cat="tt"]').click();
   await page.locator('#fontSearch').fill('pacifico');
   await page.locator('#fontSearch').press('Enter');
   await expect(page.locator('#fontPanel')).toBeHidden();

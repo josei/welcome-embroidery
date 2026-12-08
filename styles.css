@@ -151,12 +151,21 @@ nav .icon-button:first-of-type{margin-left:auto}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;opacity:0}
 .font-field{display:flex;flex-direction:column;gap:5px;margin:10px 0}.font-label{color:#606863}
 .font-button{display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border:1px solid var(--field-line);border-radius:7px;background:#fff;text-align:left;cursor:pointer;min-height:42px}.font-button:hover{border-color:#7b9a89}.font-button .font-preview{flex:1;min-width:0;height:28px;color:#1d2925}.font-button #fontButtonName{font-size:var(--fs-caption);color:#606863;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.font-button .chevron{width:14px;height:14px;flex:none;color:var(--mute-text)}
-.font-panel{position:fixed;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;background:#fff;border:1px solid #dfe3dd;border-radius:12px;box-shadow:0 14px 44px #1d29252e;overflow:hidden}.font-panel[hidden]{display:none}
-.font-panel input[type=search]{width:100%;border:1px solid var(--field-line);border-radius:7px;padding:8px;font:inherit}
-.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{padding:3px 9px;border-radius:99px;border:1px solid var(--field-line);background:#fff;font-size:var(--fs-caption);color:#53635b;cursor:pointer}.chip[aria-pressed=true]{background:var(--teal-soft);border-color:var(--field-line);color:var(--teal-deep);font-weight:var(--fw-emphasis)}
-.font-list{flex:1;min-height:200px;overflow:auto;border-top:1px solid #eef0ec;scroll-behavior:auto}.font-row{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:48px}.font-row:hover,.font-row.active{background:#f1f5f1}.font-row[aria-selected=true]{background:var(--teal-soft)}.font-row.failed .font-preview{opacity:.25}
+.font-panel{position:fixed;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;background:#fff;border:1px solid #dfe3dd;border-radius:12px;box-shadow:0 14px 44px #1d29252e;overflow:hidden;box-sizing:border-box}.font-panel[hidden]{display:none}
+.font-panel .font-caption{font-size:var(--fs-caption);font-weight:var(--fw-emphasis);letter-spacing:.04em;color:var(--mute-text);text-transform:uppercase}
+.font-tools{display:flex;flex-direction:column;gap:8px;min-width:0}
+.font-tools input[type=search],.font-show-choice{width:100%;min-width:0;box-sizing:border-box;height:40px;border:1px solid var(--field-line);border-radius:6px;padding:0 10px;background:#fff;font:inherit;font-size:var(--fs-body);color:#1d2925}
+.font-filter{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-body);color:#606863}.font-show{position:relative;flex:1 1 auto;min-width:0}
+.font-show-choice{display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.font-show-choice:hover{border-color:#7b9a89}.font-show-choice:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.font-show-pop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:5;max-height:min(360px,60vh);overflow-y:auto;box-sizing:border-box;padding:4px;background:#fff;border:1px solid var(--field-line);border-radius:6px;box-shadow:0 6px 22px #1d292526}
+.font-show-pop[hidden]{display:none}
+.font-show-option{display:block;width:100%;min-height:36px;box-sizing:border-box;padding:6px 10px;border:0;border-radius:4px;background:#fff;font:inherit;font-size:var(--fs-body);color:#1d2925;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.font-show-option:hover{background:#f1f5f2}.font-show-option[aria-selected=true]{background:var(--teal-soft);color:var(--teal)}
+.font-show-option:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.font-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border-top:1px solid #eef0ec;scroll-behavior:auto}.font-row{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:48px}.font-row:hover,.font-row.active{background:#f1f5f1}.font-row[aria-selected=true]{background:var(--teal-soft)}.font-row.failed .font-preview{opacity:.25}
 .font-preview{width:100%;height:34px;color:#1d2925;display:block}.font-meta{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:var(--fs-caption)}.font-meta b{font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.font-meta span{color:var(--mute-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.font-empty{padding:18px;color:var(--mute-text);text-align:center}
-.font-foot{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-caption);color:var(--mute-text)}.font-foot button{align-self:flex-start;font-size:var(--fs-caption);padding:5px 9px}
+.font-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.font-foot button{min-width:0;height:40px;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;font:inherit;font-size:var(--fs-body);color:#3c423e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.font-foot button:hover{border-color:#7b9a89}.font-foot button:active{background:var(--teal-soft);border-color:var(--teal)}.font-foot button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .style-row{display:flex;align-items:center;gap:2px;margin:6px 0}.style-row .icon-button{width:30px;height:30px;min-width:30px}.style-row .sep{width:1px;height:20px;background:#e3e6e1;margin:0 4px}.style-row .icon-button b,.style-row .icon-button i{font-size:16px;line-height:1;font-weight:var(--fw-emphasis);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .panel label.block{flex-direction:column;align-items:stretch;gap:5px}.panel textarea{width:100%;resize:vertical;border:1px solid var(--field-line);border-radius:6px;padding:7px;font:inherit;background:#f6f7f5;min-height:44px}.text-options label{margin:4px 0}.font-info{font-size:var(--fs-caption);line-height:1.4;color:var(--mute-text);margin:4px 0}.font-info[hidden],#textStitchRow[hidden]{display:none!important}
 
@@ -1051,18 +1060,23 @@ body{height:100dvh;min-height:0;overflow:hidden}
 }
 }
 
-/* Phone and tablet: the font picker's search field and its twelve category chips are 44 px touch targets, like the
-   fields and chips in the panels beside them. The chips keep to one row that scrolls sideways, so the font list keeps
-   the height the popover needs. Below the desktop breakpoint only. */
+/* Phone and tablet: the font picker is a sheet with the Properties sheet's box (set from the sheet in fontui.js), so its own
+   box is a flat sheet with no radius or shadow. Desktop keeps the popover beside its button. */
 @media (max-width:1024px){
-.font-panel input[type=search]{min-height:44px}
-.font-panel .chips{flex:0 0 auto;flex-wrap:nowrap;min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:2px}
-.font-panel .chip{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 14px;white-space:nowrap}
-.font-panel .chips.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
+.font-panel{top:0;bottom:auto;right:auto;left:0;width:320px;max-height:none;padding:10px 12px 12px;border:0;border-radius:0;box-shadow:none;z-index:40}
+.font-panel .font-head{min-height:44px;margin:0}
+.font-panel input[type=search],.font-show-choice,.font-foot button{min-height:44px;height:44px}
+.font-show-option{min-height:44px}
+/* A font's name and its licence wrap inside the row instead of being cut off, so nothing in the list clips. */
+.font-panel .font-meta b,.font-panel .font-meta span{white-space:normal;overflow-wrap:anywhere;overflow:visible}
+}
+@media (max-height:500px) and (orientation:landscape) and (max-width:1024px){
+.font-tools{flex-direction:row;align-items:center}
+.font-tools input[type=search]{flex:1 1 0}
+.font-tools .font-filter{flex:1 1 0}
 }
 /* The font picker's heading row: the title and the shared × close, one row tall at every size. */
 .font-panel .font-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0}
-.font-panel .font-head .sheet-title{flex:1 1 auto;min-width:0;margin:0}
 
 /* Phone and tablet: every control in the Settings dialog is 44 px tall, from the language buttons and the agent button
    to Close. A sewing-tip row's label is the tap target for its tick, so the whole row grows and the 4 px gap stays. */
@@ -1769,10 +1783,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* A colour-change marker shows its hover and press as a halo in its own box, in the border the dot already has. */
 .timeline-marker:hover{border-color:rgba(29,41,37,.14)}
 .timeline-marker:active{border-color:rgba(29,41,37,.3)}
-.font-panel .font-head .font-head-action{flex:none;min-height:36px;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;font-size:var(--fs-caption);color:#3c423e;white-space:nowrap;cursor:pointer}
-.font-panel .font-head .font-head-action:hover{border-color:#7b9a89}
-.font-panel .font-head .font-head-action:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-.font-panel .font-head .font-head-action:active{background:var(--teal-soft);border-color:var(--teal)}
 
 /* A file picked in a dialog: the browser's file input stays in the page, visually hidden, and the product's field shows the choice. */
 .form-file{display:flex;align-items:center;gap:8px;min-width:0;width:100%;min-height:var(--form-h);cursor:pointer}

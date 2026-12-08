@@ -63,7 +63,8 @@ export function drawPreview(/** @type {any} */ svg,/** @type {any} */ fid,/** @t
  * @property {HTMLElement} buttonName
  * @property {HTMLElement} panel
  * @property {HTMLInputElement} search
- * @property {HTMLElement} chips
+ * @property {HTMLElement} sheet the Properties sheet: the picker takes its box at phone and tablet widths
+ * @property {HTMLElement} filter the Show control's container: a button for the category, with a listbox of every category and its font count
  * @property {HTMLElement} list
  * @property {HTMLElement} closeButton the picker's × control in its heading row
  * @property {HTMLElement} loadFile
@@ -78,7 +79,7 @@ export function drawPreview(/** @type {any} */ svg,/** @type {any} */ fid,/** @t
  */
 /** @param {FontPickerDeps} deps */
 export function createFontPicker(
-  {button,buttonPreview,buttonName,panel,search,chips,list,closeButton,loadFile,fileInput,getIndex,getCurrent,getSample,getColor,ensureLoaded,onPick,onLoadFile}){
+  {button,buttonPreview,buttonName,panel,search,filter,sheet,list,closeButton,loadFile,fileInput,getIndex,getCurrent,getSample,getColor,ensureLoaded,onPick,onLoadFile}){
   let open=false,category='all',active=-1;
   /** @type {any[]} */
   let rows=[];
@@ -89,13 +90,42 @@ export function createFontPicker(
     ).filter((/** @type {any} */ f)=>(CATEGORIES.find(c=>c[0]===category)?.[2]||(()=>true))(f)&&(
     !search.value||`${f.name} ${f.license||''} ${f.original||''} ${(f.keywords||[]).join(' ')}`.toLowerCase().includes(search.value.trim().toLowerCase())));
   const label=(/** @type {any} */ f)=>f?.name||'Font';
-  chips.replaceChildren(
-    ...CATEGORIES.map(([id,name])=>
-    {const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.cat=id;b.textContent=name;
-    b.setAttribute('aria-pressed',String(id===category));b.onclick=()=>
-    {category=id;[...chips.children].forEach((/** @type {any} */ c)=>c.setAttribute('aria-pressed',String(c.dataset.cat===id)));renderList();};return b;}));
+  // The Show control is a button that shows the current category, and a listbox that opens from it. Each category lists the number of
+  // fonts it holds, counted over the whole index (not the search). Built here rather than as a native select, which phones open in
+  // the platform's own picker.
+  /** @type {HTMLButtonElement|null} */
+  let choice=null;
+  /** @type {HTMLElement|null} */
+  let pop=null;
+  function setShowOpen(/** @type {boolean} */ on){
+    if(!pop||!choice)return;
+    pop.hidden=!on;choice.setAttribute('aria-expanded',String(on));
+  }
+  function renderFilter(){
+    const index=getIndex();
+    const items=CATEGORIES.map(([id,name])=>{
+      const n=id==='all'?index.length:index.filter((/** @type {any} */ f)=>(/** @type {any} */ (CATEGORIES.find(c=>c[0]===id))[2])(f)).length;
+      return {id,text:`${t(id==='all'?'All fonts':name)} (${n})`};});
+    const current=items.find(i=>i.id===category)||items[0];
+    choice=document.createElement('button');
+    choice.type='button';choice.id='fontFilterChoice';choice.className='form-field font-show-choice';
+    choice.setAttribute('aria-haspopup','listbox');choice.setAttribute('aria-expanded','false');
+    choice.setAttribute('aria-label',t('Show'));choice.title=t('Show');
+    choice.textContent=current.text;
+    choice.onclick=()=>setShowOpen(!!pop?.hidden);
+    pop=document.createElement('div');
+    pop.className='font-show-pop';pop.setAttribute('role','listbox');pop.setAttribute('aria-label',t('Show'));pop.hidden=true;
+    pop.replaceChildren(...items.map(i=>{
+      const o=document.createElement('button');
+      o.type='button';o.className='font-show-option';o.setAttribute('role','option');o.dataset.cat=i.id;
+      o.setAttribute('aria-selected',String(i.id===category));o.textContent=i.text;
+      o.onclick=()=>{category=i.id;renderFilter();renderList();};
+      return o;}));
+    filter.replaceChildren(choice,pop);
+  }
+  // A tap or click outside the Show control closes its listbox.
+  document.addEventListener('pointerdown',e=>{if(pop&&!pop.hidden&&!filter.contains(/** @type {Node} */(e.target)))setShowOpen(false);});
   function renderList(){
-    chipEdge();
     observer?.disconnect();list.replaceChildren();rows=[];const cur=getCurrent(),items=visible();
     observer=
       new IntersectionObserver(entries=>
@@ -127,7 +157,15 @@ export function createFontPicker(
   }
   function highlight(){rows.forEach((r,i)=>r.classList.toggle('active',i===active));}
   function pick(/** @type {any} */ fid){close();onPick(fid);}
-  function place(){const r=button.getBoundingClientRect(),w=Math.min(400,innerWidth-16);panel.style.width=w+'px';panel.style.left=
+  // At phone and tablet widths the picker takes the Properties sheet's box, wherever that sheet is laid out (a bottom sheet on a
+  // phone, a column on a tablet), so the two always match. Only the desktop popover is placed next to its button.
+  function place(){
+    if(innerWidth<=1024){
+    const box=sheet.getBoundingClientRect();
+    panel.style.left=box.left+'px';panel.style.top=box.top+'px';panel.style.width=box.width+'px';panel.style.height=box.height+'px';
+    panel.style.right='auto';panel.style.bottom='auto';panel.style.maxHeight='none';
+    return;}
+    const r=button.getBoundingClientRect(),w=Math.min(400,innerWidth-16);panel.style.width=w+'px';panel.style.left=
     Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';panel.style.top=Math.min(r.bottom+6,Math.max(8,innerHeight-Math.min(560,innerHeight-16)-8))+'px';
     panel.style.maxHeight=Math.min(560,innerHeight-16)+'px';}
   function show(){open=true;
@@ -135,18 +173,13 @@ export function createFontPicker(
   button.setAttribute('aria-expanded','true');
   search.value='';
   category='all';
-  [...chips.children].forEach((/** @type {any} */ c)=>c.setAttribute('aria-pressed',String(c.dataset.cat==='all')));
+  renderFilter();
   place();
   renderList();
   search.focus();
   }
-  function close(){if(!open)return;open=false;panel.hidden=true;button.setAttribute('aria-expanded','false');observer?.disconnect();button.focus();}
+  function close(){if(!open)return;open=false;setShowOpen(false);panel.hidden=true;button.setAttribute('aria-expanded','false');observer?.disconnect();button.focus();}
   closeButton.onclick=()=>close();
-  // The category chips scroll sideways on a phone. While more of them lie past the right edge, the row fades out there, so the
-  // cut-off chip reads as more to scroll to. The fade goes once the row is scrolled to its end.
-  const chipEdge=()=>chips.classList.toggle('more-right',chips.scrollLeft+chips.clientWidth<chips.scrollWidth-2);
-  chips.addEventListener('scroll',chipEdge,{passive:true});
-  addEventListener('resize',chipEdge);
   button.onclick=()=>open?close():show();
   search.oninput=()=>renderList();
   panel.addEventListener('keydown',(/** @type {any} */ e)=>

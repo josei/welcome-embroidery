@@ -112,5 +112,28 @@ export default {
       });
       await page.locator('#pinCenterRow').scrollIntoViewIfNeeded();
     }},
+    // The font picker: a lettering object is drawn, Fuente opens the picker as a sheet in Properties' place, the Show menu
+    // filters to Manuscrita, and picking a font closes the picker.
+    {name: 'draw-lettering', run: async page => {
+      await closePanel(page, '#inspector');
+      await page.locator('#letter').click();
+      await openPanel(page, 'properties');
+      await page.locator('#letteringText').fill('Hola');
+      await page.locator('#letteringText').press('Tab');
+      await page.locator('.canvas').click({position: {x: 20, y: 20}}).catch(() => {});
+      await page.locator('.object-row', {hasText: 'Hola'}).first().dispatchEvent('click');
+    }},
+    {name: 'open-font-picker', run: async page => {
+      await openPanel(page, 'properties');
+      await page.locator('#fontButton').click();
+      await page.locator('#fontPanel').waitFor();
+    }},
+    {name: 'filter-manuscrita', run: async page => {
+      await page.locator('#fontFilterChoice').click();await page.locator('.font-show-option[data-cat="script"]').click();
+    }},
+    {name: 'pick-font', run: async page => {
+      await page.locator('#fontList .font-row').first().click();
+      await page.locator('#fontPanel').waitFor({state: 'hidden'});
+    }},
   ],
 };

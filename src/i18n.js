@@ -80,7 +80,7 @@ export const ES={...ES_ADDITIONS,
   'El diseño no cabe en un solo bastidor.','Close edges at the mask (back-stitch at cut ends)':'Cerrar bordes en la máscara (pespunte en los cortes)','Loop shape':
   'Forma del bucle','Stone shape':'Forma de la piedra','Oval':'Óvalo','Twin sequins (two side by side across the path)':
   'Lentejuelas gemelas (dos juntas a lo ancho del trazado)','Turn stones with the path':'Girar las piedras con el trazado','Heart':'Corazón',
-  'DXF · paths (CAD)':'DXF · trazados (CAD)','Vertical (one letter under another)':'Vertical (una letra debajo de otra)','Organize fonts':'Organizar fuentes',
+  'DXF · paths (CAD)':'DXF · trazados (CAD)','Vertical (one letter under another)':'Vertical (una letra debajo de otra)','Organize fonts':'Organizar fuentes','Load TrueType':'Cargar TrueType','Organize':'Organizar','All fonts':'Todas',
   'Pivot':'Pivote','Style':'Estilo',
   'Remove unused fonts':'Quitar fuentes sin usar','Close':'Cerrar','Satin end inset: start (mm)':'Retracción del inicio del satén (mm)',
   'Satin end inset: end (mm)':'Retracción del final del satén (mm)','Bling fill':'Relleno de piedras','Raised spacing (mm)':

@@ -76,7 +76,7 @@ function audit(){
  const findings=[];
  const docWidth=document.documentElement.scrollWidth;
  if(docWidth>window.innerWidth+1)findings.push(`the page scrolls sideways (${docWidth} > ${window.innerWidth})`);
- const panels=[...document.querySelectorAll('#inspector, #layersSheet, .sheet, [role=dialog][open], .bar, [class*="-bar"], [class*="bar-"], [id$="Bar"]')].filter(visible);
+ const panels=[...document.querySelectorAll('#inspector, #layersSheet, #fontPanel, [role=listbox], [role=menu], .form-choice-pop, .font-show-pop, [role=dialog]:not(dialog), .sheet, [role=dialog][open], .bar, [class*="-bar"], [class*="bar-"], [id$="Bar"]')].filter(visible);
  for(const panel of new Set(panels)){
   if(panel.scrollWidth>panel.clientWidth+1)findings.push(`${describe(panel)} scrolls sideways (${panel.scrollWidth} > ${panel.clientWidth})`);
   const edge=panel.getBoundingClientRect().right;
@@ -107,6 +107,47 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const stat
   await page.locator('#inspector details').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
   const findings=await page.evaluate(audit);
   expect(findings,'sideways scroll findings').toEqual([]);
+  // Every picker and popover opens too, and is measured the same way. Each one is opened, measured, then closed.
+  // The thread popover opens from a thread button in Properties, when the selection has one.
+  const threadButtons=page.locator('#inspector .thread-btn');
+  if(await threadButtons.count()&&await threadButtons.first().isVisible()){
+   await threadButtons.first().click();
+   await expect(page.locator('#threadPop')).toBeVisible();
+   expect(await page.evaluate(audit),'thread popover sideways scroll findings').toEqual([]);
+   await page.keyboard.press('Escape');
+   await expect(page.locator('#threadPop')).toBeHidden();
+  }
+  // Each choice control in Properties opens its own listbox; every one that is shown is opened, measured and closed.
+  const choices=page.locator('#inspector .form-choice-button');
+  const choiceCount=await choices.count();
+  for(let i=0;i<choiceCount;i++){
+   const choice=choices.nth(i);
+   if(!(await choice.isVisible()))continue;
+   await choice.click();
+   await expect(choice).toHaveAttribute('aria-expanded','true');
+   expect(await page.evaluate(audit),`choice ${i} popover sideways scroll findings`).toEqual([]);
+   await page.keyboard.press('Escape');
+   await expect(choice).toHaveAttribute('aria-expanded','false');
+  }
+  // The font picker opens when a lettering object shows its button.
+  if(await page.locator('#fontButton').isVisible()){
+   await page.locator('#fontButton').click();
+   await expect(page.locator('#fontPanel')).toBeVisible();
+   expect(await page.evaluate(audit),'font picker sideways scroll findings').toEqual([]);
+   // The Show listbox is a popover of the picker, so it is opened and measured too.
+   await page.locator('#fontFilterChoice').click();
+   await expect(page.locator('.font-show-pop')).toBeVisible();
+   expect(await page.evaluate(audit),'font Show listbox sideways scroll findings').toEqual([]);
+   await page.locator('#fontFilterChoice').click();
+   await page.keyboard.press('Escape');
+  }
+  // The phone Menu is a dropdown too, so it is opened and measured last: opening it closes Properties.
+  if(await page.locator('#phoneMenu').isVisible()){
+   await page.locator('#phoneMenu').click();
+   await expect(page.locator('#phoneMenuList')).toBeVisible();
+   expect(await page.evaluate(audit),'phone Menu sideways scroll findings').toEqual([]);
+   await page.keyboard.press('Escape');
+  }
   expect(errors).toEqual([]);
  });
 }

@@ -116,26 +116,27 @@ export function EditorOverlays() {
     {" "}
     <div id={"fontPanel"} className={"font-panel"} role={"dialog"} aria-label={"Choose a font"} hidden={true}>
       <div className={"sheet-head font-head"}>
-        <h2 className={"sheet-title"}>{t('Choose a font')}</h2>
-        <button type={"button"} id={"organizeFonts"} className={"font-head-action"}
-          title={t('List the custom fonts in this document and remove the ones no lettering uses')} onClick={() => setFontsDialogOpen(true)}>
-          {t('Organize fonts')}
-        </button>
+        <span className={"font-caption"}>{t('Font')}</span>
         <CloseButton id={"fontClose"} />
       </div>
-      <input id={"fontSearch"} type={"search"} placeholder={"Search 195 fonts…"} aria-label={"Search fonts"} />
-      <div id={"fontChips"} className={"chips"} role={"group"} aria-label={"Font categories"}>
+      <div className={"font-tools"}>
+        <input id={"fontSearch"} type={"search"} placeholder={"Search 195 fonts…"} aria-label={"Search fonts"} />
+        <div className={"font-filter"}>
+          <span>{t('Show')}</span>
+          <div id={"fontFilter"} className={"font-show"}></div>
+        </div>
       </div>
       <div id={"fontList"} className={"font-list"} role={"listbox"} aria-label={"Fonts"}>
       </div>
       <div className={"font-foot"}>
         <button type={"button"} id={"fontLoadFile"}>
-          {"Load a TrueType file…"}
+          {t('Load TrueType')}
         </button>
         <input id={"fontFile"} type={"file"} accept={".ttf,font/ttf,application/x-font-ttf"} hidden={true} />
-        <span>
-          {"Fonts shown with your text · OFL / CC-BY-SA licenses listed per font"}
-        </span>
+        <button type={"button"} id={"organizeFonts"} title={t('List the custom fonts in this document and remove the ones no lettering uses')}
+          onClick={() => setFontsDialogOpen(true)}>
+          {t('Organize')}
+        </button>
       </div>
     </div>
     {" "}
