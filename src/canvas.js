@@ -260,7 +260,8 @@ export function createCanvas(/** @type {any} */ api){
   }
   container.addEventListener('pointerleave',()=>{if(hintOn&&!state){hintOn=false;smartLines=[];drawSmart();}});
   container.addEventListener('pointerdown',(/** @type {any} */ e)=>{
-    if(e.pointerType!=='touch')return;
+    // Touches that start on the 3D preview belong to its camera, so they never count toward this view's pinch.
+    if(e.pointerType!=='touch'||e.target.closest?.('#preview3d'))return;
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size!==2)return;
     cancelState();state=pinchState();panningState.set(true);
