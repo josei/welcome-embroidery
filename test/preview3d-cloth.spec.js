@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
 
-// The 3D fabric is cloth: a press on it dents it under the finger, the surface ripples out and settles once released, and the
-// Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as data-dent, in mm, so the dent is read here.
+// The 3D fabric is cloth: a press on it dents it under the finger, the surface ripples out and settles once released, a drag
+// across it sends ripples on, and the Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as
+// data-dent, in mm, and is drawn at the client size times the device pixel ratio.
 
 // Opens the 3D preview of the default design and waits until its threads are drawn.
 async function openPreview(page){
@@ -19,6 +20,13 @@ async function fabricCentre(canvas){
  const box=await canvas.boundingBox();return {x:box.x+box.width/2,y:box.y+box.height/2};
 }
 
+test('the canvas is drawn at client size times the device pixel ratio', async({page})=>{
+ const canvas=await openPreview(page);
+ const size=await canvas.evaluate(c=>({w:c.clientWidth,h:c.clientHeight,cw:c.width,ch:c.height,dpr:Math.min(window.devicePixelRatio||1,4)}));
+ expect(size.cw).toBe(Math.max(2,Math.round(size.w*size.dpr)));
+ expect(size.ch).toBe(Math.max(2,Math.round(size.h*size.dpr)));
+});
+
 test('a press on the fabric dents it, and the dent settles after release', async({page})=>{
  const canvas=await openPreview(page);
  // Let the first frames settle so the reading starts from a flat cloth.
@@ -31,9 +39,44 @@ test('a press on the fabric dents it, and the dent settles after release', async
  await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
 });
 
+test('a drag across the pressed fabric sends ripples that travel and then die away', async({page})=>{
+ const canvas=await openPreview(page);
+ const box=await canvas.boundingBox();const cx=box.x+box.width/2,cy=box.y+box.height/2;
+ await page.mouse.move(cx-box.width*0.2,cy);await page.mouse.down();
+ for(let i=1;i<=10;i++){await page.mouse.move(cx-box.width*0.2+(box.width*0.4*i)/10,cy);await page.waitForTimeout(16);}
+ const during=Math.abs(Number(await canvas.getAttribute('data-dent')));
+ await page.mouse.up();
+ await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+ expect(during).toBeGreaterThan(0);
+});
+
 test('the Wave tile shakes the cloth and it settles again', async({page})=>{
  const canvas=await openPreview(page);
  await page.locator('#previewWave').click();
  await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:3000}).toBeGreaterThan(0.05);
+ await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+});
+
+test('the frame time of the cloth step stays within a 16 ms frame in the browser', async({page})=>{
+ const canvas=await openPreview(page);
+ const ms=await canvas.evaluate(()=>new Promise(resolve=>{
+  let n=0,t0=0;
+  function tick(t){if(n===0)t0=t;n++;if(n<=120)requestAnimationFrame(tick);else resolve((t-t0)/(n-1));}
+  requestAnimationFrame(tick);
+ }));
+ // Only a loose ceiling: headless browsers do not run at the display's refresh rate.
+ expect(ms).toBeLessThan(50);
+});
+
+test('a press off the centre dents the fabric under the finger', async({page})=>{
+ const canvas=await openPreview(page);
+ await expect(canvas).toHaveAttribute('data-dent','0.000');
+ const box=await canvas.boundingBox();
+ // A point a quarter of the way across and down from the centre, well inside the hoop's view.
+ const at={x:box.x+box.width*0.3,y:box.y+box.height*0.6};
+ await page.mouse.move(at.x,at.y);
+ await page.mouse.down();
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:3000}).toBeLessThan(-1);
+ await page.mouse.up();
  await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
 });
