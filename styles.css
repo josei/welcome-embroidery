@@ -1791,9 +1791,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 #exportDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
 #exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer}
 
-/* Desktop Export keeps its 292 px format select, file-name field and Download button. This is a desktop-only width on the reference
-   layout; the phone and tablet form column sets the widths below the desktop breakpoint. */
+/* Desktop Export keeps its 292 px format select, file-name field and Download button. The card's content is 292 px wide, so each
+   form row stacks its label above its control: the control column then ends at the content edge and the fields fit it. Side-by-side
+   label and control columns stay on phones and tablets, where the form column sets the widths. */
 @media (min-width:1025px){
+ #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-control{flex-basis:100%}
  #exportDialog .form-row #format,#exportDialog .form-row #exportFileStem{width:292px;max-width:none}
  #exportDialog .dialog-actions.form-row>#download{width:292px;flex:0 0 292px;max-width:none}
 }
