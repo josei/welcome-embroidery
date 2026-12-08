@@ -238,9 +238,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
   let loupeCanvas=null;
-  // The camera's target is the design's centre moved by a pan, in mm. viewHalf is the half-height of the view at the target,
-  // in mm, set by each frame; gestures use it to turn pixels into millimetres, so a close zoom pans slowly.
-  let panX=0,panY=0,viewHalf=1;
+  // The camera's target is the design's centre moved by a pan, in mm. Gestures find the design point under a finger from the
+  // camera itself, so the point stays under the finger at any zoom, orbit or tilt.
+  let panX=0,panY=0;
   // Zoom stops at 100x: at that scale the view is about 1.5 mm tall, so a single stitch fills it.
   const MAX_ZOOM=100;
   const reset=()=>{yaw=0;tilt=.95;zoom=1;panX=0;panY=0;};
@@ -261,7 +261,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r);
     }
     // Zoom scales the framed distance: a larger zoom brings the camera closer.
-    const dist=r/zoom;viewHalf=dist;
+    const dist=r/zoom;
     return cameraFor(f,aspect,dist);
   }
   // The view-projection matrix for a camera at distance f*r from the design's centre.
@@ -276,22 +276,45 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
   function target(){return [design.cx+panX,design.cy+panY];}
-  // The design-plane directions the screen's right and up point along, for the current yaw (the tilt only foreshortens them).
-  function screenAxes(){const cy=Math.cos(yaw),sy=Math.sin(yaw);return {right:[cy,-sy],up:[sy,cy]};}
-  // Moves the target so the scene follows a drag of dx, dy CSS pixels: dragging right moves the design right.
-  function panBy(/** @type {number} */ dx,/** @type {number} */ dy){
-    const {right,up}=screenAxes(),s=2*viewHalf/Math.max(1,canvas.clientHeight),mx=-dx*s,my=dy*s;
-    panX+=right[0]*mx+up[0]*my;panY+=right[1]*mx+up[1]*my;
+  // The design point (mm, on the fabric plane) drawn under a client-space spot, or null when the spot's ray misses the plane.
+  // The camera maps the plane to clip space with a 3x3 homography: each clip coordinate is linear in the design x and y, so
+  // the spot's NDC gives two linear equations, solved here for x and y.
+  function designUnder(/** @type {number} */ clientX,/** @type {number} */ clientY){
+    const r=canvas.getBoundingClientRect(),vp=matrix(r.width/Math.max(1,r.height));
+    const u=2*(clientX-r.left)/Math.max(1,r.width)-1,v=1-2*(clientY-r.top)/Math.max(1,r.height);
+    const a0=vp[0]-u*vp[3],b0=vp[4]-u*vp[7],c0=vp[12]-u*vp[15];
+    const a1=vp[1]-v*vp[3],b1=vp[5]-v*vp[7],c1=vp[13]-v*vp[15];
+    const det=a0*b1-b0*a1;
+    if(Math.abs(det)<1e-12)return null;
+    const x=(b0*c1-c0*b1)/det,y=(a1*c0-a0*c1)/det;
+    // A point behind the camera (w <= 0) is the mirror image of the ray's hit, not the point under the spot.
+    if(!(vp[3]*x+vp[7]*y+vp[15]>0))return null;
+    return [x,y];
   }
-  // Multiplies the zoom by k about a point in client coordinates. The target moves so the design point under that spot stays
-  // under it. The spot is taken on the plane through the target, so it is exact at the view's centre and near it.
-  function zoomAbout(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number} */ k){
-    const next=Math.max(.5,Math.min(MAX_ZOOM,zoom*k)),applied=next/zoom;
-    if(applied===1)return;
-    const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height);
-    const ox=2*(clientX-r.left)/Math.max(1,r.width)-1,oy=1-2*(clientY-r.top)/Math.max(1,r.height);
-    const {right,up}=screenAxes(),ex=ox*viewHalf*aspect,ey=oy*viewHalf,s=1-1/applied;
-    panX+=(right[0]*ex+up[0]*ey)*s;panY+=(right[1]*ex+up[1]*ey)*s;zoom=next;
+  // Moves the target until the design point X is drawn under the spot. The camera is not linear in the target, so the move
+  // repeats until the point lands; each pass only corrects what perspective left over.
+  function keepUnder(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number[]} */ X){
+    for(let i=0;i<4;i++){
+      const Q=designUnder(clientX,clientY);
+      if(!Q)return;
+      const ex=X[0]-Q[0],ey=X[1]-Q[1];
+      if(Math.abs(ex)<1e-7&&Math.abs(ey)<1e-7)return;
+      panX+=ex;panY+=ey;
+    }
+  }
+  // One camera move: the design point under (fromX, fromY) is found, the zoom is multiplied by k, and the target is moved so
+  // that point sits under (toX, toY). A drag, a pinch and a wheel step are all this move: k = 1 pans, a pinch's k zooms about
+  // its midpoint while the midpoint moves. The zoom is clamped; if the point is off the plane, only the zoom changes.
+  function moveView(/** @type {number} */ fromX,/** @type {number} */ fromY,/** @type {number} */ toX,/** @type {number} */ toY,/** @type {number} */ k){
+    const X=designUnder(fromX,fromY);
+    zoom=Math.max(.5,Math.min(MAX_ZOOM,zoom*k));
+    if(X)keepUnder(toX,toY,X);
+  }
+  // The spot a pinch or a gesture scales about: the midpoint of the pressed pointers, or the canvas centre without them.
+  function scaleCentre(){
+    const [a,b]=[...pressed.values()];
+    if(a&&b)return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    const r=canvas.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};
   }
   // The loupe draws the scene again through a camera magnified LOUPE_ZOOM times around the pointer, so thread and fabric gain
   // detail rather than screen pixels. The loupe's own buffer is multisampled and resolved before it is read back.
@@ -425,6 +448,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     }else if(pressed.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId,pan:e.button===2||e.shiftKey};
   });
+  // Safari on iPhone sends its own gesture events for a two-finger pinch, and may also send pointer events for the same fingers.
+  // While a gesture is running its scale does the zooming and the pointers only pan, so a pinch never zooms twice.
+  let gesturing=false,gestureScale=1;
   canvas.addEventListener('pointermove',(/** @type {any} */ e)=>{
     const p=pressed.get(e.pointerId);
     if(!p){hover={x:e.clientX,y:e.clientY};showLoupe();return;}
@@ -432,14 +458,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     if(pinch&&pressed.size===2){
       const [a,b]=[...pressed.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dist=Math.hypot(b.x-a.x,b.y-a.y);
       onCamera(false);
-      panBy(mx-pinch.x,my-pinch.y);
-      if(pinch.dist>0&&dist>0)zoomAbout(mx,my,dist/pinch.dist);
+      const k=!gesturing&&pinch.dist>0&&dist>0?dist/pinch.dist:1;
+      moveView(pinch.x,pinch.y,mx,my,k);
       pinch={dist,x:mx,y:my};schedule();return;
     }
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-px,dy=e.clientY-py;
     if(dx||dy)onCamera(false);
-    if(drag.pan)panBy(dx,dy);
+    if(drag.pan)moveView(px,py,e.clientX,e.clientY,1);
     else{yaw-=dx*.008;tilt=Math.max(0,Math.min(1.3,tilt-dy*.006));}
     drag.x=e.clientX;drag.y=e.clientY;schedule();
   });
@@ -447,14 +473,30 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     pressed.delete(e.pointerId);
     if(pinch&&pressed.size<2)pinch=null;
     if(drag&&drag.id===e.pointerId)drag=null;
+    if(pressed.size===0)gesturing=false;
     // A finger left on the canvas after a pinch carries on orbiting from where it is, without a jump.
     if(!drag&&pressed.size===1){const [id,p]=[...pressed.entries()][0];drag={x:p.x,y:p.y,id,pan:false};}
   };
   canvas.addEventListener('pointerup',end);
+  // The browser cancels a pointer when it takes the touch for its own pinch: the finger's state is released, so none is left stuck.
   canvas.addEventListener('pointercancel',end);
+  // Safari's pinch: the page must not zoom, and the 3D camera zooms by the gesture's scale about the pinch midpoint.
+  canvas.addEventListener('gesturestart',(/** @type {any} */ e)=>{
+    e.preventDefault();gesturing=true;gestureScale=1;hideLoupe();
+  },{passive:false});
+  canvas.addEventListener('gesturechange',(/** @type {any} */ e)=>{
+    e.preventDefault();
+    if(!gesturing||!(e.scale>0))return;
+    const k=e.scale/gestureScale;gestureScale=e.scale;
+    if(k===1)return;
+    onCamera(false);
+    const c=scaleCentre();moveView(c.x,c.y,c.x,c.y,k);schedule();
+  },{passive:false});
+  canvas.addEventListener('gestureend',(/** @type {any} */ e)=>{e.preventDefault();gesturing=false;},{passive:false});
   canvas.addEventListener('pointerleave',()=>{hover=null;hideLoupe();});
   canvas.addEventListener('wheel',(/** @type {any} */ e)=>{
-    e.preventDefault();onCamera(false);zoomAbout(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));schedule();
+    e.preventDefault();onCamera(false);
+    const k=Math.exp(-e.deltaY*.0015);moveView(e.clientX,e.clientY,e.clientX,e.clientY,k);schedule();
   },{passive:false});
   canvas.addEventListener('dblclick',()=>{reset();onCamera(true);schedule();});
   new ResizeObserver(schedule).observe(canvas);

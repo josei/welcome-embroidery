@@ -1,5 +1,5 @@
-// Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pinch in,
-// zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
+// Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pan down,
+// pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
 import {viewStep, openPanel, closePanel} from '../walk-helpers.mjs';
 
 // Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
@@ -89,11 +89,31 @@ export default {
       const from = [{x: c.x - 40, y: c.y + 20}, {x: c.x + 40, y: c.y + 20}];
       await twoFingers(page, from, [{x: from[0].x - c.w * 0.28, y: from[0].y - c.h * 0.18}, {x: from[1].x - c.w * 0.28, y: from[1].y - c.h * 0.18}]);
     }},
+    {name: 'pan-down', run: async page => {
+      // Two fingers moving down carry the design down with them, so the top of the design comes into view.
+      const c = await canvasCentre(page);
+      const from = [{x: c.x - 40, y: c.y - 60}, {x: c.x + 40, y: c.y - 60}];
+      await twoFingers(page, from, [{x: from[0].x, y: from[0].y + 120}, {x: from[1].x, y: from[1].y + 120}]);
+    }},
     {name: 'pinch-in', run: async page => {
       // Two fingers spread around the view's centre, so the view closes in on that spot.
       const c = await canvasCentre(page);
       const from = [{x: c.x - 30, y: c.y}, {x: c.x + 30, y: c.y}];
       await twoFingers(page, from, [{x: c.x - 220, y: c.y}, {x: c.x + 220, y: c.y}], 16);
+    }},
+    {name: 'pinch-to-full-zoom', run: async page => {
+      // Reset the camera to the default view, where the stitched shape sits right of and above the view's centre. Pinch there
+      // again and again until the camera reads its 100x limit, the closest a single stitch fills the view.
+      await page.locator('#previewReset').click();
+      await page.waitForTimeout(100);
+      const c = await canvasCentre(page);
+      const shape = {x: c.x + c.w * 0.1, y: c.y - c.h * 0.12};
+      const canvas = page.locator('#preview3d');
+      for (let i = 0; i < 12; i++) {
+        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
+        await twoFingers(page, [{x: shape.x - 30, y: shape.y}, {x: shape.x + 30, y: shape.y}], [{x: shape.x - 220, y: shape.y}, {x: shape.x + 220, y: shape.y}], 12);
+        await page.waitForTimeout(60);
+      }
     }},
     {name: 'zoom-in-to-the-limit', run: async page => {
       // The wheel zooms toward the pointer, so the pointer goes to the centre first. Wheel until the camera reads its limit,
