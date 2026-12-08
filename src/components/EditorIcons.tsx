@@ -280,6 +280,10 @@ export function EditorIcons() {
         <symbol id={"i-rotate"} viewBox={"0 0 24 24"}>
           <path d={"M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
         </symbol>
+        <symbol id={"i-hoop-rotate"} viewBox={"0 0 24 24"}>
+          <rect x={"3"} y={"9"} width={"11"} height={"11"} rx={"1.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} />
+          <path d={"M12 5a7 7 0 0 1 7 7M16.2 9.6 19 12.4l2.8-2.8"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+        </symbol>
         <symbol id={"i-arrange"} viewBox={"0 0 24 24"}>
           <rect x={"3"} y={"3"} width={"8"} height={"8"} rx={"1"} />
           <rect x={"13"} y={"3"} width={"8"} height={"8"} rx={"1"} />

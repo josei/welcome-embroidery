@@ -3,11 +3,8 @@ import {useSyncExternalStore} from 'react';
 import {capRowsActions, capRowsState} from '../capRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {IconSelect} from './IconSelect';
-import {SliderField} from './SliderField';
-import {documentState} from '../documentState.js';
 import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js';
 import {FormButton, FormChoice, FormNumberRow, FormToggle} from './FormControls';
-import {useStackedLayout} from './stackedLayout';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const CAP_ENDS = [
  {value: 'butt', label: 'Flat ends', icon: 'i-cap-butt'},
@@ -28,12 +25,8 @@ export function StitchCapRows() {
  const appliqueWidth = useDecimalNumber(cap.appliqueWidth, text => capRowsActions.commit('appliqueWidth', text), {min: 1, max: 8});
  const compensation = useDecimalNumber(cap.compensation, text => capRowsActions.commit('compensation', text), {min: 0, max: 2}, {allowEmpty: true});
  const nodeWidth = useDecimalNumber(cap.nodeWidth, text => capRowsActions.commit('nodeWidth', text), {min: 0.5, max: 12});
- const stacked = useStackedLayout();
- const {doc} = useSyncExternalStore(documentState.subscribe, documentState.get);
- const choices = useSyncExternalStore(stitchChoicesState.subscribe, stitchChoicesState.get);
- // The slider shows the object's own value, or the document's when the object has none; dragging it sets the object's own.
- const shownComp = cap.compensation !== '' ? cap.compensation : String(doc.settings?.compensation ?? 0.2);
- return (
+   const choices = useSyncExternalStore(stitchChoicesState.subscribe, stitchChoicesState.get);
+   return (
 <>
    <FormChoice id="cap" rowId="capRow" hidden={rows.capRow} label="Line ends" options={CAP_TILES} value={choices.cap}
     onChange={v => stitchChoiceActions.choose('cap', v)} />
@@ -47,10 +40,8 @@ export function StitchCapRows() {
     onChange={v => capRowsActions.choose('applique', v)} title="Appliqué: sews a placement line, stops for the fabric, tacks it down, stops to trim, then covers the edge with satin (the area is not filled)" />
    <FormNumberRow id="appliqueWidth" rowId="appliqueWidthRow" hidden={rows.appliqueWidthRow} label="Cover width" ariaLabel="Cover width" field={appliqueWidth} />
    <div id="compRow" hidden={rows.compRow}>
-    <FormNumberRow id="compensation" label="Pull compensation" ariaLabel="Pull compensation" field={compensation} placeholder="document"
-     title="Overrides the document pull compensation for this object; leave empty to use the document value"
-     slider={stacked ? undefined : <SliderField id="compensationSlider" label="Pull compensation" min={0} max={2} step={0.05} value={shownComp}
-      onCommit={text => capRowsActions.commit('compensation', text)} />} />
+    <FormNumberRow id="compensation" label="Pull compensation" ariaLabel="Pull compensation" field={compensation}
+     title="Overrides the document pull compensation for this object; leave empty to use the document value" />
     <FormButton id="compUseDoc" hidden={cap.compensation === ''} onClick={() => capRowsActions.commit('compensation', '')}>Use document value</FormButton>
    </div>
   </>

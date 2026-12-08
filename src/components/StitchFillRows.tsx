@@ -5,17 +5,13 @@ import {useSyncExternalStore} from 'react';
 import {raisedRowsActions, raisedRowsState} from '../raisedRowsState.js';
 import {fillValuesActions, fillValuesState} from '../fillValuesState.js';
 import {useDecimalNumber} from './useDecimalInput';
-import {SliderField} from './SliderField';
 import {PressToggle} from './PressToggle';
 import {FormNumberRow, FormToggle} from './FormControls';
-import {useStackedLayout} from './stackedLayout';
 import {ANGLE_RANGE, ROW_SPACING_RANGE, SATIN_WIDTH_RANGE, rangeText} from '../fieldRanges.js';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // On phones and tablets (stacked) the settings are form rows: switches for the on/off settings, number fields for the values.
-// The range slider beside the spacing field is drawn on the desktop only; the phone and tablet field is the control there.
 export function StitchFillRows() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
- const stacked = useStackedLayout();
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const raised = useSyncExternalStore(raisedRowsState.subscribe, raisedRowsState.get);
  const fillValues = useSyncExternalStore(fillValuesState.subscribe, fillValuesState.get);
@@ -45,9 +41,7 @@ export function StitchFillRows() {
    <FormNumberRow id="satinWidthEnd" rowId="satinEndRow" hidden={rows.satinEndRow} label="End width" ariaLabel="End width"
     field={satinWidthEnd} placeholder="same" title="Leave empty for a constant width; a different value tapers the column from the start width to this one" />
    <FormNumberRow id="spacing" hidden={layout.spacingHidden} label={layout.spacingLabel} ariaLabel={layout.spacingLabel} field={spacing}
-    title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote].filter(Boolean).join('. ')}
-    slider={stacked ? undefined : <SliderField id="spacingSlider" label={layout.spacingLabel} min={0.25} max={1.2} step={0.05} value={fillValues.spacing}
-     onCommit={text => fillValuesActions.commit('spacing', text)} swatch />} />
+    title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote].filter(Boolean).join('. ')} />
    <FormNumberRow id="angle" hidden={layout.angleHidden} label="Angle" ariaLabel="Angle" field={angle} disabled={layout.angleDisabled}
     note={layout.angleDisabled && layout.angleNote && !layout.angleHidden ? <small className="field-note" id="angleNote">{layout.angleNote}</small> : undefined} />
   </>

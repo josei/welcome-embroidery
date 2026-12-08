@@ -31,7 +31,7 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
-export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, min, max, slider}: {
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, min, max}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -51,8 +51,6 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   /** The range, on the input's min and max attributes. */
   min?: string;
   max?: string;
-  /** A range slider drawn under the field in the same control column, for a setting that has a useful range. */
-  slider?: ReactNode;
 }) {
   return (
     <FormRow
@@ -64,7 +62,6 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
       control={<>
         <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />
-        {slider}
       </>}
     />
   );
@@ -306,7 +303,7 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
             {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled} title={o.hint && t(o.hint)}>{o.label}</option>)}
           </select>
           <button id={`${id}Choice`} type="button" className="form-field form-choice-button form-select" aria-haspopup="true" aria-expanded={open}
-            title={label} disabled={disabled} onClick={() => setOpen(o => !o)}>
+            title={current?.label ?? label} disabled={disabled} onClick={() => setOpen(o => !o)}>
             {current && <><svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg><span>{current.label}</span></>}
           </button>
           {open && (

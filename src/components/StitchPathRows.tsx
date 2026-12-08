@@ -49,10 +49,9 @@ export function StitchPathRows() {
    </div>} />
    <FormButton id="pinClear" rowId="pinClearRow" hidden={rows.pinRow} title={t('Clear')} disabled={!(pinSet.start || pinSet.end || pinSet.center)}
     onClick={() => pinClearActions.clear()}>{t('Clear')}</FormButton>
-   <FormRow id="pinCenterRow" hidden={rows.pinRow || rows.pinCenter} label={t('Ripple center')} control={<div className="form-action-group">
-    <FormAction id="pinCenter" name={t('Click the canvas to choose the point the ripple shrinks towards')} glyph="i-pin-center" label={t('Pick')}
-     pressed={pin === 'rippleCenter'} set={pinSet.center} onClick={() => pinActions.press('rippleCenter')} />
-   </div>} />
+   <FormRow id="pinCenterRow" hidden={rows.pinRow || rows.pinCenter} label={t('Ripple center')} control={null}
+    action={<FormAction id="pinCenter" name={t('Click the canvas to choose the point the ripple shrinks towards')} glyph="i-pin-center"
+     pressed={pin === 'rippleCenter'} set={pinSet.center} onClick={() => pinActions.press('rippleCenter')} />} />
    <FormRow id="fillReset" hidden={rows.fillReset} label="Own fill settings" control={<button id="fillResetBtn" type="button" className="form-field form-button" onClick={() => stitchPanelActions.resetFill()}>Use defaults</button>} />
   </>
  );

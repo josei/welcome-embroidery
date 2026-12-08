@@ -2590,10 +2590,10 @@ test('stitch type is a grid of seven tiles, and the row spacing slider sets the 
  await page.locator('#typeChoice').click();await expect(page.locator('.form-choice-pop .tile')).toHaveCount(7);await expect(page.locator('.form-choice-pop [data-value=fill]')).toHaveAttribute('aria-checked','true');
  await page.locator('#selected').click();await expect(page.locator('.form-choice-pop')).toHaveCount(0);
  await expect(page.locator('#spacing')).toHaveValue('0.4');
- const slider=page.locator('#spacingSlider');await expect(slider).toBeVisible();await expect(slider).toHaveValue('0.4');
- await slider.focus();await page.keyboard.press('ArrowRight');
- await expect(page.locator('#spacing')).toHaveValue('0.45');await expect(slider).toHaveValue('0.45');
- await page.locator('#undo').click();await expect(page.locator('#spacing')).toHaveValue('0.4');await expect(slider).toHaveValue('0.4');
+ await expect(page.locator('#spacingSlider')).toHaveCount(0);
+ await page.locator('#spacing').fill('0.45');await page.locator('#spacing').press('Tab');
+ await expect(page.locator('#spacing')).toHaveValue('0.45');
+ await page.locator('#undo').click();await expect(page.locator('#spacing')).toHaveValue('0.4');
  expect(errors).toEqual([]);
 });
 
@@ -2728,14 +2728,12 @@ test('sewing-order list: each row shows its stitch count, the counts add up to t
  expect(errors).toEqual([]);
 });
 
-test('the density swatch follows the row spacing slider',async({page})=>{
+test('row spacing is a number field with no slider or density swatch',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();
- const swatch=page.locator('.density-swatch');await expect(swatch).toBeVisible();await expect(swatch).toHaveAttribute('data-spacing','0.4');
- await page.locator('#spacingSlider').focus();await page.keyboard.press('ArrowRight');
- await expect(swatch).toHaveAttribute('data-spacing','0.45');
- await expect(swatch).toHaveAttribute('style',/--pitch: 4\.95px/);
+ await expect(page.locator('.density-swatch')).toHaveCount(0);await expect(page.locator('#spacingSlider')).toHaveCount(0);
+ await page.locator('#spacing').fill('0.45');await page.locator('#spacing').press('Tab');
  await expect(page.locator('#spacing')).toHaveValue('0.45');
  expect(errors).toEqual([]);
 });
@@ -2772,12 +2770,12 @@ test('pull compensation is a slider that shows the document value until the obje
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();
- const slider=page.locator('#compensationSlider'),field=page.locator('#compensation'),reset=page.locator('#compUseDoc');
- await expect(slider).toBeVisible();await expect(slider).toHaveValue('0.2');await expect(reset).toBeHidden();
- await slider.focus();await page.keyboard.press('ArrowRight');
- await expect(field).toHaveValue('0.25');await expect(slider).toHaveValue('0.25');await expect(reset).toBeVisible();
+ const field=page.locator('#compensation'),reset=page.locator('#compUseDoc');
+ await expect(page.locator('#compensationSlider')).toHaveCount(0);await expect(reset).toBeHidden();
+ await field.fill('0.25');await field.press('Tab');
+ await expect(field).toHaveValue('0.25');await expect(reset).toBeVisible();
  await reset.click();
- await expect(field).toHaveValue('');await expect(slider).toHaveValue('0.2');await expect(reset).toBeHidden();
+ await expect(field).toHaveValue('');await expect(reset).toBeHidden();
  await expect(page.locator('#fabric')).toBeVisible();await expect(page.locator('#fabric')).toHaveAttribute('title',/Sets density/);
  expect(errors).toEqual([]);
 });

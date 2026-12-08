@@ -389,7 +389,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .icon-seg.labelled button[aria-pressed=true]{padding:8px 3px 6px;border:2px solid var(--teal);background:var(--teal-soft);color:var(--teal-deep);font-weight:var(--fw-emphasis)}
 .icon-seg.labelled[data-select="fillMethod"] button span{white-space:normal;text-align:center;line-height:1.25}
 #methodRow[hidden]{display:none!important}
-.slider-field{margin:-4px 0 10px}.slider-field label{margin:0 0 6px}.slider-field input[type=range]{width:100%;margin:0;accent-color:var(--teal)}
 
 .layers-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 12px}
 /* Stacked layout: the Properties button opens the inspector below the canvas, and folding it away hides only the inspector, so the controls above it stay put. */
@@ -452,7 +451,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 #blendRange>label:not(#blendAngleRow){display:grid;grid-template-columns:minmax(0,1fr);align-content:start;row-gap:2px}
 #blendRange>label:not(#blendAngleRow)>input{grid-column:1;width:100%!important;min-width:0}
 
-.density-row{display:flex;align-items:center;gap:10px}.density-row input[type=range]{flex:1;min-width:0}.density-swatch{width:44px;height:44px;flex:none;border:1px solid var(--field-line);border-radius:6px;background-color:#f6f5f1;background-image:repeating-linear-gradient(0deg,var(--teal) 0 1px,transparent 1px var(--pitch))}
 
 .sel-angle{fill:#fff;stroke:#dba944;stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab}.sel-angle-line{stroke:#dba944;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;pointer-events:none}
 
@@ -1748,7 +1746,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-choice-button{padding-top:2px;padding-bottom:2px;line-height:1.15}
 .form-choice-button>.sw{flex:none}
 .form-choice-button span{min-width:0}
-.form-choice-button>span:last-child{flex:1 1 auto;white-space:normal;overflow-wrap:anywhere}
+.form-choice-button>span:last-child{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .form-choice-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(264px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 6px 22px #1d292526}
 .form-choice-pop .tile-group{margin:0}
 .form-control>.thread-btn{width:100%;height:var(--form-h);min-width:0;border-radius:6px}

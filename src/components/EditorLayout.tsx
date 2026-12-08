@@ -90,8 +90,6 @@ export function EditorLayout() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const inspectorOpen = useSyncExternalStore(inspectorOpenState.subscribe, inspectorOpenState.get);
  const tablet = useTabletPortrait();
- // Stacked phone and tablet layouts keep the design summary alone under object Properties; desktop also shows the thread plan,
- // reference picture and document settings there.
  const stacked = useStackedLayout();
  const phoneSheet = useSyncExternalStore(phoneSheetState.subscribe, phoneSheetState.get);
  const phone = usePhonePortrait();
@@ -388,7 +386,6 @@ export function EditorLayout() {
             <DocumentSettings />
           </div>
         ) : null}
-        {selectionLabels.hintHidden && stacked ? <DesignSummary /> : null}
       </aside>
       {/* Properties follows Layers in the DOM so Tab reads Layers, then Properties. The stylesheet keeps it in the right-hand column (order). */}
       <main className={view === 'design' ? 'design-view' : undefined}>

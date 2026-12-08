@@ -39,8 +39,8 @@ export function TransformPanel() {
    {numberRow('sizeH', t('Height'), sizeH, '0.1')}
    {numberRow('rotation', 'Rotation (°)', rotation, '1')}
    <FormRow label={t('Pivot')} htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
+    action={<FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />}
     control={<span className="form-action-group">
-     <FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />
      <FormAction id="pivotReset" name={t('Use center')} glyph="i-reset" hidden={!pivot} onClick={() => pivotActions.reset()} />
     </span>} />
    <div id="radiusRow" hidden={rows.radiusRow}>

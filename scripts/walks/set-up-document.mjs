@@ -1,4 +1,5 @@
-// Set up the document: with nothing selected, open Properties, choose a hoop preset, type a width and a height, rotate the hoop.
+// Set up the document: with nothing selected, open Properties, rotate the hoop, choose a hoop preset, type a width and a height,
+// then close. The rotate and preset steps come first, as the issue orders them; the later steps are the document's own settings.
 import {openPanel, closePanel, showMenu, hideMenu} from '../walk-helpers.mjs';
 
 export default {
@@ -11,11 +12,11 @@ export default {
     {name: 'menu-nothing-selected', run: page => showMenu(page)},
     {name: 'menu-close', run: page => hideMenu(page)},
     {name: 'open-properties', run: async page => { await openPanel(page, 'properties'); await page.locator('#hoopPreset').scrollIntoViewIfNeeded(); }},
+    {name: 'rotate-hoop-first', run: page => page.locator('#hoopRotate').click()},
     {name: 'choose-preset', run: page => page.locator('#hoopPreset').selectOption('5x7in')},
     {name: 'type-width-height', run: async page => {
       for (const [id, v] of [['#hoopW', '150'], ['#hoopH', '200']]) { await page.locator(id).fill(v); await page.locator(id).press('Enter'); }
     }},
-    {name: 'rotate-hoop', run: page => page.locator('#hoopRotate').click()},
     {name: 'default-stitches', run: page => page.locator('#stitchTitle').scrollIntoViewIfNeeded()},
     {name: 'advanced-settings', run: async page => {
       await page.locator('#secDoc > summary').click();

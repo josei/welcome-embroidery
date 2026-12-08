@@ -33,10 +33,12 @@ export function HoopFields() {
      <option value="custom">Custom</option><option value="110x110">110 × 110</option><option value="4x4in">4×4 in</option>
      <option value="5x7in">5×7 in</option><option value="6x10in">6×10 in</option>
     </FormSelect>
+    {/* An empty action slot keeps Ancho's field as wide as Alto's, which has the rotate action beside it. */}
     <FormRow label={t('Width')} htmlFor="hoopW" note={width.note && <span className="clamp-note" role="status">{width.note}</span>}
+     action={<span aria-hidden="true" />}
      control={<input id="hoopW" type="text" inputMode="decimal" className="form-field" aria-label={t('Hoop width (mm)')} {...width.inputProps} />} />
     <FormRow label={t('Height')} htmlFor="hoopH" note={height.note && <span className="clamp-note" role="status">{height.note}</span>}
-     action={<FormAction id="hoopRotate" name={t('Rotate hoop')} glyph="i-rotate" onClick={() => hoopActions.rotate()} />}
+     action={<FormAction id="hoopRotate" name={t('Rotate hoop')} glyph="i-hoop-rotate" onClick={() => hoopActions.rotate()} />}
      control={<input id="hoopH" type="text" inputMode="decimal" className="form-field" aria-label={t('Hoop height (mm)')} {...height.inputProps} />} />
    </FormSection>
   </div>
