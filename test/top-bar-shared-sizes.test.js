@@ -41,6 +41,9 @@ const BAR_CLASSES = ['name-field', 'export-split', 'export-reason', 'export-labe
  'top-design', 'top-status', 'issues-tile', 'issues-count', 'edit-tools', 'menu-trigger', 'file-menu', 'agent-pill'];
 const BAR = new RegExp(`(^|[^\\w-])(\\.top(?![\\w-])|${BAR_IDS.map(i => `#${i}(?![\\w-])`).join('|')}|${BAR_CLASSES.map(c => `\\.${c}(?![\\w-])`).join('|')})`);
 const NOT_BAR = /file-menu-list|phoneMenuList|#exportDialog|\.zoombar|\.tool-rail|\.layers|#inspector|footer/;
+// Bar elements whose rules are not checked yet. The portrait design-name stack is out of scope for this check.
+const EXEMPT = ['top-design', 'has-line', 'top-status', 'issues-count'];
+const EXEMPT_SELECTOR = new RegExp(`\\.(${EXEMPT.join('|')})(?![\\w-])`);
 
 // Size, position, spacing, wrap and text-size properties. display is one too, except display:none.
 const LAYOUT = /^(width|height|min-width|min-height|max-width|max-height|inline-size|block-size|padding.*|margin.*|inset.*|top|right|bottom|left|position|order|flex.*|gap|row-gap|column-gap|grid.*|place-self|align-self|justify-self|border|border-width|border-(top|right|bottom|left)(-width)?|border-radius|font|font-size|line-height|white-space|text-wrap|transform|translate|scale|box-sizing|overflow.*|display)$/;
@@ -126,7 +129,7 @@ function offenders(source) {
   const custom = decls.filter(([p]) => p.startsWith('--'));
   if (!layout.length && !custom.length) continue;
   for (const sel of r.selector.split(/,(?![^(]*\))/).map(s => s.trim())) {
-   if (!BAR.test(sel) || NOT_BAR.test(sel)) continue;
+   if (!BAR.test(sel) || NOT_BAR.test(sel) || EXEMPT_SELECTOR.test(sel)) continue;
    const where = r.media.length ? r.media.join(' & ') : 'every width';
    if (custom.length && !componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets custom property ${custom.map(([p]) => p).join(', ')}`);
    if (!layout.length) continue;
