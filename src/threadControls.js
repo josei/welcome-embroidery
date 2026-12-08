@@ -2,18 +2,16 @@
 // The thread controls outside React: the swatch buttons over each colour select, the thread plan panel (one row per
 // colour in sewing order) and the worksheet download and copy commands.
 import {documentNow} from './documentState.js';
-import {threadStock, STOCK_KEY} from './storedPrefs.js';
-import {setThreadStock, threadStockActions} from './threadStockState.js';
+import {threadStock} from './storedPrefs.js';
 import {THREAD_PALETTE, threadName} from './threadPalette.js';
 import {openThreadPopover, closeThreadPopover, threadPopoverState} from './threadPopoverState.js';
 import {setStitchRow} from './stitchRowsState.js';
 import {nearestStockThread} from './threads.js';
 import {threadPlan, blockSeconds, blockTimeLabel, sewingWorksheet} from './engine.js';
 import {download, exportStem} from './appHelpers.js';
-import {lang, t} from './i18n.js';
+import {t} from './i18n.js';
 import {getPlan, getCompileError, compileNow} from './compileService.js';
 import {editor} from './editorContext.js';
-import {formatNumber} from './decimalText.js';
 import {replaceThread} from './editOps.js';
 
 const THREAD_SELECT_IDS = ['#thread', '#blendThread', '#blendPalette0', '#blendPalette1', '#blendPalette2', '#blendPalette3'];
@@ -74,8 +72,9 @@ function replaceThreadFromPlan(from, to) {
 }
 
 /**
- * A thread plan row: the block's name and its time in a form row, and the panel's thread button in the
- * control column. The picker opened from it has no "None" choice, and a match from the user's threads shows under the button.
+ * A thread plan row: "Color n" in the label column with the stop's stitches and time under it, and the shared thread button
+ * (the one Puntadas > Hilo uses) in the control column. The picker opened from it has no "None" choice, and a match from
+ * the user's threads shows under the button.
  * @param {any} block
  * @param {number} i
  * @param {{hex: string} | null | undefined} near the user's thread closest to the block's colour, if any
@@ -87,25 +86,26 @@ function planFormRow(block, i, near) {
   const label = document.createElement('div');
   label.className = 'form-label';
   const name = document.createElement('span');
-  name.textContent = `${i + 1}. ${t('{n} stitches', {n: block.stitches})}`;
+  name.textContent = `${t('Color')} ${i + 1}`;
   const caption = document.createElement('small');
   caption.className = 'plan-caption';
-  caption.textContent = `${formatNumber(block.mm / 1000, lang, 2)} m · ${blockTimeLabel(blockSeconds(block))}`;
+  caption.textContent = `${t('{n} stitches', {n: block.stitches})} · ${blockTimeLabel(blockSeconds(block))}`;
   label.append(name, caption);
   const control = document.createElement('div');
   control.className = 'form-control';
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'form-field form-choice-button form-select plan-thread-btn';
+  button.className = 'thread-btn plan-thread-btn';
   button.setAttribute('aria-haspopup', 'dialog');
   button.title = t('Replace this thread everywhere');
   const swatch = document.createElement('span');
   swatch.className = 'sw';
   swatch.style.background = block.thread;
   const thread = document.createElement('span');
+  thread.className = 'nm';
   thread.textContent = threadName(block.thread);
   button.append(swatch, thread);
-  button.setAttribute('aria-label', `${i + 1}. ${threadName(block.thread)}`);
+  button.setAttribute('aria-label', `${t('Color')} ${i + 1}: ${threadName(block.thread)}`);
   const owner = `plan-${i}`;
   button.onclick = event => {
     event.preventDefault();
@@ -120,7 +120,7 @@ function planFormRow(block, i, near) {
     const dot = document.createElement('span');
     dot.className = 'sw';
     dot.style.background = near.hex;
-    match.append(dot, ` ${t('Closest of your threads')}: ${near.hex}`);
+    match.append(dot, ` ${t('Closest of your threads')}`);
     control.append(match);
   }
   row.append(label, control);
@@ -134,9 +134,8 @@ export function renderPlan() {
   list.replaceChildren();
   const plan = getPlan();
   setStitchRow('planEmpty', Boolean(plan));
-  const stock = threadStock();
-  setThreadStock({info: stock.invalid || stock.colours.length ? t('{n} threads, {m} lines ignored', {n: stock.colours.length, m: stock.invalid}) : ''});
   if (!plan) return;
+  const stock = threadStock();
   const blocks = threadPlan(plan);
   blocks.slice(0, 60).forEach((block, i) => {
     list.append(planFormRow(block, i, nearestStockThread(block.thread, stock.colours)));
@@ -167,15 +166,6 @@ function mountThreadSwatches() {
     };
     select.after(button);
   }
-}
-
-function mountThreadStock() {
-  setThreadStock({text: (() => { try { return localStorage.getItem(STOCK_KEY) || ''; } catch { return ''; } })()});
-  threadStockActions.commit = text => {
-    setThreadStock({text});
-    try { localStorage.setItem(STOCK_KEY, text); } catch {}
-    renderPlan();
-  };
 }
 
 function mountWorksheet() {
@@ -226,7 +216,6 @@ export function mountThreadControls() {
   // The worksheet buttons are React-rendered too, and React can re-create them after the first mount, so they are mounted again with the swatches.
   const mountAll = () => { mountThreadSwatches(); mountWorksheet(); };
   new MutationObserver(mountAll).observe(inspector, {childList: true, subtree: true});
-  mountThreadStock();
   mountWorksheet();
   syncThreads();
   editor.syncThreads = syncThreads;

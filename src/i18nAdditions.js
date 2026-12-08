@@ -49,6 +49,7 @@ export const ES_ADDITIONS={
 'bling':'pedrería',
 'machine stitches':'puntadas de máquina',
 'Colour':'Color',
+'Color':'Color',
 'off':'desactivado',
 'document':'documento',
 'The design has no sewable geometry. Add an object before exporting.':'El diseño no tiene geometría para bordar. Añade un objeto antes de exportar.',

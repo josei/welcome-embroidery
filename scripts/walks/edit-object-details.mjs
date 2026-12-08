@@ -166,6 +166,20 @@ export default {
       await page.locator('#textBold').click();
       await page.locator('#textBold[aria-pressed="true"]').waitFor();
     }},
+    // Fuente on Bloom: the font button opens the picker in Properties' place, and a font picked there closes it.
+    {name: 'bloom-open-font-picker', run: async page => {
+      await page.locator('#fontButton').click();
+      await page.locator('#fontPanel').waitFor();
+    }},
+    {name: 'bloom-pick-font', run: async page => {
+      await page.locator('#fontList .font-row').first().click();
+      await page.locator('#fontPanel').waitFor({state: 'hidden'});
+    }},
+    {name: 'bloom-texto-again', run: async page => {
+      await openPanel(page, 'properties');
+      await page.locator('#secText').waitFor();
+      await page.locator('#fontButton').scrollIntoViewIfNeeded();
+    }},
     {name: 'close-texto', run: page => closePanel(page, '#inspector')},
   ],
 };

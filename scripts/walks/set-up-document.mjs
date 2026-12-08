@@ -27,6 +27,11 @@ export default {
       await page.locator('#planList .plan-thread-btn').first().click();
       await page.locator('#threadPop .thread-grid button').first().click();
     }},
+    // The picker closes on its own after a pick; if a phone sheet still shows it, its close control shuts it.
+    {name: 'close-thread-picker', run: async page => {
+      if (await page.locator('#threadPop').isVisible()) await page.locator('#threadPop [data-close-control]').click();
+      await page.locator('#threadPop').waitFor({state: 'hidden'});
+    }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
     // Last, on a blank design: it shows the start hint on the canvas. New is hidden at phone widths, so it is pressed at desktop width first.
     {name: 'empty-design', run: async page => {

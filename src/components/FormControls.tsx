@@ -165,8 +165,8 @@ export function FormGlyphSet({label, name, options}: {label: string; name: strin
 export interface TileOption {
   value: string;
   label: string;
-  /** The desktop's icon id for this choice (for example i-fill), drawn at the tile's top. */
-  glyph: string;
+  /** The desktop's icon id for this choice (for example i-fill), drawn at the tile's top. Left out for a choice that has no glyph: the tile is then its word alone. */
+  glyph?: string;
   disabled?: boolean;
   /** Gloss for a term the label keeps in English, shown as the option's tooltip. */
   hint?: string;
@@ -217,7 +217,7 @@ export function TileGrid({rowId, hidden, caption, options, value, onChange, disa
                 disabled={disabled || o.disabled}
                 onClick={e => { e.preventDefault(); if (value !== o.value && !o.disabled) onChange(o.value); }}
               >
-                <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${o.glyph}`} /></svg>
+                {o.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${o.glyph}`} /></svg>}
                 <span>{o.label}</span>
               </button>
             ))}
@@ -304,7 +304,7 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
           </select>
           <button id={`${id}Choice`} type="button" className="form-field form-choice-button form-select" aria-haspopup="true" aria-expanded={open}
             title={current?.label ?? label} disabled={disabled} onClick={() => setOpen(o => !o)}>
-            {current && <><svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg><span>{current.label}</span></>}
+            {current && <>{current.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg>}<span>{current.label}</span></>}
           </button>
           {open && (
             <div className="form-choice-pop">

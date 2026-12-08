@@ -1353,7 +1353,7 @@ test('keyboard shortcut list opens with ? and the listed tool keys really work; 
  await page.keyboard.press('?');await expect(page.locator('#keysDialog')).toBeVisible();await expect(page.locator('#keysList')).toContainText(APPLE_KEYS?/⌘G/:/Ctrl\+G/);await expect(page.locator('#keysList')).toContainText(APPLE_KEYS?/⇧⌘G/:/Ctrl\+Shift\+G/);await page.keyboard.press('Escape');await expect(page.locator('#keysDialog')).toBeHidden();
  await page.locator('#helpBtn').click();await expect(page.locator('#keysDialog')).toBeVisible();await page.keyboard.press('Escape');
  for(const [key,id] of [['n','path'],['p','pen'],['l','line'],['g','polygon'],['s','star'],['v','select']]){await page.locator('#art').hover();await page.keyboard.press(key);await expect(page.locator('#'+id)).toHaveClass(/active-tool/);}
- await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(10);await expect(page.locator('#planList .plan-row').first()).toContainText('1.');await expect(page.locator('#planEmpty')).toBeHidden();
+ await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(10);await expect(page.locator('#planList .plan-row').first()).toContainText('Color 1');await expect(page.locator('#planEmpty')).toBeHidden();
  expect(errors).toEqual([]);
 });
 
@@ -2196,14 +2196,14 @@ test('copy worksheet puts the text worksheet on the clipboard after compiling',a
  expect(errors).toEqual([]);
 });
 
-test('my threads: a typed stock list gives each color block its closest thread in the thread plan',async({page})=>{
+test('my threads: a stock list saved in this browser gives each color block its closest thread in the thread plan',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.addInitScript(()=>localStorage.setItem('welcome.threadStock','#ff0000\n#00ff00\nnot-a-colour'));
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();
  await page.locator('#secPlan summary').click();
- await page.locator('#threadStock').fill('#ff0000\n#00ff00\nnot-a-colour');
- await expect(page.locator('#threadStockInfo')).toContainText('2 threads, 1 lines ignored');
+ await expect(page.locator('#threadStock')).toHaveCount(0);
  await expect(page.locator('#planList .plan-row').first()).toContainText('Closest of your threads');
- await expect(page.locator('#planList .stock-match').first()).toContainText(/#(ff0000|00ff00)/);
+ await expect(page.locator('#planList .stock-match .sw').first()).toHaveCSS('background-color',/rgb\((255, 0, 0|0, 255, 0)\)/);
  expect(errors).toEqual([]);
 });
 

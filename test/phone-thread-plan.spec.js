@@ -36,8 +36,8 @@ for(const [width,height] of SIZES){
 
   await expect(page.locator('#secPlan .form-caption',{hasText:'Toca para cambiarlo en todo el diseño'})).toHaveCount(1);
   const row=page.locator('#planList .plan-form-row').first();
-  await expect(row.locator('.form-label')).toContainText(/^1\. [\d.]+ puntadas/);
-  await expect(row.locator('.plan-caption')).toContainText(/\d+,\d+ m · \d+:\d{2}$/);
+  await expect(row.locator('.form-label')).toContainText(/^Color 1/);
+  await expect(row.locator('.plan-caption')).toContainText(/[\d.]+ puntadas · \d+:\d{2}$/);
   await expect(page.locator('#planList .plan-replace')).toHaveCount(0);
 
   // The picker opened from the row has no "None" choice.
