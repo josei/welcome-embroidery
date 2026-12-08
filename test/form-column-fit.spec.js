@@ -55,7 +55,7 @@ function measure(){
  const ctx=document.createElement('canvas').getContext('2d');
  const inspector=document.querySelector('#inspector');
  return [...inspector.querySelectorAll('section[data-sec], details[data-sec]')].filter(visible).map(sec=>{
-  const heading=sec.querySelector('h4, summary');
+  const heading=sec.querySelector('h3, h4, summary');
   const rows=[...sec.querySelectorAll('.form-row')].filter(visible).map(r=>{
    const labelEl=r.querySelector('.form-label');
    const L=labelEl.getBoundingClientRect(),C=r.querySelector('.form-control').getBoundingClientRect();

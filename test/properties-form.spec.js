@@ -85,7 +85,7 @@ function measure(TILE_OR_ACTION){
  const all=[...sections];
  if(docSection&&visible(docSection)&&!all.includes(docSection))all.push(docSection);
  return all.map(sec=>{
-  const heading=sec.querySelector('h4, summary');
+  const heading=sec.querySelector('h3, h4, summary');
   const headingLeft=heading?heading.getBoundingClientRect().left:null;
   const controls=[...sec.querySelectorAll('input:not([type=checkbox]):not([type=range]):not([type=hidden]), select, button')]
     .filter(c=>visible(c)&&!c.matches(TILE_OR_ACTION));

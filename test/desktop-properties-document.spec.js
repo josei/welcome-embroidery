@@ -16,7 +16,7 @@ for(const lang of ['en','es']){
   await expect(preset).toHaveCount(1);
   await expect(preset).toBeVisible();
   const section=preset.locator('xpath=ancestor::*[self::section or self::details][1]');
-  const heading=section.locator('h4, summary').first();
+  const heading=section.locator('h3, h4, summary').first();
   await expect(heading).toHaveText(docHeading);
   await preset.selectOption('5x7in');
   await expect(preset.locator('option:checked')).toHaveText('5×7 in');
@@ -49,7 +49,7 @@ for(const [lang,q,name] of [['en','/','Rotate hoop'],['es','/?lang=es','Girar el
   await expect(rotate).toHaveAttribute('aria-label',name);
   await expect(rotate).toHaveAttribute('title',name);
   const section=rotate.locator('xpath=ancestor::*[self::section or self::details][1]');
-  await expect(section.locator('h4, summary').first()).toHaveText(lang==='en'?/^Document$/:/^Documento$/);
+  await expect(section.locator('h3, h4, summary').first()).toHaveText(lang==='en'?/^Document$/:/^Documento$/);
   await rotate.click();
  });
 }

@@ -91,7 +91,7 @@ function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
 
  // No command, label, heading, unit note, plan row or design fact wraps: a text node in one of them whose glyphs sit on two or more
  // lines is a wrap. Line tops within 4 px are one line.
- const WRAP_SCOPE='button, label, h4, summary, .form-caption, .form-fact, .plan-caption, .field-range, .clamp-note, .form-label';
+ const WRAP_SCOPE='button, label, h3, h4, summary, .form-caption, .form-fact, .plan-caption, .field-range, .clamp-note, .form-label';
  for(const el of all){
   for(const node of el.childNodes){
    if(node.nodeType!==Node.TEXT_NODE||!node.textContent.trim()||!el.closest(WRAP_SCOPE))continue;
@@ -129,7 +129,7 @@ function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
  }
 
  // The unit is shown once per headed block: a block's own text (not a nested block's) holds one "mm" at most.
- const blocks=all.filter(el=>el.matches('section, .form-group, details.fold')&&el.querySelector(':scope > h4, :scope > summary'));
+ const blocks=all.filter(el=>el.matches('section, .form-group, details.fold')&&el.querySelector(':scope > h3, :scope > h4, :scope > summary'));
  for(const block of blocks){
   const own=[];
   const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
@@ -139,7 +139,7 @@ function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
    own.push(node.textContent);
   }
   const count=own.join(' ').match(/\bmm\b/g)?.length??0;
-  if(count>1)findings.push(`${describe(block.querySelector(':scope > h4, :scope > summary'))} shows mm ${count} times`);
+  if(count>1)findings.push(`${describe(block.querySelector(':scope > h3, :scope > h4, :scope > summary'))} shows mm ${count} times`);
  }
  return findings;
 }
@@ -281,7 +281,7 @@ for(const [width,height] of SIZES){
 // One text size in a form: every label and every control's own text in Properties takes the label size (--fs-body), with every fold
 // open, with nothing selected and with an object selected. Section headings and unit captions keep their own smaller token.
 const LABEL_SIZE_SCOPE='#inspector .form-label, #inspector dd, #inspector button, #inspector select, #inspector textarea, #inspector input:not([type=checkbox]):not([type=range]), #inspector .thread-btn .nm';
-const CAPTION_SCOPE='h4, summary, .section-heading, .field-range, .clamp-note, .plan-caption, .form-caption, .field-note, .fabric-hint, .sel-hint';
+const CAPTION_SCOPE='h3, h4, summary, .section-heading, .field-range, .clamp-note, .plan-caption, .form-caption, .field-note, .fabric-hint, .sel-hint';
 async function measureFormTextSizes(page){
  return page.evaluate(([labelScope,captionScope])=>{
   const inspector=document.querySelector('#inspector');
