@@ -1,5 +1,31 @@
-// Preview the stitches: open Stitches, play and pause, open 3D, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
+// Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pinch in,
+// zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
 import {viewStep} from '../walk-helpers.mjs';
+
+// Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
+async function touch(cdp, type, points) {
+  await cdp.send('Input.dispatchTouchEvent', {type, touchPoints: points.map((p, id) => ({x: p.x, y: p.y, id}))});
+}
+
+// Moves two fingers from one pair of points to another in steps, the way a two-finger drag or pinch lands on screen.
+async function twoFingers(page, from, to, steps = 12) {
+  const cdp = await page.context().newCDPSession(page);
+  await touch(cdp, 'touchStart', from);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    await touch(cdp, 'touchMove', from.map((p, k) => ({
+      x: p.x + (to[k].x - p.x) * t,
+      y: p.y + (to[k].y - p.y) * t,
+    })));
+    await page.waitForTimeout(16);
+  }
+  await touch(cdp, 'touchEnd', []);
+}
+
+async function canvasCentre(page) {
+  const box = await page.locator('#preview3d').boundingBox();
+  return {x: box.x + box.width / 2, y: box.y + box.height / 2, w: box.width, h: box.height};
+}
 
 export default {
   name: 'preview-stitches',
@@ -14,18 +40,30 @@ export default {
       await page.locator('#play').click();
     }},
     {name: 'open-3d', run: page => viewStep(page, 'preview')},
+    {name: 'pan-to-another-part', run: async page => {
+      // Two fingers moving up and left carry the view to the design's lower right, so the next pinch lands on another part.
+      const c = await canvasCentre(page);
+      const from = [{x: c.x - 40, y: c.y + 20}, {x: c.x + 40, y: c.y + 20}];
+      await twoFingers(page, from, [{x: from[0].x - c.w * 0.28, y: from[0].y - c.h * 0.18}, {x: from[1].x - c.w * 0.28, y: from[1].y - c.h * 0.18}]);
+    }},
+    {name: 'pinch-in', run: async page => {
+      // Two fingers spread around the view's centre, so the view closes in on that spot.
+      const c = await canvasCentre(page);
+      const from = [{x: c.x - 30, y: c.y}, {x: c.x + 30, y: c.y}];
+      await twoFingers(page, from, [{x: c.x - 220, y: c.y}, {x: c.x + 220, y: c.y}], 16);
+    }},
     {name: 'zoom-in-to-the-limit', run: async page => {
-      // The wheel zooms about the design's centre, so the centre is where the close view lands. Wheel until the
-      // camera reads its limit, 8x, so the screenshot shows the closest zoom rather than a partial one.
-      const box = await page.locator('#preview3d').boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // The wheel zooms toward the pointer, so the pointer goes to the centre first. Wheel until the camera reads its limit,
+      // 100x, so the screenshot shows the closest zoom rather than a partial one.
+      const c = await canvasCentre(page);
+      await page.mouse.move(c.x, c.y);
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 20; i++) {
-        if ((await canvas.getAttribute('data-zoom')) === '8.000') break;
+        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.zoom === '8.000');
+      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.zoom === '100.000');
     }},
     {name: 'choose-turntable', run: async page => {
       await page.locator('#previewView button').nth(2).click();

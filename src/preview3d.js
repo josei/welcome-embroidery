@@ -2,7 +2,7 @@
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
-// right, drag down to look more from above), zoom with the wheel, double-click to reset.
+// right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button, Shift-drag, or two fingers, double-click to reset.
 // Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
@@ -131,7 +131,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
   let loupeCanvas=null;
-  const reset=()=>{yaw=0;tilt=.95;zoom=1;};
+  // The camera's target is the design's centre moved by a pan, in mm. viewHalf is the half-height of the view at the target,
+  // in mm, set by each frame; gestures use it to turn pixels into millimetres, so a close zoom pans slowly.
+  let panX=0,panY=0,viewHalf=1;
+  // Zoom stops at 100x: at that scale the view is about 1.5 mm tall, so a single stitch fills it.
+  const MAX_ZOOM=100;
+  const reset=()=>{yaw=0;tilt=.95;zoom=1;panX=0;panY=0;};
   let camDist=200;
   let pullOn=false,pullRect=[0,0,1,1],pullTex=gl.createTexture(),pullDirTex=gl.createTexture();
   // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
@@ -149,7 +154,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r);
     }
     // Zoom scales the framed distance: a larger zoom brings the camera closer.
-    return cameraFor(f,aspect,r/zoom);
+    const dist=r/zoom;viewHalf=dist;
+    return cameraFor(f,aspect,dist);
   }
   // The view-projection matrix for a camera at distance f*r from the design's centre.
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
@@ -162,7 +168,24 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-tx,-ty,0,1]);
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
-  function target(){return [design.cx,design.cy];}
+  function target(){return [design.cx+panX,design.cy+panY];}
+  // The design-plane directions the screen's right and up point along, for the current yaw (the tilt only foreshortens them).
+  function screenAxes(){const cy=Math.cos(yaw),sy=Math.sin(yaw);return {right:[cy,-sy],up:[sy,cy]};}
+  // Moves the target so the scene follows a drag of dx, dy CSS pixels: dragging right moves the design right.
+  function panBy(/** @type {number} */ dx,/** @type {number} */ dy){
+    const {right,up}=screenAxes(),s=2*viewHalf/Math.max(1,canvas.clientHeight),mx=-dx*s,my=dy*s;
+    panX+=right[0]*mx+up[0]*my;panY+=right[1]*mx+up[1]*my;
+  }
+  // Multiplies the zoom by k about a point in client coordinates. The target moves so the design point under that spot stays
+  // under it. The spot is taken on the plane through the target, so it is exact at the view's centre and near it.
+  function zoomAbout(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number} */ k){
+    const next=Math.max(.5,Math.min(MAX_ZOOM,zoom*k)),applied=next/zoom;
+    if(applied===1)return;
+    const r=canvas.getBoundingClientRect(),aspect=r.width/Math.max(1,r.height);
+    const ox=2*(clientX-r.left)/Math.max(1,r.width)-1,oy=1-2*(clientY-r.top)/Math.max(1,r.height);
+    const {right,up}=screenAxes(),ex=ox*viewHalf*aspect,ey=oy*viewHalf,s=1-1/applied;
+    panX+=(right[0]*ex+up[0]*ey)*s;panY+=(right[1]*ex+up[1]*ey)*s;zoom=next;
+  }
   // The loupe draws the scene again through a camera magnified LOUPE_ZOOM times around the pointer, so thread and fabric gain
   // detail rather than screen pixels. The loupe's own buffer is multisampled and resolved before it is read back.
   function showLoupe(){
@@ -242,7 +265,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
-      canvas.dataset.zoom=zoom.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
+      canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';showLoupe();
   }
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
@@ -263,20 +286,56 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
   }
   const schedule=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw);};
-  /** @type {{x: number, y: number, id: number}|null} */
+  // Every pointer pressed on the canvas, by id, with its latest client position. One pointer orbits (or pans, with the right
+  // button or Shift); two pointers pinch: their midpoint pans and their distance zooms about that midpoint.
+  /** @type {Map<number, {x: number, y: number}>} */
+  const pressed=new Map();
+  /** @type {{x: number, y: number, id: number, pan: boolean}|null} */
   let drag=null;
-  canvas.addEventListener('pointerdown',(/** @type {any} */ e)=>
-    {drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture?.(e.pointerId);hideLoupe();});
-  canvas.addEventListener('pointermove',(/** @type {any} */ e)=>
-    {if(!drag||e.pointerId!==drag.id){hover={x:e.clientX,y:e.clientY};showLoupe();return;}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(dx||dy)onCamera(false);yaw-=dx*.008;tilt=
-    Math.max(0,Math.min(1.3,tilt-dy*.006));drag.x=e.clientX;drag.y=e.clientY;schedule();});
-  const end=(/** @type {any} */ e)=>{if(drag&&e.pointerId===drag.id)drag=null;
+  /** @type {{dist: number, x: number, y: number}|null} */
+  let pinch=null;
+  canvas.addEventListener('contextmenu',(/** @type {any} */ e)=>e.preventDefault());
+  canvas.addEventListener('pointerdown',(/** @type {any} */ e)=>{
+    pressed.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    // Capture can fail for a pointer the browser did not create (a synthetic event); the gesture still works without it.
+    try{canvas.setPointerCapture?.(e.pointerId);}catch{}
+    hideLoupe();
+    if(pressed.size===2){
+      drag=null;const [a,b]=[...pressed.values()];
+      pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    }else if(pressed.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId,pan:e.button===2||e.shiftKey};
+  });
+  canvas.addEventListener('pointermove',(/** @type {any} */ e)=>{
+    const p=pressed.get(e.pointerId);
+    if(!p){hover={x:e.clientX,y:e.clientY};showLoupe();return;}
+    const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
+    if(pinch&&pressed.size===2){
+      const [a,b]=[...pressed.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dist=Math.hypot(b.x-a.x,b.y-a.y);
+      onCamera(false);
+      panBy(mx-pinch.x,my-pinch.y);
+      if(pinch.dist>0&&dist>0)zoomAbout(mx,my,dist/pinch.dist);
+      pinch={dist,x:mx,y:my};schedule();return;
+    }
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-px,dy=e.clientY-py;
+    if(dx||dy)onCamera(false);
+    if(drag.pan)panBy(dx,dy);
+    else{yaw-=dx*.008;tilt=Math.max(0,Math.min(1.3,tilt-dy*.006));}
+    drag.x=e.clientX;drag.y=e.clientY;schedule();
+  });
+  const end=(/** @type {any} */ e)=>{
+    pressed.delete(e.pointerId);
+    if(pinch&&pressed.size<2)pinch=null;
+    if(drag&&drag.id===e.pointerId)drag=null;
+    // A finger left on the canvas after a pinch carries on orbiting from where it is, without a jump.
+    if(!drag&&pressed.size===1){const [id,p]=[...pressed.entries()][0];drag={x:p.x,y:p.y,id,pan:false};}
   };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
   canvas.addEventListener('pointerleave',()=>{hover=null;hideLoupe();});
-  canvas.addEventListener('wheel',(/** @type {any} */ e)=>{e.preventDefault();zoom=Math.max(.5,Math.min(8,zoom*Math.exp(-e.deltaY*.0015)));onCamera(false);schedule();},
-    {passive:false});
+  canvas.addEventListener('wheel',(/** @type {any} */ e)=>{
+    e.preventDefault();onCamera(false);zoomAbout(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));schedule();
+  },{passive:false});
   canvas.addEventListener('dblclick',()=>{reset();onCamera(true);schedule();});
   new ResizeObserver(schedule).observe(canvas);
   return {
@@ -300,7 +359,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
-    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=.95;zoom=1;schedule();},
+    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=.95;zoom=1;panX=0;panY=0;schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},
     setFabric(/** @type {any} */ key){const next=key in FABRIC_INDEX?key:'woven';if(next===fabricKey)return;fabricKey=next;schedule();},
     setPull(/** @type {any} */ grid){

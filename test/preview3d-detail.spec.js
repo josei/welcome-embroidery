@@ -28,9 +28,11 @@ test('zooming in adds detail the 1x view does not have',async({page})=>{
  // The camera is at its start (zoom 1). Zoom to the limit at the design's centre, where the camera looks.
  const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
  await page.mouse.wheel(0,-1500);
- await expect(canvas).toHaveAttribute('data-zoom','8.000');
- // A central square of the zoom-8 frame, against the same square of the zoom-1 frame enlarged eight times.
- const side=await canvas.evaluate(c=>Math.min(c.width,c.height)/8);
+ // One wheel notch is about 9.5x, so the zoom lands past 8x (the limit is now 100x); the crops below use the zoom it reached.
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThanOrEqual(8);
+ const zoomReached=Number(await canvas.getAttribute('data-zoom'));
+ // A central square of the zoom-N frame, against the same square of the zoom-1 frame enlarged N times.
+ const side=await canvas.evaluate((c,z)=>Math.min(c.width,c.height)/z,zoomReached);
  const zoomed=await canvas.evaluate((c,side)=>{
   const s=Math.round(side),x0=Math.round((c.width-s)/2),y0=Math.round((c.height-s)/2);
   const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;const cx=copy.getContext('2d');cx.drawImage(c,0,0);
@@ -39,14 +41,14 @@ test('zooming in adds detail the 1x view does not have',async({page})=>{
   return sum/n;
  },side);
  await page.locator('#previewReset').click();await expect(canvas).toHaveAttribute('data-zoom','1.000');
- const enlarged=await canvas.evaluate((c,side)=>{
+ const enlarged=await canvas.evaluate((c,{side,z})=>{
   const s=Math.round(side),x0=Math.round((c.width-s)/2),y0=Math.round((c.height-s)/2);
-  const out=document.createElement('canvas');out.width=out.height=s*8;const ox=out.getContext('2d');ox.imageSmoothingEnabled=false;
-  ox.drawImage(c,x0,y0,s,s,0,0,s*8,s*8);
-  const w=s*8,d=ox.getImageData(0,0,w,w).data,L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
+  const out=document.createElement('canvas');out.width=out.height=s*Math.round(z);const ox=out.getContext('2d');ox.imageSmoothingEnabled=false;
+  ox.drawImage(c,x0,y0,s,s,0,0,s*Math.round(z),s*Math.round(z));
+  const w=s*Math.round(z),d=ox.getImageData(0,0,w,w).data,L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
   let sum=0,n=0;for(let y=0;y<w-1;y++)for(let x=0;x<w-1;x++){const i=(y*w+x)*4;sum+=Math.abs(L(i+4)-L(i))+Math.abs(L(i+w*4)-L(i));n++;}
   return sum/n;
- },side);
+ },{side,z:zoomReached});
  expect(zoomed,'edge detail in the zoom-8 crop').toBeGreaterThan(enlarged);
 });
 
