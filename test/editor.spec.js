@@ -2380,7 +2380,7 @@ test('replace thread: a Thread plan row picks a color, and every object in that 
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();await page.locator('#rect').click();
  await page.locator('#secPlan summary').click();await expect(page.locator('.plan-row')).toHaveCount(1);
  await page.locator('.plan-thread-btn').first().click();await page.locator('#threadPop .thread-grid').first().locator('button').nth(2).click();
- await expect(page.locator('#toast')).toContainText('Replaced #527461 in 2 objects.');
+ await expect(page.locator('#toast')).toContainText('Replaced Forest in 2 objects.');
  await expect(page.locator('.plan-row')).toHaveCount(1);
  expect(errors).toEqual([]);
 });

@@ -48,7 +48,8 @@ for(const [width,height] of SIZES){
   await expect(page.locator('#threadPop')).toBeHidden();
 
   // The toast reads the count replaceThread returned: both rectangles sew in the picked thread.
-  await expect(page.locator('#toast')).toContainText('Se reemplazó #527461 en 2 objetos.');
+  await expect(page.locator('#toast')).toContainText('Se reemplazó Bosque en 2 objetos.');
+  await expect(page.locator('#toast')).not.toContainText(/#[0-9a-f]{6}/i);
   await expect(page.locator('#planList .plan-form-row')).toHaveCount(1);
   await expect(page.locator('#planList .plan-form-row .plan-thread-btn')).not.toContainText('Bosque 1');
   // Each object's own thread select sits in its Properties, which the sheet covers here; the Document-level count above is the check.

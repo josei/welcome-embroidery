@@ -56,6 +56,15 @@ export function syncThreads() {
 }
 
 /**
+ * The toast's catalogue key for a count of changed objects: one object gets its own singular key, so Spanish agrees.
+ * @param {number} count
+ * @returns {string}
+ */
+export function replacedToastKey(count) {
+  return count === 1 ? 'Replaced {thread} in 1 object.' : 'Replaced {thread} in {n} objects.';
+}
+
+/**
  * Replaces a thread in every object that sews in it, as one undo step. The count is replaceThread's own: the objects it
  * changed, in their fill, border, blend or blend palette. Stitch layers keep their imported colours, so a plan row that
  * only comes from a stitch layer changes nothing, and the toast says so rather than naming objects.
@@ -66,9 +75,10 @@ function replaceThreadFromPlan(from, to) {
   let changed = 0;
   const applied = editor.transact(() => { changed = replaceThread(/** @type {any} */ (documentNow().doc), from, to); });
   if (!applied) return;
+  const thread = threadName(from);
   editor.toast(changed
-    ? t('Replaced {thread} in {n} objects.', {thread: from, n: changed})
-    : t('No object sews in {thread}: stitch layers keep their own colours.', {thread: from}));
+    ? t(replacedToastKey(changed), {thread, n: changed})
+    : t('No object sews in {thread}: stitch layers keep their own colours.', {thread}));
 }
 
 /**

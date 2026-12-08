@@ -23,9 +23,14 @@ export default {
       await page.locator('#trims').check();
     }},
     {name: 'thread-plan', run: page => page.locator('#secPlan > summary').click()},
+    // The toast after the replace names the thread and agrees with the count: it never shows a hex code or the raw "1 objetos".
     {name: 'replace-thread', run: async page => {
       await page.locator('#planList .plan-thread-btn').first().click();
       await page.locator('#threadPop .thread-grid button').first().click();
+      const toast = page.locator('#toast .toast-item').first();
+      await toast.waitFor();
+      const text = await toast.innerText();
+      if (/#[0-9a-f]{6}/i.test(text) || /1 objetos/.test(text)) throw new Error(`replace toast reads "${text}"`);
     }},
     // The picker closes on its own after a pick; if a phone sheet still shows it, its close control shuts it.
     {name: 'close-thread-picker', run: async page => {

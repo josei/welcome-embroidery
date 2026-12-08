@@ -134,7 +134,7 @@ export const ES={...ES_ADDITIONS,
   'No holes under {a} mm² in the selection.':'No hay agujeros de menos de {a} mm² en la selección.','The hole limit must be 0.1 to 20 mm².':
   'El límite de agujeros debe estar entre 0.1 y 20 mm².','Name drop: this text takes each name':'Sustitución por nombres: este texto toma cada nombre',
   'Replace with…':'Reemplazar por…','Replace this thread everywhere':'Reemplazar este hilo en todo el diseño','Replaced {thread} in {n} objects.':
-  'Se reemplazó {thread} en {n} objetos.','Rotate hoop':'Girar el bastidor','Appliqué from a group needs two or more closed shapes.':
+  'Se reemplazó {thread} en {n} objetos.','Replaced {thread} in 1 object.':'Se reemplazó {thread} en 1 objeto.','Rotate hoop':'Girar el bastidor','Appliqué from a group needs two or more closed shapes.':
   'Aplicado desde un grupo necesita dos formas cerradas o más.','{n} open objects left as they are.':'{n} objetos abiertos se dejan como están.',
   'Thin regions sewn as running outline: {n}.':'Regiones finas cosidas como contorno de punto corrido: {n}.','Cushion':'Cojín','Redwork by color':
   'Punto de ida y vuelta por color','Knife ({shortcut}): click two points to cut the selected closed shape along the line between them':
