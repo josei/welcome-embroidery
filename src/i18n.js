@@ -147,8 +147,8 @@ export const ES={...ES_ADDITIONS,
   'A filled path with several subpaths imports as an outline: its counters would otherwise fill in.':
   'Una ruta rellena con varios subtrazados se importa como contorno: sus contraformas se rellenarían.',
   'A filled path that is not closed imports as an outline.':'Una ruta rellena que no está cerrada se importa como contorno.',
-  'My threads (one hex color per line)':'Mis hilos (un color hex por línea)','Closest of your threads':'Más cercano de tus hilos',
-  '{n} threads, {m} lines ignored':'{n} hilos, {m} líneas ignoradas','Worksheet copied to the clipboard.':'Hoja copiada al portapapeles.',
+  'Closest of your threads':'Más cercano de tus hilos',
+  'Worksheet copied to the clipboard.':'Hoja copiada al portapapeles.',
   'The browser did not allow copying. Use Download instead.':'El navegador no permitió copiar. Usa Descargar.','Rotation (°)':'Rotación (°)','Stitching':
   'Puntadas','Default for objects without their own value':'Predeterminado para objetos sin valor propio',
   'Inherits {value} mm from document':'Hereda {value} mm del documento','Set on this object':'Definido en este objeto','Document':'Documento','Stitch type':'Tipo de puntada','Go to the stitch type of the selected object':'Ir al tipo de puntada del objeto seleccionado','Fill':'Relleno',

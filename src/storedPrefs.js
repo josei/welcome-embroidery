@@ -45,3 +45,16 @@ export function ignoredTips(){
   return new Set(Array.isArray(v)?v.filter((/** @type {any} */ x)=>typeof x==='string'):[]);
  }catch{return new Set();}
 }
+
+/**
+ * Adds a colour to the saved thread stock, unless it is already there. The thread plan matches each colour block
+ * against this stock, so the new colour is used from the next redraw.
+ * @param {string} hex a colour as #rrggbb
+ */
+export function addThreadStock(hex){
+  try{
+    const text=(localStorage.getItem(STOCK_KEY)||'').trim();
+    if(parseThreadStock(text).colours.includes(hex))return;
+    localStorage.setItem(STOCK_KEY,text?`${text}\n${hex}`:hex);
+  }catch{}
+}

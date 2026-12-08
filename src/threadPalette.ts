@@ -30,18 +30,3 @@ export function threadName(hex: string | null | undefined): string {
   return bd < 28 ? t(best) : h;
 }
 
-/** The recently used thread colours, newest first, at most eight. */
-export function recents(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem('welcome.threads.recent') || '[]').filter((h: string) => /^#[0-9a-f]{6}$/i.test(h)).slice(0, 8);
-  } catch {
-    return [];
-  }
-}
-
-/** Remembers a thread colour as the most recent one. */
-export function remember(hex: string): void {
-  try {
-    localStorage.setItem('welcome.threads.recent', JSON.stringify([hex, ...recents().filter(h => h.toLowerCase() !== hex.toLowerCase())].slice(0, 8)));
-  } catch {}
-}

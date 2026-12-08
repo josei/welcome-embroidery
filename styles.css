@@ -281,12 +281,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .thread-swatch[aria-pressed=true],.thread-swatch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .thread-name{margin:0;min-height:1.4em;font-size:var(--fs-body);color:var(--mute-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thread-custom summary{cursor:pointer;font-size:var(--fs-body);color:#3c423e;padding:4px 0}
-.thread-hex{display:flex;gap:6px;align-items:center;margin-top:6px;min-width:0}
-.thread-hex input{flex:1 1 auto;min-width:0;height:32px;padding:0 8px;border:1px solid var(--field-line);border-radius:6px;background:#fff;font:inherit;font-size:var(--fs-body);color:#1d2925}
-.thread-apply{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--field-line);border-radius:6px;background:#fff;cursor:pointer}
-.thread-apply:hover{border-color:#7b9a89}.thread-apply:active{background:var(--teal-soft);border-color:var(--teal)}
-.thread-apply .icon{width:16px;height:16px}
-.thread-apply:focus-visible,.thread-custom summary:focus-visible,.thread-hex input:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.thread-custom summary:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 /* Phone and tablet: the thread picker is a sheet with the font picker's frame, and its swatches and fields are 40 px and 44 px
    touch targets. The sheet is placed over the Properties sheet from the script, so its box and the font picker's match. */
 @media (max-width:1024px){
@@ -294,7 +289,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .picker-sheet .sheet-head{min-height:44px}
 .thread-grid{grid-template-columns:repeat(auto-fill,40px);gap:8px}
 .thread-swatch{width:40px;height:40px}
-.thread-hex input,.thread-apply,.thread-custom summary{min-height:44px;height:44px}
+.thread-custom summary{min-height:44px}
 .thread-custom summary{display:flex;align-items:center}
 }
 #restoreDialog [hidden]{display:none!important}

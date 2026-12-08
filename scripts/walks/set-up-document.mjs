@@ -37,6 +37,8 @@ export default {
       if (await page.locator('#threadPop').isVisible()) await page.locator('#threadPop [data-close-control]').click();
       await page.locator('#threadPop').waitFor({state: 'hidden'});
     }},
+    // The plan is closed again, so the Properties sheet shows its own sections and the close below is the last step.
+    {name: 'close-thread-plan', run: page => page.locator('#secPlan > summary').click()},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
     // Last, on a blank design: it shows the start hint on the canvas. New is hidden at phone widths, so it is pressed at desktop width first.
     {name: 'empty-design', run: async page => {

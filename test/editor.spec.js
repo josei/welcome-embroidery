@@ -3772,7 +3772,7 @@ test('three adds with no drag leave three shapes that do not overlap',async({pag
  expect(errors).toEqual([]);
 });
 
-test('thread picker returns focus to its button after a pick, Use and Escape; the button has a tooltip',async({page})=>{
+test('thread picker returns focus to its button after a pick, Add and Escape; the button has a tooltip',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await page.locator('#rect').click();
  const btn=page.locator('#thread + .thread-btn');
@@ -3782,7 +3782,7 @@ test('thread picker returns focus to its button after a pick, Use and Escape; th
  await page.locator('#threadPop .thread-grid button[title="Red"]').focus();await page.keyboard.press('Enter');
  await expect(page.locator('#threadPop')).toBeHidden();await expect(btn).toBeFocused();await expect(page.locator('#thread')).toHaveValue('#c8281e');
  // Hex field and Use
- await btn.press('Enter');await openCustom(page);await page.locator('#threadPop input[type=text]').fill('#123abc');await page.getByRole('button',{name:'Use this colour',exact:true}).click();
+ await btn.press('Enter');await openCustom(page);await page.locator('#threadPop input[type=text]').fill('#123abc');await page.getByRole('button',{name:'Add this colour',exact:true}).click();
  await expect(page.locator('#threadPop')).toBeHidden();await expect(btn).toBeFocused();await expect(page.locator('#thread')).toHaveValue('#123abc');
  // Escape closes without a change and returns focus
  await btn.press('Enter');await expect(page.locator('#threadPop')).toBeVisible();await page.keyboard.press('Escape');

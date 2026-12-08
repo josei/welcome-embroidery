@@ -148,7 +148,6 @@ export const ES_ADDITIONS={
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',
 'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
 'Tap a thread to change it everywhere':'Toca para cambiarlo en todo el diseño',
-'My threads':'Mis hilos','One hex color per line':'Un color hex por línea',
 'Angle applies to row-fill objects; {count} {kind}':'El ángulo se aplica a los objetos de relleno por filas; {count} {kind}','contours':'contornos','other fill methods':'otros métodos de relleno','all {n} use':'todos los {n} usan','{a} of {b} uses':'{a} de {b} usa','{a} of {b} use':'{a} de {b} usan','Corner radius':'Radio de esquina','Top-left corner':'Esquina superior izquierda','Top-right corner':'Esquina superior derecha',
 'Bottom-right corner':'Abajo derecha','Bottom-left corner':'Abajo izquierda',
 'Satin width, 0.5 to 12 mm':'Ancho de satén, 0,5 a 12 mm',
@@ -157,6 +156,6 @@ export const ES_ADDITIONS={
 'Start here: pick a tool below, or open an SVG or embroidery file.':'Empieza aquí: elige una herramienta abajo, o abre un SVG o un archivo de bordado.',
 'Nothing selected. Tap an object to select it, tap another to add it, or pick a tool below.':'Nada seleccionado. Toca un objeto para seleccionarlo, toca otro para añadirlo o elige una herramienta abajo.',
 'Nothing selected. Click an object, drag a box around several, or pick a tool below.':'Nada seleccionado. Haz clic en un objeto, arrastra un recuadro alrededor de varios o elige una herramienta abajo.',
-'No thread':'Ninguno','Custom colour':'Personalizado','Use this colour':'Usar este color',
+'No thread':'Ninguno','Custom colour':'Personalizado','Add this colour':'Añadir este color',
 };
 
