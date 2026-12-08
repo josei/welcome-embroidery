@@ -1,13 +1,16 @@
 import {createStore} from './store.js';
 
-/** The batch export fields: the names, one per line, the machine format, and the fit message shown under them. */
+/**
+ * The batch fields the Array sheet shows: the names, one per line, and the fit the design gets in one hoop. `perHoop` and
+ * `hoops` are zero when the design does not fit in one hoop at all.
+ */
 export interface BatchFields {
   names: string;
-  format: string;
-  info: string;
+  perHoop: number;
+  hoops: number;
 }
 
-export const batchState = createStore<BatchFields>({names: '', format: 'jef', info: ''});
+export const batchState = createStore<BatchFields>({names: '', perHoop: 0, hoops: 0});
 
 /** Changes some of the batch fields. */
 export function setBatchFields(patch: Partial<BatchFields>) {

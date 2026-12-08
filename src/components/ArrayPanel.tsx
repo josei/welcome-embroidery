@@ -4,16 +4,14 @@ import {stitchRowsState} from '../stitchRowsState.js';
 import {arrayState, createArray, setArrayFields, setArrayMode} from '../arrayState.js';
 import type {ArrayMode} from '../arrayState.js';
 import {batchState, setBatchFields} from '../batchState.js';
-import {exportBatch, syncBatchInfo} from '../batchExport.js';
+import {syncBatchInfo} from '../batchExport.js';
 import {useNumberInput} from './useNumberInput';
 import {useDecimalNumber} from './useDecimalInput';
 import {Fold} from './Fold';
-import {FormCommand, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
+import {FormCommand, FormFacts, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
 import {t} from '../i18n.js';
 // The array panel, rendered by React. Ids match the markup it replaced, because tests and the editor look them up by id.
-// The mode, the copies and the steps come from arrayState, and the batch from batchState; the button actions edit the document.
-// The batch formats, by the value the export reads and the label the list shows.
-const BATCH_FORMATS: [string, string][] = [['jef', 'JEF'], ['vp3', 'VP3'], ['dst', 'DST'], ['sew', 'SEW'], ['exp', 'EXP'], ['pec', 'PEC'], ['pes', 'PES'], ['pes6', 'PES v6'], ['u01', 'U01'], ['xxx', 'XXX'], ['tbf', 'TBF']];
+// The mode, the copies and the steps come from arrayState, and the batch from batchState. The batch files are written from the Export dialog.
 
 export function ArrayPanel() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
@@ -55,16 +53,14 @@ export function ArrayPanel() {
     </div>
     <div className="form-group">
      <FormSection caption={t('Batch')}>
-      <p id="batchInfo" className="sel-hint">{batch.info}</p>
-      <FormText id="batchNames" rowId="batchNamesRow" rows={1} label={t('Names')} placeholder={t('Empty: copies')} value={batch.names}
+      <FormFacts id="batchInfo" facts={[
+       {name: t('Copies per hoop'), value: batch.hoops ? batch.perHoop : '—'},
+       {name: t('Hoops'), value: batch.hoops ? batch.hoops : '—'},
+      ]} />
+      {!batch.hoops && <p className="form-hint" role="status">{t('The design does not fit in one hoop.')}</p>}
+      <FormText id="batchNames" rowId="batchNamesRow" rows={3} label={t('One name per copy')} placeholder={t('Empty: copies')} value={batch.names}
        onChange={text => {setBatchFields({names: text}); syncBatchInfo();}} />
-      <FormSelect id="batchFormat" label={t('Batch format')} ariaLabel={t('Batch format')} value={batch.format} onChange={v => setBatchFields({format: v})}>
-       {BATCH_FORMATS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </FormSelect>
      </FormSection>
-    </div>
-    <div className="form-group">
-     <FormCommand id="batchExport" label={t('Export batch')} title={t('Name drop: names, one per line (each name replaces the lettering marked for name drop, or the first lettering if none is marked)')} onClick={() => void exportBatch()} />
     </div>
    </Fold>
   );

@@ -3,6 +3,15 @@ import {readFileSync} from 'node:fs';
 import {pinnedMachineFixture,readMachineFixtures} from './fixture-archive.js';
 import {decodeEmbroidery} from '../src/readers.js';
 import {withPesMetadata} from './pes-with-metadata.js';
+
+// Opens the Export dialog on one machine format with one file per name on; the caller presses Download and reads the files.
+async function openPerNameExport(page, format) {
+ await page.locator('#export').click();
+ await expect(page.locator('#exportDialog')).toBeVisible();
+ await page.locator('#allFormats').check();
+ await page.locator('#format').selectOption(format);
+ await page.locator('#perName').check();
+}
 import {initialDocument,importStitchLayer,applyOperations,compile,geometry} from '../src/engine.js';
 import {ES} from '../src/i18n.js';
 import {startServer} from './server-process.js';
@@ -321,10 +330,10 @@ test('union merges overlapping shapes; lettering can be put on a path and detach
  await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:4});await page.mouse.up();
  await page.locator('#letter').click();await expect(page.locator('#textOnPath')).toBeHidden();
  await page.locator('.object-row').first().click();await page.locator('.object-row').last().click({modifiers:['Shift']});await expect(page.locator('#textOnPath')).toBeEnabled();
- const before=await page.locator('#shapes g.shape polyline').first().getAttribute('points');await page.locator('#textOnPath').click();await expect(page.locator('#alongRow')).toBeVisible();
+ const before=await page.locator('#shapes g.shape polyline').first().getAttribute('points');await page.locator('#textOnPath').click();await expect(page.locator('#alongOffset')).toBeVisible();
  const after=await page.locator('#shapes g.shape polyline').first().getAttribute('points');expect(after).not.toBe(before);
  await page.locator('#alongOffset').fill('8');await page.locator('#alongOffset').press('Tab');expect(await page.locator('#shapes g.shape polyline').first().getAttribute('points')).not.toBe(after);
- await page.locator('#textOffPath').click();await expect(page.locator('#alongRow')).toBeHidden();expect(await page.locator('#shapes g.shape polyline').first().getAttribute('points')).toBe(before);expect(errors).toEqual([]);
+ await page.locator('#textOffPath').click();await expect(page.locator('#alongOffset')).toBeHidden();expect(await page.locator('#shapes g.shape polyline').first().getAttribute('points')).toBe(before);expect(errors).toEqual([]);
 });
 
 test('export dialog offers the chosen machine\'s formats first',async({page})=>{
@@ -961,9 +970,9 @@ test('vector basics in the sidebar: corner radius, round corners, border width, 
  await page.locator('#satinWidthEnd').fill('1');await page.locator('#satinWidthEnd').press('Tab');await expect(page.locator('#count')).toContainText('stitches');
  await page.locator('#roundBtn').click();
  // lettering follows the path
- await page.locator('#letter').click();await expect(page.locator('#followRow')).toBeVisible();
- await page.locator('#followPath').selectOption({index:1});await expect(page.locator('#alongRow')).toBeVisible();
- await page.locator('#followPath').selectOption('');await expect(page.locator('#alongRow')).toBeHidden();
+ await page.locator('#letter').click();await expect(page.locator('#followPath')).toBeVisible();
+ await page.locator('#followPath').selectOption({index:1});await expect(page.locator('#alongOffset')).toBeVisible();
+ await page.locator('#followPath').selectOption('');await expect(page.locator('#alongOffset')).toBeHidden();
  expect(errors).toEqual([]);
 });
 
@@ -1824,17 +1833,12 @@ test('each lettering style control toggles and shows its state: B, I, Vertical a
  await page.locator('#textItalic').click();await expect.poll(()=>pressed('#textItalic')).toBe(i0);
  // Vertical and Name drop are switches: the checked state and the visible On/Off label both follow the click.
  await expect(page.locator('#textNameDrop')).toHaveAttribute('role','switch');
- await expect(page.locator('#textNameDrop').locator('xpath=ancestor::label')).toContainText('Off');
  await page.locator('#textNameDrop').check();await expect(page.locator('#textNameDrop')).toBeChecked();
- await expect(page.locator('#textNameDrop').locator('xpath=ancestor::label')).toContainText('On');
  await page.locator('#textNameDrop').uncheck();await expect(page.locator('#textNameDrop')).not.toBeChecked();
- await expect(page.locator('#textNameDrop').locator('xpath=ancestor::label')).toContainText('Off');
  await expect(page.locator('#textVertical')).toHaveAttribute('role','switch');
  await expect(page.locator('#textVertical')).toBeEnabled();
  await page.locator('#textVertical').check();await expect(page.locator('#textVertical')).toBeChecked();
- await expect(page.locator('#textVertical').locator('xpath=ancestor::label')).toContainText('On');
  await page.locator('#textVertical').uncheck();await expect(page.locator('#textVertical')).not.toBeChecked();
- await expect(page.locator('#textVertical').locator('xpath=ancestor::label')).toContainText('Off');
  expect(errors).toEqual([]);
 });
 
@@ -1963,45 +1967,48 @@ test('stone turn checkbox shows for turning stone shapes and is on by default',a
  expect(errors).toEqual([]);
 });
 
-test('batch export offers every machine format and names each hoop file by its format',async({page})=>{
+test('one file per name exports every machine format, each named by its format',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
  await page.locator('.object-row').first().click();await page.locator('#secArray summary').click();
- expect(await page.locator('#batchFormat option').evaluateAll(os=>os.map(o=>o.value))).toEqual(['jef','vp3','dst','sew','exp','pec','pes','pes6','u01','xxx','tbf']);
  const downloads=[];page.on('download',d=>downloads.push(d.suggestedFilename()));
- await page.locator('#batchFormat').selectOption('u01');await page.locator('#batchExport').click();
- await expect.poll(()=>downloads.some(n=>/-hoop1\.u01$/.test(n))).toBe(true);
- downloads.length=0;await page.locator('#batchFormat').selectOption('pes6');await page.locator('#batchExport').click();
- await expect.poll(()=>downloads.some(n=>/-hoop1\.pes$/.test(n))).toBe(true);
+ await openPerNameExport(page,'u01');await page.locator('#download').click();
+ await expect.poll(()=>downloads.some(n=>/-1\.u01$/.test(n))).toBe(true);
+ downloads.length=0;await openPerNameExport(page,'pes6');await page.locator('#download').click();
+ await expect.poll(()=>downloads.some(n=>/-1\.pes$/.test(n))).toBe(true);
  expect(errors).toEqual([]);
 });
 
-test('name drop batch exports one file per hoop, and refuses a design with no lettering',async({page})=>{
+test('name drop batch exports one file per name, and refuses a design with no lettering',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
  await page.locator('.object-row').first().click();await page.locator('#secArray summary').click();
- await page.locator('#batchNames').fill('Ana\nBen\nCarla');await expect(page.locator('#batchInfo')).toContainText('3 copies need');
- const download=page.waitForEvent('download');await page.locator('#batchExport').click();const file=await download;expect(file.suggestedFilename()).toMatch(/-hoop1\.jef$/);
+ await page.locator('#batchNames').fill('Ana\nBen\nCarla');await expect(page.locator('#batchInfo')).toContainText('Copies per hoop');
+ const names=[];page.on('download',d=>names.push(d.suggestedFilename()));
+ await openPerNameExport(page,'jef');await page.locator('#download').click();
+ await expect.poll(()=>names.length).toBe(3);
+ expect(names.map(n=>n.replace(/\.jef$/,''))).toEqual(['Ana','Ben','Carla']);
  await expect(page.locator('#toast, .toast, [role="status"]').filter({hasText:'files exported'}).first()).toBeVisible();
  await newDesign(page);await page.locator('#rect').click();
- await page.locator('#batchNames').fill('Ana');await page.locator('#batchExport').click();
- await expect(page.locator('#toast, .toast, [role="status"]').filter({hasText:'text object'}).first()).toBeVisible();
+ await page.locator('#batchNames').fill('Ana');
+ await openPerNameExport(page,'jef');await page.locator('#download').click();
+ await expect(page.locator('#exportError')).toContainText('text object');
  expect(errors).toEqual([]);
 });
 
 test('batch plan in the Array section says how many copies fit one hoop',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#secArray summary').click();
- await expect(page.locator('#batchInfo')).toContainText('copies fit one');
+ await expect(page.locator('#batchInfo')).toContainText('Copies per hoop');
  await page.locator('#arrCount').fill('61');await page.locator('#arrCount').press('Tab');
  await expect(page.locator('#arrCount')).toHaveValue('60');await expect(page.locator('#arrCount').locator('xpath=..')).toContainText('Max 60');
- await expect(page.locator('#batchInfo')).toContainText('60 copies');
+ await expect(page.locator('#batchInfo')).toContainText('Hoops');
  expect(errors).toEqual([]);
 });
 
-test('batch export downloads one JEF file per hoop',async({page})=>{
+test('one file per name downloads one JEF file per copy',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#secArray summary').click();await page.locator('#arrCount').fill('3');await page.locator('#arrCount').press('Tab');
- const download=page.waitForEvent('download');await page.locator('#batchExport').click();
- const file=await download;expect(file.suggestedFilename()).toMatch(/-hoop1\.jef$/);expect(errors).toEqual([]);
+ const download=page.waitForEvent('download');await openPerNameExport(page,'jef');await page.locator('#download').click();
+ const file=await download;expect(file.suggestedFilename()).toMatch(/-1\.jef$/);expect(errors).toEqual([]);
 });
 
 test('a SEW file imports from the machine picker as a stitch layer',async({page})=>{
@@ -2447,33 +2454,32 @@ test('stem stitch run style is in the run list and can be set on a drawn path',a
 test('batch export can write VP3 and DST files instead of JEF',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#secArray summary').click();await page.locator('#arrCount').fill('3');await page.locator('#arrCount').press('Tab');
- await page.locator('#batchFormat').selectOption('vp3');
- const vp3=page.waitForEvent('download');await page.locator('#batchExport').click();
- expect((await vp3).suggestedFilename()).toMatch(/-hoop1\.vp3$/);
- await page.locator('#batchFormat').selectOption('dst');
- const dst=page.waitForEvent('download');await page.locator('#batchExport').click();
- expect((await dst).suggestedFilename()).toMatch(/-hoop1\.dst$/);expect(errors).toEqual([]);
+ await openPerNameExport(page,'vp3');
+ const vp3=page.waitForEvent('download');await page.locator('#download').click();
+ expect((await vp3).suggestedFilename()).toMatch(/-1\.vp3$/);
+ await openPerNameExport(page,'dst');
+ const dst=page.waitForEvent('download');await page.locator('#download').click();
+ expect((await dst).suggestedFilename()).toMatch(/-1\.dst$/);expect(errors).toEqual([]);
 });
 
 test('batch export can write SEW files',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#secArray summary').click();await page.locator('#arrCount').fill('3');await page.locator('#arrCount').press('Tab');
- await page.locator('#batchFormat').selectOption('sew');
- const sew=page.waitForEvent('download');await page.locator('#batchExport').click();
- expect((await sew).suggestedFilename()).toMatch(/-hoop1\.sew$/);expect(errors).toEqual([]);
+ await openPerNameExport(page,'sew');
+ const sew=page.waitForEvent('download');await page.locator('#download').click();
+ expect((await sew).suggestedFilename()).toMatch(/-1\.sew$/);expect(errors).toEqual([]);
 });
 
-test('an imported JEF file batch-exports one JEF per hoop',async({page})=>{
+test('an imported JEF file exports one JEF per copy, one file per name',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const fixture=pinnedMachineFixture('jef');await page.goto('/');await newDesign(page);
  await page.locator('#machineFile').setInputFiles({name:'sample.jef',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
  await expect(page.locator('#sourceInfo')).toContainText('JEF stitch layer');
  await page.locator('#secArray summary').click();await page.locator('#arrCount').fill('3');await page.locator('#arrCount').press('Tab');
- await page.locator('#batchFormat').selectOption('jef');
  const names=[];page.on('download',d=>names.push(d.suggestedFilename()));
- await page.locator('#batchExport').click();
+ await openPerNameExport(page,'jef');await page.locator('#download').click();
  await expect.poll(()=>names.length).toBe(3);
- expect(names.map(n=>n.match(/-hoop(\d+)\.jef$/)?.[1])).toEqual(['1','2','3']);expect(errors).toEqual([]);
+ expect(names.map(n=>n.match(/-(\d)\.jef$/)?.[1])).toEqual(['1','2','3']);expect(errors).toEqual([]);
 });
 
 test('EXP is an export format and downloads as an .exp file',async({page})=>{

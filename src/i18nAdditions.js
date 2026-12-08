@@ -2,6 +2,16 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
+// The Texto and Lote form rows of the phone and tablet sheet, and the export dialog's per-name option.
+'Vertical':'Vertical','Name drop':'Nombres por letra','Bold thickness':'Grosor de negrita',
+'Italic slant (°)':'Inclinación (°)',
+'Offset along path':'Desplazamiento a lo largo','Letters':'Letras','Words':'Palabras','Line height':'Interlineado','Text spacing':'Espaciado',
+'Copies per hoop':'Copias por bastidor','Hoops':'Bastidores','One name per copy':'Un nombre por copia',
+'One file per name':'Un archivo por nombre',
+"Writes one file for each name in the Array sheet's names box, or one per copy when that box is empty":'Escribe un archivo por cada nombre de la lista de Matriz, o uno por copia si la lista está vacía',
+'{n} {fmt} files exported, one per name.':'{n} archivos {fmt} exportados, uno por nombre.',
+'One file per hoop':'Un archivo por bastidor',
+'Writes one file for each hoop the batch needs':'Escribe un archivo por cada bastidor que necesita el lote',
 'Apply: Offset':'Aplicar: Desplazar','Apply: Round corners':'Aplicar: Redondear esquinas','Apply: Simplify':'Aplicar: Simplificar',
 'Apply: Stroke to shape':'Aplicar: Trazo a forma','Apply: Remove holes':'Aplicar: Quitar agujeros','Apply: Remove islands':'Aplicar: Quitar islas',
 'Stroke to shape':'Trazo a forma','Remove holes':'Quitar agujeros','Remove islands':'Quitar islas',
@@ -131,7 +141,7 @@ export const ES_ADDITIONS={
 'TL':'SI','TR':'SD','BR':'ID','BL':'II',
 'Top-left corner radius (mm)':'Radio de esquina superior izquierda (mm)','Top-right corner radius (mm)':'Radio de esquina superior derecha (mm)',
 'Bottom-right corner radius (mm)':'Radio de esquina inferior derecha (mm)','Bottom-left corner radius (mm)':'Radio de esquina inferior izquierda (mm)',
-'Bold thickness (mm)':'Grosor de negrita (mm)','Italic slant (°)':'Inclinación de cursiva (°)',
+'Bold thickness (mm)':'Grosor de negrita (mm)',
 'Loupe':'Lupa','Reset the camera':'Restablecer la cámara',
 'Measures in mm':'Medidas en mm','Edit the path':'Editar la trayectoria','Build stitches':'Crear puntadas','Default stitches':'Puntadas por defecto','For objects without their own value':'Para objetos sin valor propio',
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',

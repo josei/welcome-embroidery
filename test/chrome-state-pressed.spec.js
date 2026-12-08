@@ -117,7 +117,7 @@ const openLettering=async(page,lang,w,h)=>{
 };
 
 for(const lang of ['en','es'])for(const [w,h] of SIZES){
- test(`a pressed style-row toggle differs from its hover at ${w}x${h} (${lang})`,async({page})=>{
+ test(`a pressed Negrita/Cursiva pair differs from its hover at ${w}x${h} (${lang})`,async({page})=>{
   await openLettering(page,lang,w,h);
   const toggle=page.locator('#textBold');
   const background=()=>toggle.evaluate(el=>getComputedStyle(el).backgroundColor);

@@ -8,7 +8,7 @@ import {useDecimalNumber} from './useDecimalInput';
 import {selectAllInField} from './selectAllKey';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
-import {FormChoice, FormRow} from './FormControls';
+import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle} from './FormControls';
 // The lettering panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // The Fill and Outline choices for outline fonts: the value, its label and its icon.
 const STITCH_CHOICES: Array<[string, string, string]> = [['fill', 'Fill', 'i-fill'], ['run', 'Outline (running)', 'i-run']];
@@ -42,30 +42,48 @@ useLayoutEffect(() => {
  const boldMm = useDecimalNumber(l.boldMm, v => letteringActions.commit('boldMm', v), {min: 0, max: 3});
  const italicDeg = useDecimalNumber(l.italicDeg, v => letteringActions.commit('italicDeg', v), {min: 0, max: 35}, {unit: '°'});
  return (
-  <section id="secText" data-sec="" hidden={layout.secText}><h4 className="section-heading">Lettering</h4><label id="followRow" hidden={rows.followRow}>Follow path<select id="followPath"
-    title="Make the text follow a path; it stays attached when the path is edited" value={panel.followPathValue} onChange={e =>
-    stitchPanelActions.chooseFollowPath(e.target.value)}>{panel.followPathOptions.map(o =>
-    <option key={o.value} value={o.value}>{o.label}</option>)}</select></label><label id="alongRow" hidden={rows.alongRow}>{"Offset along path (mm)"}<input id="alongOffset" type="text" inputMode="decimal" step="0.5" {...along.inputProps} />{along.note && <span className="clamp-note" role="status">{along.note}</span>}</label>
+  <section id="secText" data-sec="" hidden={layout.secText}><h4 className="section-heading">{t('Lettering')} · mm</h4>
+<FormSelect id="followPath" hidden={rows.followRow} label={t('Follow path')} ariaLabel={t('Follow path')} title="Make the text follow a path; it stays attached when the path is edited"
+  value={panel.followPathValue} onChange={v => stitchPanelActions.chooseFollowPath(v)}>
+  {panel.followPathOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+</FormSelect>
+<FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
 <div className="font-field"><span className="font-label">Font</span><button id="fontButton" type="button" className="font-button" aria-haspopup="dialog"
   aria-expanded="false" aria-controls="fontPanel"><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg><span
     id="fontButtonName">Welcome Mono</span><svg className="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
 <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
   letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
-<label className="block">Text<textarea id="letteringText" ref={textRef} rows={2} maxLength={120} aria-label="Text content" {...text} disabled={l.textOff} /></label>
-<label>Font size (mm)<input id="letteringHeight" type="text" inputMode="decimal" min={l.heightMin} max={l.heightMax} {...height.inputProps} title={l.heightTitle || height.inputProps.title} step="0.5" disabled={l.textOff} />{height.note && <span className="clamp-note" role="status">{height.note}</span>}</label>
-<FormRow label={t('Style')} control={<div className="icon-seg style-seg" role="group" aria-label={t('Style')}>
-  <button type="button" id="textBold" className="chrome-state" aria-pressed={l.bold} disabled={l.styleOff} onClick={() => letteringActions.press('bold')} title={t('Bold (adds weight to fills and satin columns)')} aria-label={t('Bold')}><b>B</b></button>
-  <button type="button" id="textItalic" className="chrome-state" aria-pressed={l.italic} disabled={l.styleOff} onClick={() => letteringActions.press('italic')} title={t('Italic (slant)')} aria-label={t('Italic')}><i>I</i></button>
-  <button type="button" id="alignLeft" className="chrome-state" data-align-text="left" aria-pressed={l.align === 'left'} disabled={l.styleOff} onClick={() => letteringActions.press('align', 'left')} title={t('Align left')} aria-label={t('Align left')}><svg className="icon" aria-hidden="true"><use href="#i-al-left"/></svg></button>
-  <button type="button" id="alignCenter" className="chrome-state" data-align-text="center" aria-pressed={l.align === 'center'} disabled={l.styleOff} onClick={() => letteringActions.press('align', 'center')} title={t('Align center')} aria-label={t('Align center')}><svg className="icon" aria-hidden="true"><use href="#i-al-hcenter"/></svg></button>
-  <button type="button" id="alignRight" className="chrome-state" data-align-text="right" aria-pressed={l.align === 'right'} disabled={l.styleOff} onClick={() => letteringActions.press('align', 'right')} title={t('Align right')} aria-label={t('Align right')}><svg className="icon" aria-hidden="true"><use href="#i-al-right"/></svg></button>
- </div>} />
-{l.styleOffWhy && <p className="font-info style-hint" role="note">{l.styleOffWhy === 'select' ? t('Select lettering on the canvas, or add some, to set bold and italic.') : t('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.')}</p>}
-<div className="tool-grid text-options"><label>{"Letter spacing (mm)"}<input id="tracking" type="text" inputMode="decimal" min="-10" max="30" step="0.1" {...tracking.inputProps} disabled={l.styleOff} />{tracking.note && <span className="clamp-note" role="status">{tracking.note}</span>}</label><span></span><label>{"Word spacing (mm)"}<input id="wordSpacing" type="text" inputMode="decimal" min="-10" max="50" step="0.5" {...wordSpacing.inputProps} disabled={l.styleOff} />{wordSpacing.note && <span className="clamp-note" role="status">{wordSpacing.note}</span>}</label><span></span>
-  <label>{"Line height (×)"}<input id="lineHeight" type="text" inputMode="decimal" min="0.5" max="3" step="0.05" {...lineHeight.inputProps} disabled={l.styleOff} />{lineHeight.note && <span className="clamp-note" role="status">{lineHeight.note}</span>}</label><label className="switch-row" style={{gridColumn: '1 / -1'}} title="Stack the letters one under another, top to bottom"><span>Vertical (one letter under another)</span><span className="switch-control"><input id="textVertical" type="checkbox" role="switch" className="switch-input" checked={l.vertical} disabled={l.styleOff} onChange={e => letteringActions.choose('vertical', e.target.checked)} /><span className="switch-state" aria-hidden="true">{l.vertical ? 'On' : 'Off'}</span></span></label>
-<label className="switch-row" style={{gridColumn: '1 / -1'}} title="Each letter of this text takes one name from the names list"><span>Name drop: this text takes each name</span><span className="switch-control"><input id="textNameDrop" type="checkbox" role="switch" className="switch-input" checked={l.nameDrop} onChange={e => letteringActions.choose('nameDrop', e.target.checked)} /><span className="switch-state" aria-hidden="true">{l.nameDrop ? 'On' : 'Off'}</span></span></label><span></span>
-<label title="Extra weight added to fills and satin columns, in mm. The B button turns bold on or off at a default amount.">{"Bold thickness (mm)"}<input id="boldMm" type="text" inputMode="decimal" min="0" max="3" step="0.1" {...boldMm.inputProps} disabled={l.styleOff} />{boldMm.note && <span className="clamp-note" role="status">{boldMm.note}</span>}</label><span></span>
-<label title="Slant of the letters, in degrees. The I button turns italic on or off at a default amount.">{"Italic slant (°)"}<input id="italicDeg" type="text" inputMode="decimal" min="0" max="35" step="1" {...italicDeg.inputProps} disabled={l.styleOff} />{italicDeg.note && <span className="clamp-note" role="status">{italicDeg.note}</span>}</label><span></span></div>
+<FormSection>
+  <FormText id="letteringText" label={t('Text')} ariaLabel={t('Text content')} rows={2} maxLength={120} textRef={textRef} value={text.value}
+    onChange={v => text.onChange({target: {value: v}} as ChangeEvent<HTMLTextAreaElement>)} onFocus={text.onFocus} onKeyDown={text.onKeyDown} onBlur={text.onBlur} disabled={l.textOff} />
+  <FormNumberRow id="letteringHeight" label={t('Size')} ariaLabel={t('Size')} field={height} min={l.heightMin} max={l.heightMax} step="0.5"
+    title={l.heightTitle || undefined} disabled={l.textOff} />
+</FormSection>
+<FormSection caption={t('Style')}>
+  <FormButtonPair first={{id: 'textBold', label: t('Bold'), pressed: l.bold, disabled: l.styleOff, onClick: () => letteringActions.press('bold'), title: t('Bold (adds weight to fills and satin columns)')}}
+    second={{id: 'textItalic', label: t('Italic'), pressed: l.italic, disabled: l.styleOff, onClick: () => letteringActions.press('italic'), title: t('Italic (slant)')}}
+    note={l.styleOffWhy ? <span className="style-hint" role="note">{l.styleOffWhy === 'select' ? t('Select lettering on the canvas, or add some, to set bold and italic.') : t('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.')}</span> : undefined} />
+  <FormGlyphSet label={t('Align')} name={t('Align')} options={[
+    {id: 'alignLeft', name: t('Align left'), glyph: 'i-al-left', pressed: l.align === 'left', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'left')},
+    {id: 'alignCenter', name: t('Align center'), glyph: 'i-al-hcenter', pressed: l.align === 'center', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'center')},
+    {id: 'alignRight', name: t('Align right'), glyph: 'i-al-right', pressed: l.align === 'right', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'right')},
+  ]} />
+  <FormNumberRow id="boldMm" label={t('Bold thickness')} ariaLabel={t('Bold thickness')} field={boldMm} step="0.1" min="0" max="3" disabled={l.styleOff}
+    title="Extra weight added to fills and satin columns, in mm. The B button turns bold on or off at a default amount." />
+  <FormNumberRow id="italicDeg" label={t('Italic slant (°)')} ariaLabel={t('Italic slant (°)')} field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
+    title="Slant of the letters, in degrees. The I button turns italic on or off at a default amount." />
+</FormSection>
+<FormSection caption={t('Text spacing')}>
+  <FormNumberRow id="tracking" label={t('Letters')} ariaLabel={t('Letters')} field={tracking} step="0.1" min="-10" max="30" disabled={l.styleOff} />
+  <FormNumberRow id="wordSpacing" label={t('Words')} ariaLabel={t('Words')} field={wordSpacing} step="0.5" min="-10" max="50" disabled={l.styleOff} />
+  <FormNumberRow id="lineHeight" label={t('Line height')} ariaLabel={t('Line height')} field={lineHeight} step="0.05" min="0.5" max="3" disabled={l.styleOff} />
+  <FormToggle id="textVertical" label={t('Vertical')} checked={l.vertical} disabled={l.styleOff} title="Stack the letters one under another, top to bottom"
+    onChange={checked => letteringActions.choose('vertical', checked)} />
+</FormSection>
+<FormSection>
+  <FormToggle id="textNameDrop" label={t('Name drop')} checked={l.nameDrop} title="Each letter of this text takes one name from the names list"
+    onChange={checked => letteringActions.choose('nameDrop', checked)} />
+</FormSection>
 <FormChoice id="textStitch" rowId="textStitchRow" hidden={rows.textStitchRow} label={t('Sew as')} disabled={l.textOff} value={l.stitch}
   onChange={v => letteringActions.choose('stitch', v)} options={STITCH_CHOICES.map(([value, label, glyph]) => ({value, label: t(label), glyph}))} />
 <p id="fontInfo" className="font-info" hidden={l.fontInfoHidden}>{l.fontInfoText}</p>

@@ -11,6 +11,10 @@ import {createStore} from './store.js';
 export interface ExportDialog {
   open: boolean;
   withWorksheet: boolean;
+  /** Writes one machine file per name in the Array sheet's names box (or per copy when the box is empty). */
+  perName: boolean;
+  /** Writes one machine file per hoop of the batch (the Array sheet's names, or its copies). */
+  perHoop: boolean;
   worksheetFormat: 'text' | 'svg';
   fileStem: string;
   busy: boolean;
@@ -22,7 +26,7 @@ export interface ExportDialog {
 export const EMPTY_EXPORT_REASON = 'Add an object to export';
 
 export const exportDialogState = createStore<ExportDialog>({
-  open: false, withWorksheet: false, worksheetFormat: 'text', fileStem: '', busy: false, error: '', refusal: '',
+  open: false, withWorksheet: false, perName: false, perHoop: false, worksheetFormat: 'text', fileStem: '', busy: false, error: '', refusal: '',
 });
 
 /** Changes some of the export dialog state. */

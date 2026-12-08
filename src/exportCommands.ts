@@ -6,6 +6,7 @@ import {download, designExportStem, designLabel, exportStem, forWorker} from './
 import {exportAppliqueTemplates, exportPrintTemplate, exportSvg, jefWarnings, sewingWorksheet} from './engine.js';
 import type {WrittenStitchCount} from './exportStitchCount.js';
 import {exportDxf} from './dxf.js';
+import {exportBatchPerHoop, exportBatchPerName} from './batchExport.js';
 import {t} from './i18n.js';
 
 /** The compiled plan, as the worksheet and the simulation read it. */
@@ -130,6 +131,15 @@ async function runExport(job: {abandoned: boolean}) {
   // The store types the document loosely; the engine validates it before any export reads it.
   const doc = documentNow().doc as Parameters<typeof exportDxf>[0];
   const format = exportFormatState.get().format;
+  if ((exportDialogState.get().perName || exportDialogState.get().perHoop) && MACHINE_FORMATS.includes(format)) {
+    const perName = exportDialogState.get().perName;
+    const count = perName ? await exportBatchPerName(format) : await exportBatchPerHoop(format);
+    setExportDialog({open: false});
+    wired().toast(perName
+      ? t('{n} {fmt} files exported, one per name.', {n: count, fmt: exportKind(format)})
+      : t('{n} {fmt} files exported, one per hoop.', {n: count, fmt: exportKind(format)}));
+    return;
+  }
   if (format === 'dxf') {
     const result = exportDxf(doc);
     const skipped = Object.values(result.skipped as Record<string, number>).reduce((a, b) => a + b, 0);

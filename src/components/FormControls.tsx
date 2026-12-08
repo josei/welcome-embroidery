@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import type {ReactNode} from 'react';
+import type {FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref} from 'react';
 import {useDecimalNumber} from './useDecimalInput';
 import type {FieldRange} from '../numberField.js';
 import {t} from '../i18n.js';
@@ -31,7 +31,7 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
-export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, slider}: {
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, min, max, slider}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -48,6 +48,9 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   note?: ReactNode;
   /** The arrow-key step of the field, the same as the desktop field's step attribute. */
   step?: string;
+  /** The range, on the input's min and max attributes. */
+  min?: string;
+  max?: string;
   /** A range slider drawn under the field in the same control column, for a setting that has a useful range. */
   slider?: ReactNode;
 }) {
@@ -60,7 +63,7 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       action={action}
       note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
       control={<>
-        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />
+        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />
         {slider}
       </>}
     />
@@ -147,6 +150,21 @@ export function FormAction({id, name, onClick, glyph, pressed, set, hidden, labe
   );
 }
 
+export interface GlyphOption {
+  id: string;
+  name: string;
+  glyph: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/** Glyph commands that share one row in equal cells, so they fit the control column without a wrap. */
+export function FormGlyphSet({label, name, options}: {label: string; name: string; options: GlyphOption[]}) {
+  return <FormRow label={label} control={<div className="form-glyph-set" role="group" aria-label={name}>
+    {options.map(o => <FormAction key={o.id} id={o.id} name={o.name} glyph={o.glyph} pressed={o.pressed} disabled={o.disabled} onClick={o.onClick} />)}</div>} />;
+}
+
 export interface TileOption {
   value: string;
   label: string;
@@ -218,7 +236,7 @@ export function TileGrid({rowId, hidden, caption, options, value, onChange, disa
  * An on/off setting in a form row: a native checkbox drawn as a 44 by 26 switch at the control column's right edge, with no
  * word beside it. The checkbox keeps its id and checked state, so the editor's wiring and the tests check it as before.
  */
-export function FormToggle({id, rowId, hidden, label, checked, onChange, title, disabled = false}: {
+export function FormToggle({id, rowId, hidden, label, checked, onChange, title, disabled = false, wide = false}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -227,7 +245,12 @@ export function FormToggle({id, rowId, hidden, label, checked, onChange, title, 
   onChange: (checked: boolean) => void;
   title?: string;
   disabled?: boolean;
+  /** The name and the switch share the control column, for a name too long for the label column. */
+  wide?: boolean;
 }) {
+  if (wide) return <FormRow id={rowId} hidden={hidden} label="" control={
+    <label className="form-toggle-wide" title={title}><span>{label}</span>
+      <input id={id} type="checkbox" role="switch" className="form-switch" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /></label>} />;
   return (
     <FormRow
       id={rowId}
@@ -367,18 +390,21 @@ interface PairHalf {
  * Two equal command halves in one row. The label column is left empty, so the pair starts on the control column's edge
  * like a field does, and each half keeps FormCommand's height, border and radius.
  */
-export function FormButtonPair({id, rowId, hidden, first, second}: {
+export function FormButtonPair({id, rowId, hidden, first, second, note}: {
   id?: string;
   rowId?: string;
   hidden?: boolean;
   first: PairHalf;
   second: PairHalf;
+  /** A line under the pair, such as why the pair is off. */
+  note?: ReactNode;
 }) {
   return (
     <FormRow
       id={rowId}
       hidden={hidden}
       label=""
+      note={note}
       control={
         <div className="form-button-pair" id={id} role="group">
           <FormCommand {...first} width="full" />
@@ -393,7 +419,7 @@ export function FormButtonPair({id, rowId, hidden, first, second}: {
  * A labelled text box in the form's row: the label takes the label column and the box fills the control column at the field
  * height, with the field's border and radius. Its value and change handler are the caller's.
  */
-export function FormText({id, rowId, hidden, label, value, onChange, placeholder, inputMode, maxLength, disabled = false, rows}: {
+export function FormText({id, rowId, hidden, label, value, onChange, placeholder, inputMode, maxLength, disabled = false, rows, textRef, ariaLabel, onKeyDown, onFocus, onBlur}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -406,6 +432,12 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
   disabled?: boolean;
   /** Set for a list of lines (one value per line): the box is a textarea of that many lines, at the field's width. */
   rows?: number;
+  /** The textarea's ref and handlers, for a field that commits its own draft. */
+  textRef?: Ref<HTMLTextAreaElement>;
+  ariaLabel?: string;
+  onKeyDown?: (e: ReactKeyboardEvent<HTMLTextAreaElement>) => void;
+  onFocus?: (e: ReactFocusEvent<HTMLTextAreaElement>) => void;
+  onBlur?: (e: ReactFocusEvent<HTMLTextAreaElement>) => void;
 }) {
   return (
     <FormRow
@@ -414,8 +446,8 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
       label={label}
       htmlFor={id}
       control={rows ? (
-        <textarea id={id} rows={rows} className="form-field form-textarea" value={value} placeholder={placeholder}
-          disabled={disabled} onChange={e => onChange(e.target.value)} />
+        <textarea id={id} ref={textRef} rows={rows} className="form-field form-textarea" value={value} placeholder={placeholder}
+          aria-label={ariaLabel} maxLength={maxLength} disabled={disabled} onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown} onFocus={onFocus} onBlur={onBlur} />
       ) : (
         <input id={id} type="text" className="form-field" value={value} placeholder={placeholder} inputMode={inputMode}
           maxLength={maxLength} disabled={disabled} onChange={e => onChange(e.target.value)} />

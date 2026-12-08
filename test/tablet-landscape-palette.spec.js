@@ -40,7 +40,7 @@ for(const lang of ['en','es']) for(const touch of [false,true]) test(`text align
  await page.keyboard.press('Escape');
  await page.locator('#objects .object-row').last().click();
  const insp=await box(page,'#inspector');
- const buttons=await page.evaluate(()=>[...document.querySelectorAll('[data-align-text]')].map(e=>{const r=e.getBoundingClientRect();return r.right;}));
+ const buttons=await page.evaluate(()=>[...document.querySelectorAll('#alignLeft, #alignCenter, #alignRight')].map(e=>{const r=e.getBoundingClientRect();return r.right;}));
  expect(buttons.length).toBe(3);
  for(const r of buttons) expect(r,'alignment button inside the inspector').toBeLessThanOrEqual(insp.r);
  await ctx.close();

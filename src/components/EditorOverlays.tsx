@@ -222,6 +222,12 @@ export function EditorOverlays() {
             </code>
           </p>
         </>} />
+        <FormToggle id={"perName"} wide label={t("One file per name")} checked={exportDialog.perName} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}
+          title={t("Writes one file for each name in the Array sheet's names box, or one per copy when that box is empty")}
+          onChange={checked => setExportDialog({perName: checked})} />
+        <FormToggle id={"perHoop"} wide label={t("One file per hoop")} checked={exportDialog.perHoop} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}
+          title={t("Writes one file for each hoop the batch needs")}
+          onChange={checked => setExportDialog({perHoop: checked})} />
         <p id={"exportNotice"} className={"form-hint"}>
           {"Export does not save your project. Not yet sewn."}
         </p>

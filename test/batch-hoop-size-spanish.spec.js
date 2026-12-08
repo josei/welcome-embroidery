@@ -1,7 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-// The batch fit message names the hoop with the UI language's decimal separator: "267,4×200 mm" in Spanish and
-// "267.4×200 mm" in English.
+// The batch facts (copies per hoop and hoops) read in the UI language, on a document whose hoop has a decimal size.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -18,15 +17,17 @@ async function openDesignOnDecimalHoop(page, lang){
  await page.locator('#secArray summary').click();
 }
 
-test('the batch fit message writes the hoop size with a comma in Spanish',async({page})=>{
+test('the batch facts name copies per hoop and hoops in Spanish',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
  await openDesignOnDecimalHoop(page,'es');
- await expect(page.locator('#batchInfo')).toContainText('bastidor de 267,4×200');
- await expect(page.locator('#batchInfo')).not.toContainText('267.4');
+ await expect(page.locator('#batchInfo')).toContainText('Copias por bastidor');
+ await expect(page.locator('#batchInfo')).toContainText('Bastidores');
+ await expect(page.locator('#batchInfo')).not.toContainText('(mm)');
 });
 
-test('the batch fit message keeps the dot in English',async({page})=>{
+test('the batch facts keep their English names',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
  await openDesignOnDecimalHoop(page,'en');
- await expect(page.locator('#batchInfo')).toContainText('one 267.4×200 hoop');
+ await expect(page.locator('#batchInfo')).toContainText('Copies per hoop');
+ await expect(page.locator('#batchInfo')).toContainText('Hoops');
 });

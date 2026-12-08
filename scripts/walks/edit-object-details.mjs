@@ -135,5 +135,27 @@ export default {
       await page.locator('#fontList .font-row').first().click();
       await page.locator('#fontPanel').waitFor({state: 'hidden'});
     }},
+    // Lettering: select Bloom, open its Texto section, change the size, toggle Negrita, and close.
+    {name: 'select-bloom', run: async page => {
+      await openPanel(page, 'layers');
+      await page.locator('.object-row[data-id="letters"]').click();
+      await closePanel(page, '#layersSheet');
+      await page.locator('.sel-box').waitFor();
+    }},
+    {name: 'open-texto', run: async page => {
+      await openPanel(page, 'properties');
+      await page.locator('#secText').waitFor();
+      await page.locator('#secText').evaluate(el => el.scrollIntoView({block: 'start'}));
+    }},
+    {name: 'change-size', run: async page => {
+      const size = page.locator('#letteringHeight');
+      await size.fill('20');
+      await size.press('Enter');
+    }},
+    {name: 'toggle-bold', run: async page => {
+      await page.locator('#textBold').click();
+      await page.locator('#textBold[aria-pressed="true"]').waitFor();
+    }},
+    {name: 'close-texto', run: page => closePanel(page, '#inspector')},
   ],
 };
