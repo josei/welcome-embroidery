@@ -1,6 +1,6 @@
 // Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pinch in,
 // zoom in to the limit, choose the turntable, toggle Pull, reset the camera, go back to 2D.
-import {viewStep} from '../walk-helpers.mjs';
+import {viewStep, openPanel, closePanel} from '../walk-helpers.mjs';
 
 // Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
 async function touch(cdp, type, points) {
@@ -20,6 +20,49 @@ async function twoFingers(page, from, to, steps = 12) {
     await page.waitForTimeout(16);
   }
   await touch(cdp, 'touchEnd', []);
+}
+
+// Zooms the 3D view, toward the centre of the canvas, until its view is viewHmm mm tall. Mirrors the wheel the camera reads.
+async function zoomToViewHeight(page, viewHmm) {
+  const c = await canvasCentre(page);
+  await page.mouse.move(c.x, c.y);
+  await page.evaluate(([viewHmm, x, y]) => {
+    const canvas = document.getElementById('preview3d');
+    const z = 0.6115 * Number(canvas.dataset.distance) / viewHmm;
+    canvas.dispatchEvent(new WheelEvent('wheel', {deltaY: -Math.log(z) / 0.0015, clientX: x, clientY: y, bubbles: true, cancelable: true}));
+  }, [viewHmm, c.x, c.y]);
+  await page.waitForTimeout(120);
+}
+
+// Chooses a fabric in Properties, then looks at it in the 3D view at a 10 mm view and at the zoom limit.
+function fabricSteps(fabric) {
+  return [
+    {name: `fabric-${fabric}-choose`, run: async page => {
+      await viewStep(page, 'design');
+      await openPanel(page, 'properties');
+      await page.locator('#secDoc').evaluate(d => { d.open = true; });
+      await page.locator('#fabric').selectOption(fabric);
+      await closePanel(page, '#inspector');
+      await viewStep(page, 'preview');
+      // The fabric shots show the cloth, so Pull is switched off first if an earlier step left it on.
+      const pull = page.locator('#showPull');
+      if ((await pull.getAttribute('aria-pressed')) === 'true') await pull.click();
+      // The fabric change recompiles the plan, which puts the playback back at the start; the 3D view waits for that.
+      await page.waitForTimeout(1500);
+    }},
+    {name: `fabric-${fabric}-10mm`, run: page => zoomToViewHeight(page, 10)},
+    {name: `fabric-${fabric}-limit`, run: async page => {
+      const canvas = page.locator('#preview3d');
+      const c = await canvasCentre(page);
+      await page.mouse.move(c.x, c.y);
+      for (let i = 0; i < 20; i++) {
+        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
+        await page.mouse.wheel(0, -1500);
+        await page.waitForTimeout(100);
+      }
+      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.zoom === '100.000');
+    }},
+  ];
 }
 
 async function canvasCentre(page) {
@@ -75,6 +118,9 @@ export default {
     {name: 'reset', run: async page => {
       await page.locator('#previewReset').click();
     }},
+    ...fabricSteps('woven'),
+    ...fabricSteps('knit'),
+    ...fabricSteps('towel'),
     {name: 'back-to-2d', run: page => viewStep(page, 'design')},
   ],
 };

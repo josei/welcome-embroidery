@@ -42,26 +42,113 @@ const FABRIC_VERT=`#version 300 es
 precision highp float;layout(location=0) in vec2 a_corner;uniform mat4 u_vp;uniform vec4 u_rect;out vec2 v_mm;
 void main(){vec2 p=u_rect.xy+a_corner*u_rect.zw;v_mm=p;gl_Position=u_vp*vec4(p,0.,1.);}`;
 const FABRIC_FRAG=`#version 300 es
-precision highp float;in vec2 v_mm;uniform vec4 u_rect;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float ` +
-`u_pullOn;uniform float u_fabric;out vec4 o;
-void main(){
-  vec2 q=v_mm/.62;float warp=.5+.5*sin(q.x*6.2831),weft=.5+.5*sin(q.y*6.2831);float over=step(.5,fract((floor(q.x)+floor(q.y))*.5));
-  float weave=mix(warp*.55+.45,weft*.55+.45,over);float grain=fract(sin(dot(floor(q*3.),vec2(12.9898,78.233)))*43758.5453);
-  vec3 base=vec3(.945,.925,.875)*(.86+.14*weave)*(.97+.03*grain);
-  if(u_fabric>.5){
-    if(u_fabric<1.5){
-      vec2 k=v_mm/.5;float row=sin(3.14159*fract(k.y)),ridge=abs(sin(3.14159*k.x));
-      base=vec3(.93,.92,.91)*(.8+.12*row+.08*ridge)*(.97+.03*grain);
-    }
-    else if(u_fabric<2.5){
-      vec2 t=v_mm/.9;t.x+=.5*mod(floor(t.y),2.);vec2 c=fract(t)-.5;
-      float loop=1.-smoothstep(.15,.5,length(c));base=vec3(.96,.94,.9)*(.8+.2*loop)*(.97+.03*grain);
-    }
-    else{float tw=fract((v_mm.x+v_mm.y)/.42);float diag=smoothstep(0.,.5,tw)*(1.-smoothstep(.5,1.,tw));base=vec3(.33,.42,.58)*(.8+.2*diag)*(.97+.03*grain);}
+precision highp float;in vec2 v_mm;uniform vec4 u_rect;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;
+uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
+// Integer hash: stable at any coordinate, unlike fract(sin()) whose argument loses precision far from the origin.
+float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p))+ivec2(40000));uint h=q.x*1597334677u^q.y*3812015801u;h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h)*(1./4294967296.);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+// How much of a detail with this period (mm) to show, given the pixel footprint fw (mm): none below 2 px a period, all from 5 px.
+float lod(float period,float fw){return clamp((period/fw-2.)/3.,0.,1.);}
+// One yarn's surface: what the fabric functions hand to the shared lighting.
+struct Yarn{float h;vec3 n;vec3 t;float tone;};
+// Twisted plies on a yarn: slanted grooves that tilt the normal along the yarn, plus fibre streaks that run along it.
+void plies(inout Yarn y,float along,float across,float plyP,float fw,float amp){
+  float k=lod(plyP,fw)*amp;float g=sin(6.2832*(along/plyP+across*1.1/plyP));
+  y.n=normalize(y.n+y.t*g*.22*k);y.tone*=1.-.05*k*(.5-.5*g);
+  float f=lod(.03,fw)*amp;y.tone*=1.-.10*f*noise(vec2(across/.012,along/.35));
+}
+// Plain weave, 0.5 mm pitch: warp along y and weft along x, each over one and under the next. A yarn is a flattened tube 0.42 mm
+// wide and 0.14 mm thick whose centre line rises and falls 0.05 mm (crimp), so each float is a pillow that dips at both ends where
+// it passes under the crossing yarn, and the gaps where four floats meet are the deepest, darkest points.
+Yarn woven(vec2 mm,float fw){
+  const float P=.5,RW=.21,TH=.07,A=.05;vec2 g=mm/P;vec2 id=floor(g),a=(fract(g)-.5)*P;float par=mod(id.x+id.y,2.);
+  Yarn y=Yarn(-A-TH,vec3(0,0,1),vec3(1,0,0),.55);
+  // warp yarn of this column
+  float phw=3.14159*(g.y-.5)+3.14159*id.x;float zw=A*cos(phw),dzw=-A*3.14159/P*sin(phw);
+  float cw=a.x/RW;
+  if(abs(cw)<1.){float tb=sqrt(max(1.-cw*cw,.04));float h=zw+TH*tb;
+    if(h>y.h){y.h=h;y.t=normalize(vec3(0,1,dzw));y.n=normalize(vec3(TH*cw/tb/RW,-dzw,1.));y.tone=1.;plies(y,mm.y,a.x,.12,fw,.5);}}
+  float phf=3.14159*(g.x-.5)+3.14159*id.y;float zf=-A*cos(phf),dzf=A*3.14159/P*sin(phf);
+  float cf=a.y/RW;
+  if(abs(cf)<1.){float tb=sqrt(max(1.-cf*cf,.04));float h=zf+TH*tb;
+    if(h>y.h){y.h=h;y.t=normalize(vec3(1,0,dzf));y.n=normalize(vec3(-dzf,TH*cf/tb/RW,1.));y.tone=1.;plies(y,mm.x,a.y,.12,fw,.5);}}
+  y.tone*=mix(.5,1.,smoothstep(-A-TH,A+TH,y.h));
+  return y;
+}
+// Single jersey face, 0.8 mm wales by 0.6 mm courses: each stitch shows two legs that lean in to a V, each leg a 0.3 mm yarn
+// that swells in the middle and dips under the neighbouring course at both ends. The chevron columns are the knit's signature.
+void leg(inout Yarn y,vec2 p,vec2 a,vec2 b,float r,float fw){
+  vec2 ab=b-a;float t=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);vec2 q=a+ab*t,d=p-q;float rr=r*(.75+.35*sin(3.14159*t));
+  float c=length(d)/rr;if(c>=1.)return;float tb=sqrt(max(1.-c*c,.04));float lift=pow(sin(3.14159*t),.5);
+  float h=-.12+.12*lift+r*.8*tb;if(h<=y.h)return;
+  vec2 dn=d/max(length(d),1e-5);vec3 T=normalize(vec3(ab,(.12*3.14159*.5)*cos(3.14159*t)*(t<.5?1.:1.)));
+  y.h=h;y.t=normalize(vec3(ab,0.));y.n=normalize(vec3(dn*c/tb*.8,1.)-y.t*(.6*cos(3.14159*t)));y.tone=1.;
+  plies(y,dot(p,normalize(ab)),dot(d,vec2(-ab.y,ab.x)/length(ab)),.11,fw,.8);
+}
+Yarn knit(vec2 mm,float fw){
+  const float W=.8,C=.6,R=.2;vec2 g=mm/vec2(W,C);vec2 id=floor(g);
+  Yarn y=Yarn(-.16,vec3(0,0,1),vec3(0,1,0),.5);
+  for(int k=-1;k<=1;k++){vec2 c=(id+vec2(.5,.5+float(k)))*vec2(W,C);vec2 p=mm-c;
+    leg(y,p,vec2(-.33*W,.6*C),vec2(-.04*W,-.6*C),R,fw);
+    leg(y,p,vec2(.33*W,.6*C),vec2(.04*W,-.6*C),R,fw);}
+  y.tone*=mix(.55,1.,smoothstep(-.16,.12,y.h));
+  return y;
+}
+// Terry pile: one loop per 1 mm cell, moved up to 0.3 mm off the cell's centre, turned at random and leaning by a random amount,
+// so from above each loop is a ring 0.9 mm across and 0.25 to 0.8 mm deep, of a 0.34 mm two-ply yarn. Loops 2.2 to 3.2 mm tall
+// overlap their neighbours; the highest one at a point is seen, and the deeper a point sits in the pile the darker it is.
+Yarn towel(vec2 mm,float fw){
+  const float G=.8,RY=.16,REACH=.38+RY;vec2 g=mm/G,id=floor(g),o2=step(.5,fract(g))-1.;
+  Yarn y=Yarn(.6,vec3(0,0,1),vec3(1,0,0),.45+.3*noise(mm/.25));
+  // Loops reach at most 0.9 of a cell from their cell's centre, so only the 2 x 2 cells nearest the point can cover it.
+  vec2 bp=vec2(0);vec2 bab=vec2(1);float bd=0.,bcs=1.,bsn=0.;bool hit=false;
+  for(int l=0;l<2;l++)for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 cell=id+o2+vec2(i,j);vec2 cid=cell+float(l)*vec2(91.,37.);
+    float h1=hash(cid),h2=hash(cid+17.1);vec2 c=(cell+.5+(vec2(h1,h2)-.5)*.45)*G;vec2 p=mm-c;
+    if(dot(p,p)>REACH*REACH)continue;
+    float h3=hash(cid+31.7),h4=hash(cid+47.3);float th=h3*6.2832,cs=cos(th),sn=sin(th);
+    p=vec2(cs*p.x+sn*p.y,-sn*p.x+cs*p.y);vec2 ab=vec2(.38,.1+.26*h4);
+    float k0=length(p/ab),k1=length(p/(ab*ab));float d=(k0-1.)*k0/max(k1,1e-5);
+    float cc=abs(d)/RY;if(cc>=1.)continue;
+    float top=1.4+1.8*hash(cid+59.9);float tb=sqrt(max(1.-cc*cc,.04));
+    // The crown's side is found without atan: sin(phi) is the point's share of the ellipse's minor axis.
+    float sphi=clamp(p.y/ab.y,-1.,1.);float h=top*(.72+.28*sphi)+RY*tb;if(h<=y.h)continue;
+    y.h=h;bp=p;bab=ab;bd=d;bcs=cs;bsn=sn;hit=true;
   }
-  vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;if(u_pullOn>.5&&a` +
-  `ll(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){vec4 d=texture(u_pull,uv);vec2 dir=texture(u_pullDir,uv).rg*2.-1.;float ` +
-  `lines=.5+.5*sin(dot(v_mm,vec2(-dir.y,dir.x))*6.2832/.8);base=mix(base,d.rgb,d.a);base*=mix(1.,.8+.2*lines,d.a);}o=vec4(base*mix(.88,1.,rim),1.);
+  if(hit){
+    float cc=abs(bd)/RY,tb=sqrt(max(1.-cc*cc,.04));vec2 gr=normalize(bp/(bab*bab))*sign(bd);
+    vec2 gw=vec2(bcs*gr.x-bsn*gr.y,bsn*gr.x+bcs*gr.y);y.t=normalize(vec3(-gw.y,gw.x,0.));y.n=normalize(vec3(gw*cc/tb*.9,1.));y.tone=1.;
+    float phi=atan(bp.y*bab.x,bp.x*bab.y),per=3.14159*(bab.x+bab.y);plies(y,phi/6.2832*per,bd,.3,fw,1.);
+    float tw=sin(6.2832*(phi/6.2832*per/.3+bd*1.1/.3));y.tone*=1.-.12*lod(.3,fw)*(.5-.5*tw);y.tone*=1.-.12*lod(.06,fw)*noise(vec2(phi*40.,bd/.03));
+  }
+  y.tone*=mix(.5,1.,smoothstep(.8,3.2,y.h));
+  return y;
+}
+void main(){
+  vec2 fw2=fwidth(v_mm);float fw=max(fw2.x,fw2.y);
+  vec3 albedo=vec3(.945,.925,.875);Yarn y;float period=.5,sheen=.18;vec3 denim=vec3(0.);
+  if(u_fabric<.5){y=woven(v_mm,fw);period=.5;}
+  else if(u_fabric<1.5){y=knit(v_mm,fw);period=.4;albedo=vec3(.96,.94,.9);sheen=.12;}
+  else if(u_fabric<2.5){y=towel(v_mm,fw);period=.45;albedo=vec3(.95,.93,.88);sheen=.05;}
+  else{
+    // Denim keeps its own twill stripe and sine grain, so its pixels stay as they were; it is not drawn with the shared lighting.
+    vec2 dq=v_mm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
+    float dtw=fract((v_mm.x+v_mm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
+    denim=vec3(.33,.42,.58)*(.8+.2*ddiag)*(.97+.03*dgrain);
+  }
+  // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
+  float s=lod(period,fw);
+  vec3 L=normalize(u_light),V=normalize(u_eye-vec3(v_mm,0.)),H=normalize(L+V);
+  vec3 N=normalize(mix(vec3(0,0,1),y.n,s));
+  float diff=max(dot(N,L),0.);float th=dot(y.t,H);float kk=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*s;
+  float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
+  float tone=mix(avgTone,y.tone,s);
+  vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
+  if(u_fabric>2.5)base=denim;
+  vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
+  if(u_pullOn>.5&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){vec4 d=texture(u_pull,uv);vec2 dir=texture(u_pullDir,uv).rg*2.-1.;
+    float lines=.5+.5*sin(dot(v_mm,vec2(-dir.y,dir.x))*6.2832/.8);base=mix(base,d.rgb,d.a);base*=mix(1.,.8+.2*lines,d.a);}
+  o=vec4(base*mix(.88,1.,rim),1.);
 }`;
 // Fabric textures by index: the shader branches on it, woven (0) keeps the plain weave.
 /** @type {Record<string, number>} */
@@ -98,29 +185,49 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   try{gl=/** @type {WebGL2RenderingContext} */(canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true}));
   }catch{}
   if(!gl)return {available:false};
-  /** @type {WebGLProgram} */
-  let threadProg;
-  /** @type {WebGLProgram} */
-  let fabricProg;
-  try{threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
-  fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
-  }catch(error){console.warn('Thread preview disabled:',/** @type {any} */(error).message);
+  // The GL objects below are rebuilt by initGl, so they are held untyped here.
+  /** @type {any} */ let threadProg=null;
+  /** @type {any} */ let fabricProg=null;
+  /** @type {any} */ let quadBuf=null;
+  /** @type {any} */ let instBuf=null;
+  /** @type {any} */ let fabBuf=null;
+  /** @type {any} */ let vao=null;
+  /** @type {any} */ let fabVao=null;
+  /** @type {any} */ let pullTex=null;
+  /** @type {any} */ let pullDirTex=null;
+  /** @type {any} */ let u=null;
+  /** @type {any} */ let ffabric=null;
+  /** @type {any} */ let fpull=null;
+  /** @type {any} */ let fpullRect=null;
+  /** @type {any} */ let fpullOn=null;
+  /** @type {any} */ let fpullDir=null;
+  /** @type {any} */ let talpha=null;
+  /** @type {any} */ let flight=null;
+  /** @type {any} */ let feye=null;
+  // Creates the programs, buffers, vertex arrays, uniform locations and textures. It runs again when the browser restores a lost context.
+  function initGl(){
+    threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
+    fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
+    const quad=new Float32Array([0,-1,1,-1,0,1,1,1]);
+    quadBuf=gl.createBuffer();instBuf=gl.createBuffer();fabBuf=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+    vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
+      for(const [loc,off] of [[1,0],[2,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,32,off);gl.vertexAttribDivisor(loc,1);}
+    fabVao=gl.createVertexArray();gl.bindVertexArray(fabVao);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
+    u={vp:U(threadProg,'u_vp'),width:U(threadProg,'u_width'),lift:U(threadProg,'u_lift'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
+      light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
+    ffabric=U(fabricProg,'u_fabric');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
+    talpha=U(threadProg,'u_alpha');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
+    pullTex=gl.createTexture();pullDirTex=gl.createTexture();
+  }
+  try{initGl();}catch(error){console.warn('Thread preview disabled:',/** @type {any} */(error).message);
   return {available:false};
   }
-  const quad=new Float32Array([0,-1,1,-1,0,1,1,1]),quadBuf=gl.createBuffer(),instBuf=gl.createBuffer(),fabBuf=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
-  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
-    for(const [loc,off] of [[1,0],[2,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,32,off);gl.vertexAttribDivisor(loc,1);}
-  const fabVao=gl.createVertexArray();gl.bindVertexArray(fabVao);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n),u=
-    {vp:U(threadProg,'u_vp'),width:U(threadProg,'u_width'),lift:U(threadProg,'u_lift'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
-    light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
-  const ffabric=U(fabricProg,'u_fabric'),fpull=U(fabricProg,'u_pull'),fpullRect=U(fabricProg,'u_pullRect'),fpullOn=U(fabricProg,'u_pullOn'),fpullDir=
-    U(fabricProg,'u_pullDir'),talpha=U(threadProg,'u_alpha');
   let count=0,shown=-1,hoop={w:110,h:110},extent=120,yaw=0,tilt=.95,zoom=1,visible=false,raf=0;
   // The share of the view's tighter axis the design's bounds fill at rest: a 14 % margin to each edge.
   const FRAME_FILL=.72;
@@ -138,7 +245,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const MAX_ZOOM=100;
   const reset=()=>{yaw=0;tilt=.95;zoom=1;panX=0;panY=0;};
   let camDist=200;
-  let pullOn=false,pullRect=[0,0,1,1],pullTex=gl.createTexture(),pullDirTex=gl.createTexture();
+  let pullOn=false,pullRect=[0,0,1,1];
   // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
   // so the design's projected bounds fill FRAME_FILL of the view on whichever axis is tighter: the height in landscape, the
   // width in portrait. Tilt foreshortens the design, so the solve measures the projected box rather than the design's size.
@@ -260,7 +367,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** @type {Float32Array|null} */
   let lastVp=null;
   function draw(){
-    raf=0;if(!visible)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
+    raf=0;if(!visible||lost)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);drawScene(lastVp,w,h);
@@ -271,21 +378,34 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h){
     gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);gl.uniformMatrix4fv(u.fvp,false,vp);
+    const {eye,light}=lightAndEye();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
       gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
       gl.uniform1f(fpullOn,pullOn?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
-      gl.uniform1f(u.width,.5);gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);
-      {const [tx,ty]=target();gl.uniform3f(u.eye,tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist);}{
-      const lx=-.35,ly=-.45,c=Math.cos(yaw),sn=Math.sin(yaw);gl.uniform3f(u.light,c*lx+sn*ly,-sn*lx+c*ly,.82);}
+      gl.uniform1f(u.width,.5);gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
   }
-  const schedule=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw);};
+  // The eye and the light, in mm, for the current yaw and tilt. The light turns with the cloth.
+  function lightAndEye(){
+    const [tx,ty]=target(),c=Math.cos(yaw),sn=Math.sin(yaw),lx=-.35,ly=-.45;
+    return {eye:[tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist],light:[c*lx+sn*ly,-sn*lx+c*ly,.82]};
+  }
+  const schedule=()=>{if(!raf&&visible&&!lost)raf=requestAnimationFrame(draw);};
+  // The last stitches' instance data, kept so a restored context can upload them again.
+  /** @type {Float32Array|null} */
+  let lastSegs=null;let lost=false;
+  // A lost context draws nothing until the browser restores it; the restored one gets every GL object rebuilt and the scene redrawn.
+  canvas.addEventListener('webglcontextlost',(/** @type {any} */ e)=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;hideLoupe();});
+  canvas.addEventListener('webglcontextrestored',()=>{
+    lost=false;initGl();pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
+    if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);}
+    schedule();
+  });
   // Every pointer pressed on the canvas, by id, with its latest client position. One pointer orbits (or pans, with the right
   // button or Shift); two pointers pinch: their midpoint pans and their distance zooms about that midpoint.
   /** @type {Map<number, {x: number, y: number}>} */
@@ -354,7 +474,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       }
       design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd.push(segs.length/8);count=segs.length/8;gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(segs),gl.STATIC_DRAW);schedule();
+        lastSegs=new Float32Array(segs);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},

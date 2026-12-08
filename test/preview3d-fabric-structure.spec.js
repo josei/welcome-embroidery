@@ -1,0 +1,142 @@
+import {test,expect} from '@playwright/test';
+
+// Measures whether woven, knit and towel fabric in the 3D preview read as their structure. The camera looks straight down at a
+// 6 mm view height on a 390 x 640 phone at 3x density, with no threads in the scene. Each measure is computed from the pixels of the
+// canvas's central square, so the test checks what a person would see, not the shader source.
+
+// Runs in the page: the canvas's central square, box-filtered to N x N, as luminance, and the mean-tone structure measures.
+function fabricStructure(c,{viewHmm,N}){
+ const side=Math.min(c.width,c.height),sx=(c.width-side)/2,sy=(c.height-side)/2;
+ const t=document.createElement('canvas');t.width=t.height=N;const x=t.getContext('2d');x.imageSmoothingQuality='high';
+ x.drawImage(c,sx,sy,side,side,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
+ const L=new Float32Array(N*N);for(let i=0;i<N*N;i++)L[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
+ const mmPerPx=viewHmm*(side/c.height)/N;
+ const gx=new Float32Array(N*N),gy=new Float32Array(N*N);
+ for(let y=1;y<N-1;y++)for(let i=1;i<N-1;i++){const k=y*N+i;gx[k]=(L[k+1]-L[k-1])/2;gy[k]=(L[k+N]-L[k-N])/2;}
+ const blur=(a,r)=>{const o=new Float32Array(N*N),tmp=new Float32Array(N*N);
+  for(let y=0;y<N;y++){let s=0;for(let i=-r;i<=r;i++)s+=a[y*N+Math.min(N-1,Math.max(0,i))];
+   for(let i=0;i<N;i++){tmp[y*N+i]=s/(2*r+1);s+=a[y*N+Math.min(N-1,i+r+1)]-a[y*N+Math.max(0,i-r)];}}
+  for(let i=0;i<N;i++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[Math.min(N-1,Math.max(0,y))*N+i];
+   for(let y=0;y<N;y++){o[y*N+i]=s/(2*r+1);s+=tmp[Math.min(N-1,y+r+1)*N+i]-tmp[Math.max(0,y-r)*N+i];}}return o;};
+ const tensor=r=>{const a=new Float32Array(N*N),b=new Float32Array(N*N),e=new Float32Array(N*N);
+  for(let k=0;k<N*N;k++){a[k]=gx[k]*gx[k];b[k]=gy[k]*gy[k];e[k]=gx[k]*gy[k];}return [blur(a,r),blur(b,r),blur(e,r)];};
+ // Strength of the sinusoid at (fx, fy) cycles per mm, normalised by the field's RMS: 1 would be a pure sinusoid.
+ const coef=(f,fx,fy)=>{let re=0,im=0,ss=0,n=0;const lo=N*.1|0,hi=N*.9|0;
+  for(let y=lo;y<hi;y++)for(let i=lo;i<hi;i++){const v=f[y*N+i],ph=2*Math.PI*((i*fx+y*fy)*mmPerPx);re+=v*Math.cos(ph);im+=v*Math.sin(ph);ss+=v*v;n++;}
+  return Math.hypot(re,im)/n/Math.sqrt(ss/n)*Math.SQRT2;};
+ const best=(f,dir,p0,p1)=>{let b={v:0,p:0};for(let p=p0;p<=p1+1e-9;p+=.01){const fr=1/p;const v=coef(f,dir[0]*fr,dir[1]*fr);if(v>b.v)b={v,p};}return b;};
+ const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+ const out={mmPerPx:+mmPerPx.toFixed(4)};
+ // Woven: the sign of the dominant gradient axis alternates like a checkerboard one yarn pitch wide.
+ {const r=Math.max(1,Math.round(.08/mmPerPx));const [a,b]=tensor(r);const s=new Float32Array(N*N);
+  for(let k=0;k<N*N;k++)s[k]=(a[k]-b[k])/(a[k]+b[k]+1e-9);
+  let bb={v:0};for(let p=.45;p<=.55+1e-9;p+=.01){const v=coef(s,1/(2*p),1/(2*p));if(v>bb.v)bb={v};}out.wovenChecker=+bb.v.toFixed(3);
+  // Dark spots: dark pixels (below 60% of the median) in components no longer than half a pitch, per crossing.
+  const sorted=[...L].sort((p,q)=>p-q),med=sorted[sorted.length>>1],dk=L.map(v=>v<med*.6?1:0);
+  const p=.5,seen=new Uint8Array(N*N);let spots=0;const lo=N*.1|0,hi=N*.9|0;
+  for(let y=lo;y<hi;y++)for(let i=lo;i<hi;i++){const k0=y*N+i;if(!dk[k0]||seen[k0])continue;const st=[k0];seen[k0]=1;let n=0,x0=i,x1=i,y0=y,y1=y;
+   while(st.length){const k=st.pop();n++;const kx=k%N,ky=(k/N)|0;x0=Math.min(x0,kx);x1=Math.max(x1,kx);y0=Math.min(y0,ky);y1=Math.max(y1,ky);
+    for(const o of [1,-1,N,-N]){const j=k+o;const jx=j%N,jy=(j/N)|0;if(jx<lo||jx>=hi||jy<lo||jy>=hi||seen[j]||!dk[j])continue;seen[j]=1;st.push(j);}}
+   if(n<3)continue;const ext=Math.max(x1-x0+1,y1-y0+1)*mmPerPx;if(ext<=.5*p)spots++;}
+  const area=((hi-lo)*mmPerPx)**2;out.wovenSpotsPerCrossing=+(spots/(area/(p*p))).toFixed(2);}
+ // Knit: the legs lean in opposite directions along x at the wale pitch, and brightness has columns at that pitch.
+ {const r=Math.max(1,Math.round(.06/mmPerPx));const [a,b,e]=tensor(r);const q=new Float32Array(N*N);
+  for(let k=0;k<N*N;k++)q[k]=2*e[k]/(a[k]+b[k]+1e-9);
+  out.knitLean=+best(q,[1,0],.75,.85).v.toFixed(3);
+  const lc=best(L.map(v=>v-mean(L)),[1,0],.75,.85);out.knitColumns=+lc.v.toFixed(3);out.knitColumnPitch=+lc.p.toFixed(2);}
+ // Towel: the strongest repeat between 0.3 and 1.5 mm on a 128 x 128 average (a tuft grid scores high), and the depth share.
+ {const M=128,f=N/M,l=new Float32Array(M*M);for(let y=0;y<M;y++)for(let i=0;i<M;i++){let s=0;for(let v=0;v<f;v++)for(let u=0;u<f;u++)s+=L[(y*f+v)*N+i*f+u];l[y*M+i]=s/(f*f);}
+  const mu=mean(l);let va=0;for(const v of l)va+=(v-mu)**2;va/=l.length;const mm=mmPerPx*f,R=Math.round(1.5/mm),r0=.3/mm;let peak=0;
+  for(let dy=-R;dy<=R;dy++)for(let dx=0;dx<=R;dx++){const dd=Math.hypot(dx,dy);if(dd<r0||dd>R)continue;let s=0,n=0;
+   for(let y=Math.max(0,-dy);y<Math.min(M,M-dy);y++)for(let i=0;i<M-dx;i++){s+=(l[y*M+i]-mu)*(l[(y+dy)*M+i+dx]-mu);n++;}
+   peak=Math.max(peak,s/n/va);}
+  out.towelRepeat=+peak.toFixed(3);
+  const sorted=[...L].sort((p,q)=>p-q),med=sorted[sorted.length>>1];out.towelDepth=+(L.filter(v=>v<med*.6).length/L.length).toFixed(3);}
+ return out;
+}
+
+// Opens the default design with every object hidden, so no threads are drawn, on the chosen fabric, and the 3D preview looking straight down.
+async function topDownPreview(page,fabric,viewHmm){
+ // The document and the view are set up at desktop width, where every view and setting is one button; then the phone width is restored.
+ page.on('dialog',d=>d.accept());
+ await page.setViewportSize({width:1600,height:1000});
+ await page.goto('/');
+ await expect(page.locator('#count')).toContainText('Ready to sew');
+ await page.locator('button[data-view="design"]').click();
+ await page.locator('#secDoc').evaluate(d=>{d.open=true;});
+ await page.locator('#fabric').selectOption(fabric);
+ // The fabric change recompiles the plan, and a finished compile puts the playback back at the start, so the seek waits for it.
+ await page.waitForTimeout(1500);
+ // Seek the stitch playback to 0: the 3D view then draws the cloth with no threads sewn yet.
+ await page.locator('button[data-view="stitches"]').click();
+ await page.locator('#seek').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('button[data-view="preview"]').click();
+ await page.setViewportSize({width:390,height:640});
+ await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
+ const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
+ // Drag 200 px straight down to clear the tilt, then wheel in until the view is viewHmm mm tall.
+ const box=await canvas.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+ await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx,cy+200,{steps:4});await page.mouse.up();
+ await page.waitForTimeout(60);
+ const d0=Number(await canvas.getAttribute('data-distance'));
+ const z=0.6115*d0/viewHmm;
+ await page.evaluate(([z,cx,cy])=>{const c=document.getElementById('preview3d');
+  c.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(z)/.0015,clientX:cx,clientY:cy,bubbles:true,cancelable:true}));},[z,cx,cy]);
+ await page.waitForTimeout(120);
+ return canvas;
+}
+
+test.use({viewport:{width:390,height:640},deviceScaleFactor:3});
+const PASS={
+ woven:{wovenSpotsPerCrossing:[0.5,2.0],wovenChecker:[0.08,Infinity]},
+ knit:{knitLean:[0.45,Infinity],knitColumns:[0.45,Infinity]},
+ towel:{towelRepeat:[-Infinity,0.30],towelDepth:[0.06,Infinity]},
+};
+
+for(const fabric of Object.keys(PASS)){
+ test(`the ${fabric} fabric reads as its structure from above at a 6 mm view`,async({page})=>{
+  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+  test.setTimeout(90000);
+  const canvas=await topDownPreview(page,fabric,6);
+  const m=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+  // The numbers are logged so the same measures can be read against main's shader.
+  console.log('fabric-structure',fabric,JSON.stringify(m));
+  await canvas.screenshot({path:`test-results/fabric-${fabric}-6mm.png`});
+  for(const [key,[lo,hi]] of Object.entries(PASS[fabric])){
+   expect(m[key],key).toBeGreaterThanOrEqual(lo);
+   expect(m[key],key).toBeLessThanOrEqual(hi);
+  }
+ });
+}
+
+test('a restored WebGL context redraws the fabric with its structure',async({page})=>{
+ const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+ test.setTimeout(90000);
+ const canvas=await topDownPreview(page,'woven',6);
+ const before=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+ await canvas.evaluate(c=>{window.loseExt=c.getContext('webgl2').getExtension('WEBGL_lose_context');window.loseExt.loseContext();});
+ await page.waitForTimeout(200);
+ await canvas.evaluate(()=>window.loseExt.restoreContext());
+ await page.waitForTimeout(400);
+ const after=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+ expect(after.wovenSpotsPerCrossing,'dark spots after the context is restored').toBeGreaterThanOrEqual(0.5);
+ expect(after.wovenSpotsPerCrossing).toBeLessThanOrEqual(2.0);
+ expect(Math.abs(after.wovenChecker-before.wovenChecker),'weave checker before and after the restore').toBeLessThan(0.02);
+});
+
+// A hash of the canvas's central square at 256 x 256, so any change to the denim pixels fails the test.
+function denimHash(c){
+ const side=Math.min(c.width,c.height),sx=(c.width-side)/2,sy=(c.height-side)/2;
+ const t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d');
+ x.drawImage(c,sx,sy,side,side,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
+ let h=2166136261;for(let i=0;i<d.length;i++){h^=d[i];h=Math.imul(h,16777619)>>>0;}return h.toString(16).padStart(8,'0');
+}
+
+test('denim renders the same as before the fabric change',async({page})=>{
+ const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+ test.setTimeout(90000);
+ const canvas=await topDownPreview(page,'denim',6);
+ const hash=await canvas.evaluate(denimHash);
+ await canvas.screenshot({path:'test-results/fabric-denim-6mm.png'});
+ expect(hash).toBe('f303e875');
+});
