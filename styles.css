@@ -1496,7 +1496,9 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .chrome-tile .icon{width:20px;height:20px;flex:none}
 .chrome-tile .tile-word{display:block;max-width:100%;overflow:hidden;white-space:nowrap;font-size:11px;line-height:1.1;letter-spacing:0;text-align:center}
 @media (hover:hover){.chrome-tile:hover:not(:disabled){background:#eef1ec;color:var(--teal)}}
-.chrome-tile:active:not(:disabled){background:#e1e7df}
+/* A press uses the desktop chrome tile's pressed fill, #cde7de. Focus keeps the teal outline on a clear fill, so a pressed
+   tile never reads as a focused one. A selected tile keeps its teal ring. */
+.chrome-tile:active:not(:disabled){background:#cde7de}
 .chrome-tile.is-selected,.chrome-tile[aria-pressed=true]{background:var(--teal-soft);color:var(--teal-deep);box-shadow:inset 0 0 0 1px var(--teal)}
 .chrome-tile.is-selected:hover:not(:disabled),.chrome-tile[aria-pressed=true]:hover:not(:disabled){background:#cde7de}
 .chrome-tile[aria-expanded=true]{background:#eef1ec;color:var(--teal-deep);box-shadow:inset 0 0 0 1px var(--teal)}
@@ -1778,7 +1780,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 #hoopPreset:active:not(:disabled){background-color:#e1e7df}
 #messagesBtn:hover:not(:disabled),.layout main>footer>#messagesBtn:hover:not(:disabled){background:#eef1ec;border-color:var(--field-line);color:var(--teal)}
 #messagesBtn:active:not(:disabled),.layout main>footer>#messagesBtn:active:not(:disabled){background:#e1e7df;color:var(--teal-deep)}
-#play:active{background:var(--primary-fill-press);border-color:var(--primary-fill-press);color:#fff}
+/* A press on the playback button is the desktop primary button's pressed fill with its inset edge, so it reads as a press. */
+#play:active{background:var(--primary-fill-press);border-color:var(--primary-fill-press);color:#fff;box-shadow:inset 0 1px 3px #0003}
 .reset-default:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
 .reset-default:active:not(:disabled){background:#cde7de;border-color:var(--teal-deep);color:var(--teal-deep)}
 .close-control:active{background:#dfe5de}
