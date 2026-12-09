@@ -1,6 +1,4 @@
-// Proposed replacement for test/top-bar-shared-sizes.test.js (shared with the plan, not committed).
-//
-// Between 601 and 1100 px wide (any height from 501 px, either orientation, touch or mouse) every size, position,
+// Checks the top-bar CSS in styles.css. Between 601 and 1100 px wide (any height from 501 px, either orientation, touch or mouse) every size, position,
 // spacing, wrap and text-size property that reaches a top-bar element comes from a shared component class. Media
 // queries in that range only switch the components' custom properties and hide elements. A rule that names one
 // element (an id, a tag, a class only one element carries) fails, even when its selector also carries a shared class.

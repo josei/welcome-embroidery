@@ -1,9 +1,10 @@
 import {test} from '@playwright/test';
 
-// Measures the tablet top bar at every tablet size, orientation, language and pointer type, and prints one table.
-// It asserts nothing: it is the baseline that each later change to the bar is compared against.
+// Measures the top bar at phone and tablet sizes, in both orientations, languages and pointer types, and prints one table.
+// It asserts nothing: it reports whether the bar's controls overlap, overflow or widen the page at each size.
 // Run it with: npx playwright test test/top-bar-fit-probe.spec.js
 const SIZES = [
+ [360, 640, 'portrait'], [390, 844, 'portrait'], [844, 390, 'landscape'],
  [601, 900, 'portrait'], [768, 1024, 'portrait'], [820, 1180, 'portrait'], [1024, 1366, 'portrait'],
  [601, 500, 'landscape'], [1024, 768, 'landscape'], [1100, 820, 'landscape'],
 ];
@@ -50,7 +51,7 @@ const MEASURE = () => {
  };
 };
 
-test('tablet top bar fit at every size, language and pointer', async({browser}) => {
+test('top bar fit is measured at every phone and tablet size, language and pointer', async({browser}) => {
  const rows = [];
  for (const lang of LANGS) for (const [pointer, touch] of POINTERS) for (const [w, h, orient] of SIZES) {
   const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: touch, isMobile: touch});
