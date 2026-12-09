@@ -1,6 +1,6 @@
 // @ts-check
 import {createCloth,clothIndices,CLOTH_RIM} from './clothSim.js';
-import {splitSegment} from './threadPieces.js';
+import {splitSegment,ribbonWidths} from './threadPieces.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
@@ -13,13 +13,16 @@ layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, sequence 0..1
 layout(location=3) in vec2 a_ride;         // cloth height under the segment's ends (mm)
 layout(location=4) in vec2 a_cap;          // 1 where the piece's start / end is a stitch's real end, 0 at a joint
-uniform mat4 u_vp;uniform float u_width;uniform float u_lift;uniform vec2 u_shadow;
+layout(location=5) in float a_width;       // ribbon width across the piece (mm); a satin stitch is as wide as its spacing
+uniform mat4 u_vp;uniform float u_lift;uniform vec2 u_shadow;
 out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;
 void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
-  float w=u_width*(u_shadow.x>0.?1.5:1.);
+  float w=a_width*(u_shadow.x>0.?1.5:1.);
   vec2 p=mix(a_seg.xy,a_seg.zw,a_corner.x)+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
-  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18)+mix(a_ride.x,a_ride.y,a_corner.x);
+  // A ribbon wider than a plain thread is a satin stitch that lies against its neighbours: its two edges sink to the cloth.
+  float ridge=a_width>.5001?1.:0.;
+  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+mix(a_ride.x,a_ride.y,a_corner.x);
   v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_cap=a_cap;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;
@@ -201,6 +204,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** @type {any} */ let rideBuf=null;
   /** @type {any} */ let capBuf=null;
   /** @type {Float32Array|null} */ let lastCaps=null;
+  /** @type {any} */ let widthBuf=null;
+  /** @type {Float32Array|null} */ let lastWidths=null;
   /** Cloth height under each segment's two ends, rebuilt whenever the cloth moves. */
   /** @type {Float32Array} */
   let rideVals=new Float32Array(0);
@@ -229,7 +234,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
     fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
     const quad=new Float32Array([0,-1,1,-1,0,1,1,1]);
-    quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();fabBuf=gl.createBuffer();fabIdx=gl.createBuffer();
+    quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();widthBuf=gl.createBuffer();fabBuf=gl.createBuffer();fabIdx=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
     vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -237,13 +242,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       for(const [loc,off] of [[1,0],[2,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,32,off);gl.vertexAttribDivisor(loc,1);}
     gl.bindBuffer(gl.ARRAY_BUFFER,rideBuf);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.FLOAT,false,8,0);gl.vertexAttribDivisor(3,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,capBuf);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(4,1);
+    gl.bindBuffer(gl.ARRAY_BUFFER,widthBuf);gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,1,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(5,1);
     // Each fabric vertex is x, y, z, then its normal's x, y, z: six floats, 24 bytes.
     fabVao=gl.createVertexArray();gl.bindVertexArray(fabVao);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
       gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
       gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fabIdx);
     const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
-    u={vp:U(threadProg,'u_vp'),width:U(threadProg,'u_width'),lift:U(threadProg,'u_lift'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
+    u={vp:U(threadProg,'u_vp'),lift:U(threadProg,'u_lift'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
     ffabric=U(fabricProg,'u_fabric');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
@@ -259,6 +265,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fabIdx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
   }
   // Sends which piece ends are a stitch's real ends, so the shader darkens only those.
+  function uploadWidths(){
+    if(!lastWidths)return;
+    gl.bindBuffer(gl.ARRAY_BUFFER,widthBuf);gl.bufferData(gl.ARRAY_BUFFER,lastWidths,gl.STATIC_DRAW);
+  }
   function uploadCaps(){
     if(!lastCaps)return;
     gl.bindBuffer(gl.ARRAY_BUFFER,capBuf);gl.bufferData(gl.ARRAY_BUFFER,lastCaps,gl.STATIC_DRAW);
@@ -461,7 +471,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
       gl.uniform1f(fpullOn,pullOn?1:0);gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
-      gl.uniform1f(u.width,.5);gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
+      gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
@@ -480,7 +490,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   canvas.addEventListener('webglcontextlost',(/** @type {any} */ e)=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;hideLoupe();});
   canvas.addEventListener('webglcontextrestored',()=>{
     lost=false;initGl();pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
-    if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadRide();}
+    if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadRide();}
     schedule();
   });
   // Every pointer pressed on the canvas, by id, with its latest client position. One pointer orbits (or pans, with the right
@@ -583,23 +593,28 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   return {
     available:true,
     setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize){
-      hoop=hoopSize;const segs=[],pieces=/** @type {number[]} */ ([]),caps=/** @type {number[]} */ ([]);let last=null,color=plan.colors?.[0]||'#527461',n=plan.stitches.length;
+      hoop=hoopSize;const segs=[],satinFlags=[],pieces=/** @type {number[]} */ ([]),caps=/** @type {number[]} */ ([]);let last=null,color=plan.colors?.[0]||'#527461',n=plan.stitches.length;
       segEnd=new Array(n);
-        for(let i=0;i<n;i++){segEnd[i]=pieces.length/8;const s=plan.stitches[i];
+        // Segments are collected first and split after, because a satin segment's width depends on the stitches beside it.
+        for(let i=0;i<n;i++){segEnd[i]=segs.length/8;const s=plan.stitches[i];
         if(s.cmd==='color'){color=s.thread||color;last=[s.x,s.y];continue;}if(s.cmd==='jump'){last=[s.x,s.y];continue;}if(s.cmd==='trim'||s.cmd==='end'){last=
         null;continue;}if(s.cmd!=='stitch')continue;
-        if(last&&(last[0]!==s.x||last[1]!==s.y)){const [r,g,b]=hex(s.thread||color);segs.push(last[0],last[1],s.x,s.y,r,g,b,i/Math.max(1,n));splitSegment(pieces,caps,last[0],last[1],s.x,s.y,r,g,b,i/Math.max(1,n));}last=[s.x,s.y];}
+        if(last&&(last[0]!==s.x||last[1]!==s.y)){const [r,g,b]=hex(s.thread||color);segs.push(last[0],last[1],s.x,s.y,r,g,b,i/Math.max(1,n));satinFlags.push(s.satin===true);}last=[s.x,s.y];}
       let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
       for(let i=0;i<segs.length;i+=8){
         x0=Math.min(x0,segs[i],segs[i+2]);y0=Math.min(y0,segs[i+1],segs[i+3]);
         x1=Math.max(x1,segs[i],segs[i+2]);y1=Math.max(y1,segs[i+1],segs[i+3]);
       }
       design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
-      segEnd.push(pieces.length/8);count=pieces.length/8;
+      // Split every segment now that its ribbon width is known, then map each stitch's first segment to its first piece.
+      const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),pieceStart=[0],pieceWidths=/** @type {number[]} */ ([]);
+      for(let k=0;k<segs.length/8;k++){const o=k*8;splitSegment(pieces,caps,segs[o],segs[o+1],segs[o+2],segs[o+3],segs[o+4],segs[o+5],segs[o+6],segs[o+7],widths[k],pieceWidths);
+        pieceStart.push(pieces.length/8);}
+      segEnd=segEnd.map(k=>pieceStart[k]);segEnd.push(pieces.length/8);count=pieces.length/8;
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       cloth=createCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
-        lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadRide();schedule();
+        lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadRide();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {splitSegment, PIECE_MM} from '../src/threadPieces.js';
+import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP} from '../src/threadPieces.js';
 
 // Splits one stitch and returns its pieces and their end flags.
 function split(x0, y0, x1, y1) {
@@ -47,4 +47,44 @@ test('pieces cover the whole stitch from its start to its end', () => {
   assert.equal(out[1], 3);
   assert.ok(Math.abs(out[(pieces - 1) * 8 + 2] - 11) < 1e-9);
   assert.ok(Math.abs(out[(pieces - 1) * 8 + 3] + 4) < 1e-9);
+});
+
+test('a plain stitch keeps the thread width whatever its neighbours are', () => {
+  const widths = [];
+  splitSegment([], [], 0, 0, 9, 0, 0, 0, 0, 0.5, THREAD_MM, widths);
+  assert.ok(widths.length > 0);
+  for (const w of widths) assert.equal(w, THREAD_MM);
+  // The default width is the thread width too.
+  const plain = [];
+  splitSegment([], [], 0, 0, 9, 0, 0, 0, 0, 0.5, undefined, plain);
+  for (const w of plain) assert.equal(w, THREAD_MM);
+});
+
+test('a satin stitch ribbon is at least its spacing times the overlap, for uneven spacing', () => {
+  // A column of satin rungs across the x axis, each one 3 mm wide, at uneven steps along y.
+  const ys = [0, 0.4, 1.5, 1.8, 3.6, 4.0];
+  const xy = [], satin = [];
+  for (let k = 0; k < ys.length; k++) {
+    xy.push(0, ys[k], 3, ys[k]);
+    satin.push(true);
+  }
+  const widths = ribbonWidths(xy, satin);
+  for (let k = 0; k < ys.length - 1; k++) {
+    const spacing = ys[k + 1] - ys[k];
+    assert.ok(widths[k] >= spacing * SATIN_OVERLAP - 1e-9, `satin stitch ${k}: ${widths[k]} < ${spacing * SATIN_OVERLAP}`);
+  }
+  // A satin stitch is never narrower than a thread.
+  for (const w of widths) assert.ok(w >= THREAD_MM - 1e-9);
+});
+
+test('a satin stitch with no neighbour falls back to the thread width', () => {
+  const widths = ribbonWidths([0, 0, 3, 0], [true]);
+  assert.equal(widths[0], THREAD_MM);
+});
+
+test('ribbon widths leave non-satin segments at the thread width', () => {
+  const xy = [0, 0, 3, 0, 0, 0.2, 3, 0.2, 0, 0.4, 3, 0.4];
+  const widths = ribbonWidths(xy, [false, true, false]);
+  assert.equal(widths[0], THREAD_MM);
+  assert.equal(widths[2], THREAD_MM);
 });

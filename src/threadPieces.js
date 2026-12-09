@@ -5,9 +5,16 @@
 // Longest piece a stitch is drawn in, in millimetres.
 export const PIECE_MM = 1.5;
 
+// Width of a plain thread, in millimetres.
+export const THREAD_MM = 0.5;
+
+// Satin stitches are drawn this much wider than the gap to the next stitch, so neighbours overlap and lie shoulder to shoulder.
+export const SATIN_OVERLAP = 1.05;
+
 /**
  * Appends the pieces of one stitch. Each piece adds 8 numbers to `out` (x0, y0, x1, y1, r, g, b, sequence) and
  * 2 to `caps` (1 if the piece's start is a stitch's real start, 1 if its end is a stitch's real end, else 0).
+ * When `widths` is given, each piece also adds its ribbon width in millimetres to it.
  * @param {number[]} out
  * @param {number[]} caps
  * @param {number} x0
@@ -18,12 +25,47 @@ export const PIECE_MM = 1.5;
  * @param {number} g
  * @param {number} b
  * @param {number} seq
+ * @param {number} [width]
+ * @param {number[]|null} [widths]
  */
-export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq) {
+export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = THREAD_MM, widths = null) {
   const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / PIECE_MM));
   for (let k = 0; k < parts; k++) {
     const a = k / parts, c = (k + 1) / parts;
     out.push(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * c, y0 + (y1 - y0) * c, r, g, b, seq);
     caps.push(k === 0 ? 1 : 0, k === parts - 1 ? 1 : 0);
+    if (widths) widths.push(width);
   }
+}
+
+/**
+ * The ribbon width of each segment, in millimetres. A plain segment is THREAD_MM wide. A satin segment is at least
+ * its stitch spacing times SATIN_OVERLAP, where the spacing is the distance between it and the next satin segment,
+ * measured across the stitch's own direction (or back to the previous one at the column's end). It is never narrower
+ * than THREAD_MM.
+ * @param {ArrayLike<number>} xy 4 numbers per segment: x0, y0, x1, y1
+ * @param {ArrayLike<boolean|number>} satin 1 (or true) for each satin segment
+ * @returns {number[]}
+ */
+export function ribbonWidths(xy, satin) {
+  const n = satin.length;
+  const mid = (/** @type {number} */ k) => [(xy[k * 4] + xy[k * 4 + 2]) / 2, (xy[k * 4 + 1] + xy[k * 4 + 3]) / 2];
+  const normal = (/** @type {number} */ k) => {
+    const dx = xy[k * 4 + 2] - xy[k * 4], dy = xy[k * 4 + 3] - xy[k * 4 + 1], l = Math.hypot(dx, dy) || 1;
+    return [-dy / l, dx / l];
+  };
+  // Spacing from segment k to segment j, measured across segment k's own direction.
+  const gap = (/** @type {number} */ k, /** @type {number} */ j) => {
+    const [mk, mj] = [mid(k), mid(j)], [nx, ny] = normal(k);
+    return Math.abs((mj[0] - mk[0]) * nx + (mj[1] - mk[1]) * ny);
+  };
+  const out = new Array(n).fill(THREAD_MM);
+  for (let k = 0; k < n; k++) {
+    if (!satin[k]) continue;
+    let spacing = 0;
+    if (k + 1 < n && satin[k + 1]) spacing = gap(k, k + 1);
+    else if (k > 0 && satin[k - 1]) spacing = gap(k, k - 1);
+    out[k] = Math.max(THREAD_MM, spacing * SATIN_OVERLAP);
+  }
+  return out;
 }

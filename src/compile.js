@@ -238,8 +238,8 @@ export function compile(doc,legacyPlacement=false) {
       paletteRuns?[[top,o.thread],
       ...paletteRuns.map((/** @type {any} */ g,/** @type {any} */ k)=>[g,o.blendPalette[k]]),[border,o.borderThread||o.thread]]:[[top,photoSecond?
       o.photo.thread2:o.thread],[blend,photoSecond?o.thread:(o.blendThread||o.thread)],[border,o.borderThread||o.thread]]);
-    for(const [pass,passThread,stopBefore] of passes){let pendingStop=Boolean(stopBefore)&&pass.length>0;for(const run of pass){
-      const pts=[];for(const p of run.pts){if(!pts.length||Math.hypot(p[0]-pts.at(-1)[0],p[1]-pts.at(-1)[1])>=.05)pts.push(p);}if(pts.length<2)continue;
+    for(const [pass,passThread,stopBefore] of passes){let pendingStop=Boolean(stopBefore)&&pass.length>0;const satinPass=pass===top&&o.stitch==='satin';for(const run of pass){
+      const firstStitch=stitches.length;const pts=[];for(const p of run.pts){if(!pts.length||Math.hypot(p[0]-pts.at(-1)[0],p[1]-pts.at(-1)[1])>=.05)pts.push(p);}if(pts.length<2)continue;
       const a=pts[0],start=[round(a[0]),round(a[1])];
       if(previous===null){
         if(currentThread!==null&&!sameThread(currentThread,passThread))push(position?.[0]??start[0],position?.[1]??start[1],'color',passThread);
@@ -257,6 +257,8 @@ export function compile(doc,legacyPlacement=false) {
         const [x,y] of sampleLine(previous,a,1.5))push(x,y,'stitch',passThread);}
       for(let i=1;i<pts.length;i++)push(pts[i][0],pts[i][1],'stitch',passThread);
       lastDir=unit(pts.at(-2),pts.at(-1));previous=pts.at(-1);currentThread=passThread;pendingStop=false;
+      // Satin stitches are marked so the 3D preview can draw them as touching ribbons.
+      if(satinPass)for(let q=firstStitch;q<stitches.length;q++)if(stitches[q].cmd==='stitch')stitches[q].satin=true;
     }}
   }
   if(previous!==null&&!hasImportedLayer)tieOff(currentThread);
