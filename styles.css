@@ -296,7 +296,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .thread-custom summary{display:flex;align-items:center}
 }
 #restoreDialog [hidden]{display:none!important}
-#discardDialog{width:380px}#discardDialog .discard-actions{justify-content:flex-end}#discardDialog .danger{color:#fff;background:#b42318;border-color:#b42318}#discardDialog .primary{color:#fff;background:var(--primary-fill);border-color:var(--primary-fill)}#discardDialog [hidden]{display:none!important}
+#discardDialog{width:340px;max-width:calc(100vw - 24px)}#discardDialog .danger{background:#b42318}#discardDialog [hidden]{display:none!important}
 
 .keys-list{--keys-track:10em;columns:260px auto;column-gap:28px;font-size:var(--fs-body);max-height:calc(100vh - 140px);overflow:auto}.keys-group{display:grid;grid-template-columns:var(--keys-track) 1fr;gap:5px 14px;align-items:center;break-inside:avoid;margin-bottom:6px}.keys-list kbd{display:inline-block;justify-self:start;box-sizing:border-box;min-width:2em;text-align:center;font-family:inherit;font-weight:var(--fw-emphasis);font-size:var(--fs-caption);line-height:1.4;background:#f1f3ef;border:1px solid var(--field-line);border-radius:4px;padding:2px 6px;white-space:nowrap}.keys-list h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-caption);letter-spacing:.07em;text-transform:uppercase;color:#66726c}
 #keysDialog{width:min(900px,calc(100vw - 24px))}.plan-list{display:grid;gap:4px;font-size:var(--fs-body)}
@@ -1812,19 +1812,24 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* The three form dialogs share one layout: a narrower label column so a select's value fits, form-field controls at the
    full column width, and one primary button in the footer. */
-#exportDialog,#traceDialog,#saveAsDialog{--label-share:42%}
+#exportDialog,#traceDialog,#saveAsDialog,#discardDialog{--label-share:42%}
+/* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
+   padding. The primary button takes the control column's width; a secondary button is outlined and stacks above it. */
+.dialog-stack{display:grid;gap:8px}
 #exportDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
 /* The Export footer is a form row with an empty label column, so its button sits in the control column with the fields. */
-#exportDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
-#exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer}
+#exportDialog .dialog-actions.form-row>button,#saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
+#exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button,#discardDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
+#discardDialog .dialog-actions .dialog-secondary{background:#fff;color:#33413b;border:1px solid var(--field-line)}
+#discardDialog .dialog-actions .dialog-secondary.danger{color:#fff;border-color:#b42318}
 
 /* Desktop Export keeps its 292 px format select, file-name field and Download button. The card's content is 292 px wide, so each
    form row stacks its label above its control: the control column then ends at the content edge and the fields fit it. Side-by-side
    label and control columns stay on phones and tablets, where the form column sets the widths. */
 @media (min-width:1025px){
- #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-control{flex-basis:100%}
+ #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-control,#saveAsDialog .form-row>.form-label,#saveAsDialog .form-row>.form-control,#discardDialog .form-row>.form-label,#discardDialog .form-row>.form-control{flex-basis:100%}
  #exportDialog .form-row #format,#exportDialog .form-row #exportFileStem{width:292px;max-width:none}
- #exportDialog .dialog-actions.form-row>#download{width:292px;flex:0 0 292px;max-width:none}
+ #exportDialog .dialog-actions.form-row>.dialog-primary,#saveAsDialog .dialog-actions.form-row>.dialog-primary,#discardDialog .dialog-actions.form-row>.dialog-stack>.dialog-primary{width:292px;flex:0 0 292px;max-width:none}
 }
 
 /* The empty-design hint (#canvasHint) is placed by this one rule for every size. It sits inside the canvas: its left edge clears the

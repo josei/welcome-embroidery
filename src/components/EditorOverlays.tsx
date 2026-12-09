@@ -259,6 +259,7 @@ export function EditorOverlays() {
           <span className={"form-label"} aria-hidden={"true"} />
           <button
             id={"download"}
+            className={"dialog-primary"}
             disabled={exportDialog.busy || Boolean(exportDialog.refusal)}
             aria-busy={exportDialog.busy}
             onClick={e => { e.preventDefault(); void exportCurrent(); }}

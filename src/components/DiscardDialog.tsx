@@ -20,10 +20,13 @@ export function DiscardDialog() {
     <h2 id="discardTitle">{t('"{name}" has unsaved changes', {name: t(name)})}</h2>
     <p id="discardInfo" className="dlg-note">{question}</p>
     {notice && <p id="discardNotice" className="dlg-note" role="status">{notice}</p>}
-    <div className="agent-actions discard-actions">
-     <button type="button" id="discardCancel" onClick={() => answerDiscard('cancel')}>{t('Cancel')}</button>
-     <button type="button" id="discardDiscard" className="danger" onClick={() => answerDiscard('discard')}>{t('Discard')}</button>
-     <button type="button" id="discardSave" className="primary" ref={save} onClick={() => answerDiscard('save')}>{t('Save')}</button>
+    <div className="dialog-actions form-row">
+     <span className="form-label" aria-hidden="true" />
+     <div className="form-control dialog-stack">
+      <button type="button" id="discardSave" className="dialog-primary" ref={save} onClick={() => answerDiscard('save')}>{t('Save')}</button>
+      <button type="button" id="discardDiscard" className="dialog-secondary danger" onClick={() => answerDiscard('discard')}>{t('Discard')}</button>
+      <button type="button" id="discardCancel" className="dialog-secondary" onClick={() => answerDiscard('cancel')}>{t('Cancel')}</button>
+     </div>
     </div>
    </form>
   </dialog>

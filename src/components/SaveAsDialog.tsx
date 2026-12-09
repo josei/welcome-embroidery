@@ -19,8 +19,9 @@ export function SaveAsDialog() {
      <CloseButton onClick={() => setSave({saveAsOpen: false})} />
     </div>
     <FormText id="saveAsName" label={t('File name')} value={saveAsName} onChange={v => setSave({saveAsName: v})} />
-    <div className="dialog-actions">
-     <button type="submit" id="saveAsConfirm">{t('Save')}</button>
+    <div className="dialog-actions form-row">
+     <span className="form-label" aria-hidden="true" />
+     <button type="submit" id="saveAsConfirm" className="dialog-primary">{t('Save')}</button>
     </div>
    </form>
   </dialog>
