@@ -1809,6 +1809,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute-text)}
 /* A hint under a field: one line, cut off with an ellipsis rather than wrapped. */
 .form-hint{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-caption);color:var(--mute-text)}
+/* A code sample in a form caption (the export file name) takes the form's body family and the caption size, not the browser's monospace. */
+.form-control code{font-family:inherit;font-size:inherit}
+/* A row whose control stacks a field over a caption keeps its label level with the field's top edge, not centred on both. */
+.form-row:has(>.form-control>.form-hint){align-items:flex-start}
 
 /* The three form dialogs share one layout: a narrower label column so a select's value fits, form-field controls at the
    full column width, and one primary button in the footer. */
