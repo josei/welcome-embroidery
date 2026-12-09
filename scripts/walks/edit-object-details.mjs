@@ -54,6 +54,16 @@ export default {
       await offset.fill('1');
       await page.locator('#offsetBtn').click();
     }},
+    // The button held down: its pressed fill is seen in the capture. The pointer then leaves the button before it is released,
+    // so the release does not click it a second time.
+    {name: 'press-offset-button', run: async page => {
+      await page.locator('#offsetBtn').hover();
+      await page.mouse.down();
+    }},
+    {name: 'release-offset-button', run: async page => {
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }},
     // The shape tool commands, scrolled into view: the path pairs first, then the cleanup and stitch-building commands.
     {name: 'shape-tool-paths', run: async page => {
       await page.locator('#knife').scrollIntoViewIfNeeded();
