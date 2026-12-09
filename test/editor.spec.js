@@ -464,8 +464,8 @@ test('vertex editing works on any shape: Enter converts a rectangle and an ellip
 });
 
 test('the sidebar only shows what applies to the selection',async({page})=>{
- await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await expect(page.locator('#selHint')).toBeVisible();for(const id of ['secTransform','secText','secPath','secArray','secOrder'])await expect(page.locator('#'+id)).toBeHidden();
- await page.locator('#rect').click();await expect(page.locator('#secTransform')).toBeVisible();await expect(page.locator('#secText')).toBeHidden();await expect(page.locator('#secPath')).toBeVisible();await expect(page.locator('#selHint')).toBeHidden();
+ await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await expect(page.locator('#secDocument')).toBeVisible();for(const id of ['secTransform','secText','secPath','secArray','secOrder'])await expect(page.locator('#'+id)).toBeHidden();
+ await page.locator('#rect').click();await expect(page.locator('#secTransform')).toBeVisible();await expect(page.locator('#secText')).toBeHidden();await expect(page.locator('#secPath')).toBeVisible();await expect(page.locator('#secDocument')).toBeHidden();
  await page.locator('#letter').click();await expect(page.locator('#secText')).toBeVisible();await expect(page.locator('#secPath')).toBeHidden();await expect(page.locator('#type')).toBeHidden();
  await page.locator('.object-row').first().click();await expect(page.locator('#secText')).toBeHidden();await page.keyboard.press('Control+a');await expect(page.locator('#selected')).toHaveText('2 objects selected');await expect(page.locator('#secText')).toBeHidden();
 });
@@ -600,11 +600,9 @@ test('sewing tips to show: unticking a category hides its tips from the panel an
 
 test('inspector with nothing selected has no sewing tips settings and starts with the document settings',async({page})=>{
  await page.goto('/');page.on('dialog',d=>d.accept());await page.locator('#new').click();
- await expect(page.locator('#selHint')).toBeVisible();await expect(page.locator('#tipsSettings')).toHaveCount(0);
-expect(await page.locator('#selHint').evaluate(hint=>{const panel=hint.closest('aside');
-  const next=[...panel.querySelectorAll('section,details')].find(el=>!el.closest('[hidden]')&&el.getClientRects().length&&
-   (hint.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));
-  return next?.className;})).toBe('scope-document');
+ await expect(page.locator('#secDocument')).toBeVisible();await expect(page.locator('#tipsSettings')).toHaveCount(0);
+expect(await page.locator('#inspector').evaluate(panel=>{const first=[...panel.querySelectorAll('section,details')].find(el=>!el.closest('[hidden]')&&el.getClientRects().length);
+  return first?.className;})).toBe('scope-document');
 });
 
 test('a PES file with header metadata names its layer after the file and shows the author in the info panel',async({page})=>{

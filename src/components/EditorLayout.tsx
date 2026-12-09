@@ -13,7 +13,6 @@ import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
 import {PreviewTiles, PreviewViews, PullLegend} from './PreviewPanel';
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {SelectionHint} from './SelectionHint';
 import {CanvasHint} from './CanvasHint';
 import {ActionButton} from './ActionButton';
 import {DesignSummary, SelectionHeading, SourceInfo} from './InspectorText';
@@ -346,14 +345,13 @@ export function EditorLayout() {
         </div>
         <SelectionHeading />
         <TipCard />
-        <SelectionHint />
         {/* One Document section. With nothing selected it holds the design's settings in order: fabric, the object defaults, the advanced
             stitch settings, the thread plan and the reference image. With an object selected it sits at the end of the panel instead.
             On a phone or tablet the Document form is the nothing-selected view only, so it is a form section there; the design summary
             stays at the end of object Properties, where the selected object's own notes read. */}
         {selectionLabels.hintHidden ? null : (
           <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
-            <h3 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
+            <h3 id={"secDocumentHeading"} className={"form-caption scope-heading"}>
               {t('Document')}
             </h3>
             <HoopFields />

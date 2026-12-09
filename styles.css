@@ -1636,7 +1636,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    control gets a size rule of its own. Labels take the heading's left edge; controls share one column. */
 
 .form-group{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
-.form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
+.form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}h3.form-caption{font-weight:inherit}
 /* A form row is a label and a control side by side, in two equal columns, so every control starts on one edge. A select whose
    longest choice is wider than the control column drops under its label and takes the row: the browser decides from the select's
    own width, so no row needs a prop or a class. An action sits beside its field, so its field gives up the action's width. */
