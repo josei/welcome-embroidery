@@ -4,13 +4,14 @@ import {test,expect} from '@playwright/test';
 // is a small share of the crop. The fabric colour is read from a corner of the crop, where the cloth is bare.
 // Needs a browser with WebGL2 and Playwright; it is not part of the node test run.
 
-async function openPreview(page){
+async function openPreview(page,fabric){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
  await expect(page.locator('#count')).toContainText('Ready to sew');
  await page.locator('[data-view=preview]').click();
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
+ if(fabric){await page.evaluate(f=>{const s=document.getElementById('fabric');if(s){s.value=f;s.dispatchEvent(new Event('change',{bubbles:true}));}},fabric);await page.waitForTimeout(1500);}
  return canvas;
 }
 
@@ -58,6 +59,29 @@ async function canvasHasInk(canvas){
  });
 }
 
+// On the towel, each loop's bright crown is ringed by fibre tips that catch the light, so the band just outside the crown is
+// lighter than the fabric further off. Measured on the centre crop of a rendered frame at 8x and at the zoom limit.
+async function fuzzHalo(canvas){
+ return canvas.evaluate(c=>{
+  const side=Math.round(Math.min(c.width,c.height)/2),x0=Math.round((c.width-side)/2),y0=Math.round((c.height-side)/2);
+  const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;const cx=copy.getContext('2d');cx.drawImage(c,0,0);
+  const d=cx.getImageData(x0,y0,side,side).data,L=new Float32Array(side*side);
+  for(let i=0;i<side*side;i++)L[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
+  const sorted=[...L].sort((p,q)=>p-q),core=sorted[Math.floor(sorted.length*.9)];
+  // Distance (px) from the nearest core pixel, by a two-pass chamfer transform, capped at 4 * r.
+  const r=Math.max(2,Math.round(side/60)),cap=4*r,D=new Float32Array(side*side).fill(cap);
+  for(let i=0;i<side*side;i++)if(L[i]>=core)D[i]=0;
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){const k=y*side+x;if(D[k]===0)continue;
+   if(x>0)D[k]=Math.min(D[k],D[k-1]+1);if(y>0)D[k]=Math.min(D[k],D[k-side]+1);}
+  for(let y=side-1;y>=0;y--)for(let x=side-1;x>=0;x--){const k=y*side+x;
+   if(x<side-1)D[k]=Math.min(D[k],D[k+1]+1);if(y<side-1)D[k]=Math.min(D[k],D[k+side]+1);}
+  let ring=0,nr=0,beyond=0,nb=0;
+  for(let k=0;k<side*side;k++){if(D[k]===0)continue;
+   if(D[k]<=r){ring+=L[k];nr++;}else if(D[k]>=cap){beyond+=L[k];nb++;}}
+  return {ring:nr?ring/nr:0,beyond:nb?beyond/nb:0,nr,nb};
+ });
+}
+
 for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,height:900,deviceScaleFactor:2}]){
  test(`3D view draws and logs no shader error when zoomed at the centre at ${viewport.width}x${viewport.height}`,async({browser})=>{
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
@@ -78,4 +102,33 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
    await context.close();
   }
  });
+ for(const target of ['8x','zoom limit']){
+ test(`on towel at ${target}, the fibre halo around each loop is lighter than the fabric beyond at ${viewport.width}x${viewport.height}`,async({browser})=>{
+  const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
+  const page=await context.newPage();
+  try{
+   const canvas=await openPreview(page,'towel');
+   const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   if(target==='8x'){
+    for(let k=0;k<20;k++){
+     if(Number(await canvas.getAttribute('data-zoom'))>=8)break;
+     await page.mouse.wheel(0,-300);
+    }
+    await expect.poll(async()=>Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThanOrEqual(8);
+   }else{
+    // Wheel in until the zoom stops rising: that is the zoom limit.
+    let prev=-1;
+    for(let k=0;k<40;k++){
+     await page.mouse.wheel(0,-300);await page.waitForTimeout(60);
+     const z=Number(await canvas.getAttribute('data-zoom'));if(z===prev)break;prev=z;
+    }
+   }
+   const h=await fuzzHalo(canvas);
+   expect(h.nr).toBeGreaterThan(0);expect(h.nb).toBeGreaterThan(0);
+   expect(h.ring).toBeGreaterThan(h.beyond+.02);
+  }finally{
+   await context.close();
+  }
+ });
+ }
 }

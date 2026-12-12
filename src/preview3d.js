@@ -114,22 +114,27 @@ Yarn knit(vec2 mm,float fw){
 // so from above each loop is a ring 0.9 mm across and 0.25 to 0.8 mm deep, of a 0.34 mm two-ply yarn. Loops 2.2 to 3.2 mm tall
 // overlap their neighbours; the highest one at a point is seen, and the deeper a point sits in the pile the darker it is.
 Yarn towel(vec2 mm,float fw){
-  const float G=.8,RY=.16,REACH=.38+RY;vec2 g=mm/G,id=floor(g),o2=step(.5,fract(g))-1.;
+  const float G=.8,RY=.16,REACH=.38+RY,HALO=.45;vec2 g=mm/G,id=floor(g),o2=step(.5,fract(g))-1.;
   Yarn y=Yarn(.6,vec3(0,0,1),vec3(1,0,0),.45+.3*noise(mm/.25));
   // Loops reach at most 0.9 of a cell from their cell's centre, so only the 2 x 2 cells nearest the point can cover it.
-  vec2 bp=vec2(0);vec2 bab=vec2(1);float bd=0.,bcs=1.,bsn=0.;bool hit=false;
+  vec2 bp=vec2(0);vec2 bab=vec2(1);float bd=0.,bcs=1.,bsn=0.;bool hit=false;float halo=0.;
   for(int l=0;l<2;l++)for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 cell=id+o2+vec2(i,j);vec2 cid=cell+float(l)*vec2(91.,37.);
     float h1=hash(cid),h2=hash(cid+17.1);vec2 c=(cell+.5+(vec2(h1,h2)-.5)*.45)*G;vec2 p=mm-c;
     if(dot(p,p)>REACH*REACH)continue;
     float h3=hash(cid+31.7),h4=hash(cid+47.3);float th=h3*6.2832,cs=cos(th),sn=sin(th);
     p=vec2(cs*p.x+sn*p.y,-sn*p.x+cs*p.y);vec2 ab=vec2(.38,.1+.26*h4);
     float k0=length(p/ab),k1=length(p/(ab*ab));float d=(k0-1.)*k0/max(k1,1e-5);
-    float cc=abs(d)/RY;if(cc>=1.)continue;
-    float top=1.4+1.8*hash(cid+59.9);float tb=sqrt(max(1.-cc*cc,.04));
+    float cc=abs(d)/RY;
+    // Just outside a loop's rim, loose fibre tips catch the light: a halo that fades out over HALO rim widths.
+    if(cc>=1.){if(cc<1.+HALO)halo=max(halo,(1.-(cc-1.)/HALO)*(.5+.5*noise(vec2(atan(p.y,p.x)*10.,h3*50.))));continue;}
+    // Each loop's height is 30 % either side of its nominal height, and its crown leans by a random amount.
+    float top=(1.4+1.8*hash(cid+59.9))*(1.+.3*(2.*hash(cid+71.9)-1.));float lean=2.*hash(cid+83.1)-1.;
+    float tb=sqrt(max(1.-cc*cc,.04));
     // The crown's side is found without atan: sin(phi) is the point's share of the ellipse's minor axis.
-    float sphi=clamp(p.y/ab.y,-1.,1.);float h=top*(.72+.28*sphi)+RY*tb;if(h<=y.h)continue;
+    float sphi=clamp(p.y/ab.y,-1.,1.);float h=top*(.72+.28*sphi+.2*lean*clamp(p.x/ab.x,-1.,1.))+RY*tb;if(h<=y.h)continue;
     y.h=h;bp=p;bab=ab;bd=d;bcs=cs;bsn=sn;hit=true;
   }
+  if(!hit&&halo>0.){y.h=.6+.5*halo;y.tone=1.;}
   if(hit){
     float cc=abs(bd)/RY,tb=sqrt(max(1.-cc*cc,.04));vec2 gr=normalize(bp/(bab*bab))*sign(bd);
     vec2 gw=vec2(bcs*gr.x-bsn*gr.y,bsn*gr.x+bcs*gr.y);y.t=normalize(vec3(-gw.y,gw.x,0.));y.n=normalize(vec3(gw*cc/tb*.9,1.));y.tone=1.;
@@ -170,6 +175,19 @@ void main(){
 // Fabric textures by index: the shader branches on it, woven (0) keeps the plain weave.
 /** @type {Record<string, number>} */
 const FABRIC_INDEX={woven:0,knit:1,towel:2,denim:3};
+// JS mirror of the shader's integer hash, so the towel's loop heights can be checked in a node test. Same bits as the GLSL uint maths.
+/** @param {number} x @param {number} y */
+export function towelHash(x,y){
+ let h=(Math.imul(x+40000,1597334677)^Math.imul(y+40000,3812015801))>>>0;
+ h=Math.imul((h^(h>>>16))>>>0,2246822519)>>>0;
+ h=(h^(h>>>13))>>>0;
+ return h/4294967296;
+}
+// Crown height (mm) of the towel loop in cell (x, y): a nominal 1.4 to 3.2 mm, scaled by a per-loop factor from 0.7 to 1.3.
+/** @param {number} x @param {number} y */
+export function towelLoopTop(x,y){
+ return (1.4+1.8*towelHash(x+59,y+59))*(1+.3*(2*towelHash(x+71,y+71)-1));
+}
 const LOUPE=150,LOUPE_ZOOM=8,LOUPE_PX=300,SPIN_STEP=.008;
 const hex=(/** @type {any} */ c)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');
 const v=m?parseInt(m[1],16):0x527461;
