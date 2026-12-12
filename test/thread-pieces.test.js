@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, SATIN_MAX_MM, needleDip, fabricPull} from '../src/threadPieces.js';
+import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, SATIN_MAX_MM, needleDip, fabricPull, fabricPullPatch, FABRIC_PULL_MM, FABRIC_PULL_RANGE_MM} from '../src/threadPieces.js';
 
 // Splits one stitch and returns its pieces and their end flags.
 function split(x0, y0, x1, y1) {
@@ -103,4 +103,40 @@ test('the fabric pull is largest at the needle point and zero beyond 0.25 mm', (
   assert.ok(fabricPull(0.1) > 0);
   assert.equal(fabricPull(0.25), 0);
   assert.equal(fabricPull(0.5), 0);
+});
+
+test('the fabric pull patch is nine vertices per segment, each with a unit normal', () => {
+  const v = fabricPullPatch(0, 0, 0, 12);
+  assert.equal(v.length, 9 * 12 * 6);
+  for (let i = 0; i < v.length; i += 6) {
+    assert.ok(Math.abs(Math.hypot(v[i + 3], v[i + 4], v[i + 5]) - 1) < 1e-9);
+  }
+});
+
+test('the fabric pull patch lies within 0.25 mm of its point and meets the cloth at its edge', () => {
+  const z0 = 0.4;
+  const v = fabricPullPatch(3, -2, z0, 12);
+  let edgeCount = 0;
+  for (let i = 0; i < v.length; i += 6) {
+    const d = Math.hypot(v[i] - 3, v[i + 1] + 2);
+    assert.ok(d <= FABRIC_PULL_RANGE_MM + 1e-9);
+    if (Math.abs(d - FABRIC_PULL_RANGE_MM) < 1e-9) {
+      edgeCount++;
+      assert.ok(Math.abs(v[i + 2] - z0) < 1e-12);
+    }
+  }
+  assert.ok(edgeCount > 0);
+});
+
+test('the fabric pull patch is lowest at the point and its wall leans toward the point', () => {
+  const v = fabricPullPatch(0, 0, 0, 12);
+  const centre = v.slice(0, 6);
+  assert.ok(Math.abs(centre[2] + FABRIC_PULL_MM) < 1e-12);
+  assert.deepEqual(centre.slice(3, 6), [0, 0, 1]);
+  for (let i = 0; i < v.length; i += 6) {
+    const d = Math.hypot(v[i], v[i + 1]);
+    if (d < 0.2) continue;
+    assert.ok((v[i + 3] * v[i] + v[i + 4] * v[i + 1]) / d <= 0);
+    assert.ok(v[i + 5] > 0);
+  }
 });

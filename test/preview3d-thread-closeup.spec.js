@@ -159,3 +159,46 @@ for(const viewport of [{width:1440,height:900,deviceScaleFactor:2}]){
   }
  });
 }
+
+// Mean fabric luminance on a ring of points at radius mm around a stitch end, read from the projected design points. A
+// ring averages over the wall's slope, so the reading doesn't depend on which way the stitch points.
+async function fabricRingLum(canvas,e,radius){
+ const pts=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;pts.push({x:e.x+Math.cos(a)*radius,y:e.y+Math.sin(a)*radius});}
+ return canvas.evaluate((c,ps)=>{
+  const r=c.getBoundingClientRect(),copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;
+  const cx=copy.getContext('2d');cx.drawImage(c,0,0);let sum=0,n=0;
+  for(const p of ps){
+   const q=c.threadPreview.projectMm(p.x,p.y);
+   const sx=Math.round((q.x-r.left)*c.width/r.width),sy=Math.round((q.y-r.top)*c.height/r.height);
+   const d=cx.getImageData(Math.max(0,sx-2),Math.max(0,sy-2),5,5).data;
+   for(let i=0;i<d.length;i+=4){sum+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];n++;}
+  }
+  return sum/n;
+ },pts);
+}
+
+for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,height:900,deviceScaleFactor:2}]){
+ test(`fabric on a ring 0.15 mm around a stitch end is at least 5% darker than at 1 mm at ${viewport.width}x${viewport.height}`,async({browser})=>{
+  const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
+  const page=await context.newPage();
+  try{
+   const canvas=await openPreview(page);
+   const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   for(let k=0;k<20;k++){
+    if(Number(await canvas.getAttribute('data-zoom'))>=8)break;
+    await page.mouse.wheel(0,-300);
+   }
+   const ends=await canvas.evaluate(c=>c.threadPreview.stitchEnds());
+   expect(ends.length).toBeGreaterThan(0);
+   const near=[],far=[];
+   for(const e of ends.slice(0,8)){
+    near.push(await fabricRingLum(canvas,e,.15));
+    far.push(await fabricRingLum(canvas,e,1));
+   }
+   const meanNear=near.reduce((a,b)=>a+b,0)/near.length,meanFar=far.reduce((a,b)=>a+b,0)/far.length;
+   expect(meanNear).toBeLessThanOrEqual(meanFar*.95);
+  }finally{
+   await context.close();
+  }
+ });
+}

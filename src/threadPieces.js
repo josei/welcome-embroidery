@@ -93,10 +93,49 @@ export function needleDip(distMm) {
 
 /**
  * How far the fabric is pulled down at `distMm` from a needle point: largest at the point, tapering linearly to 0 at
- * FABRIC_PULL_RANGE_MM and staying 0 beyond. The pull is not applied in the renderer yet
- * (the fabric shaders are unchanged); this is the profile it will use.
+ * FABRIC_PULL_RANGE_MM and staying 0 beyond. The renderer lowers the cloth by it around each stitch end (fabricPullPatch).
  * @param {number} distMm
  */
 export function fabricPull(distMm) {
   return FABRIC_PULL_MM * Math.max(0, 1 - distMm / FABRIC_PULL_RANGE_MM);
+}
+
+// Segments around each stitch end's dip. Three rings (at the point, half the range, and the range) make the cone's wall
+// smooth enough to shade without a visible facet.
+export const FABRIC_PULL_PATCH_SEGMENTS = 12;
+
+/**
+ * Triangles of the cloth dipping into one real stitch end at (x, y), on the cloth surface at height z. Each vertex is
+ * x, y, z, then its normal's x, y, z. The surface follows fabricPull: lowest at the point, level with the cloth at
+ * FABRIC_PULL_RANGE_MM. Its edge matches the flat cloth, so the patch can be drawn over the cloth without a seam.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z cloth height at (x, y), in mm
+ * @param {number} [segments]
+ * @returns {number[]} 9 * segments vertices, 6 numbers each
+ */
+export function fabricPullPatch(x, y, z, segments = FABRIC_PULL_PATCH_SEGMENTS) {
+  const R = FABRIC_PULL_RANGE_MM, slope = FABRIC_PULL_MM / R;
+  /** @type {number[]} */
+  const out = [];
+  /**
+   * One vertex at distance d along angle a. The profile rises at `slope` outward, so the normal leans toward the point.
+   * The point itself has no direction, so it keeps the cloth's upward normal.
+   * @param {number} d distance from the point, in mm
+   * @param {number} a angle around the point, in radians
+   */
+  const vertex = (/** @type {number} */ d, /** @type {number} */ a) => {
+    const ux = Math.cos(a), uy = Math.sin(a), s = d > 0 ? slope : 0;
+    const nx = 0 - s * ux, ny = 0 - s * uy, len = Math.hypot(nx, ny, 1);
+    out.push(x + d * ux, y + d * uy, z - fabricPull(d), nx / len, ny / len, 1 / len);
+  };
+  for (let i = 0; i < segments; i++) {
+    const a0 = (2 * Math.PI * i) / segments, a1 = (2 * Math.PI * (i + 1)) / segments;
+    // Centre fan up to the middle ring.
+    vertex(0, a0); vertex(R / 2, a0); vertex(R / 2, a1);
+    // Strip from the middle ring out to the edge.
+    vertex(R / 2, a0); vertex(R, a0); vertex(R, a1);
+    vertex(R / 2, a0); vertex(R, a1); vertex(R / 2, a1);
+  }
+  return out;
 }
