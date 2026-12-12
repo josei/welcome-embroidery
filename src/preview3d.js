@@ -14,7 +14,8 @@ float needleDip(float d){return .2*max(0.,1.-d/.3);}
 layout(location=0) in vec2 a_corner;      // x: 0/1 along the segment, y: -1/1 across it
 layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, sequence 0..1
-layout(location=3) in vec2 a_ride;         // cloth height under the segment's ends (mm)
+layout(location=3) in vec3 a_ride0;        // 3D point of the sheet under the segment's start (mm)
+layout(location=6) in vec3 a_ride1;        // 3D point of the sheet under the segment's end (mm)
 layout(location=4) in vec2 a_cap;          // 1 where the piece's start / end is a stitch's real end, 0 at a joint
 layout(location=5) in float a_width;       // ribbon width across the piece (mm); a satin stitch is as wide as its spacing
 uniform mat4 u_vp;uniform float u_lift;uniform vec2 u_shadow;
@@ -22,13 +23,15 @@ out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_po
 void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
   float w=a_width*(u_shadow.x>0.?1.5:1.);
-  vec2 p=mix(a_seg.xy,a_seg.zw,a_corner.x)+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
+  // The segment rides on the moving sheet: its ends are the 3D points under them, not the flat stitch positions.
+  vec3 pe=mix(a_ride0,a_ride1,a_corner.x);
+  vec2 p=pe.xy+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
   // A ribbon wider than a plain thread is a satin stitch that lies against its neighbours: its two edges sink to the cloth.
   float ridge=a_width>.5001?1.:0.;
   float along=a_corner.x*len;
   // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js).
   float dip=max(a_cap.x*needleDip(along),a_cap.y*needleDip(len-along));
-  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+mix(a_ride.x,a_ride.y,a_corner.x)-dip;
+  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+pe.z-dip;
   v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_cap=a_cap;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;
@@ -274,7 +277,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
       for(const [loc,off] of [[1,0],[2,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,32,off);gl.vertexAttribDivisor(loc,1);}
-    gl.bindBuffer(gl.ARRAY_BUFFER,rideBuf);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.FLOAT,false,8,0);gl.vertexAttribDivisor(3,1);
+    // Each segment's buffer record is its start point then its end point, x y z each: 24 bytes.
+    gl.bindBuffer(gl.ARRAY_BUFFER,rideBuf);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.FLOAT,false,24,0);gl.vertexAttribDivisor(3,1);
+    gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,24,12);gl.vertexAttribDivisor(6,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,capBuf);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(4,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,widthBuf);gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,1,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(5,1);
     // Each fabric vertex is x, y, z, then its normal's x, y, z: six floats, 24 bytes.
@@ -315,9 +320,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Reads the cloth height under every stitch's ends and sends it, so the stitches lie on the moving fabric.
   function uploadRide(){
     if(!lastSegs)return;
-    rideVals=cloth.threadHeights(lastSegs,1,rideVals);
+    rideVals=cloth.threadPoints(lastSegs,1,rideVals);
     let rise=0,ridge=THREAD_MM;
-    for(const v of rideVals)if(v>rise)rise=v;
+    for(let k=2;k<rideVals.length;k+=3)if(rideVals[k]>rise)rise=rideVals[k];
     if(lastWidths)for(const w of lastWidths)if(w>ridge)ridge=w;
     threadTopMm=THREAD_LIFT_MM+.18*ridge+rise;
     gl.bindBuffer(gl.ARRAY_BUFFER,rideBuf);gl.bufferData(gl.ARRAY_BUFFER,rideVals,gl.DYNAMIC_DRAW);

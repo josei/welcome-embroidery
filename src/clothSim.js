@@ -46,6 +46,8 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
     y[i] = -half + j * h;
     pinned[i] = Math.abs(x[i]) > hx + 1e-6 || Math.abs(y[i]) > hy + 1e-6 ? 1 : 0;
   }
+  // The grid's rest positions, so a point's displacement in the plane is its x and y minus these.
+  const restX = x.slice(), restY = y.slice();
   /** Where the soft tip is, in mm, or null when nothing presses. */
   /** @type {{x: number, y: number}|null} */
   let tip = null;
@@ -251,6 +253,46 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
         for (let q = 0; q <= samples; q++) {
           const t = q / samples;
           result[s * width + q] = this.heightAt(ax + (bx - ax) * t, ay + (by - ay) * t);
+        }
+      }
+      return result;
+    },
+    /**
+     * The 3D point of the sheet under each thread segment's ends, and at the points between them, in the same order and
+     * layout as `threadHeights`, but three numbers per point: x, y, z in mm. The point is the end's own position moved by
+     * how far the sheet has moved there, and its z is the height from `threadHeights`. On flat cloth x and y are the end's
+     * position and z is today's ride height. Writes `3 * (samples + 1)` numbers per segment into `out` (allocated when
+     * missing).
+     * @param {ArrayLike<number>} segments
+     * @param {number} [samples]
+     * @param {Float32Array} [out]
+     */
+    threadPoints(segments, samples = 1, out) {
+      const segCount = Math.floor(segments.length / 8);
+      const width = samples + 1;
+      const size = segCount * width * 3;
+      const result = out && out.length >= size ? out : new Float32Array(size);
+      for (let s = 0; s < segCount; s++) {
+        const ax = segments[s * 8], ay = segments[s * 8 + 1], bx = segments[s * 8 + 2], by = segments[s * 8 + 3];
+        for (let q = 0; q <= samples; q++) {
+          const t = q / samples;
+          const px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+          const o = (s * width + q) * 3;
+          const fk = (px + half) / h, fj = (py + half) / h;
+          if (fk < 0 || fj < 0 || fk > n - 1 || fj > n - 1) {
+            result[o] = px; result[o + 1] = py; result[o + 2] = 0;
+            continue;
+          }
+          const k = Math.min(n - 2, Math.floor(fk)), j = Math.min(n - 2, Math.floor(fj));
+          const tk = fk - k, tj = fj - j, i = j * n + k;
+          // Displacement from rest, interpolated between the four grid points around the end.
+          const bilinear = (/** @type {Float32Array} */ a, /** @type {Float32Array} */ r) => {
+            const d = (m) => a[m] - r[m];
+            return (d(i) * (1 - tk) + d(i + 1) * tk) * (1 - tj) + (d(i + n) * (1 - tk) + d(i + n + 1) * tk) * tj;
+          };
+          result[o] = px + bilinear(x, restX);
+          result[o + 1] = py + bilinear(y, restY);
+          result[o + 2] = this.heightAt(px, py);
         }
       }
       return result;
