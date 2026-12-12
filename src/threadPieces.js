@@ -11,6 +11,10 @@ export const THREAD_MM = 0.5;
 // Satin stitches are drawn this much wider than the gap to the next stitch, so neighbours overlap and lie shoulder to shoulder.
 export const SATIN_OVERLAP = 1.05;
 
+// The widest a satin ribbon is drawn, in millimetres: twice a plain thread. Satin sewn at more than about 1 mm spacing
+// shows cloth between its stitches, and a wider ribbon would fill the 3D view with fewer than three thread widths.
+export const SATIN_MAX_MM = 2 * THREAD_MM;
+
 /**
  * Appends the pieces of one stitch. Each piece adds 8 numbers to `out` (x0, y0, x1, y1, r, g, b, sequence) and
  * 2 to `caps` (1 if the piece's start is a stitch's real start, 1 if its end is a stitch's real end, else 0).
@@ -42,7 +46,7 @@ export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = TH
  * The ribbon width of each segment, in millimetres. A plain segment is THREAD_MM wide. A satin segment is at least
  * its stitch spacing times SATIN_OVERLAP, where the spacing is the distance between it and the next satin segment,
  * measured across the stitch's own direction (or back to the previous one at the column's end). It is never narrower
- * than THREAD_MM.
+ * than THREAD_MM, and never wider than SATIN_MAX_MM.
  * @param {ArrayLike<number>} xy 4 numbers per segment: x0, y0, x1, y1
  * @param {ArrayLike<boolean|number>} satin 1 (or true) for each satin segment
  * @returns {number[]}
@@ -65,7 +69,7 @@ export function ribbonWidths(xy, satin) {
     let spacing = 0;
     if (k + 1 < n && satin[k + 1]) spacing = gap(k, k + 1);
     else if (k > 0 && satin[k - 1]) spacing = gap(k, k - 1);
-    out[k] = Math.max(THREAD_MM, spacing * SATIN_OVERLAP);
+    out[k] = Math.min(SATIN_MAX_MM, Math.max(THREAD_MM, spacing * SATIN_OVERLAP));
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, needleDip, fabricPull} from '../src/threadPieces.js';
+import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, SATIN_MAX_MM, needleDip, fabricPull} from '../src/threadPieces.js';
 
 // Splits one stitch and returns its pieces and their end flags.
 function split(x0, y0, x1, y1) {
@@ -60,7 +60,7 @@ test('a plain stitch keeps the thread width whatever its neighbours are', () => 
   for (const w of plain) assert.equal(w, THREAD_MM);
 });
 
-test('a satin stitch ribbon is at least its spacing times the overlap, for uneven spacing', () => {
+test('a satin stitch ribbon is at least the lesser of its spacing times the overlap and SATIN_MAX_MM, for uneven spacing', () => {
   // A column of satin rungs across the x axis, each one 3 mm wide, at uneven steps along y.
   const ys = [0, 0.4, 1.5, 1.8, 3.6, 4.0];
   const xy = [], satin = [];
@@ -71,8 +71,10 @@ test('a satin stitch ribbon is at least its spacing times the overlap, for uneve
   const widths = ribbonWidths(xy, satin);
   for (let k = 0; k < ys.length - 1; k++) {
     const spacing = ys[k + 1] - ys[k];
-    assert.ok(widths[k] >= spacing * SATIN_OVERLAP - 1e-9, `satin stitch ${k}: ${widths[k]} < ${spacing * SATIN_OVERLAP}`);
+    const least = Math.min(spacing * SATIN_OVERLAP, SATIN_MAX_MM);
+    assert.ok(widths[k] >= least - 1e-9, `satin stitch ${k}: ${widths[k]} < ${least}`);
   }
+  for (const w of widths) assert.ok(w <= SATIN_MAX_MM + 1e-9, `ribbon ${w} wider than ${SATIN_MAX_MM}`);
   // A satin stitch is never narrower than a thread.
   for (const w of widths) assert.ok(w >= THREAD_MM - 1e-9);
 });

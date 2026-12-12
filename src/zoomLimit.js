@@ -19,8 +19,7 @@ export function viewHeightMm(framedRadius, zoom) {
  * The largest zoom the 3D view allows for a thread of the given width. The thread's diameter is its width (a flat ribbon),
  * and the view height at the limit is LIMIT_DIAMETERS of them.
  *
- * This is only meant for the plain 0.5 mm thread. Satin ribbons are wider, and at this cap they fill the view with fewer
- * than LIMIT_DIAMETERS widths, so satin is outside the 3-diameter rule. Satin needs its own cap, decided separately.
+ * The caller passes the widest ribbon in the design, so every ribbon in view is at least LIMIT_DIAMETERS widths across.
  * @param {number} framedRadius the distance at zoom 1, in millimetres
  * @param {number} width the thread's width, in millimetres
  */

@@ -324,7 +324,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const FRAME_FILL=.72;
   /** @type {number[]} */
   let segEnd=[];
-  let view='front',spin=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
+  let widestRibbonMm=THREAD_MM,view='front',spin=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
   /** @type {{x: number, y: number}|null} */
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
@@ -368,10 +368,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     }
     return r;
   }
-  // The zoom limit is the three-diameter view, or the zoom where the eye reaches the threads' clearance, whichever is smaller.
+  // The zoom limit is the three-diameter view across the design's widest ribbon, or the zoom where the eye reaches the threads' clearance, whichever is smaller.
   function zoomCap(/** @type {number} */ aspect){
     const r=framedRadius(aspect),f=lensF();
-    return Math.min(maxZoom(r,THREAD_MM),r/clearanceRadius(f));
+    return Math.min(maxZoom(r,widestRibbonMm),r/clearanceRadius(f));
   }
   // The view-projection matrix for a camera at distance f*r from the design's centre.
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
@@ -657,6 +657,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),pieceStart=[0],pieceWidths=/** @type {number[]} */ ([]);
       for(let k=0;k<segs.length/8;k++){const o=k*8;splitSegment(pieces,caps,segs[o],segs[o+1],segs[o+2],segs[o+3],segs[o+4],segs[o+5],segs[o+6],segs[o+7],widths[k],pieceWidths);
         pieceStart.push(pieces.length/8);}
+      widestRibbonMm=widths.reduce((m,w)=>Math.max(m,w),THREAD_MM);
       segEnd=segEnd.map(k=>pieceStart[k]);segEnd.push(pieces.length/8);count=pieces.length/8;
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       cloth=createCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
