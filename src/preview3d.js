@@ -301,6 +301,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function uploadRide(){
     if(!lastSegs)return;
     rideVals=cloth.threadHeights(lastSegs,1,rideVals);
+    let rise=0,ridge=THREAD_MM;
+    for(const v of rideVals)if(v>rise)rise=v;
+    if(lastWidths)for(const w of lastWidths)if(w>ridge)ridge=w;
+    threadTopMm=THREAD_LIFT_MM+.18*ridge+rise;
     gl.bindBuffer(gl.ARRAY_BUFFER,rideBuf);gl.bufferData(gl.ARRAY_BUFFER,rideVals,gl.DYNAMIC_DRAW);
   }
   // Moves the cloth on by the time since the last frame, and sends its mesh again while it moves.
@@ -330,6 +334,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let panX=0,panY=0;
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   const reset=()=>{yaw=0;tilt=.95;zoom=1;panX=0;panY=0;};
+  // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
+  // threadTopMm is the highest thread's top: the shader lifts a thread by THREAD_LIFT_MM per unit of sewing order, its ridge adds
+  // 0.18 of its width, and the cloth may rise under it. It is refreshed whenever the cloth moves.
+  const THREAD_LIFT_MM=.9,CAMERA_CLEARANCE_MM=.1;
+  let threadTopMm=THREAD_LIFT_MM+.18*THREAD_MM;
   let camDist=200;
   let pullOn=false,pullRect=[0,0,1,1];
   // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
@@ -338,10 +347,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // The front and turntable use a 34° lens, the close-up 48°, so its perspective is stronger.
   function matrix(/** @type {any} */ aspect){
     const f=lensF();
-    // Zoom scales the framed distance: a larger zoom brings the camera closer.
-    const dist=framedRadius(aspect)/zoom;
+    // Zoom scales the framed distance: a larger zoom brings the camera closer, but never below the threads' clearance.
+    const dist=Math.max(framedRadius(aspect)/zoom,clearanceRadius(f));
     return cameraFor(f,aspect,dist);
   }
+  // The smallest distance (in the lens's units) that keeps the eye CAMERA_CLEARANCE_MM above the highest thread at this tilt.
+  function clearanceRadius(/** @type {number} */ f){return (threadTopMm+CAMERA_CLEARANCE_MM)/(f*Math.cos(tilt));}
   // The 1 / tan(half the lens angle) scale: the close-up is 48°, so its perspective is stronger.
   function lensF(){const close=view==='close',FOV=(close?48:34)*Math.PI/180;return 1/Math.tan(FOV/2);}
   // The distance at zoom 1 that frames the design's projected bounds for this aspect.
@@ -357,8 +368,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     }
     return r;
   }
-  // The largest zoom for this aspect: the view is three thread diameters tall there.
-  function zoomCap(/** @type {number} */ aspect){return maxZoom(framedRadius(aspect),THREAD_MM);}
+  // The zoom limit is the three-diameter view, or the zoom where the eye reaches the threads' clearance, whichever is smaller.
+  function zoomCap(/** @type {number} */ aspect){
+    const r=framedRadius(aspect),f=lensF();
+    return Math.min(maxZoom(r,THREAD_MM),r/clearanceRadius(f));
+  }
   // The view-projection matrix for a camera at distance f*r from the design's centre.
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
     const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -492,7 +506,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
-      canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
+      canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);showLoupe();
   }
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
