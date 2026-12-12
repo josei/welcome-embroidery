@@ -138,7 +138,7 @@ export function Header() {
  const openTip = withKeys('Open project or SVG', 'open');
  const duplicateTip = withKeys('Duplicate', 'duplicate');
  const deleteTip = withKeys('Delete', 'delete');
-  // Save sits in the Export position on a portrait tablet, so Tab reads Save beside Export (the stylesheet keeps the visual order).
+  // On a tablet Save sits after the name and before Export, so the markup order is the visual order and Tab follows it.
   const saveButton = (
    <button className="icon-button chrome-state chrome-control chrome-square" id="save" aria-label={saveLabel}
       title={saveLabel} data-tooltip={saveLabel} onClick={() => projectSave()}><svg className="icon"><use href="#i-save"/></svg></button>
