@@ -1,6 +1,7 @@
 // @ts-check
 import {createCloth,clothIndices,CLOTH_RIM} from './clothSim.js';
-import {splitSegment,ribbonWidths} from './threadPieces.js';
+import {splitSegment,ribbonWidths,THREAD_MM} from './threadPieces.js';
+import {maxZoom} from './zoomLimit.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
@@ -304,8 +305,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // The camera's target is the design's centre moved by a pan, in mm. Gestures find the design point under a finger from the
   // camera itself, so the point stays under the finger at any zoom, orbit or tilt.
   let panX=0,panY=0;
-  // Zoom stops at 100x: at that scale the view is about 1.5 mm tall, so a single stitch fills it.
-  const MAX_ZOOM=100;
+  // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   const reset=()=>{yaw=0;tilt=.95;zoom=1;panX=0;panY=0;};
   let camDist=200;
   let pullOn=false,pullRect=[0,0,1,1];
@@ -314,7 +314,16 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // width in portrait. Tilt foreshortens the design, so the solve measures the projected box rather than the design's size.
   // The front and turntable use a 34° lens, the close-up 48°, so its perspective is stronger.
   function matrix(/** @type {any} */ aspect){
-    const close=view==='close',FOV=(close?48:34)*Math.PI/180,f=1/Math.tan(FOV/2);
+    const f=lensF();
+    // Zoom scales the framed distance: a larger zoom brings the camera closer.
+    const dist=framedRadius(aspect)/zoom;
+    return cameraFor(f,aspect,dist);
+  }
+  // The 1 / tan(half the lens angle) scale: the close-up is 48°, so its perspective is stronger.
+  function lensF(){const close=view==='close',FOV=(close?48:34)*Math.PI/180;return 1/Math.tan(FOV/2);}
+  // The distance at zoom 1 that frames the design's projected bounds for this aspect.
+  function framedRadius(/** @type {any} */ aspect){
+    const f=lensF();
     let r=design.size*.5/FRAME_FILL;
     let vp=cameraFor(f,aspect,r);
     for(let i=0;i<8;i++){
@@ -323,10 +332,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       if(Math.abs(worst-FRAME_FILL)<1e-4)break;
       r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r);
     }
-    // Zoom scales the framed distance: a larger zoom brings the camera closer.
-    const dist=r/zoom;
-    return cameraFor(f,aspect,dist);
+    return r;
   }
+  // The largest zoom for this aspect: the view is three thread diameters tall there.
+  function zoomCap(/** @type {number} */ aspect){return maxZoom(framedRadius(aspect),THREAD_MM);}
   // The view-projection matrix for a camera at distance f*r from the design's centre.
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
     const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -370,7 +379,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // its midpoint while the midpoint moves. The zoom is clamped; if the point is off the plane, only the zoom changes.
   function moveView(/** @type {number} */ fromX,/** @type {number} */ fromY,/** @type {number} */ toX,/** @type {number} */ toY,/** @type {number} */ k){
     const X=designUnder(fromX,fromY);
-    zoom=Math.max(.5,Math.min(MAX_ZOOM,zoom*k));
+    const r=canvas.getBoundingClientRect();
+    zoom=Math.max(.5,Math.min(zoomCap(r.width/Math.max(1,r.height)),zoom*k));
     if(X)keepUnder(toX,toY,X);
   }
   // The spot a pinch or a gesture scales about: the midpoint of the pressed pointers, or the canvas centre without them.
@@ -457,7 +467,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     stepCloth();if(!spin&&cloth.active)raf=requestAnimationFrame(draw);
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);drawScene(lastVp,w,h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);showLoupe();

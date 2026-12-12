@@ -57,13 +57,42 @@ function fabricSteps(fabric) {
       const c = await canvasCentre(page);
       await page.mouse.move(c.x, c.y);
       for (let i = 0; i < 20; i++) {
-        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
+        if (await atLimit(canvas)) break;
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.zoom === '100.000');
+      await page.waitForFunction(() => {
+        const c = document.querySelector('#preview3d');
+        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
+      });
+    }},
+    {name: `fabric-${fabric}-zoom-limit-on-satin`, run: async page => {
+      // Resets the camera, then zooms with the pointer on the stitched shape, the same spot the pinch step uses, so the
+      // limit shows satin and not bare fabric.
+      await page.locator('#previewReset').click();
+      await page.waitForTimeout(100);
+      const c = await canvasCentre(page);
+      const shape = {x: c.x + c.w * 0.1, y: c.y - c.h * 0.12};
+      const canvas = page.locator('#preview3d');
+      await page.mouse.move(shape.x, shape.y);
+      for (let i = 0; i < 20; i++) {
+        if (await atLimit(canvas)) break;
+        await page.mouse.wheel(0, -1500);
+        await page.waitForTimeout(100);
+      }
+      await page.waitForFunction(() => {
+        const c = document.querySelector('#preview3d');
+        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
+      });
     }},
   ];
+}
+
+// True once the 3D view has reached its zoom limit, which the view reports for its current aspect.
+async function atLimit(canvas) {
+  const zoom = Number(await canvas.getAttribute('data-zoom'));
+  const limit = Number(await canvas.getAttribute('data-zoom-limit'));
+  return Math.abs(zoom - limit) < 0.01;
 }
 
 async function canvasCentre(page) {
@@ -111,7 +140,7 @@ export default {
       const shape = {x: c.x + c.w * 0.1, y: c.y - c.h * 0.12};
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 12; i++) {
-        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
+        if (await atLimit(canvas)) break;
         await twoFingers(page, [{x: shape.x - 30, y: shape.y}, {x: shape.x + 30, y: shape.y}], [{x: shape.x - 220, y: shape.y}, {x: shape.x + 220, y: shape.y}], 12);
         await page.waitForTimeout(60);
       }
@@ -123,11 +152,14 @@ export default {
       await page.mouse.move(c.x, c.y);
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 20; i++) {
-        if ((await canvas.getAttribute('data-zoom')) === '100.000') break;
+        if (await atLimit(canvas)) break;
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.zoom === '100.000');
+      await page.waitForFunction(() => {
+        const c = document.querySelector('#preview3d');
+        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
+      });
     }},
     {name: 'choose-turntable', run: async page => {
       await page.locator('#previewView button').nth(2).click();
