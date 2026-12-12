@@ -45,3 +45,37 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
   }
  });
 }
+
+// With the 3D view open and zoomed at the canvas centre, the canvas must draw something and the renderer must not
+// report a WebGL or shader error. The page exposes no projection of stitch positions, so this does not aim at a
+// stitch end, and depth is not asserted.
+async function canvasHasInk(canvas){
+ return canvas.evaluate(c=>{
+  const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;const cx=copy.getContext('2d');cx.drawImage(c,0,0);
+  const d=cx.getImageData(0,0,c.width,c.height).data;
+  for(let i=0;i<d.length;i+=4){if(d[i+3]>0&&(d[i]+d[i+1]+d[i+2])>0)return true;}
+  return false;
+ });
+}
+
+for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,height:900,deviceScaleFactor:2}]){
+ test(`3D view draws and logs no shader error when zoomed at the centre at ${viewport.width}x${viewport.height}`,async({browser})=>{
+  const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
+  const page=await context.newPage();
+  const errors=[];
+  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text());});
+  page.on('pageerror',e=>{if(/shader|webgl/i.test(e.message))errors.push(e.message);});
+  try{
+   const canvas=await openPreview(page);
+   const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   for(let k=0;k<20;k++){
+    if(Number(await canvas.getAttribute('data-zoom'))>=8)break;
+    await page.mouse.wheel(0,-300);
+   }
+   expect(await canvasHasInk(canvas)).toBe(true);
+   expect(errors).toEqual([]);
+  }finally{
+   await context.close();
+  }
+ });
+}

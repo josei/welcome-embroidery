@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP} from '../src/threadPieces.js';
+import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, needleDip, fabricPull} from '../src/threadPieces.js';
 
 // Splits one stitch and returns its pieces and their end flags.
 function split(x0, y0, x1, y1) {
@@ -87,4 +87,18 @@ test('ribbon widths leave non-satin segments at the thread width', () => {
   const widths = ribbonWidths(xy, [false, true, false]);
   assert.equal(widths[0], THREAD_MM);
   assert.equal(widths[2], THREAD_MM);
+});
+
+test('a stitch end sinks 0.2 mm below the cloth and the sink is gone by 0.3 mm along the thread', () => {
+  assert.equal(needleDip(0), 0.2);
+  assert.ok(Math.abs(needleDip(0.15) - 0.1) < 1e-12);
+  assert.equal(needleDip(0.3), 0);
+  assert.equal(needleDip(1), 0);
+});
+
+test('the fabric pull is largest at the needle point and zero beyond 0.25 mm', () => {
+  assert.ok(fabricPull(0.1) < fabricPull(0));
+  assert.ok(fabricPull(0.1) > 0);
+  assert.equal(fabricPull(0.25), 0);
+  assert.equal(fabricPull(0.5), 0);
 });

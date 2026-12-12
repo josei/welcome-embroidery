@@ -1,6 +1,6 @@
 // @ts-check
 import {createCloth,clothIndices,CLOTH_RIM} from './clothSim.js';
-import {splitSegment,ribbonWidths,THREAD_MM} from './threadPieces.js';
+import {splitSegment,ribbonWidths,THREAD_MM,needleDip} from './threadPieces.js';
 import {maxZoom} from './zoomLimit.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by sewing order so later stitches ride over earlier ones, with
@@ -9,6 +9,8 @@ import {maxZoom} from './zoomLimit.js';
 // Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
+// Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
+float needleDip(float d){return .2*max(0.,1.-d/.3);}
 layout(location=0) in vec2 a_corner;      // x: 0/1 along the segment, y: -1/1 across it
 layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, sequence 0..1
@@ -23,7 +25,10 @@ void main(){
   vec2 p=mix(a_seg.xy,a_seg.zw,a_corner.x)+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
   // A ribbon wider than a plain thread is a satin stitch that lies against its neighbours: its two edges sink to the cloth.
   float ridge=a_width>.5001?1.:0.;
-  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+mix(a_ride.x,a_ride.y,a_corner.x);
+  float along=a_corner.x*len;
+  // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js).
+  float dip=max(a_cap.x*needleDip(along),a_cap.y*needleDip(len-along));
+  float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+mix(a_ride.x,a_ride.y,a_corner.x)-dip;
   v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_cap=a_cap;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;

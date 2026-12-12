@@ -69,3 +69,30 @@ export function ribbonWidths(xy, satin) {
   }
   return out;
 }
+
+// How far below the fabric surface a stitch's real end sinks, in millimetres, and how far along the thread the sink
+// tapers back to the surface.
+export const NEEDLE_DIP_MM = 0.2;
+export const NEEDLE_DIP_TAPER_MM = 0.3;
+// How far from a needle point the fabric is pulled down, and how far down at the point.
+export const FABRIC_PULL_RANGE_MM = 0.25;
+export const FABRIC_PULL_MM = 0.2;
+
+/**
+ * Depth a thread's end sinks below the surface, at `distMm` along the thread from its real end: NEEDLE_DIP_MM at the end,
+ * tapering linearly to 0 at NEEDLE_DIP_TAPER_MM and staying 0 beyond.
+ * @param {number} distMm
+ */
+export function needleDip(distMm) {
+  return NEEDLE_DIP_MM * Math.max(0, 1 - distMm / NEEDLE_DIP_TAPER_MM);
+}
+
+/**
+ * How far the fabric is pulled down at `distMm` from a needle point: largest at the point, tapering linearly to 0 at
+ * FABRIC_PULL_RANGE_MM and staying 0 beyond. The pull is not applied in the renderer yet
+ * (the fabric shaders are unchanged); this is the profile it will use.
+ * @param {number} distMm
+ */
+export function fabricPull(distMm) {
+  return FABRIC_PULL_MM * Math.max(0, 1 - distMm / FABRIC_PULL_RANGE_MM);
+}
