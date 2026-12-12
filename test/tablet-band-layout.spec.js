@@ -24,7 +24,10 @@ for(const [w,h,lang] of cases){
   await page.addInitScript(()=>{delete window.showSaveFilePicker;});
   await page.setViewportSize({width:w,height:h});
   await page.goto(`/?lang=${lang}`);
-  await page.locator('#new').click();
+  // The tablet bar has no New button at this size, so New is taken from the Menu.
+  await page.locator('#phoneMenu').click();
+  if(await page.locator('#menuSection-File[aria-expanded="false"]').count())await page.locator('#menuSection-File').click();
+  await page.locator('#menuNew').click();
   if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
   await page.locator('#rect').click();
   await expect(page.locator('#objects .object-row').first()).toBeVisible();

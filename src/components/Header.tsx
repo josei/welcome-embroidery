@@ -20,7 +20,7 @@ import {TopIssues, TopStatusLine} from './StatusRun';
 import {ViewSwitch} from './ViewSwitch';
 import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu, usePhonePortrait} from '../phoneSheetState.js';
-import {useLandscapePhone, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
+import {useLandscapePhone, useTabletBar, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
 // The project name field: it shows the document name, and a committed change is an edit (see documentActions).
 function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
  const {doc, dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
@@ -118,8 +118,9 @@ function withKeys(name: string, command: string) {
 // because app.js wires its controls by id.
 export function Header() {
  const phone = usePhoneMenu();
- // A portrait tablet gets the phone Menu (one Menu button, not the three desktop menus).
+ // A portrait tablet gets the phone Menu (one Menu button, not the three desktop menus). So does a landscape tablet 501 px tall or more.
  const tablet = useTabletPortrait();
+ const tabletBar = useTabletBar();
  // Grid and snap leave the canvas at compact widths, so the desktop menus gain a View menu for them.
  const compact = useCompactLayout();
  // A tablet (not a phone, portrait or landscape) keeps its view switch in this bar; the canvas has no switch of its own there.
@@ -175,12 +176,12 @@ export function Header() {
         "-67L3485 -116L3499 -142L3504 -178L3497 -211L3488 -220L3476 -223L3462 -219L3403 -163L3368 -137L3327 -115L3285 -100L3247 -95L3205 -100L3174 -115L3162 " +
         "-127L3152 -141L3243 -171L3308 -209L3344 -249L3360 -282L3369 -338L3363 -381L3356 -400L3347 -417L3319 -444L3302 -454L3263 -465L3220 -465L3179 " +
         "-457L3142 -442L3093 -405L3066 -373L3036 -319L3020 -265L3016 -227ZM3136 -219L3140 -267L3152 -307L3175 -344L3206 -365L3240 -365L3253 -356L3260 " +
-        "-343L3261 -308L3244 -276L3229 -261L3198 -241L3159 -225Z"}/></svg></a>{phone || tablet ? <PhoneMenu /> : <><FileMenu /><EditMenu /><ArrangeMenu />{compact ? <ViewMenu /> : null}</>}<span className="sep" aria-hidden="true" /><button className="icon-button chrome-state chrome-control chrome-square" id="new"
+        "-343L3261 -308L3244 -276L3229 -261L3198 -241L3159 -225Z"}/></svg></a>{phone || tabletBar ? <PhoneMenu /> : <><FileMenu /><EditMenu /><ArrangeMenu />{compact ? <ViewMenu /> : null}</>}<span className="sep" aria-hidden="true" /><button className="icon-button chrome-state chrome-control chrome-square" id="new"
           aria-label="New design" title={newTip} data-tooltip={newTip} onClick={() => newProject()}><svg className="icon"><use href="#i-new"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="open" aria-label="Open project or SVG"
       title={openTip} data-tooltip={openTip} onClick={() => projectFile.current?.click()}><svg className="icon"><use href="#i-open"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="importMachine"
-      aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button>{tablet ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
+      aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button>{tabletBar ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
       aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton><ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} />}<span className="sep" aria-hidden="true" />{tablet ? saveButton : null}<ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
       id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button><input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>

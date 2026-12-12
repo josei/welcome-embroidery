@@ -34,7 +34,7 @@ import {documentState, documentNow} from '../documentState.js';
 import {saveState} from '../saveState.js';
 import {saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../saveMark.js';
 import {menuReason, NEEDS_ONE, NEEDS_TWO, NEEDS_THREE} from '../menuReasons.js';
-import {useTabletPortrait} from '../tabletLayoutState.js';
+import {useTabletBar} from '../tabletLayoutState.js';
 import {useLandscapeRail} from './ContextBar';
 
 // The menu bar's dropdowns. Each item runs the same command as its toolbar button, context-menu row or keyboard shortcut,
@@ -410,7 +410,7 @@ const HELP_URL = 'https://github.com/josei/welcome-embroidery#readme';
 
 export function PhoneMenu() {
  const photoInput = useRef<HTMLInputElement>(null);
- const tablet = useTabletPortrait();
+ const tablet = useTabletBar();
  const phone = usePhoneWidth();
  const edit = useEditRows()
   .filter((r): r is Entry => typeof r === 'object' && 'id' in r && r.id in PHONE_EDIT_ICONS)

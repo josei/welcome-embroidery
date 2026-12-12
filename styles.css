@@ -351,7 +351,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
 .top{height:auto;flex-wrap:wrap;gap:6px 4px;padding:8px 10px}
 .top #name{flex:1 1 0;min-width:60px;width:auto}
-.top .sep,#helpBtn{display:none}
 .top #export{margin-left:0}
 .top .icon-button{width:34px;height:34px;min-width:34px}
 .edit-tools{gap:2px}
@@ -756,7 +755,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* A tablet's Properties disclosure rows get the 44 px touch height that phone sheets already use. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#inspector .sec-fold>summary,.layout>#inspector .doc-settings>summary{min-height:44px;display:flex;align-items:center}}
 .top{height:56px;padding:0 8px;gap:6px}
-.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn{display:none}
 .top .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
 .top .export-split button,.top #export{width:auto;min-width:44px;height:44px;min-height:44px;padding:0 10px}
 .top .name-field{display:flex;flex:1 1 0;min-width:0}
@@ -796,6 +794,11 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .layout>#inspector .icon-check,.layout>#layersSheet .icon-check{width:44px!important;height:44px}
 .layout>#inspector button,.layout>#inspector select,.layout>#inspector input:not([type=checkbox]),.layout>#layersSheet button,.layout>#layersSheet select,.layout>#layersSheet input:not([type=checkbox]){min-height:44px}
 .layout>#inspector button,.layout>#layersSheet button{min-width:44px}
+}
+/* The tablet bar in either orientation (601-1024 px, 501 px tall or more): only the tablet set stays, so the logo, dividers and the
+   desktop-only commands are hidden. */
+@media (min-width:601px) and (max-width:1024px) and (min-height:501px){
+.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn{display:none}
 }
 
 /* At phone portrait (600 px wide and narrower, taller than wide) the screen is fixed and the page never scrolls. From the
