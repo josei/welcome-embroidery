@@ -11,11 +11,12 @@ const DIALOGS=[
  {id:'exportDialog',open:p=>opener(p,'#export','exportDialog')},
  {id:'traceDialog',open:p=>opener(p,'#traceBtn','traceDialog')},
  {id:'saveAsDialog',open:p=>p.keyboard.press('ControlOrMeta+Shift+KeyS')},
+ {id:'discardDialog',open:async p=>{await p.evaluate(()=>{document.getElementById('rect')?.click();document.getElementById('ellipse')?.click();});if(await p.locator('#new').isVisible()) await p.locator('#new').click();else{await p.locator('#phoneMenu').click();if(await p.locator('#menuSection-File[aria-expanded="false"]').count()) await p.locator('#menuSection-File').click();await p.locator('#menuNew').click();}}}, // New asks first once a shape is drawn; where New is not in the top bar it is reached through the Menu, as a user does
 ];
 
 // Dialogs this spec does not check yet. Their openers need a sign-in, a file or a live session, or they are not part of this redesign.
 // Listed so that a new dialog still fails the check above.
-const NOT_YET_CHECKED=['agentDialog','fontsDialog','messagesDialog','restoreDialog','discardDialog','commandPalette','settingsDialog','keysDialog'];
+const NOT_YET_CHECKED=['agentDialog','fontsDialog','messagesDialog','restoreDialog','commandPalette','settingsDialog','keysDialog'];
 // On phones Export and Vectorize sit behind the Menu, so a dialog without its button on screen is opened as the dialog itself.
 async function opener(page,sel,dialogId){
  const has=await page.evaluate(s=>!!document.querySelector(s),sel);
@@ -54,7 +55,13 @@ async function measure(page,id){
    if(!visible(el)) continue;
    if(el.scrollWidth>el.clientWidth+1) clipped.push(`${el.className}: "${el.textContent.trim()}"`);
   }
-  return {heights,fileInputs,nativeChecks,labels,values,paragraphs,clipped};
+  // Text contrast: each visible button's label against the first opaque background behind it (WCAG 2.x ratio).
+  const parse=c=>c.match(/[\d.]+/g).map(Number);
+  const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);};
+  const ratio=(x,y)=>{const [a,b]=[lum(x),lum(y)].sort((p,q)=>q-p);return (a+0.05)/(b+0.05);};
+  const bgOf=el=>{for(let e=el;e;e=e.parentElement){const c=parse(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>=1) return c.slice(0,3);}return [255,255,255];};
+  const contrast=[...d.querySelectorAll('button')].filter(b=>visible(b)&&!b.disabled&&b.textContent.trim()).map(b=>({text:b.textContent.trim(),ratio:ratio(parse(getComputedStyle(b).color).slice(0,3),bgOf(b))}));
+  return {heights,fileInputs,nativeChecks,labels,values,paragraphs,clipped,contrast};
  },id);
 }
 
@@ -82,8 +89,16 @@ for(const {lang,query,cancel} of LANGS){
     for(const [name,h] of m.heights) expect(h,`${where} ${name} height`).toBe(formH);
     // A Spanish dialog never shows an English default.
     if(lang==='es') for(const v of m.values) expect(['Untitled design','Untitled'],`${where} English initial value`).not.toContain(v);
-    for(const p of m.paragraphs) expect(p.lines,`${where} paragraph "${p.text}" is one line`).toBeLessThanOrEqual(1);
+    // The discard note may wrap onto a second line on a phone; it must still be fully visible inside the dialog, and the two buttons stay one row.
+    if(dialog.id==='discardDialog'){
+     const row=await page.evaluate(()=>{const d=document.getElementById('discardDialog').getBoundingClientRect();const note=[...document.querySelectorAll('#discardDialog p')].find(p=>p.offsetParent)?.getBoundingClientRect();const btns=[...document.querySelectorAll('#discardActions button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect());return {note:note&&{left:note.left,right:note.right,top:note.top,bottom:note.bottom},dialog:{left:d.left,right:d.right,top:d.top,bottom:d.bottom},tops:btns.map(b=>Math.round(b.top)),heights:btns.map(b=>Math.round(b.height)),lefts:btns.map(b=>b.left)};});
+     expect(row.note,`${where} note is in the DOM`).not.toBeNull();
+     expect(row.note.left>=row.dialog.left&&row.note.right<=row.dialog.right&&row.note.bottom<=row.dialog.bottom,`${where} note is fully inside the dialog`).toBe(true);
+     expect(new Set(row.tops).size,`${where} buttons share one row`).toBe(1);
+     expect(new Set(row.heights).size,`${where} buttons are one height`).toBe(1);
+    } else for(const p of m.paragraphs) expect(p.lines,`${where} paragraph "${p.text}" is one line`).toBeLessThanOrEqual(1);
     expect(m.clipped,`${where} clipped text`).toEqual([]);
+    for(const k of m.contrast) expect(k.ratio,`${where} "${k.text}" text contrast`).toBeGreaterThanOrEqual(4.5);
     await page.keyboard.press('Escape');
     await expect(page.locator(`#${dialog.id}`)).toBeHidden();
    }

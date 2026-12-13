@@ -1311,14 +1311,14 @@ test('unsaved work: Open asks first and cancel keeps the design, undo and recove
  await page.waitForTimeout(1200);const recovery=await page.evaluate(()=>localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId')));expect(recovery).toBeTruthy();
  const replacement={...initialDocument(),name:'Replacement',objects:[]};
  await page.locator('#file').setInputFiles({name:'replacement.welcome',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(replacement))});
- await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('#discardInfo')).toContainText('Discard 2 unsaved objects');
- await page.locator('#discardCancel').click();await expect(page.locator('#discardDialog')).toBeHidden();await expect(page.locator('#toast')).toContainText('Open canceled.');
+ await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('#discardInfo')).toContainText('Discard 2 objects from');
+ await page.locator('#discardDialog [data-close-control]').click();await expect(page.locator('#discardDialog')).toBeHidden();await expect(page.locator('#toast')).toContainText('Open canceled.');
  await expect(page.locator('.object-row')).toHaveCount(2);await expect(page.locator('#name')).not.toHaveValue('Replacement');
  expect(await page.evaluate(()=>localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId')))).toBe(recovery);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();
  // Start fresh asks in the same dialog; Cancel brings the restore prompt back and keeps the copy.
- await page.locator('#restoreNo').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('#discardInfo')).toContainText('Discard 2 unsaved objects');
- await page.locator('#discardCancel').click();await expect(page.locator('#restoreDialog')).toBeVisible();
+ await page.locator('#restoreNo').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('#discardInfo')).toContainText('Discard 2 objects from');
+ await page.locator('#discardDialog [data-close-control]').click();await expect(page.locator('#restoreDialog')).toBeVisible();
  const kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId'))));expect(kept.clean).toBe(false);expect(kept.doc).toEqual(JSON.parse(recovery).doc);
  expect(dialogs).toEqual([]);expect(errors).toEqual([]);
 });
@@ -2916,7 +2916,7 @@ test('Ctrl+S saves and is prevented; Ctrl+O and Ctrl+N run Open and New outside 
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(6);
  const chooser=page.waitForEvent('filechooser');await page.keyboard.press('Control+o');await chooser;
  await page.keyboard.press('Control+n');await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('.object-row')).toHaveCount(6);
- await page.locator('#discardCancel').click();await expect(page.locator('#discardDialog')).toBeHidden();
+ await page.locator('#discardDialog [data-close-control]').click();await expect(page.locator('#discardDialog')).toBeHidden();
  await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<input id="probe">'));await page.locator('#probe').focus();
  const chooserInField=page.waitForEvent('filechooser',{timeout:800}).then(()=>true,()=>false);await page.keyboard.press('Control+o');expect(await chooserInField).toBe(false);
  await page.keyboard.press('Control+n');await expect(page.locator('#discardDialog')).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(6);expect(dialogs).toEqual([]);
@@ -3085,9 +3085,9 @@ test('New asks in the app: Cancel and Escape keep the design, Discard and Save s
  await page.goto('/');await page.locator('#new').click();await page.locator('#rect').click();await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(2);
  const dlg=page.locator('#discardDialog');
  await page.locator('#new').click();await expect(dlg).toBeVisible();
- await expect(page.locator('#discardTitle')).toHaveText('"Untitled design" has unsaved changes');
- await expect(page.locator('#discardInfo')).toHaveText(/^Discard 2 unsaved objects(, edited \d+ min ago)?\?$/);
- await page.locator('#discardCancel').click();await expect(dlg).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(2);
+ await expect(page.locator('#discardTitle')).toHaveText('Unsaved changes');
+ await expect(page.locator('#discardInfo')).toHaveText(/^Discard 2 objects from «.+», edited \d+ min ago\?$/);
+ await page.locator('#discardDialog [data-close-control]').click();await expect(dlg).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(2);
  await page.locator('#new').click();await expect(dlg).toBeVisible();await page.keyboard.press('Escape');await expect(dlg).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(2);
  await page.locator('#new').click();await expect(dlg).toBeVisible();await page.locator('#discardDiscard').click();await expect(dlg).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(0);
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(1);
@@ -3098,14 +3098,15 @@ test('New asks in the app: Cancel and Escape keep the design, Discard and Save s
  expect(dialogs).toEqual([]);expect(errors).toEqual([]);
 });
 
-// The discard dialog opens with Save focused, Tab cycles inside it, and Discard is red so it is never the default.
+// The discard dialog opens with Save focused, Tab cycles inside it, and Discard is an outline so it is never the default.
 test('the discard dialog focuses Save, traps Tab and styles Discard as destructive',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await page.locator('#new').click();await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(1);
  await page.locator('#new').click();const dlg=page.locator('#discardDialog');await expect(dlg).toBeVisible();
  await expect(page.locator('#discardSave')).toBeFocused();
- await expect(page.locator('#discardDiscard')).toHaveCSS('background-color','rgb(180, 35, 24)');
- await page.keyboard.press('Tab');await expect(page.locator('#discardCancel')).toBeFocused();
+ await expect(page.locator('#discardDiscard')).toHaveCSS('color','rgb(180, 35, 24)');
+ await expect(page.locator('#discardDiscard')).not.toHaveCSS('background-color','rgb(180, 35, 24)');
+ await page.keyboard.press('Tab');await expect(page.locator('#discardDialog [data-close-control]')).toBeFocused();
  await page.keyboard.press('Shift+Tab');await expect(page.locator('#discardSave')).toBeFocused();
  await page.keyboard.press('Escape');await expect(dlg).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(1);
  expect(errors).toEqual([]);
@@ -3121,9 +3122,9 @@ test('canceling Open or Import leaves a notice; a blank design is replaced witho
  await page.locator('#file').setInputFiles(svg);await expect(page.locator('#discardDialog')).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(1);
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(2);
  await page.locator('#file').setInputFiles(svg);await expect(page.locator('#discardDialog')).toBeVisible();
- await page.locator('#discardCancel').click();await expect(page.locator('#toast')).toContainText('Open canceled.');await expect(page.locator('.object-row')).toHaveCount(2);
+ await page.locator('#discardDialog [data-close-control]').click();await expect(page.locator('#toast')).toContainText('Open canceled.');await expect(page.locator('.object-row')).toHaveCount(2);
  await page.locator('#importMachine').click();await page.locator('#machineFile').setInputFiles(machine);await expect(page.locator('#discardDialog')).toBeVisible();
- await page.locator('#discardCancel').click();await expect(page.locator('#toast')).toContainText('Import canceled.');await expect(page.locator('.object-row')).toHaveCount(2);
+ await page.locator('#discardDialog [data-close-control]').click();await expect(page.locator('#toast')).toContainText('Import canceled.');await expect(page.locator('.object-row')).toHaveCount(2);
  await page.locator('#new').click();await page.locator('#discardDiscard').click();await expect(page.locator('.object-row')).toHaveCount(0);
  await page.locator('#importMachine').click();await page.locator('#machineFile').setInputFiles(machine);await expect(page.locator('.object-row')).toHaveCount(1);
  await page.locator('#new').click();await expect(page.locator('#discardDialog')).toBeVisible();await page.locator('#discardDiscard').click();await expect(page.locator('.object-row')).toHaveCount(0);
@@ -4113,7 +4114,7 @@ test('dropped files: indicator, SVG opens as an undoable step, pictures and othe
 
  // An SVG over unsaved work asks first; Cancel keeps the work.
  await dropFile(page,'badge.svg','image/svg+xml',svg);
- await expect(page.locator('#discardDialog')).toBeVisible();await page.locator('#discardCancel').click();
+ await expect(page.locator('#discardDialog')).toBeVisible();await page.locator('#discardDialog [data-close-control]').click();
  await expect(page.locator('.object-row')).toHaveCount(1);await expect(page.locator('#toast')).toContainText('Open canceled.');
 
  // Discard, then the SVG imports exactly as the File menu import does, and one Undo brings the discarded design back.

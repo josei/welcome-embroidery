@@ -229,8 +229,8 @@ export const ES={...ES_ADDITIONS,
   'Enlace privado copiado.','Select and copy the link.':'Selecciona y copia el enlace.','This would go over the 100-object limit.':'Esto superaría el límite de 100 objetos.','Select one shape, path or text first.':
   'Selecciona primero una forma, un trazado o un texto.',
 'Discard unsaved changes?':'¿Descartar los cambios sin guardar?',
-'"{name}" has unsaved changes':'"{name}" tiene cambios sin guardar','Discard {objects}, edited {m} min ago?':'¿Descartar {objects}, editado hace {m} min?',
-'Discard {objects}?':'¿Descartar {objects}?','1 unsaved object':'1 objeto sin guardar','{n} unsaved objects':'{n} objetos sin guardar',
+'Discard {objects} from «{name}», edited {m} min ago?':'¿Descartar {objects} de «{name}», editado hace {m} min?','Discard {objects} from «{name}»?':'¿Descartar {objects} de «{name}»?',
+'1 object':'1 objeto','{n} objects':'{n} objetos',
 'Discard':'Descartar','Not saved. The design is still open.':'No se ha guardado. El diseño sigue abierto.','Open canceled.':'Apertura cancelada.','Import canceled.':'Importación cancelada.','Saved. This document is also open in another tab.':'Guardado. Este documento también está abierto en otra pestaña.','This document is open in another tab. Each tab keeps its own edits and autosave copy.':'Este documento está abierto en otra pestaña. Cada pestaña guarda sus propios cambios y su copia de autoguardado.','Revoke this link? Agents using it lose access immediately.':
   '¿Revocar este enlace? Los agentes que lo usen perderán el acceso de inmediato.',
 'Paste':'Pegar','Select all':'Seleccionar todo','Fit hoop in view':'Ajustar el bastidor a la vista','Fit hoop':'Ajustar bastidor','Fit everything':'Ajustar todo','Edit text':'Editar texto',
