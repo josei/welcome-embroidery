@@ -22,7 +22,7 @@ import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu, usePhonePortrait} from '../phoneSheetState.js';
 import {useLandscapePhone, useTabletBar, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
 // The project name field: it shows the document name, and a committed change is an edit (see documentActions).
-function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
+function ProjectName({status, line, hug}: {status?: ReactNode; line?: ReactNode; hug?: boolean}) {
  const {doc, dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
  const shown = t(doc.name ?? '');
  const field = useDraftInput(shown, text => documentActions.rename(text === shown ? (doc.name ?? '') : text));
@@ -35,7 +35,7 @@ function ProjectName({status, line}: {status?: ReactNode; line?: ReactNode}) {
  // or tablet the save status sits inside the wrapper, after the input, so it follows the name's text.
  return (
   // On a phone the count is the field's second line: the input covers both lines, so a tap on the name or the count renames.
-  <span className={line ? 'name-field chrome-field chrome-spacer has-line' : 'name-field chrome-field chrome-spacer'} data-shown={shown} title={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
+  <span className={['name-field chrome-field chrome-spacer', line ? 'has-line' : '', hug ? 'hugs-name' : ''].filter(Boolean).join(' ')} data-shown={shown} title={shown}><input id="name" aria-label={t('Design name')} {...field} />{status}{line}</span>
  );
 }
 
@@ -104,7 +104,7 @@ function ExportSplit() {
 // The agent connection shows on the Settings button, which opens the dialog where the agent link lives: a dot while an
 // agent is waiting or active, and the tooltip says which.
 function settingsButtonClass(agent: AgentLink) {
- return ['icon-button chrome-state chrome-control', agent.waiting || agent.active ? 'agent-on' : '', agent.active ? 'agent-active' : ''].filter(Boolean).join(' ');
+ return ['icon-button chrome-state chrome-control chrome-square', agent.waiting || agent.active ? 'agent-on' : '', agent.active ? 'agent-active' : ''].filter(Boolean).join(' ');
 }
 function settingsTip(agent: AgentLink) {
  return agent.active ? t('Settings: agent connected') : agent.waiting ? t('Settings: waiting for agent') : t('Settings');
@@ -181,7 +181,7 @@ export function Header() {
       title={openTip} data-tooltip={openTip} onClick={() => projectFile.current?.click()}><svg className="icon"><use href="#i-open"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="importMachine"
       aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button>{tabletBar ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
       aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton><ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} hug={switchInBar} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} hug={switchInBar} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
       id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button><input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>

@@ -102,7 +102,7 @@ export function TopStatusLine() {
 export function TopIssues() {
  const s = useSyncExternalStore(statusState.subscribe, statusState.get);
  return (
-  <button type="button" id="issuesBtn" className={s.issuesWarning ? 'icon-button chrome-state chrome-control issues-tile warning' : 'icon-button chrome-state chrome-control issues-tile'}
+  <button type="button" id="issuesBtn" className={s.issuesWarning ? 'icon-button chrome-state chrome-control chrome-square issues-tile warning' : 'icon-button chrome-state chrome-control chrome-square issues-tile'}
    hidden={s.issuesHidden} aria-label={s.issuesText} title={`${s.issuesText}\n${s.issuesTitle}`} onClick={() => issuesSheetState.set(true)}>
    <svg className="icon" aria-hidden="true" focusable="false"><use href={s.issuesWarning ? '#i-issues' : '#i-tip'} /></svg>
    <span className="issues-count" aria-hidden="true">{s.issuesCount}</span>

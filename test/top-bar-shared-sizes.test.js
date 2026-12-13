@@ -23,6 +23,8 @@ const COMPONENTS = new Set([
  'sep',            // the group divider
  'chrome-group',   // a run of controls that sit closer than the bar's gap (Undo, Redo, Duplicate, Delete)
  'file-menu',      // a menu trigger's anchor, so its list opens under it
+ 'hugs-name',      // the chrome-field variant whose save mark follows the name's text (phones and tablets up to 1024 px)
+ 'segmented',      // the view switch: segments in a group the bar's control height tall
 ]);
 // Parts a component lays out inside itself, reachable only as a child (>) of that component.
 const PARTS = {
@@ -31,6 +33,8 @@ const PARTS = {
  'top-status': new Set(['figure', 'icon']),
  'figure': new Set(['icon']),
  'save-status': new Set(['icon']),
+ 'hugs-name': new Set(['input']),
+ 'segmented': new Set(['button']),
 };
 // What lives in the bar, so a rule that does not say .top is still caught (#name{...}, .logo-mark{...}).
 const BAR_IDS = ['name', 'export', 'exportReason', 'new', 'open', 'importMachine', 'save', 'undo', 'redo', 'duplicate', 'remove',
