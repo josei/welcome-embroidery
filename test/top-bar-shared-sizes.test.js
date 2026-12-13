@@ -1,7 +1,7 @@
-// Checks the top-bar CSS in styles.css. Between 601 and 1100 px wide (any height from 501 px, either orientation, touch or mouse) every size, position,
-// spacing, wrap and text-size property that reaches a top-bar element comes from a shared component class. Media
-// queries in that range only switch the components' custom properties and hide elements. A rule that names one
-// element (an id, a tag, a class only one element carries) fails, even when its selector also carries a shared class.
+// Checks the top-bar CSS in styles.css. At every window up to 1100 px wide (any height, either orientation, touch or mouse) every size,
+// position, spacing, wrap and text-size property that reaches a top-bar element comes from a shared component class. Media
+// queries in that range only switch the :root tokens and hide elements. A rule that names one element (an id, a tag,
+// a class only one element carries) fails, even when its selector also carries a shared class.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -50,6 +50,9 @@ const EXEMPT_SELECTOR = new RegExp(`\\.(${EXEMPT.join('|')})(?![\\w-])`);
 // Size, position, spacing, wrap and text-size properties. display is one too, except display:none.
 const LAYOUT = /^(width|height|min-width|min-height|max-width|max-height|inline-size|block-size|padding.*|margin.*|inset.*|top|right|bottom|left|position|order|flex.*|gap|row-gap|column-gap|grid.*|place-self|align-self|justify-self|border|border-width|border-(top|right|bottom|left)(-width)?|border-radius|font|font-size|line-height|white-space|text-wrap|transform|translate|scale|box-sizing|overflow.*|display)$/;
 
+// Where the bar sits on the page: placement only, never its size.
+const PLACEMENT = /^(position|top|right|bottom|left|inset|z-index|flex)$/;
+
 // Every rule with the media and supports queries around it.
 function* rules(src) {
  src = src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
@@ -66,10 +69,12 @@ function* rules(src) {
  }
 }
 
-// Does a media query match one of the sample tablet windows?
+// Does a media query match one of the sample windows? Every width from phones (320 px) to 1100 px, at phone and tablet heights.
+const WIDTHS = [320, 360, 390, 568, 601, 700, 768, 820, 844, 900, 901, 932, 960, 1000, 1024, 1025, 1080, 1100];
+const HEIGHTS = [320, 390, 430, 501, 600, 768, 810, 1024, 1180, 1366];
 const WINDOWS = [];
-for (const w of [601, 700, 768, 820, 900, 901, 960, 1000, 1024, 1025, 1080, 1100])
- for (const h of [501, 600, 768, 810, 1024, 1180, 1366])
+for (const w of WIDTHS)
+ for (const h of HEIGHTS)
   for (const pointer of ['coarse', 'fine']) WINDOWS.push({w, h, pointer});
 function feature(f, v) {
  const m = f.match(/^\s*\(?\s*([a-z-]+)\s*(?::\s*([^)]+?))?\s*\)?\s*$/);
@@ -135,15 +140,18 @@ function offenders(source) {
    const where = r.media.length ? r.media.join(' & ') : 'every width';
    if (custom.length && !componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets custom property ${custom.map(([p]) => p).join(', ')}`);
    if (!layout.length) continue;
-   // Inside a tablet media query only custom properties and display:none are allowed, even on a component.
-   if (r.media.length) bad.push(`line ${r.line} [${where}] ${sel} sets ${layout.map(([p]) => p).join(', ')}`);
+   // Inside a media query only custom properties and display:none are allowed, even on a component. The one exception is
+   // placing the bar itself on the page: a bare .top may set where it sits, and nothing that sizes it.
+   const placing = sel === '.top' && layout.every(([p]) => PLACEMENT.test(p));
+   if (r.media.length && !placing) bad.push(`line ${r.line} [${where}] ${sel} sets ${layout.map(([p]) => p).join(', ')}`);
+   else if (r.media.length) continue;
    else if (!componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets ${layout.map(([p]) => p).join(', ')}`);
   }
  }
  return bad;
 }
 
-test('between 601 and 1100 px no rule sizes, places or wraps a single top-bar element', () => {
+test('at every width up to 1100 px no rule sizes, places or wraps a single top-bar element', () => {
  assert.deepEqual(offenders(css), []);
 });
 
@@ -162,6 +170,10 @@ test('the check tells a component rule from a rule on one element', () => {
   '@media (max-width:1024px){.top .export-split>#export{width:44px}}',
   '@media (min-width:601px){.top .name-field::after{padding:0 8px}}',
   '@media (orientation:portrait) and (min-width:601px) and (max-width:1024px){.top{height:56px}}',
+  '@media (max-width:600px){.top #export{width:44px}}',
+  '@media (max-height:500px) and (max-width:900px){.top .logo{margin:0}}',
+  '@media (max-width:600px){.top{padding:0 6px}}',
+  '@media (max-width:600px){.top{position:fixed;height:52px}}',
  ];
  for (const rule of caught) assert.equal(offenders(rule).length, 1, `not caught: ${rule}`);
  const allowed = [
@@ -175,10 +187,43 @@ test('the check tells a component rule from a rule on one element', () => {
   '.top{height:var(--top-bar-h)}',
   '@media (min-width:601px) and (max-width:1100px) and (pointer:coarse){:root{--chrome-h:44px}}',
   '@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.top #new,.top #open{display:none}}',
-  '@media (max-width:600px){.top #export{width:44px}}',
-  '@media (max-height:500px) and (max-width:900px){.top .logo{margin:0}}',
+  '@media (orientation:landscape) and (max-height:500px) and (max-width:1000px){.top{position:fixed;top:0;left:0;right:0;z-index:7}}',
+  '@media (max-width:600px) and (orientation:portrait){.top{position:relative;z-index:7;flex:none}}',
   '.top .chrome-trigger[aria-expanded=true]{background:#e1f1ec}',
   '.top .chrome-control[data-tooltip]::after{top:calc(100% + 7px)}',
  ];
  for (const rule of allowed) assert.deepEqual(offenders(rule), [], `wrongly caught: ${rule}`);
+});
+
+// A shared box is sized from the bar's control height or the whole of its parent, never from a fixed or per-window size.
+test('a shared control box takes its height and width only from the control height or the parent', () => {
+ const SUBJECT = /\.(chrome-control|chrome-square|chrome-trigger|chrome-primary|chrome-field|segmented)(?![\w-])/;
+ const SIZES = /^(height|min-height|width|min-width)$/;
+ const OK = /^(var\(--chrome-h\)|100%|auto|0(px)?)$/;
+ // The design name is never narrower than the bar's field minimum, a token that changes with the window class.
+ const OK_FIELD = /^var\(--field-min\)$/;
+ const bad = [];
+ for (const r of rules(css)) {
+  for (const sel of r.selector.split(/,(?![^(]*\))/).map(s => s.trim())) {
+   const subject = sel.split(/[\s>]+/).filter(Boolean).pop() || '';
+   if (!SUBJECT.test(subject)) continue;
+   for (const d of r.body.split(';')) {
+    const i = d.indexOf(':');
+    if (i < 0) continue;
+    const prop = d.slice(0, i).trim().toLowerCase(), value = d.slice(i + 1).trim();
+    if (SIZES.test(prop) && !OK.test(value) && !(prop === 'min-width' && OK_FIELD.test(value))) bad.push(`line ${r.line} ${sel} sets ${prop}:${value}`);
+   }
+  }
+ }
+ assert.deepEqual(bad, []);
+});
+
+// The bar's height is one token, set once on :root. A page or sheet height subtracts that token, never a number.
+test('the bar height is --top-bar-h on :root, and no layout height subtracts a literal bar height', () => {
+ const defs = [];
+ for (const r of rules(css)) for (const d of r.body.split(';')) if (/^\s*--top-bar-h\s*:/.test(d)) defs.push({sel: r.selector, value: d.slice(d.indexOf(':') + 1).trim()});
+ assert.deepEqual(defs, [{sel: ':root', value: 'calc(var(--chrome-h) + var(--bar-room))'}]);
+ // The bar's heights are 36 to 58 px; a dialog or menu cap may subtract other numbers.
+ const literal = css.match(/calc\(\s*100d?vh\s*-\s*(3[6-9]|4\d|5[0-8])(\.\d+)?px\s*\)/g) || [];
+ assert.deepEqual(literal, []);
 });

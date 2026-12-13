@@ -49,6 +49,11 @@ export function useViewSwitchInBar(): boolean {
   return useSyncExternalStore(subscribeBarSwitch, () => window.matchMedia(BAR_SWITCH_QUERY).matches);
 }
 
+/** Whether Export is drawn as its glyph alone, a square control like the bar's icon buttons (1024 px and narrower). Its name stays in aria-label. */
+export function useGlyphExport(): boolean {
+  return useSyncExternalStore(subscribeBarSwitch, () => window.matchMedia(BAR_SWITCH_QUERY).matches);
+}
+
 /** Whether the window is a landscape phone right now. */
 export function useLandscapePhone(): boolean {
   return useSyncExternalStore(subscribeLandscapePhone, () => window.matchMedia(LANDSCAPE_PHONE_QUERY).matches);

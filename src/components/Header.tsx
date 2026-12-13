@@ -20,7 +20,7 @@ import {TopIssues, TopStatusLine} from './StatusRun';
 import {ViewSwitch} from './ViewSwitch';
 import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu, usePhonePortrait} from '../phoneSheetState.js';
-import {useLandscapePhone, useTabletBar, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
+import {useGlyphExport, useLandscapePhone, useTabletBar, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
 // The project name field: it shows the document name, and a committed change is an edit (see documentActions).
 function ProjectName({status, line, hug}: {status?: ReactNode; line?: ReactNode; hug?: boolean}) {
  const {doc, dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
@@ -88,15 +88,16 @@ function ExportSplit() {
  const exportTip = t('Export ({shortcut})', {shortcut: shortcutFor('export')});
  const blank = (doc.objects ?? []).length === 0;
  const reason = t(EMPTY_EXPORT_REASON);
+ // At 1024 px and narrower Export is the glyph alone, a square like the bar's other icon buttons. The name stays in aria-label.
+ const glyphOnly = useGlyphExport();
  return (
   <>
    {blank && <span id="exportReason" className="sr-only">{reason}</span>}
    <div className={blank ? 'export-split chrome-primary is-blank' : 'export-split chrome-primary'}>
-    {/* On phones and tablets (1024 px and below) the stylesheet swaps the word for the export glyph; the name stays in aria-label. */}
-    <button id="export" className="chrome-control" aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={blank ? reason : t('Export')} data-tooltip={blank ? reason : exportTip} onClick={() => {
+    <button id="export" className={glyphOnly ? 'chrome-control chrome-square' : 'chrome-control'} aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={blank ? reason : t('Export')} data-tooltip={blank ? reason : exportTip} onClick={() => {
      if (!blank) openExportDialog();
      else toastActions.push(reason, 'status');
-    }}><span className="export-label">{t('Export')}</span><svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg></button>
+    }}>{glyphOnly ? null : <span className="export-label">{t('Export')}</span>}<svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg></button>
    </div>
   </>
  );
