@@ -3,6 +3,7 @@
 // directly: it is given a factory that returns an object with these members, so a second cloth (a hanging sheet, say)
 // can be passed in without changing the preview.
 import {createCloth, clothIndices, CLOTH_RIM} from './clothSim.js';
+import {createClothDrape, DRAPE_POINTS} from './clothDrape.js';
 
 /**
  * @typedef {Object} ClothSurface
@@ -45,5 +46,164 @@ export function createTensaCloth({hoopW, hoopH}) {
     vertices(out) { return cloth.vertices(out); },
     indices() { return clothIndices(cloth.n); },
     threadPoints(segments, samples = 1, out) { return cloth.threadPoints(segments, samples, out); },
+  };
+}
+
+// The hanging sheet (Suelta): the 3D solver in clothDrape.js, seen through the same interface. Its grid is fixed at
+// 130 mm square, centred on the hoop, so it covers hoops up to 110 mm; thread outside it lies flat at zero height.
+const SUELTA_SHEET_MM = 130;
+const SUELTA_TIP_RADIUS = 3;
+const SUELTA_TIP_DEPTH = 3;
+// How long after the last change the hanging sheet keeps being redrawn: the fall, the bending ramp and the springback.
+const SUELTA_SETTLE_SECONDS = 6;
+
+/**
+ * The hanging cloth: a 128 × 128 sheet held by its top two rows and dropped under gravity (clothDrape.js).
+ * @param {{hoopW: number, hoopH: number}} _size The hoop size; the sheet has a fixed size, so this is unused.
+ * @returns {ClothSurface}
+ */
+export function createSueltaCloth(_size) {
+  const n = DRAPE_POINTS, count = n * n, spacing = SUELTA_SHEET_MM / (n - 1), half = SUELTA_SHEET_MM / 2;
+  let drape = createClothDrape();
+  let pressed = null;
+  let lastChange = 0;
+  const nowSeconds = () => drape.elapsed;
+  const touch = () => { lastChange = nowSeconds(); };
+
+  // Rest-grid cell and weights under a point of the hoop plane, clamped to the sheet.
+  function cellAt(px, py) {
+    const fk = Math.min(n - 1, Math.max(0, (px + half) / spacing)), fj = Math.min(n - 1, Math.max(0, (py + half) / spacing));
+    const k = Math.min(n - 2, Math.floor(fk)), j = Math.min(n - 2, Math.floor(fj));
+    return {i: j * n + k, tk: fk - k, tj: fj - j};
+  }
+  function inside(px, py) { return px >= -half && px <= half && py >= -half && py <= half; }
+  function sheetAt(i, tk, tj) {
+    // Interpolated position of the sheet over one cell: x, y, z.
+    const a = i, b = i + 1, c = i + n, d = i + n + 1;
+    const w = [(1 - tk) * (1 - tj), tk * (1 - tj), (1 - tk) * tj, tk * tj], idx = [a, b, c, d];
+    let X = 0, Y = 0, Z = 0;
+    for (let q = 0; q < 4; q++) {
+      X += w[q] * drape.x[idx[q]]; Y += w[q] * drape.y[idx[q]]; Z += w[q] * drape.z[idx[q]];
+    }
+    return [X, Y, Z];
+  }
+  // Writes the unit normal of point i into out[o..o+2] without allocating.
+  function normalInto(i, out, o) {
+    const j = Math.floor(i / n), k = i - j * n;
+    const k0 = Math.max(0, k - 1), k1 = Math.min(n - 1, k + 1), j0 = Math.max(0, j - 1), j1 = Math.min(n - 1, j + 1);
+    const a = j * n + k1, b = j * n + k0, c = j1 * n + k, d = j0 * n + k;
+    const ux = drape.x[a] - drape.x[b], uy = drape.y[a] - drape.y[b], uz = drape.z[a] - drape.z[b];
+    const vx = drape.x[c] - drape.x[d], vy = drape.y[c] - drape.y[d], vz = drape.z[c] - drape.z[d];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    out[o] = nx; out[o + 1] = ny; out[o + 2] = nz;
+  }
+  function normalAt(i) {
+    const v = new Float64Array(3);
+    normalInto(i, v, 0);
+    return [v[0], v[1], v[2]];
+  }
+  // Each stitch end's rest cell is looked up by the same bilinear weights as the sheet.
+  function heightOf(px, py) {
+    if (!inside(px, py)) return 0;
+    const {i, tk, tj} = cellAt(px, py);
+    return sheetAt(i, tk, tj)[2];
+  }
+  function stiffnessFrom(segments) {
+    const cover = new Float32Array(count), step = spacing / 4;
+    for (let s = 0; s + 3 < segments.length; s += 8) {
+      const ax = segments[s], ay = segments[s + 1], bx = segments[s + 2], by = segments[s + 3];
+      const len = Math.hypot(bx - ax, by - ay);
+      const samples = Math.max(1, Math.ceil(len / step));
+      for (let q = 0; q <= samples; q++) {
+        const t = q / samples, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+        const k = Math.round((px + half) / spacing), j = Math.round((py + half) / spacing);
+        if (k < 0 || j < 0 || k >= n || j >= n) continue;
+        cover[j * n + k] += len / (samples + 1);
+      }
+    }
+    // The same five-by-five density and the same 1x to 6x stiffness as the flat cloth in clothSim.js.
+    const stiffness = new Float64Array(count).fill(1);
+    for (let j = 2; j < n - 2; j++) for (let k = 2; k < n - 2; k++) {
+      let sum = 0;
+      for (let dj = -2; dj <= 2; dj++) for (let dk = -2; dk <= 2; dk++) sum += cover[(j + dj) * n + k + dk];
+      stiffness[j * n + k] = 1 + 5 * Math.min(1, sum / (25 * spacing * spacing));
+    }
+    return stiffness;
+  }
+
+  return {
+    get n() { return n; },
+    get count() { return count; },
+    rim: 0,
+    get active() { return pressed !== null || nowSeconds() - lastChange < SUELTA_SETTLE_SECONDS; },
+    press(px, py) {
+      // The fingertip meets the sheet at the grid point under the pick, along the sheet's normal toward the viewer.
+      const row = Math.min(n - 1, Math.max(0, Math.round((py + half) / spacing)));
+      const col = Math.min(n - 1, Math.max(0, Math.round((px + half) / spacing)));
+      const idx = row * n + col;
+      const [nx, ny, nz] = normalAt(idx);
+      const x = drape.x[idx], y = drape.y[idx], z = drape.z[idx];
+      const c = SUELTA_TIP_RADIUS - SUELTA_TIP_DEPTH;
+      pressed = idx;
+      drape.setTip({cx: x + nx * c, cy: y + ny * c, cz: z + nz * c, radius: SUELTA_TIP_RADIUS, nx, ny, nz});
+      touch();
+    },
+    release() { pressed = null; drape.setTip(null); touch(); },
+    wave() { touch(); },
+    low() {
+      let most = 0;
+      for (let i = 0; i < count; i++) if (Math.abs(drape.z[i]) > Math.abs(most)) most = drape.z[i];
+      return most;
+    },
+    step(seconds) { drape.advance(seconds); },
+    heightAt(px, py) { return heightOf(px, py); },
+    setThreadDensity(segments) {
+      // The solver reads stiffness when it is built, so a new sheet starts its fall with the thread laid on it.
+      drape = createClothDrape({stiffness: stiffnessFrom(segments)});
+      pressed = null;
+      touch();
+    },
+    vertices(out) {
+      // Same arithmetic as normalInto, walked row by row so the neighbour indices are plain counters.
+      const X = drape.x, Y = drape.y, Z = drape.z;
+      for (let j = 0; j < n; j++) {
+        const j0 = j > 0 ? j - 1 : 0, j1 = j < n - 1 ? j + 1 : n - 1;
+        for (let k = 0; k < n; k++) {
+          const i = j * n + k, o = i * 6;
+          const k0 = k > 0 ? k - 1 : 0, k1 = k < n - 1 ? k + 1 : n - 1;
+          const a = j * n + k1, b = j * n + k0, c = j1 * n + k, d = j0 * n + k;
+          const ux = X[a] - X[b], uy = Y[a] - Y[b], uz = Z[a] - Z[b];
+          const vx = X[c] - X[d], vy = Y[c] - Y[d], vz = Z[c] - Z[d];
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+          nx /= len; ny /= len; nz /= len;
+          if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          out[o] = X[i]; out[o + 1] = Y[i]; out[o + 2] = Z[i];
+          out[o + 3] = nx; out[o + 4] = ny; out[o + 5] = nz;
+        }
+      }
+      return out;
+    },
+    indices() { return clothIndices(n); },
+    threadPoints(segments, samples = 1, out) {
+      const segCount = Math.floor(segments.length / 8), width = samples + 1;
+      const size = segCount * width * 3;
+      const result = out && out.length >= size ? out : new Float32Array(size);
+      for (let s = 0; s < segCount; s++) {
+        const ax = segments[s * 8], ay = segments[s * 8 + 1], bx = segments[s * 8 + 2], by = segments[s * 8 + 3];
+        for (let q = 0; q <= samples; q++) {
+          const t = q / samples, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+          const o = (s * width + q) * 3;
+          if (!inside(px, py)) { result[o] = px; result[o + 1] = py; result[o + 2] = 0; continue; }
+          const {i, tk, tj} = cellAt(px, py);
+          const [X, Y, Z] = sheetAt(i, tk, tj);
+          result[o] = X; result[o + 1] = Y; result[o + 2] = Z;
+        }
+      }
+      return result;
+    },
   };
 }

@@ -58,7 +58,6 @@ export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEN
   const coarse = COARSE_STRIDES.map((s) => buildCoarseLevel(n, s, inv));
   const work = makeWork();
   const state = {target: bendLength, current: -1, dentFor: -1, elapsed: 0, accumulator: 0, tip: null, tipNow: null};
-  const gfield = new Float64Array(count);
 
   function startDrop() {
     for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
@@ -122,13 +121,15 @@ export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEN
     const r2 = t.r * t.r;
     let best = -1, depth = 0;
     for (let i = 0; i < FREE * n; i++) {
-      const dx = x[i] - t.cx, dy = y[i] - t.cy, dz = z[i] - t.cz, d2 = dx * dx + dy * dy + dz * dz;
+      const dx = x[i] - t.cx;
+      if (dx * dx >= r2) continue;
+      const dy = y[i] - t.cy, dz = z[i] - t.cz, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= r2) continue;
       const b = dx * t.nx + dy * t.ny + dz * t.nz, q = b + Math.sqrt(b * b - d2 + r2);
       if (q > depth) { depth = q; best = i; }
     }
     if (best < 0) return;
-    dent.green(best, gfield);
+    const gfield = dent.green(best);
     // Below the press the column response grows toward the free hem (a lever); it is capped at the pressed point's, so
     // the hem swings back by at most the dent.
     const gc = gfield[best], mu = depth / gc, ax = -mu * t.nx, ay = -mu * t.ny, az = -mu * t.nz;
@@ -171,21 +172,21 @@ function predict(x, y, z, px, py, pz, inv, tilt) {
 
 // Pushes points inside the tip out along its normal.
 function contact(x, y, z, inv, t) {
-  const r2 = t.r * t.r;
+  const r2 = t.r * t.r, cx = t.cx, cy = t.cy, cz = t.cz, nx = t.nx, ny = t.ny, nz = t.nz;
   for (let i = 0; i < NFREE * N; i++) {
-    const dx = x[i] - t.cx, dy = y[i] - t.cy, dz = z[i] - t.cz, d2 = dx * dx + dy * dy + dz * dz;
+    const dx = x[i] - cx;
+    if (dx * dx >= r2) continue;
+    const dy = y[i] - cy, dz = z[i] - cz, d2 = dx * dx + dy * dy + dz * dz;
     if (d2 >= r2) continue;
-    const b = dx * t.nx + dy * t.ny + dz * t.nz, q = b + Math.sqrt(b * b - d2 + r2);
-    x[i] -= q * t.nx; y[i] -= q * t.ny; z[i] -= q * t.nz;
+    const b = dx * nx + dy * ny + dz * nz, q = b + Math.sqrt(b * b - d2 + r2);
+    x[i] -= q * nx; y[i] -= q * ny; z[i] -= q * nz;
   }
 }
 
 function makeWork() {
   return {
-    ex: new Float64Array(NN), ey: new Float64Array(NN), ez: new Float64Array(NN), c: new Float64Array(NN),
-    cp: new Float64Array(NN), dp: new Float64Array(NN), lam: new Float64Array(NN),
     tX: new Float64Array(NN), tY: new Float64Array(NN), tZ: new Float64Array(NN),
-    sig: new Float64Array(N), rcp: new Float64Array(N), rdp: new Float64Array(N), rlam: new Float64Array(N), shift: new Float64Array(N),
+    sig: new Float64Array(N), rx: new Float64Array(N), ry: new Float64Array(N), rz: new Float64Array(N), rc: new Float64Array(N), rd: new Float64Array(N), rcp: new Float64Array(N), rdp: new Float64Array(N), rlam: new Float64Array(N), shift: new Float64Array(N),
   };
 }
 
@@ -193,50 +194,38 @@ function makeWork() {
 // All 126 rows at once with the inner loop across rows, so the 126 tridiagonal recurrences run side by side.
 // Work arrays are laid out [link q][row j].
 function projectRows(x, y, z, w) {
-  const {ex, ey, ez, cp, dp, lam} = w, L = N - 1, R = NFREE;
-  let worst = 0;
-  // link 0
-  for (let j = 0; j < R; j++) {
-    const a = j * N, dx = x[a + 1] - x[a], dy = y[a + 1] - y[a], dz = z[a + 1] - z[a];
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = 1 / d;
-    ex[j] = dx * r; ey[j] = dy * r; ez[j] = dz * r; dp[j] = d - SPACING; // c_0 parked in dp
-    const e = dp[j] < 0 ? -dp[j] : dp[j]; if (e > worst) worst = e;
-  }
-  // forward: compute link q + 1, then eliminate link q
-  for (let q = 0; q < L; q++) {
-    const o = q * N, o1 = o + N;
-    for (let j = 0; j < R; j++) {
-      const i = o + j;
-      let off = 0;
-      if (q < L - 1) {
-        const a = j * N + q + 1, dx = x[a + 1] - x[a], dy = y[a + 1] - y[a], dz = z[a + 1] - z[a];
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = 1 / d;
-        const fx = dx * r, fy = dy * r, fz = dz * r;
-        ex[o1 + j] = fx; ey[o1 + j] = fy; ez[o1 + j] = fz; const e = d - SPACING; dp[o1 + j] = e;
-        if (e > worst) worst = e; else if (-e > worst) worst = -e;
-        off = -(ex[i] * fx + ey[i] * fy + ez[i] * fz);
-      }
-      // den = 2 - off_{q-1} cp_{q-1}; off_{q-1} was stored in lam[i - N] on the previous q
-      const pOff = q > 0 ? lam[i - N] : 0, pCp = q > 0 ? cp[i - N] : 0, pDp = q > 0 ? dp[i - N] : 0;
-      const den = 2 - pOff * pCp;
-      cp[i] = off / den;
-      dp[i] = (dp[i] - pOff * pDp) / den;
-      lam[i] = off;
+  // one row at a time; the recurrence carries the previous link in locals and the work arrays are one row long
+  const ex = w.rx, ey = w.ry, ez = w.rz, cp = w.rc, dp = w.rd, L = N - 1;
+  for (let j = 0; j < NFREE; j++) {
+    const a0 = j * N;
+    let dx = x[a0 + 1] - x[a0], dy = y[a0 + 1] - y[a0], dz = z[a0 + 1] - z[a0];
+    let d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = 1 / d;
+    let px = dx * r, py = dy * r, pz = dz * r, pdp = d - SPACING;
+    ex[0] = px; ey[0] = py; ez[0] = pz;
+    let pOff = 0, pCp = 0, pDpE = 0;
+    for (let q = 0; q < L - 1; q++) {
+      const a = a0 + q + 1;
+      dx = x[a + 1] - x[a]; dy = y[a + 1] - y[a]; dz = z[a + 1] - z[a];
+      d = Math.sqrt(dx * dx + dy * dy + dz * dz); r = 1 / d;
+      const fx = dx * r, fy = dy * r, fz = dz * r, e = d - SPACING;
+      ex[q + 1] = fx; ey[q + 1] = fy; ez[q + 1] = fz;
+      const off = -(px * fx + py * fy + pz * fz);
+      let c, dd;
+      if (q === 0) { c = off / 2; dd = pdp / 2; }
+      else { const den = 2 - pOff * pCp; c = off / den; dd = (pdp - pOff * pDpE) / den; }
+      cp[q] = c; dp[q] = dd;
+      pOff = off; pCp = c; pDpE = dd; px = fx; py = fy; pz = fz; pdp = e;
     }
-  }
-  // back substitution and update: point q + 1 moves by e_{q+1} lam_{q+1} - e_q lam_q
-  for (let q = L - 1; q >= 0; q--) {
-    const o = q * N;
-    for (let j = 0; j < R; j++) {
-      const i = o + j, b = j * N + q + 1;
-      let nx = 0, ny = 0, nz = 0, l;
-      if (q < L - 1) { const ln = dp[i + N]; l = dp[i] - cp[i] * ln; nx = ex[i + N] * ln; ny = ey[i + N] * ln; nz = ez[i + N] * ln; } else l = dp[i];
-      dp[i] = l;
-      x[b] += nx - ex[i] * l; y[b] += ny - ey[i] * l; z[b] += nz - ez[i] * l;
+    let ln;
+    { const den = 2 - pOff * pCp; ln = (pdp - pOff * pDpE) / den; }
+    { const b = a0 + L, q = L - 1; x[b] += 0 - ex[q] * ln; y[b] += 0 - ey[q] * ln; z[b] += 0 - ez[q] * ln; }
+    for (let q = L - 2; q >= 0; q--) {
+      const b = a0 + q + 1, l = dp[q] - cp[q] * ln;
+      x[b] += ex[q + 1] * ln - ex[q] * l; y[b] += ey[q + 1] * ln - ey[q] * l; z[b] += ez[q + 1] * ln - ez[q] * l;
+      ln = l;
     }
+    x[a0] += ex[0] * ln; y[a0] += ey[0] * ln; z[a0] += ez[0] * ln;
   }
-  for (let j = 0; j < R; j++) { const a = j * N, l = dp[j]; x[a] += ex[j] * l; y[a] += ey[j] * l; z[a] += ez[j] * l; }
-  return worst;
 }
 
 // Exact top-down column pass: each point one rest length below the point above it.
@@ -254,37 +243,38 @@ function columnsTopDown(x, y, z) {
 // Every column to its rest lengths: one mass-weighted Newton step, all 128 columns at once (inner loop across columns,
 // contiguous in memory). Link t joins row NFREE - t (above) to row NFREE - t - 1; the top point of link 0 is pinned.
 function columnsNewton(x, y, z, w) {
-  const {ex, ey, ez, c, cp, dp} = w, L = NFREE;
+  // one column at a time, work arrays one column long; link t joins row NFREE - t (up) to row NFREE - t - 1 (lo)
+  const ex = w.rx, ey = w.ry, ez = w.rz, cp = w.rc, dp = w.rd, L = NFREE;
   let worst = 0;
-  for (let t = 0; t < L; t++) {
-    const up = (NFREE - t) * N, lo = up - N, o = t * N;
-    for (let k = 0; k < N; k++) {
-      const dx = x[lo + k] - x[up + k], dy = y[lo + k] - y[up + k], dz = z[lo + k] - z[up + k];
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = 1 / d;
-      ex[o + k] = dx * r; ey[o + k] = dy * r; ez[o + k] = dz * r; const e = d - SPACING; c[o + k] = e;
+  for (let k = 0; k < N; k++) {
+    let up = NFREE * N + k, lo = up - N;
+    let dx = x[lo] - x[up], dy = y[lo] - y[up], dz = z[lo] - z[up];
+    let d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = 1 / d;
+    let px = dx * r, py = dy * r, pz = dz * r, e = d - SPACING;
+    if (e > worst) worst = e; else if (-e > worst) worst = -e;
+    ex[0] = px; ey[0] = py; ez[0] = pz;
+    let pc = e, prevOff = 0, pCp = 0, pDp = 0;
+    for (let t = 0; t < L - 1; t++) {
+      up = lo; lo = up - N;
+      dx = x[lo] - x[up]; dy = y[lo] - y[up]; dz = z[lo] - z[up];
+      d = Math.sqrt(dx * dx + dy * dy + dz * dz); r = 1 / d;
+      const fx = dx * r, fy = dy * r, fz = dz * r; e = d - SPACING;
       if (e > worst) worst = e; else if (-e > worst) worst = -e;
+      ex[t + 1] = fx; ey[t + 1] = fy; ez[t + 1] = fz;
+      const off = -(px * fx + py * fy + pz * fz);
+      let c, dd;
+      if (t === 0) { c = off / 1; dd = (pc - 0) / 1; }
+      else { const den = 2 - prevOff * pCp; c = off / den; dd = (pc - prevOff * pDp) / den; }
+      cp[t] = c; dp[t] = dd;
+      prevOff = off; pCp = c; pDp = dd; px = fx; py = fy; pz = fz; pc = e;
     }
-  }
-  for (let t = 0; t < L; t++) {
-    const o = t * N, diag = t === 0 ? 1 : 2;
-    for (let k = 0; k < N; k++) {
-      const i = o + k;
-      const off = t < L - 1 ? -(ex[i] * ex[i + N] + ey[i] * ey[i + N] + ez[i] * ez[i + N]) : 0;
-      const prevOff = t > 0 ? -(ex[i - N] * ex[i] + ey[i - N] * ey[i] + ez[i - N] * ez[i]) : 0;
-      const den = t > 0 ? diag - prevOff * cp[i - N] : diag;
-      cp[i] = off / den;
-      dp[i] = (c[i] - (t > 0 ? prevOff * dp[i - N] : 0)) / den;
-    }
-  }
-  // back substitution in place in dp (dp becomes lambda), then move each lower point
-  for (let t = L - 2; t >= 0; t--) { const o = t * N; for (let k = 0; k < N; k++) dp[o + k] -= cp[o + k] * dp[o + k + N]; }
-  for (let t = 0; t < L; t++) {
-    const o = t * N, lo = (NFREE - t - 1) * N, up = lo + N;
-    for (let k = 0; k < N; k++) {
-      const i = o + k, l = dp[i];
-      // link t pulls its upper point toward the lower (unless pinned) and the lower toward the upper
-      if (t > 0) { x[up + k] += ex[i] * l; y[up + k] += ey[i] * l; z[up + k] += ez[i] * l; }
-      x[lo + k] -= ex[i] * l; y[lo + k] -= ey[i] * l; z[lo + k] -= ez[i] * l;
+    let ln;
+    { const den = 2 - prevOff * pCp; ln = (pc - prevOff * pDp) / den; }
+    x[k] -= ex[L - 1] * ln; y[k] -= ey[L - 1] * ln; z[k] -= ez[L - 1] * ln;
+    for (let t = L - 2; t >= 0; t--) {
+      const g = (NFREE - t - 1) * N + k, l = dp[t] - cp[t] * ln;
+      x[g] = x[g] - ex[t] * l + ex[t + 1] * ln; y[g] = y[g] - ey[t] * l + ey[t + 1] * ln; z[g] = z[g] - ez[t] * l + ez[t + 1] * ln;
+      ln = l;
     }
   }
   return worst;
@@ -293,18 +283,25 @@ function columnsNewton(x, y, z, w) {
 // Bias shear over the chain of rows. sigma_j: mean offset along the row of row j's points from the points above them.
 function rowShear(x, y, z, w, shearLength) {
   const {tX, tY, tZ, sig, rcp, rdp, rlam, shift} = w;
-  for (let j = 0; j <= NFREE; j++) {
-    const row = j * N;
-    for (let k = 0; k < N; k++) {
-      const a = row + (k > 0 ? k - 1 : 0), b = row + (k < N - 1 ? k + 1 : N - 1);
-      // rows are held at rest length, so the chord over two links (one at the ends) is 2 (1) spacings long
-      const r = k > 0 && k < N - 1 ? 0.5 / SPACING : 1 / SPACING;
-      tX[row + k] = (x[b] - x[a]) * r; tY[row + k] = (y[b] - y[a]) * r; tZ[row + k] = (z[b] - z[a]) * r;
-    }
-  }
+  const rEnd = 1 / SPACING, rMid = 0.5 / SPACING;
   for (let j = 0; j < NFREE; j++) {
+    const row = j * N;
     let s = 0;
-    for (let k = 0, i = j * N; k < N; k++, i++) s += (x[i] - x[i + N]) * tX[i] + (y[i] - y[i + N]) * tY[i] + (z[i] - z[i + N]) * tZ[i];
+    {
+      const i = row, tx = (x[i + 1] - x[i]) * rEnd, ty = (y[i + 1] - y[i]) * rEnd, tz = (z[i + 1] - z[i]) * rEnd;
+      tX[i] = tx; tY[i] = ty; tZ[i] = tz;
+      s += (x[i] - x[i + N]) * tx + (y[i] - y[i + N]) * ty + (z[i] - z[i + N]) * tz;
+    }
+    for (let i = row + 1; i < row + N - 1; i++) {
+      const tx = (x[i + 1] - x[i - 1]) * rMid, ty = (y[i + 1] - y[i - 1]) * rMid, tz = (z[i + 1] - z[i - 1]) * rMid;
+      tX[i] = tx; tY[i] = ty; tZ[i] = tz;
+      s += (x[i] - x[i + N]) * tx + (y[i] - y[i + N]) * ty + (z[i] - z[i + N]) * tz;
+    }
+    {
+      const i = row + N - 1, tx = (x[i] - x[i - 1]) * rEnd, ty = (y[i] - y[i - 1]) * rEnd, tz = (z[i] - z[i - 1]) * rEnd;
+      tX[i] = tx; tY[i] = ty; tZ[i] = tz;
+      s += (x[i] - x[i + N]) * tx + (y[i] - y[i + N]) * ty + (z[i] - z[i + N]) * tz;
+    }
     sig[j] = s / N;
   }
   // XPBD: (A + alpha) lambda = -sigma; A = J W J^T, W = 1/N per row slide; the row under the pinned row has one neighbour.
@@ -420,44 +417,50 @@ function makeBending(stiff, tauOf) {
         x[r + k] -= l1 * x[r1 + k] + l2 * x[r2 + k]; y[r + k] -= l1 * y[r1 + k] + l2 * y[r2 + k]; z[r + k] -= l1 * z[r1 + k] + l2 * z[r2 + k];
       }
     }
-    for (let i = 0; i < M; i++) { const r = (M - 1 - i) * N, o = i * N; for (let k = 0; k < N; k++) { const d = CID[o + k]; x[r + k] *= d; y[r + k] *= d; z[r + k] *= d; } }
-    { const r = N, r1 = 0, o = (M - 2) * N; for (let k = 0; k < N; k++) { const l1 = CL1[o + k]; x[r + k] -= l1 * x[r1 + k]; y[r + k] -= l1 * y[r1 + k]; z[r + k] -= l1 * z[r1 + k]; } }
+    { const o = (M - 1) * N; for (let k = 0; k < N; k++) { const d = CID[o + k]; x[k] *= d; y[k] *= d; z[k] *= d; } }
+    { const r = N, o = (M - 2) * N; for (let k = 0; k < N; k++) { const d = CID[o + k], l1 = CL1[o + k]; x[r + k] = x[r + k] * d - l1 * x[k]; y[r + k] = y[r + k] * d - l1 * y[k]; z[r + k] = z[r + k] * d - l1 * z[k]; } }
     for (let i = M - 3; i >= 0; i--) {
       const r = (M - 1 - i) * N, r1 = r - N, r2 = r1 - N, o = i * N;
       for (let k = 0; k < N; k++) {
-        const l1 = CL1[o + k], l2 = CL2[o + k];
-        x[r + k] -= l1 * x[r1 + k] + l2 * x[r2 + k]; y[r + k] -= l1 * y[r1 + k] + l2 * y[r2 + k]; z[r + k] -= l1 * z[r1 + k] + l2 * z[r2 + k];
+        const d = CID[o + k], l1 = CL1[o + k], l2 = CL2[o + k];
+        x[r + k] = x[r + k] * d - (l1 * x[r1 + k] + l2 * x[r2 + k]); y[r + k] = y[r + k] * d - (l1 * y[r1 + k] + l2 * y[r2 + k]); z[r + k] = z[r + k] * d - (l1 * z[r1 + k] + l2 * z[r2 + k]);
       }
     }
   }
   // All free rows at once, inner loop across rows (independent recurrences side by side).
   function solveRows3(x, y, z) {
-    for (let j = 0; j < M; j++) { const g = j * N + 1, l1 = RL1[g - 1]; x[g] -= l1 * x[g - 1]; y[g] -= l1 * y[g - 1]; z[g] -= l1 * z[g - 1]; }
-    for (let i = 2; i < N; i++) for (let j = 0; j < M; j++) {
-      const g = j * N + i, l1 = RL1[g - 1], l2 = RL2[g - 2];
-      x[g] -= l1 * x[g - 1] + l2 * x[g - 2]; y[g] -= l1 * y[g - 1] + l2 * y[g - 2]; z[g] -= l1 * z[g - 1] + l2 * z[g - 2];
+    // one row at a time; the two previous values of each coordinate stay in locals
+    for (let j = 0; j < M; j++) {
+      const o = j * N;
+      let x2 = x[o], y2 = y[o], z2 = z[o];
+      let x1, y1, z1;
+      { const g = o + 1, l1 = RL1[o]; x1 = x[g] - l1 * x2; y1 = y[g] - l1 * y2; z1 = z[g] - l1 * z2; x[g] = x1; y[g] = y1; z[g] = z1; }
+      for (let g = o + 2; g < o + N; g++) {
+        const l1 = RL1[g - 1], l2 = RL2[g - 2];
+        const xv = x[g] - (l1 * x1 + l2 * x2), yv = y[g] - (l1 * y1 + l2 * y2), zv = z[g] - (l1 * z1 + l2 * z2);
+        x[g] = xv; y[g] = yv; z[g] = zv; x2 = x1; y2 = y1; z2 = z1; x1 = xv; y1 = yv; z1 = zv;
+      }
+      { const g = o + N - 1, d = RID[g]; x2 = x[g] * d; y2 = y[g] * d; z2 = z[g] * d; x[g] = x2; y[g] = y2; z[g] = z2; }
+      { const g = o + N - 2, d = RID[g], l1 = RL1[g]; x1 = x[g] * d - l1 * x2; y1 = y[g] * d - l1 * y2; z1 = z[g] * d - l1 * z2; x[g] = x1; y[g] = y1; z[g] = z1; }
+      for (let g = o + N - 3; g >= o; g--) {
+        const d = RID[g], l1 = RL1[g], l2 = RL2[g];
+        const xv = x[g] * d - (l1 * x1 + l2 * x2), yv = y[g] * d - (l1 * y1 + l2 * y2), zv = z[g] * d - (l1 * z1 + l2 * z2);
+        x[g] = xv; y[g] = yv; z[g] = zv; x2 = x1; y2 = y1; z2 = z1; x1 = xv; y1 = yv; z1 = zv;
+      }
     }
-    for (let g = 0; g < M * N; g++) { const d = RID[g]; x[g] *= d; y[g] *= d; z[g] *= d; }
-    for (let j = 0; j < M; j++) { const g = j * N + N - 2, l1 = RL1[g]; x[g] -= l1 * x[g + 1]; y[g] -= l1 * y[g + 1]; z[g] -= l1 * z[g + 1]; }
-    for (let i = N - 3; i >= 0; i--) for (let j = 0; j < M; j++) {
-      const g = j * N + i, l1 = RL1[g], l2 = RL2[g];
-      x[g] -= l1 * x[g + 1] + l2 * x[g + 2]; y[g] -= l1 * y[g + 1] + l2 * y[g + 2]; z[g] -= l1 * z[g + 1] + l2 * z[g + 2];
-    }
-  }
-  function solveRows1(v) {
-    for (let j = 0; j < M; j++) { const g = j * N + 1; v[g] -= RL1[g - 1] * v[g - 1]; }
-    for (let i = 2; i < N; i++) for (let j = 0; j < M; j++) { const g = j * N + i; v[g] -= RL1[g - 1] * v[g - 1] + RL2[g - 2] * v[g - 2]; }
-    for (let g = 0; g < M * N; g++) v[g] *= RID[g];
-    for (let j = 0; j < M; j++) { const g = j * N + N - 2; v[g] -= RL1[g] * v[g + 1]; }
-    for (let i = N - 3; i >= 0; i--) for (let j = 0; j < M; j++) { const g = j * N + i; v[g] -= RL1[g] * v[g + 1] + RL2[g] * v[g + 2]; }
   }
   function solve(x, y, z) { solveColumns3(x, y, z); solveRows3(x, y, z); }
   // Response of the solve to a unit push at point c (pinned rows stay 0): one column, then every row. The last answer
   // is kept until the factors change, since a held tip asks for the same point frame after frame.
   const gtmp = new Float64Array(NN);
-  let lastC = -1, lastScale = -1;
-  function green(c, out) {
-    if (c === lastC && scale === lastScale) return;
+  const slots = [{c: -1, scale: -1, v: new Float64Array(NN)}, {c: -1, scale: -1, v: new Float64Array(NN)}];
+  // Returns the response to a push at c. The last two answers are kept until the factors change: a held tip's deepest
+  // point often alternates between two neighbours.
+  function green(c) {
+    if (slots[0].c === c && slots[0].scale === scale) return slots[0].v;
+    if (slots[1].c === c && slots[1].scale === scale) { const s = slots[1]; slots[1] = slots[0]; slots[0] = s; return s.v; }
+    const slot = slots[1]; slots[1] = slots[0]; slots[0] = slot;
+    const out = slot.v;
     out.fill(0); out[c] = 1;
     // the single column, strided
     const k = c % N, i0 = M - 1 - ((c - k) / N);
@@ -466,8 +469,19 @@ function makeBending(stiff, tauOf) {
     for (let i = 0; i < M; i++) gtmp[i] *= CID[i * N + k];
     for (let i = M - 2; i >= 0; i--) gtmp[i] -= CL1[i * N + k] * gtmp[i + 1] + (i + 2 < M ? CL2[i * N + k] * gtmp[i + 2] : 0);
     for (let i = 0; i < M; i++) out[(M - 1 - i) * N + k] = gtmp[i];
-    solveRows1(out);
-    lastC = c; lastScale = scale;
+    // Each row holds one value, at column k, and +0 elsewhere. The forward sweep leaves every entry left of k as it is
+    // (+0 stays +0, the value at k minus a signed zero is itself), so it starts at k + 1. A zero at k takes the full path.
+    for (let j = 0; j < M; j++) {
+      const o = j * N, v = out[o + k];
+      let i = v === 0 ? 1 : k + 1;
+      if (i === 1) { out[o + 1] -= RL1[o] * out[o]; i = 2; }
+      for (let g = o + i; g < o + N; g++) out[g] -= RL1[g - 1] * out[g - 1] + RL2[g - 2] * out[g - 2];
+      out[o + N - 1] *= RID[o + N - 1];
+      { const g = o + N - 2; out[g] = out[g] * RID[g] - RL1[g] * out[g + 1]; }
+      for (let g = o + N - 3; g >= o; g--) out[g] = out[g] * RID[g] - (RL1[g] * out[g + 1] + RL2[g] * out[g + 2]);
+    }
+    slot.c = c; slot.scale = scale;
+    return out;
   }
   return {refactor, solve, green};
 }
