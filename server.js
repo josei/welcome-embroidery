@@ -16,6 +16,7 @@ import {initialDocument,compile,encode,applyOperations,validateDocument,importSt
 import {renderStitches,renderDesign} from './server-render.js';
 import {LIMITS,str,bounded} from './input-limits.js';
 import {SERVED_NAME,exportRetentionDays,isExpiredExport,startExportSweep} from './server-artifacts.js';
+import {SERVER_API,DEFAULT_UPDATE_URL,checkForEditorUpdate} from './server-updates.js';
 
 // Settings come from WELCOME_* environment variables.
 // WELCOME_TRUST_PROXY=1: read the client address from cf-connecting-ip / x-forwarded-for.
@@ -176,3 +177,4 @@ const server=http.createServer(async(req,res)=>{try{
  }catch(error){if(!res.headersSent){res.writeHead(error instanceof SyntaxError?400:500,{'content-type':'application/json'});res.end(JSON.stringify({error:error.message}));}else res.destroy(error);}});
 if(process.env.WELCOME_DESKTOP==='1')process.stdin.resume().on('end',()=>process.exit(0));
 const port=Number(process.env.PORT||8787),host=process.env.HOST||'127.0.0.1';server.listen(port,host,()=>console.log(`Welcome listening on http://${host}:${port} (MCP POST /mcp/<session-token>${anonymousAllowed?' and anonymous /mcp (WELCOME_ANONYMOUS_MCP=1)':''}, JSON response mode)`));
+if(process.env.WELCOME_DESKTOP==='1'&&process.env.WELCOME_SHELL_VERSION){const updateUrl=process.env.WELCOME_UPDATE_URL??DEFAULT_UPDATE_URL;checkForEditorUpdate({dataDir,shellVersion:process.env.WELCOME_SHELL_VERSION,serverApi:SERVER_API,manifestUrl:updateUrl||null}).catch(()=>{});}

@@ -4,6 +4,8 @@ execFileSync(process.execPath,['scripts/build-static.mjs'],{stdio:'inherit'});
 await fs.rm('_site',{recursive:true,force:true});
 await fs.cp('site','_site',{recursive:true});
 await fs.cp('dist','_site/app',{recursive:true});
+// The desktop app's update bundle (tarball and manifest) is published beside the web editor.
+execFileSync(process.execPath,['scripts/build-desktop-bundle.mjs','_site/app-update'],{stdio:'inherit'});
 await fs.mkdir('_site/assets',{recursive:true});
 await fs.copyFile('design/progress/public-preview.png','_site/assets/editor.png');
 await fs.writeFile('_site/.nojekyll','');

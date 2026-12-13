@@ -157,15 +157,76 @@ fn pick_port() -> Option<u16> {
     Some(port)
 }
 
-fn start_server(node: &PathBuf, dir: &PathBuf, data: &PathBuf, port: u16) -> Option<Child> {
+/// Asks the server script which editor bundle to serve: the newest verified one this shell can run, else the bundled
+/// one. Returns None when the script cannot answer, which means the bundled editor is used.
+fn select_web_root(node: &PathBuf, dir: &PathBuf, data: &PathBuf, bundled: &PathBuf, version: &str) -> Option<PathBuf> {
+    let out = Command::new(node)
+        .arg("server-updates.js")
+        .arg("select")
+        .arg(data)
+        .arg(bundled)
+        .current_dir(dir)
+        .env("WELCOME_SHELL_VERSION", version)
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8(out.stdout).ok()?;
+    let root = PathBuf::from(text.trim());
+    if root.join("index.html").is_file() { Some(root) } else { None }
+}
+
+/// Chooses the editor root to serve. Each candidate is tried in order with `start`; a candidate that does not start
+/// is passed to `discard` and the next one is tried. The bundled root is the last option. Returns the started value
+/// and the root it belongs to, or None when even the bundled root does not start.
+fn serve_first_started<T>(
+    candidates: &[PathBuf],
+    bundled: &PathBuf,
+    mut start: impl FnMut(&PathBuf) -> Option<T>,
+    mut discard: impl FnMut(&PathBuf),
+) -> Option<(T, PathBuf)> {
+    for candidate in candidates {
+        if let Some(started) = start(candidate) {
+            return Some((started, candidate.clone()));
+        }
+        discard(candidate);
+    }
+    start(bundled).map(|started| (started, bundled.clone()))
+}
+
+/// Starts the server on the chosen editor bundle, falling back as `serve_first_started` describes.
+fn start_with_fallback(node: &PathBuf, dir: &PathBuf, data: &PathBuf, port: u16, bundled: &PathBuf, version: &str) -> Option<(Child, PathBuf)> {
+    let candidates: Vec<PathBuf> = select_web_root(node, dir, data, bundled, version).into_iter().collect();
+    serve_first_started(
+        &candidates,
+        bundled,
+        |root| start_server(node, dir, data, port, root, version),
+        |root| {
+            let _ = Command::new(node)
+                .arg("server-updates.js")
+                .arg("discard")
+                .arg(data)
+                .arg(root)
+                .current_dir(dir)
+                .stderr(Stdio::null())
+                .status();
+        },
+    )
+}
+
+fn start_server(node: &PathBuf, dir: &PathBuf, data: &PathBuf, port: u16, root: &PathBuf, version: &str) -> Option<Child> {
     std::fs::create_dir_all(data).ok()?;
     let mut child = Command::new(node)
         .arg("server.js")
         .current_dir(dir)
         .env("PORT", port.to_string())
         .env("HOST", "127.0.0.1")
-        .env("DATA_DIR", data)
+        .env("WELCOME_DATA_DIR", data)
         .env("WELCOME_DESKTOP", "1")
+        .env("WELCOME_SHELL_VERSION", version)
+        .env("WELCOME_DIST_DIR", root)
         .stdin(Stdio::piped())
         .spawn()
         .ok()?;
@@ -204,12 +265,16 @@ fn main() {
             let node_name = if cfg!(windows) { "node.exe" } else { "node" };
             let bundled_node = dir.join("runtime").join(node_name);
             let node = if bundled_node.exists() { bundled_node } else { PathBuf::from(node_name) };
+            let version = env!("CARGO_PKG_VERSION");
+            let bundled_root = dir.join("dist");
             let started = match pick_port() {
-                Some(port) if dir.join("server.js").exists() => start_server(&node, &dir, &data, port).map(|child| (child, port)),
+                Some(port) if dir.join("server.js").exists() => {
+                    start_with_fallback(&node, &dir, &data, port, &bundled_root, version).map(|(child, root)| (child, port, root))
+                }
                 _ => None,
             };
             let url = match started {
-                Some((child, port)) => {
+                Some((child, port, _root)) => {
                     *app.state::<LocalServer>().0.lock().unwrap() = Some(child);
                     WebviewUrl::External(format!("http://127.0.0.1:{port}/").parse::<tauri::Url>()?)
                 }
@@ -244,7 +309,64 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{close_outcome, needs_prompt, CloseOutcome};
+    use super::{close_outcome, needs_prompt, serve_first_started, CloseOutcome};
+    use std::path::PathBuf;
+
+    fn bundle(name: &str) -> PathBuf {
+        PathBuf::from(format!("/data/editor-updates/{name}"))
+    }
+
+    #[test]
+    fn selected_bundle_is_served_when_it_starts() {
+        let bundled = PathBuf::from("/app/dist");
+        let candidates = vec![bundle("new")];
+        let served = serve_first_started(&candidates, &bundled, |_| Some(1), |_| panic!("nothing to discard"));
+        assert_eq!(served, Some((1, bundle("new"))));
+    }
+
+    #[test]
+    fn failed_bundle_is_discarded_and_the_next_one_is_tried() {
+        let bundled = PathBuf::from("/app/dist");
+        let candidates = vec![bundle("broken"), bundle("older")];
+        let mut discarded = Vec::new();
+        let served = serve_first_started(
+            &candidates,
+            &bundled,
+            |root| if *root == bundle("older") { Some(2) } else { None },
+            |root| discarded.push(root.clone()),
+        );
+        assert_eq!(served, Some((2, bundle("older"))));
+        assert_eq!(discarded, vec![bundle("broken")]);
+    }
+
+    #[test]
+    fn all_candidates_failing_serves_the_bundled_editor() {
+        let bundled = PathBuf::from("/app/dist");
+        let candidates = vec![bundle("broken"), bundle("also-broken")];
+        let mut discarded = Vec::new();
+        let served = serve_first_started(
+            &candidates,
+            &bundled,
+            |root| if *root == bundled { Some(3) } else { None },
+            |root| discarded.push(root.clone()),
+        );
+        assert_eq!(served, Some((3, bundled.clone())));
+        assert_eq!(discarded, candidates);
+    }
+
+    #[test]
+    fn bundled_editor_is_served_when_there_are_no_candidates() {
+        let bundled = PathBuf::from("/app/dist");
+        let served = serve_first_started(&[], &bundled, |_| Some(4), |_| panic!("nothing to discard"));
+        assert_eq!(served, Some((4, bundled.clone())));
+    }
+
+    #[test]
+    fn nothing_is_served_when_the_bundled_editor_does_not_start() {
+        let bundled = PathBuf::from("/app/dist");
+        let served: Option<(u8, PathBuf)> = serve_first_started(&[], &bundled, |_| None, |_| {});
+        assert_eq!(served, None);
+    }
 
     #[test]
     fn clean_document_closes_without_a_prompt() {
