@@ -1,7 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloth, clothIndices, CLOTH_RIM} from '../src/clothSim.js';
-import {createTensaCloth, createSueltaCloth} from '../src/clothSurface.js';
+import {createTensaCloth, createSueltaCloth, clothForMode} from '../src/clothSurface.js';
+
+test('the default drape mode is the flat Tensa cloth, and Suelta selects the hanging sheet', () => {
+  assert.equal(clothForMode(), createTensaCloth);
+  assert.equal(clothForMode('tensa'), createTensaCloth);
+  assert.equal(clothForMode('suelta'), createSueltaCloth);
+});
 
 const hoop = {hoopW: 110, hoopH: 110};
 // One stitch segment per 8 numbers: start x, y, then end x, y, and the rest of the piece's fields.
@@ -114,4 +120,46 @@ test('thread ends on the hanging cloth follow the sheet in 3D, and match the fla
   assert.equal(points.length, 2 * 2 * 3);
   // Before any fall, the sheet is flat, so each end's height is zero.
   for (let q = 2; q < points.length; q += 3) assert.ok(Math.abs(points[q]) < 1e-6);
+});
+
+// The hanging cloth through the preview's own interface: step, then the same vertex upload the preview does each frame.
+// Timing is wall-clock, so it runs on a quiet machine; the load average is printed with the figures. The first ten
+// frames are the engine warming up (Node compiles the solver as it first runs) and are reported but not budgeted.
+test('the hanging cloth falls through its interface with a bow, stretch under 1 % and a frame under 4 ms', async () => {
+  const os = await import('node:os');
+  const surface = createSueltaCloth(hoop);
+  surface.setThreadDensity(sheetSegments);
+  const out = new Float32Array(surface.count * 6);
+  const rest = 130 / 127;
+  const times = [];
+  let worstStretch = 0;
+  for (let f = 0; f < 600; f++) {
+    const start = performance.now();
+    surface.step(FRAME);
+    surface.vertices(out);
+    times.push(performance.now() - start);
+    if (f < 360) {
+      for (let j = 0; j < 128; j++) for (let k = 0; k < 128; k++) {
+        const i = (j * 128 + k) * 6;
+        if (k < 127) worstStretch = Math.max(worstStretch, Math.abs(Math.hypot(out[i + 6] - out[i], out[i + 7] - out[i + 1], out[i + 8] - out[i + 2]) / rest - 1));
+        if (j < 127) worstStretch = Math.max(worstStretch, Math.abs(Math.hypot(out[i + 768] - out[i], out[i + 769] - out[i + 1], out[i + 770] - out[i + 2]) / rest - 1));
+      }
+    }
+  }
+  assert.ok(worstStretch < 0.01, `worst stretch ${worstStretch}`);
+  // Silhouette: the middle column's (y, z) against the chord from its top to its hem. A real fold bows off the chord.
+  const column = (row) => (row * 128 + 64) * 6;
+  const top = column(127), hem = column(0);
+  let bow = 0;
+  for (let row = 1; row < 127; row++) {
+    const t = (out[column(row) + 2] - out[hem + 2]) / (out[top + 2] - out[hem + 2]);
+    const cy = out[hem + 1] + (out[top + 1] - out[hem + 1]) * t;
+    bow = Math.max(bow, Math.abs(out[column(row) + 1] - cy));
+  }
+  assert.ok(bow > 1, `bow ${bow}`);
+  const steady = times.slice(10).sort((a, b) => a - b);
+  const mean = steady.reduce((a, b) => a + b, 0) / steady.length;
+  const p95 = steady[Math.floor(steady.length * 0.95)];
+  console.log(`hanging cloth, frames 10-600: step + vertices mean ${mean.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms, load ${os.loadavg()[0].toFixed(2)}`);
+  assert.ok(p95 < 4, `p95 ${p95} ms`);
 });

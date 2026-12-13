@@ -49,6 +49,15 @@ export function createTensaCloth({hoopW, hoopH}) {
   };
 }
 
+/**
+ * The cloth for a drape mode: 'tensa' is the flat hoop cloth, 'suelta' the hanging sheet. Defaults to 'tensa'.
+ * @param {'tensa' | 'suelta'} [mode]
+ * @returns {(size: {hoopW: number, hoopH: number}) => ClothSurface}
+ */
+export function clothForMode(mode = 'tensa') {
+  return mode === 'suelta' ? createSueltaCloth : createTensaCloth;
+}
+
 // The hanging sheet (Suelta): the 3D solver in clothDrape.js, seen through the same interface. Its grid is fixed at
 // 130 mm square, centred on the hoop, so it covers hoops up to 110 mm; thread outside it lies flat at zero height.
 const SUELTA_SHEET_MM = 130;
