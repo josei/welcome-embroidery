@@ -41,9 +41,10 @@ function subscribePhone(onChange: () => void) {
   return () => query.removeEventListener('change', onChange);
 }
 
-/** The phone Menu shows at phone widths and on a landscape phone (height 500 px or less, up to 900 px wide, such as
- * 844x390). Layers and Properties keep the 600 px breakpoint above. */
-const PHONE_MENU_QUERY = '(max-width: 600px), (max-height: 500px) and (max-width: 900px)';
+/** The phone Menu shows at phone widths and on a landscape phone (height 500 px or less, up to 1000 px wide, such as
+ * 844x390 or 932x430). The width matches the landscape phone query in tabletLayoutState. Layers and Properties keep the
+ * 600 px breakpoint above. */
+const PHONE_MENU_QUERY = '(max-width: 600px), (max-height: 500px) and (max-width: 1000px)';
 function subscribePhoneMenu(onChange: () => void) {
   const query = window.matchMedia(PHONE_MENU_QUERY);
   query.addEventListener('change', onChange);

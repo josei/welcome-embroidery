@@ -14,7 +14,7 @@ async function expandMenuGroups(page){
 // full-height sheet with a Command palette search field and five groups (File, Edit, Arrange, View, Settings and Help). Each row has an icon
 // and a short label that stays on one line in English and Spanish, and each row is at least 44 px tall. The sheet scrolls inside
 // itself; the page does not scroll.
-const SIZES=[[390,844],[844,390]];
+const SIZES=[[390,844],[844,390],[932,430],[915,412]];
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
