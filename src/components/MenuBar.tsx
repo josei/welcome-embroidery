@@ -28,13 +28,14 @@ import {snapObjActions, snapObjState} from '../snapObjState.js';
 import {statusActions, statusState} from '../statusState.js';
 import {openExportDialog} from '../exportCommands';
 import {setSettingsOpen} from '../settingsState';
+import {setShortcutsOpen} from '../shortcutsState';
 import {agentLinkState} from '../agentLinkState';
 import {viewActions, viewMode} from '../viewMode.js';
 import {documentState, documentNow} from '../documentState.js';
 import {saveState} from '../saveState.js';
 import {saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../saveMark.js';
 import {menuReason, NEEDS_ONE, NEEDS_TWO, NEEDS_THREE} from '../menuReasons.js';
-import {useTabletBar} from '../tabletLayoutState.js';
+import {useTabletBar, useWideLandscapeTablet} from '../tabletLayoutState.js';
 import {useLandscapeRail} from './ContextBar';
 
 // The menu bar's dropdowns. Each item runs the same command as its toolbar button, context-menu row or keyboard shortcut,
@@ -412,8 +413,12 @@ export function PhoneMenu() {
  const photoInput = useRef<HTMLInputElement>(null);
  const tablet = useTabletBar();
  const phone = usePhoneWidth();
+ const wideLandscape = useWideLandscapeTablet();
+ // A tablet's bar carries Undo, Redo, Save, Export, the view switch and (in the wide landscape window) New, Open and Import, so the
+ // Menu lists each of them only where the bar does not. Each command has one route on the screen.
  const edit = useEditRows()
   .filter((r): r is Entry => typeof r === 'object' && 'id' in r && r.id in PHONE_EDIT_ICONS)
+  .filter(r => !(tablet && (r.id === 'menuUndo' || r.id === 'menuRedo')))
   .map(r => ({...r, key: undefined, icon: PHONE_EDIT_ICONS[r.id]}));
  const arrange = useArrangeRows()
   .map(r => typeof r === 'object' && 'id' in r ? {...r, key: undefined, icon: PHONE_ARRANGE_ICONS[r.id]} : r);
@@ -502,12 +507,15 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
   ...issuesRows,
   ...group('File', [
    // The file inputs are hidden in the header; a click on them opens the same pickers as the Open and Import buttons did.
-   {id: 'menuNew', label: t('New'), icon: 'i-new', run: () => newProject()},
-   {id: 'menuOpen', label: t('Open'), icon: 'i-open', run: () => document.getElementById('file')?.click()},
-   {id: 'menuImport', label: t('Import'), icon: 'i-import', run: () => document.getElementById('machineFile')?.click()},
-   ...saveRows().filter((r): r is Entry => typeof r === 'object' && 'id' in r)
+   ...(tablet && wideLandscape ? [] : [
+    {id: 'menuNew', label: t('New'), icon: 'i-new', run: () => newProject()},
+    {id: 'menuOpen', label: t('Open'), icon: 'i-open', run: () => document.getElementById('file')?.click()},
+    {id: 'menuImport', label: t('Import'), icon: 'i-import', run: () => document.getElementById('machineFile')?.click()},
+   ]),
+   // On a tablet Save and Export are in the bar, so only Save As stays here.
+   ...saveRows().filter((r): r is Entry => typeof r === 'object' && 'id' in r && (!tablet || r.id !== 'menuSave'))
     .map(r => ({...r, label: r.id === 'menuSave' ? t('Save') : t('Save As'), icon: r.id === 'menuSave' ? 'i-save' : 'i-save-as', hint: undefined})),
-   {id: 'menuExport', label: t('Export'), icon: 'i-export', run: () => openExportDialog()},
+   ...(tablet ? [] : [{id: 'menuExport', label: t('Export'), icon: 'i-export', run: () => openExportDialog()}]),
   ], {
    // The save status is an indicator on the File heading, not a row: its glyph shows the state and its label gives the sentence.
    icon: saveStatusIcon(saveDoc.dirty, saveMark.savedAt, saveMark.savedFileName),
@@ -524,6 +532,8 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
    {id: 'menuFitHoop', label: t('Fit hoop'), icon: 'i-fit', run: () => zoomActions.fitHoop()},
   ]),
   ...group('Settings and Help', [
+   // The tablet bar has no Help or Settings buttons, so the Menu carries the shortcut sheet and Settings.
+   ...(tablet ? [{id: 'menuKeys', label: t('Keyboard shortcuts'), icon: 'i-keys', run: () => setShortcutsOpen(true)}] : []),
    {id: 'menuSettings', label: t('Settings'), icon: 'i-gear', hint: settingsHint, run: () => setSettingsOpen(true)},
    {id: 'menuMessages', label: t('Messages'), icon: 'i-msg', run: () => toastActions.setLogOpen(true)},
    {id: 'menuHelp', label: t('Help'), icon: 'i-help', run: () => window.open(HELP_URL, '_blank', 'noopener')},

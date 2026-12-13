@@ -12,10 +12,10 @@ export function useTabletPortrait(): boolean {
   return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET_PORTRAIT_QUERY).matches);
 }
 
-// The tablet top bar: a 601-1024 px window that is at least 501 px tall, in either orientation. Its bar is the tablet set
-// (Menu, undo and redo, the view switch, name, status, Save and Export), not the desktop menus. Same window as the tablet
-// block in styles.css.
-const TABLET_BAR_QUERY = '(min-width: 601px) and (max-width: 1024px) and (min-height: 501px)';
+// The tablet top bar: a 601-1100 px window that is at least 501 px tall, in either orientation. Its bar is the tablet set
+// (Menu, undo and redo, the view switch, name, Save and Export), not the desktop menus. Same window as the tablet block in
+// styles.css.
+const TABLET_BAR_QUERY = '(min-width: 601px) and (max-width: 1100px) and (min-height: 501px)';
 function subscribeTabletBar(onChange: () => void) {
   const query = window.matchMedia(TABLET_BAR_QUERY);
   query.addEventListener('change', onChange);
@@ -35,23 +35,43 @@ function subscribeLandscapePhone(listen: () => void) {
   return () => media.removeEventListener('change', listen);
 }
 
-// Up to 1024 px a tablet keeps its view switch in the top bar. Above that the top bar's desktop menus take the room, so the
-// switch sits over the canvas in the canvas-top slot, as it does on the desktop.
-const BAR_SWITCH_QUERY = '(max-width: 1024px)';
-function subscribeBarSwitch(listen: () => void) {
-  const media = window.matchMedia(BAR_SWITCH_QUERY);
+// A tablet carries its view switch in the top bar, so the canvas has none there. Phones and landscape phones keep their own layouts.
+/** Whether the window is a tablet whose view switch sits in the top bar (see useTabletBar). */
+export function useViewSwitchInBar(): boolean {
+  return useTabletBar();
+}
+
+// Phones and landscape phones draw Export as its glyph, a square like the bar's icon buttons. A tablet shows the word.
+const NARROW_QUERY = '(max-width: 1024px)';
+function subscribeNarrow(listen: () => void) {
+  const media = window.matchMedia(NARROW_QUERY);
   media.addEventListener('change', listen);
   return () => media.removeEventListener('change', listen);
 }
 
-/** Whether a tablet-width window (1024 px and narrower) carries its view switch in the top bar. */
-export function useViewSwitchInBar(): boolean {
-  return useSyncExternalStore(subscribeBarSwitch, () => window.matchMedia(BAR_SWITCH_QUERY).matches);
+/** Whether the window is 1024 px wide or narrower (phones and tablets up to 1024 px). */
+export function useNarrowBar(): boolean {
+  return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW_QUERY).matches);
 }
 
-/** Whether Export is drawn as its glyph alone, a square control like the bar's icon buttons (1024 px and narrower). Its name stays in aria-label. */
+/** Whether Export is drawn as its glyph alone (phones and landscape phones). Its name stays in aria-label. */
 export function useGlyphExport(): boolean {
-  return useSyncExternalStore(subscribeBarSwitch, () => window.matchMedia(BAR_SWITCH_QUERY).matches);
+  const tablet = useTabletBar();
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW_QUERY).matches);
+  return narrow && !tablet;
+}
+
+// The tablet bar's wide landscape window: the logo, and New, Open and Import, sit in the bar. Narrower tablet windows keep them in the Menu.
+const WIDE_LANDSCAPE_QUERY = '(orientation: landscape) and (min-width: 960px) and (max-width: 1100px) and (min-height: 501px)';
+function subscribeWideLandscape(listen: () => void) {
+  const media = window.matchMedia(WIDE_LANDSCAPE_QUERY);
+  media.addEventListener('change', listen);
+  return () => media.removeEventListener('change', listen);
+}
+
+/** Whether a tablet is landscape and 960-1100 px wide, the one window where the logo and New, Open and Import sit in the top bar. */
+export function useWideLandscapeTablet(): boolean {
+  return useSyncExternalStore(subscribeWideLandscape, () => window.matchMedia(WIDE_LANDSCAPE_QUERY).matches);
 }
 
 /** Whether the window is a landscape phone right now. */

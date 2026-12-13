@@ -22,6 +22,7 @@ body{background:#f6f7f5;min-height:580px}
 @media (max-width:1100px){:root{--bar-pad:6px;--chrome-gap:4px;--field-min:48px}}
 @media (max-width:1024px){:root{--chrome-gap:3px;--field-min:0px}}
 @media (min-width:601px) and (max-width:1100px) and (pointer:coarse),(min-width:601px) and (max-width:1024px) and (orientation:portrait){:root{--chrome-h:44px}}
+@media (min-width:601px) and (max-width:1100px) and (min-height:501px){:root{--field-min:120px}}
 @media (max-width:600px) and (orientation:portrait){:root{--chrome-h:44px;--bar-room:8px}}
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){:root{--chrome-h:44px;--bar-room:1px}}
 /* Where the bar sits: a phone in portrait keeps it in the page flow above the canvas; in a short landscape window it is fixed to the top edge. */
@@ -163,7 +164,6 @@ nav .icon-button:first-of-type{margin-left:auto}
 .top .chrome-field>.save-status.saved{color:var(--teal)}
 .top .chrome-field>.save-status.unsaved{color:#8a5a00}
 @media (max-width:1100px){.top .chrome-field>.save-status::after{display:none}}
-@media (min-width:1025px) and (max-width:1100px){.top .logo{display:none}}
 .canvas{position:relative;height:calc(100% - 92px)}
 .floating{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:2px;padding:4px 6px;background:#fff;border:1px solid var(--field-line);border-radius:11px;box-shadow:0 4px 18px #1d292518}
 .floating .icon-button{width:30px;height:30px;min-width:30px}
@@ -785,10 +785,10 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .layout>#inspector button,.layout>#inspector select,.layout>#inspector input:not([type=checkbox]),.layout>#layersSheet button,.layout>#layersSheet select,.layout>#layersSheet input:not([type=checkbox]){min-height:44px}
 .layout>#inspector button,.layout>#layersSheet button{min-width:44px}
 }
-/* The tablet bar in either orientation (601-1024 px, 501 px tall or more): only the tablet set stays, so the logo, dividers and the
-   desktop-only commands are hidden. */
-@media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.top .logo,.top .sep,.top #new,.top #open,.top #importMachine,.top #duplicate,.top #remove,.top #helpBtn,.top #settingsBtn{display:none}
+/* The tablet bar in either orientation (601-1100 px, 501 px tall or more): the dividers are not drawn. Which commands it carries is
+   decided in the markup (Header.tsx), so each one is in the bar or the Menu and never both. */
+@media (min-width:601px) and (max-width:1100px) and (min-height:501px){
+.top .sep{display:none}
 }
 
 /* At phone portrait (600 px wide and narrower, taller than wide) the screen is fixed and the page never scrolls. From the

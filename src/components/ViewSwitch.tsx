@@ -9,7 +9,7 @@ const VIEWS = [
 
 // The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
 // Choosing a view runs app.js's view change, which also stops playback and redraws the canvas.
-export function ViewSwitch() {
+export function ViewSwitch({inBar = false}: {inBar?: boolean}) {
  const current = useSyncExternalStore(viewMode.subscribe, viewMode.get);
  const buttons = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
  // The group is one Tab stop: the current view takes focus, and the arrow keys move between the views (as they do in a radio group).
@@ -22,13 +22,14 @@ export function ViewSwitch() {
   buttons.current[next]?.focus();
  }
  return (
-  <div className="segmented" role="group" aria-label="View">
+  // In the top bar the switch is a group of the bar's own controls, so it takes the bar's one control height.
+  <div className={inBar ? 'chrome-group' : 'segmented'} role="group" aria-label="View">
    {VIEWS.map(view => (
     <button
      key={view.id}
      ref={el => { buttons.current[view.id] = el; }}
      data-view={view.id}
-     className={current === view.id ? 'active' : undefined}
+     className={inBar ? 'chrome-state chrome-control' : (current === view.id ? 'active' : undefined)}
      aria-pressed={current === view.id}
      tabIndex={current === view.id ? 0 : -1}
      onKeyDown={e => arrow(e.key, view.id)}

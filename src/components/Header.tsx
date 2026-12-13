@@ -19,8 +19,8 @@ import {ArrangeMenu, EditMenu, FileMenu, PhoneMenu, ViewMenu} from './MenuBar';
 import {TopIssues, TopStatusLine} from './StatusRun';
 import {ViewSwitch} from './ViewSwitch';
 import {useCompactLayout} from '../compactLayout';
-import {usePhoneMenu, usePhonePortrait} from '../phoneSheetState.js';
-import {useGlyphExport, useLandscapePhone, useTabletBar, useTabletPortrait, useViewSwitchInBar} from '../tabletLayoutState.js';
+import {usePhoneMenu} from '../phoneSheetState.js';
+import {useGlyphExport, useNarrowBar, useTabletBar, useTabletPortrait, useViewSwitchInBar, useWideLandscapeTablet} from '../tabletLayoutState.js';
 // The project name field: it shows the document name, and a committed change is an edit (see documentActions).
 function ProjectName({status, line, hug}: {status?: ReactNode; line?: ReactNode; hug?: boolean}) {
  const {doc, dirty} = useSyncExternalStore(documentState.subscribe, documentState.get);
@@ -88,7 +88,7 @@ function ExportSplit() {
  const exportTip = t('Export ({shortcut})', {shortcut: shortcutFor('export')});
  const blank = (doc.objects ?? []).length === 0;
  const reason = t(EMPTY_EXPORT_REASON);
- // At 1024 px and narrower Export is the glyph alone, a square like the bar's other icon buttons. The name stays in aria-label.
+ // On a phone Export is the glyph alone, a square like the bar's other icon buttons. A tablet shows the word. The name stays in aria-label.
  const glyphOnly = useGlyphExport();
  return (
   <>
@@ -97,7 +97,7 @@ function ExportSplit() {
     <button id="export" className={glyphOnly ? 'chrome-control chrome-square' : 'chrome-control'} aria-label={t('Export')} aria-disabled={blank} aria-describedby={blank ? 'exportReason' : undefined} title={blank ? reason : t('Export')} data-tooltip={blank ? reason : exportTip} onClick={() => {
      if (!blank) openExportDialog();
      else toastActions.push(reason, 'status');
-    }}>{glyphOnly ? null : <span className="export-label">{t('Export')}</span>}<svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg></button>
+    }}>{glyphOnly ? <svg className="icon export-icon" aria-hidden="true"><use href="#i-export" /></svg> : <span className="export-label">{t('Export')}</span>}</button>
    </div>
   </>
  );
@@ -121,15 +121,17 @@ export function Header() {
  const phone = usePhoneMenu();
  // A portrait tablet gets the phone Menu (one Menu button, not the three desktop menus). So does a landscape tablet 501 px tall or more.
  const tablet = useTabletPortrait();
+ // A tablet (601-1100 px wide, 501 px tall or more) takes the tablet bar: the Menu holds the file, edit, arrange and view commands,
+ // and the bar holds Undo, Redo, the view switch, the name, Save and Export.
  const tabletBar = useTabletBar();
- // Grid and snap leave the canvas at compact widths, so the desktop menus gain a View menu for them.
+ // Grid and snap leave the canvas at compact widths, so the desktop menus gain a View menu for them. A tablet's Menu has them.
  const compact = useCompactLayout();
- // A tablet (not a phone, portrait or landscape) keeps its view switch in this bar; the canvas has no switch of its own there.
- const phonePortrait = usePhonePortrait();
- const landscapePhone = useLandscapePhone();
- const tabletChrome = compact && !phonePortrait && !landscapePhone;
- // Above 1024 px the switch stays over the canvas (EditorLayout), so the top bar keeps room for its name and status.
+ // A tablet keeps its view switch in this bar; the canvas has no switch of its own there.
  const switchInBar = useViewSwitchInBar();
+ // The logo and New, Open and Import sit in the bar only in the wide landscape window; elsewhere on a tablet they are in the Menu.
+ const wideLandscape = useWideLandscapeTablet();
+ // Up to 1024 px the save mark follows the name's text (see hugs-name in styles.css).
+ const narrowBar = useNarrowBar();
  // The toolbar Save names the action and its shortcut, the same label the File menu and shortcut sheet use.
  const saveLabel = `${t('Save')} (${shortcutLabel([{mod: true, key: 'S'}])})`;
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
@@ -146,7 +148,7 @@ export function Header() {
       title={saveLabel} data-tooltip={saveLabel} onClick={() => projectSave()}><svg className="icon"><use href="#i-save"/></svg></button>
   );
  return (
-  <><header className="top"><h1 className="sr-only">{t('Welcome Embroidery')}</h1><a className="logo chrome-control chrome-state" href="/" aria-label="Welcome" title="Welcome"><svg className="logo-mark" viewBox="50 -939 3454 944" width="95.1" height="26"
+  <><header className="top"><h1 className="sr-only">{t('Welcome Embroidery')}</h1>{!tabletBar ? <a className="logo chrome-control chrome-state" href="/" aria-label="Welcome" title="Welcome"><svg className="logo-mark" viewBox="50 -939 3454 944" width="95.1" height="26"
     role="img" aria-label="Welcome"><path fillRule="evenodd"
       d={"M804 -305L817 -302L827 -295L835 -268L830 -233L814 -209L768 -189L710 -180L646 -182L606 -191L527 -73L485 -26L443 0L409 5L374 -3L360 -12L341 -40L326 " +
         "-101L318 -201L263 -73L238 -36L214 -12L177 3L137 3L104 -13L92 -27L76 -58L65 -102L51 -299L50 -408L52 -428L68 -454L98 -466L142 -464L158 -455L167 " +
@@ -177,14 +179,14 @@ export function Header() {
         "-67L3485 -116L3499 -142L3504 -178L3497 -211L3488 -220L3476 -223L3462 -219L3403 -163L3368 -137L3327 -115L3285 -100L3247 -95L3205 -100L3174 -115L3162 " +
         "-127L3152 -141L3243 -171L3308 -209L3344 -249L3360 -282L3369 -338L3363 -381L3356 -400L3347 -417L3319 -444L3302 -454L3263 -465L3220 -465L3179 " +
         "-457L3142 -442L3093 -405L3066 -373L3036 -319L3020 -265L3016 -227ZM3136 -219L3140 -267L3152 -307L3175 -344L3206 -365L3240 -365L3253 -356L3260 " +
-        "-343L3261 -308L3244 -276L3229 -261L3198 -241L3159 -225Z"}/></svg></a>{phone || tabletBar ? <PhoneMenu /> : <><FileMenu /><EditMenu /><ArrangeMenu />{compact ? <ViewMenu /> : null}</>}<span className="sep" aria-hidden="true" /><button className="icon-button chrome-state chrome-control chrome-square" id="new"
+        "-343L3261 -308L3244 -276L3229 -261L3198 -241L3159 -225Z"}/></svg></a> : wideLandscape ? <a className="logo chrome-control chrome-state chrome-square" href="/" aria-label="Welcome" title="Welcome"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5 L7.2 17.5 L12 9.5 L16.8 17.5 L21 6.5"/></svg></a> : null}{phone || tabletBar ? <PhoneMenu /> : <><FileMenu /><EditMenu /><ArrangeMenu />{compact ? <ViewMenu /> : null}</>}<span className="sep" aria-hidden="true" />{tabletBar && !wideLandscape ? null : <><button className="icon-button chrome-state chrome-control chrome-square" id="new"
           aria-label="New design" title={newTip} data-tooltip={newTip} onClick={() => newProject()}><svg className="icon"><use href="#i-new"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="open" aria-label="Open project or SVG"
       title={openTip} data-tooltip={openTip} onClick={() => projectFile.current?.click()}><svg className="icon"><use href="#i-open"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="importMachine"
-      aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button>{tabletBar ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton /><ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
-      aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton><ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton></div><span className="sep" aria-hidden="true" />{tabletChrome && switchInBar ? <ViewSwitch /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} hug={switchInBar} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} hug={switchInBar} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit /><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button></>}{tabletBar ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton />{tabletBar ? null : <ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
+      aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton>}{tabletBar ? null : <ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square" id="remove"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton>}</div><span className="sep" aria-hidden="true" />{switchInBar ? <ViewSwitch inBar /> : null}{phone || tablet ? <span className="top-design"><ProjectName status={<SaveStatus />} line={<TopStatusLine />} hug={narrowBar} /><TopIssues /></span> : <ProjectName status={<SaveStatus />} hug={narrowBar} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit />{tabletBar ? null : <><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
-      id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button><input id="file" ref={projectFile} type="file"
+      id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button></>}<input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>
     { const chosen = e.target.files?.[0]; if (!chosen) return;
     try { await openProjectFile(chosen); } finally { e.target.value = '';
