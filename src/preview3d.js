@@ -1,5 +1,4 @@
 // @ts-check
-import {createCloth,clothIndices,CLOTH_RIM} from './clothSim.js';
 import {splitSegment,ribbonWidths,THREAD_MM,needleDip,fabricPullPatch} from './threadPieces.js';
 import {maxZoom} from './zoomLimit.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
@@ -218,7 +217,7 @@ return p;
 }
 
 // onCamera(atStart) runs when the user moves the camera: false once it is orbited or zoomed, true when a double-click puts it back at the view's start.
-export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atStart: boolean) => void} */ onCamera = () => {}){
+export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atStart: boolean) => void} */ onCamera, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
   /** @type {WebGL2RenderingContext} */
   let gl=/** @type {WebGL2RenderingContext} */(/** @type {unknown} */(null));
   try{gl=/** @type {WebGL2RenderingContext} */(canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true}));
@@ -260,8 +259,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** @type {any} */ let talpha=null;
   /** @type {any} */ let flight=null;
   /** @type {any} */ let feye=null;
-  /** The fabric's height field. The editor's default hoop until a design sets its own. */
-  let cloth=createCloth({hoopW:110,hoopH:110});
+  /** The fabric's height field, through the cloth interface. The editor's default hoop until a design sets its own. */
+  /** @type {import('./clothSurface.js').ClothSurface} */
+  let cloth=makeCloth({hoopW:110,hoopH:110});
   /** @type {any} */ let fabIdx=null;
   /** @type {Float32Array} */
   let clothVerts=new Float32Array(cloth.count*6);
@@ -305,7 +305,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     clothVerts=new Float32Array(cloth.count*6);cloth.vertices(clothVerts);
     // The fabric's vertex array holds its element buffer, so it is bound first: no other array's binding changes.
     gl.bindVertexArray(fabVao);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);gl.bufferData(gl.ARRAY_BUFFER,clothVerts,gl.DYNAMIC_DRAW);
-    const idx=clothIndices(cloth.n);clothIdxCount=idx.length;
+    const idx=cloth.indices();clothIdxCount=idx.length;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fabIdx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
   }
   // Sends which piece ends are a stitch's real ends, so the shader darkens only those.
@@ -611,7 +611,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   }
   // Whether a design point (mm) lies on the visible cloth: the hoop and its rim. A press beside it orbits instead.
   function onCloth(/** @type {number[]} */ p){
-    const hx=hoop.w/2+CLOTH_RIM,hy=hoop.h/2+CLOTH_RIM;return Math.abs(p[0])<=hx&&Math.abs(p[1])<=hy;
+    const hx=hoop.w/2+cloth.rim,hy=hoop.h/2+cloth.rim;return Math.abs(p[0])<=hx&&Math.abs(p[1])<=hy;
   }
   // Ends a press, if one is held: the cloth springs back from the tip.
   function endPress(){
@@ -721,7 +721,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       for(let k=0;k<ends.length;k+=stride){const p=ends[k],dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1;
         endSpots.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l});}
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
-      cloth=createCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
+      cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
         lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadRide();schedule();
     },
