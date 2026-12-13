@@ -191,6 +191,11 @@ export default {
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
     ...fabricSteps('towel'),
+    {name: 'drape', run: async page => {
+      // Hanging the cloth: Hanging lets the sheet fall from its top edge; the wait lets it settle before the screenshot.
+      await page.locator('#drapeSuelta').click();
+      await page.waitForTimeout(1500);
+    }},
     {name: 'back-to-2d', run: page => viewStep(page, 'design')},
   ],
 };

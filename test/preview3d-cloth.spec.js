@@ -80,3 +80,16 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
  await page.mouse.up();
  await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
 });
+
+test('hanging the cloth drops its bottom edge below the top and bows the middle', async({page})=>{
+ const canvas=await openPreview(page);
+ await page.locator('#drapeSuelta').click();
+ await expect(canvas).toHaveAttribute('data-drape','suelta');
+ // The sheet falls for a few seconds; the reading is taken once its drop stops changing.
+ let last='';
+ await expect.poll(async()=>{const now=await canvas.getAttribute('data-drop');const same=now===last;last=now;return same;},{timeout:15000}).toBe(true);
+ const drop=Number(await canvas.getAttribute('data-drop'));
+ const sag=Number(await canvas.getAttribute('data-sag'));
+ expect(drop).toBeGreaterThan(0);
+ expect(sag).toBeGreaterThan(1);
+});

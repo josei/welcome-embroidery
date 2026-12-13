@@ -7,16 +7,19 @@ import {createStore} from './store.js';
  * controls change them through previewActions. The 3D canvas sets orbited when the user moves the camera.
  */
 export type PreviewView = 'front' | 'close' | 'turntable';
+/** Tensa: the cloth is held flat in the hoop. Suelta: it hangs from its top edge. */
+export type PreviewDrape = 'tensa' | 'suelta';
 export interface PreviewState {
   threeD: boolean;
   view: PreviewView;
+  drape: PreviewDrape;
   loupe: boolean;
   pull: boolean;
   orbited: boolean;
   note: string;
 }
 
-export const previewState = createStore<PreviewState>({threeD: false, view: 'front', loupe: false, pull: false, orbited: false, note: ''});
+export const previewState = createStore<PreviewState>({threeD: false, view: 'front', drape: 'tensa', loupe: false, pull: false, orbited: false, note: ''});
 
 /** Changes some of the preview values. */
 export function setPreviewState(patch: Partial<PreviewState>) {
@@ -27,12 +30,14 @@ export function setPreviewState(patch: Partial<PreviewState>) {
 export const previewActions: {
   choosePull: (checked: boolean) => void;
   chooseView: (view: PreviewView) => void;
+  chooseDrape: (drape: PreviewDrape) => void;
   chooseLoupe: (on: boolean) => void;
   resetCamera: () => void;
   waveCloth: () => void;
 } = {
   choosePull() {},
   chooseView() {},
+  chooseDrape() {},
   chooseLoupe() {},
   resetCamera() {},
   waveCloth() {},

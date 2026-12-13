@@ -17,6 +17,7 @@ import {createClothDrape, DRAPE_POINTS} from './clothDrape.js';
  * @property {() => number} low The point of greatest height in mm, signed; zero when flat.
  * @property {(seconds: number) => void} step Advances the simulation by `seconds`.
  * @property {(px: number, py: number) => number} heightAt Height in mm at a point of the plane.
+ * @property {() => {drop: number, sag: number}} [hang] Hanging sheet only: drop of the bottom edge below the top, and bow of the middle, in mm.
  * @property {(segments: ArrayLike<number>) => void} setThreadDensity Sets how stiff each part of the cloth is from the thread laid on it.
  * @property {(out: Float32Array) => Float32Array} vertices Writes six numbers per point (position and normal) into `out`.
  * @property {() => Uint32Array} indices Triangle indices for the grid, matching the order of `vertices`.
@@ -162,6 +163,31 @@ export function createSueltaCloth(_size) {
     },
     release() { pressed = null; drape.setTip(null); touch(); },
     wave() { touch(); },
+    // Where the sheet hangs, in mm: how far its bottom edge sits below its top edge (positive when below), and how far
+    // the middle column bows in the side view. The side view looks along the top edge, so each point is projected onto
+    // the plane across that edge; the bow is then its distance from the chord between the column's two ends.
+    hang() {
+      const X = drape.x, Y = drape.y, Z = drape.z, mid = n >> 1;
+      let topZ = 0, bottomZ = 0;
+      for (let k = 0; k < n; k++) { topZ += Z[(n - 1) * n + k]; bottomZ += Z[k]; }
+      const top = (n - 1) * n;
+      const ex = X[top + n - 1] - X[top], ey = Y[top + n - 1] - Y[top], ez = Z[top + n - 1] - Z[top];
+      const eLen = Math.hypot(ex, ey, ez) || 1;
+      const e1 = [ex / eLen, ey / eLen, ez / eLen];
+      const across = (vx, vy, vz) => { const d = vx * e1[0] + vy * e1[1] + vz * e1[2]; return [vx - d * e1[0], vy - d * e1[1], vz - d * e1[2]]; };
+      const a = top + mid, b = mid;
+      const chord = across(X[b] - X[a], Y[b] - Y[a], Z[b] - Z[a]);
+      const chordLen = Math.hypot(chord[0], chord[1], chord[2]) || 1;
+      const e2 = chord.map(v => v / chordLen);
+      const e3 = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      let sag = 0;
+      for (let j = 0; j < n; j++) {
+        const i = j * n + mid;
+        const p = across(X[i] - X[a], Y[i] - Y[a], Z[i] - Z[a]);
+        sag = Math.max(sag, Math.abs(p[0] * e3[0] + p[1] * e3[1] + p[2] * e3[2]));
+      }
+      return {drop: (topZ - bottomZ) / n, sag};
+    },
     low() {
       let most = 0;
       for (let i = 0; i < count; i++) if (Math.abs(drape.z[i]) > Math.abs(most)) most = drape.z[i];

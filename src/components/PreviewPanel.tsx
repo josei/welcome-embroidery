@@ -1,9 +1,10 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {previewActions, previewState, type PreviewView} from '../previewState.js';
+import {previewActions, previewState, type PreviewDrape, type PreviewView} from '../previewState.js';
 import {inputMode} from '../inputMode.js';
 import {ChromeTile} from './ChromeTile';
 
+const DRAPES: [PreviewDrape, string][] = [['tensa', 'Hooped'], ['suelta', 'Hanging']];
 const VIEWS: [PreviewView, string][] = [['front', 'Front ¾'], ['close', 'Close-up'], ['turntable', 'Turntable']];
 
 // The 3D view's chrome, in two layout slots (see the canvas-top and view-foot rules in styles.css). The camera presets go in the
@@ -14,6 +15,18 @@ export function PreviewViews() {
   <div id="previewView" className="segmented" hidden={!preview.threeD} role="group" aria-label={t('3D view')}>
    {VIEWS.map(([view, label]) => (
     <button key={view} type="button" aria-pressed={preview.view === view && !preview.orbited} onClick={() => previewActions.chooseView(view)}>{t(label)}</button>
+   ))}
+  </div>
+ );
+}
+
+// The drape toggle: Hooped keeps the cloth flat in the hoop, Hanging lets it fall from its top edge. It sits beside the camera presets.
+export function PreviewDrapeToggle() {
+ const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
+ return (
+  <div id="previewDrape" className="segmented" hidden={!preview.threeD} role="group" aria-label={t('Cloth')}>
+   {DRAPES.map(([drape, label]) => (
+    <button key={drape} id={drape === 'suelta' ? 'drapeSuelta' : 'drapeTensa'} type="button" aria-pressed={preview.drape === drape} onClick={() => previewActions.chooseDrape(drape)}>{t(label)}</button>
    ))}
   </div>
  );

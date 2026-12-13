@@ -262,6 +262,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** The fabric's height field, through the cloth interface. The editor's default hoop until a design sets its own. */
   /** @type {import('./clothSurface.js').ClothSurface} */
   let cloth=makeCloth({hoopW:110,hoopH:110});
+  /** The thread's stiffness segments, kept so a new cloth (a drape change) starts with the same thread laid on it. */
+  let threadSegs=null;
   /** @type {any} */ let fabIdx=null;
   /** @type {Float32Array} */
   let clothVerts=new Float32Array(cloth.count*6);
@@ -527,7 +529,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.dip=patchCount>0?'on':'off';showLoupe();
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);if(cloth.hang){const h=cloth.hang();canvas.dataset.drop=h.drop.toFixed(2);canvas.dataset.sag=h.sag.toFixed(2);}canvas.dataset.dip=patchCount>0?'on':'off';showLoupe();
   }
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h){
@@ -721,7 +723,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       for(let k=0;k<ends.length;k+=stride){const p=ends[k],dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1;
         endSpots.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l});}
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
-      cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
+      threadSegs=segs;cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
         lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadRide();schedule();
     },
@@ -730,6 +732,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
     setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=.95;zoom=1;panX=0;panY=0;schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},
+    // Switches between the flat hoop cloth and the hanging sheet: a new cloth from the same factory-made interface, with the thread laid on it.
+    setDrape(/** @type {any} */ name,/** @type {any} */ factory){
+      makeCloth=factory;canvas.dataset.drape=name;
+      cloth=makeCloth({hoopW:hoop.w,hoopH:hoop.h});if(threadSegs)cloth.setThreadDensity(threadSegs);clothPoint=null;uploadCloth();schedule();
+    },
     setFabric(/** @type {any} */ key){const next=key in FABRIC_INDEX?key:'woven';if(next===fabricKey)return;fabricKey=next;schedule();},
     setPull(/** @type {any} */ grid){
       pullOn=Boolean(grid);
