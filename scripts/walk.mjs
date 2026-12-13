@@ -1,4 +1,4 @@
-// Walks the editor's use cases in both languages at four phone and tablet sizes, and saves a screenshot after every step.
+// Walks the editor's use cases in both languages at phone and tablet sizes, and saves a screenshot after every step.
 // Each walk is a file in scripts/walks/ that exports {name, steps}. A step is {name, run(page)}; the runner screenshots the page
 // after it. Run `npm run walk`, or `npm run walk -- edit-object-details` to run one walk. Output goes to walk-screenshots/.
 import {spawn, execFileSync} from 'node:child_process';
@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outRoot = path.join(root, 'walk-screenshots');
 const port = Number(process.env.PORT || 18795);
 const base = `http://127.0.0.1:${port}`;
-const SIZES = [[360, 640], [390, 844], [844, 390], [768, 1024]];
+const SIZES = [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768]];
 const LANGS = [['es', '/?lang=es'], ['en', '/']];
 
 const only = process.argv[2];

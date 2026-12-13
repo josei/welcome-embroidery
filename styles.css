@@ -39,7 +39,8 @@ body{background:#f6f7f5;min-height:580px}
 .top .chrome-square{width:var(--chrome-h);min-width:var(--chrome-h);padding:0}
 .top .chrome-primary{height:var(--chrome-h)}
 .top .chrome-primary{--chrome-pad:14px}
-@media (max-width:1024px){.top .chrome-primary{--chrome-pad:0px}}
+/* The primary split keeps 4 px of side room at every width, so the word in Export is not cut at the split's rounded edge. */
+@media (max-width:1024px){.top .chrome-primary{--chrome-pad:4px}}
 
 .top .chrome-primary>.chrome-control{padding:0 var(--chrome-pad)}
 .top .chrome-control>.export-icon{width:var(--glyph);height:var(--glyph)}
