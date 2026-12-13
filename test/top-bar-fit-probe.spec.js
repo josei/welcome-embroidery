@@ -21,7 +21,7 @@ const MEASURE = () => {
   return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
  };
  const controls = [...bar.querySelectorAll('button, a, input, select, [role="button"]')].filter(visible);
- const items = [...bar.querySelectorAll('button, a, input, select, [role="button"], .name-field, .top-design, .top-status')].filter(visible);
+ const items = [...bar.querySelectorAll('button, a, input, select, [role="button"], .name-field, .top-design, .name-count')].filter(visible);
  const rect = e => e.getBoundingClientRect();
  const overlaps = [];
  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {

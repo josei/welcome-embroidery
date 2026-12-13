@@ -88,7 +88,7 @@ export function TopStatusLine() {
  // Over the hoop in Stitches view an error count stays empty, because the playback bar names the stitch count there.
  const hideOverHoop = stitchView && s.countError;
  return (
-  <span className="top-status">
+  <span className="name-count">
    {hideOverHoop ? <span id="count" className="error" /> : figure ? <CountFigure figure={figure} error={s.countError} /> : (
     <span id="count" className={s.countError ? 'error' : undefined}>{s.count}</span>
    )}
@@ -105,7 +105,7 @@ export function TopIssues() {
   <button type="button" id="issuesBtn" className={s.issuesWarning ? 'icon-button chrome-state chrome-control chrome-square issues-tile warning' : 'icon-button chrome-state chrome-control chrome-square issues-tile'}
    hidden={s.issuesHidden} aria-label={s.issuesText} title={`${s.issuesText}\n${s.issuesTitle}`} onClick={() => issuesSheetState.set(true)}>
    <svg className="icon" aria-hidden="true" focusable="false"><use href={s.issuesWarning ? '#i-issues' : '#i-tip'} /></svg>
-   <span className="issues-count" aria-hidden="true">{s.issuesCount}</span>
+   {s.issuesCount ? <span className="chrome-badge" aria-hidden="true">{s.issuesCount}</span> : null}
   </button>
  );
 }

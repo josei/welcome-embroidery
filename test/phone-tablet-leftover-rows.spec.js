@@ -56,7 +56,7 @@ test('phone Stitches shows the stitch count in the top bar, not a status row',as
  await draw(page,'#rect');
  await phoneView(page,'stitches');
  // The count is the second line under the design name; the bottom of the screen has no status row to hold it.
- await expect(page.locator('header.top .top-status')).toHaveCount(1);
+ await expect(page.locator('header.top .name-count')).toHaveCount(1);
  await expect(page.locator('header.top #count')).toHaveCount(1);
  await expect(page.locator('main>footer')).toHaveCount(0);
 });

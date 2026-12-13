@@ -139,7 +139,7 @@ for(const lang of LANGS) for(const [width,height] of SIZES) for(const name of CA
 
   // 3. No chrome text outside the top bar and the bars; the status indicator is a child of the top bar.
   expect(await chromeText(page,tablet),'chrome text outside the top bar and bars').toEqual([]);
-  await expect(page.locator('header.top .top-status #count')).toHaveCount(1);
+  await expect(page.locator('header.top .name-count #count')).toHaveCount(1);
 
   // 4. No bar overlaps the hoop after Fit hoop.
   // Fit hoop is a button where it is rendered (nothing selected, and a portrait tablet's zoom bar). Where it is not, as with a

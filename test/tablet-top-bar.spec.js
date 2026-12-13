@@ -180,3 +180,97 @@ for(const pointer of POINTERS)for(const lang of LANGS)for(const {w,h,orientation
   });
  });
 }
+
+// The portrait tablet design name is one field of two lines: the name, then the stitch count with the save mark. Both
+// lines sit inside the field, which is the bar's control height with the control's 8 px corners. The issues button is a
+// square control with its count in the corner. Checked with the default name and with a long name while an issue shows.
+const PORTRAIT_TABLET=[[601,1024],[768,1024],[820,1180],[1024,1366]];
+const LONG_NAME='Un diseño con un nombre muy largo para la barra de herramientas';
+
+async function showIssue(page){
+ await page.locator('.object-row').first().click();
+ await page.locator('#posX').fill('300');
+ await page.locator('#posX').press('Tab');
+ await expect(page.locator('#issuesBtn')).toBeVisible();
+}
+
+async function nameFieldGeometry(page){
+ return page.evaluate(()=>{
+  const r=el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height};};
+  const field=document.querySelector('header.top .chrome-field.has-line');
+  const issues=document.querySelector('header.top #issuesBtn');
+  const undo=document.querySelector('header.top #undo');
+  const count=field.querySelector('.name-count');
+  const mark=field.querySelector('.save-status');
+  const input=document.querySelector('header.top #name');
+  return {
+   field:r(field),
+   count:count?r(count):null,
+   mark:mark?r(mark):null,
+   issues:issues&&!issues.hidden?r(issues):null,
+   undo:r(undo),
+   fieldRadius:getComputedStyle(field).borderRadius,
+   inputRadius:getComputedStyle(input).borderRadius,
+   scrollX:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+   barScrollX:document.querySelector('header.top').scrollWidth-document.querySelector('header.top').clientWidth,
+  };
+ });
+}
+
+for(const lang of LANGS)for(const [w,h] of PORTRAIT_TABLET){
+ const langName=lang==='es'?'es-ES':'en-US';
+ test.describe(`${w}x${h} portrait touch ${langName}`,()=>{
+  test.use({viewport:{width:w,height:h},hasTouch:true,isMobile:false});
+
+  for(const nameKind of ['default','long']){
+   test(`keeps both lines of the ${nameKind} design name inside a field at least 120 px wide, with no sideways scroll, at ${w}x${h} in ${langName}`,async({page})=>{
+    await page.addInitScript(()=>{delete window.showSaveFilePicker;});
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator('header.top')).toBeVisible();
+    if(nameKind==='long')await page.locator('header.top #name').fill(LONG_NAME);
+    await page.locator('header.top #name').press('Tab');
+    await showIssue(page);
+    const g=await nameFieldGeometry(page);
+    expect(g.scrollX,'the page does not scroll sideways').toBeLessThanOrEqual(0);
+    expect(g.barScrollX,'the bar does not scroll sideways').toBeLessThanOrEqual(0);
+    expect(g.field.w,'the name field width').toBeGreaterThanOrEqual(120);
+    expect(g.count,'the stitch count is in the field').not.toBeNull();
+    expect(g.mark,'the save mark is in the field').not.toBeNull();
+    for(const [part,box] of [['stitch count',g.count],['save mark',g.mark]]){
+     expect(box.x,`${part} starts inside the field`).toBeGreaterThanOrEqual(g.field.x);
+     expect(box.right,`${part} ends inside the field`).toBeLessThanOrEqual(g.field.right);
+     expect(box.y,`${part} starts inside the field`).toBeGreaterThanOrEqual(g.field.y);
+     expect(box.bottom,`${part} ends inside the field`).toBeLessThanOrEqual(g.field.bottom);
+    }
+    expect(g.count.y,'the stitch count is on the second line, below the name').toBeGreaterThan(g.field.y+g.field.h/2);
+   });
+
+   test(`draws the issues button as a square control as tall as the other controls with a ${nameKind} name at ${w}x${h} in ${langName}`,async({page})=>{
+    await page.addInitScript(()=>{delete window.showSaveFilePicker;});
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator('header.top')).toBeVisible();
+    if(nameKind==='long')await page.locator('header.top #name').fill(LONG_NAME);
+    await page.locator('header.top #name').press('Tab');
+    await showIssue(page);
+    const g=await nameFieldGeometry(page);
+    expect(g.issues,'the issues button shows').not.toBeNull();
+    expect(Math.round(g.issues.w),'the issues button is square').toBe(Math.round(g.issues.h));
+    expect(Math.round(g.issues.h),'the issues button is as tall as Undo').toBe(Math.round(g.undo.h));
+    expect(Math.round(g.field.h),'the name field is as tall as Undo').toBe(Math.round(g.undo.h));
+   });
+  }
+
+  test(`keeps the focus ring on the design name at the same 8 px corner as the other chrome at ${w}x${h} in ${langName}`,async({page})=>{
+   await page.addInitScript(()=>{delete window.showSaveFilePicker;});
+   await page.goto(`/?lang=${lang}`);
+   await expect(page.locator('header.top')).toBeVisible();
+   const rest=await nameFieldGeometry(page);
+   expect(rest.fieldRadius,'the name field corner at rest').toBe('8px');
+   expect(rest.inputRadius,'the name input corner at rest').toBe('8px');
+   await page.locator('header.top #name').focus();
+   const focused=await nameFieldGeometry(page);
+   expect(focused.inputRadius,'the name input corner while focused, so the ring follows it').toBe('8px');
+   expect(await page.locator('header.top #name').evaluate(el=>getComputedStyle(el).outlineStyle),'the focus ring is drawn').toBe('solid');
+  });
+ });
+}

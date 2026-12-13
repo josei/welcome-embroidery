@@ -19,7 +19,9 @@ const COMPONENTS = new Set([
  'chrome-field',   // the design name: its box, the name and mark columns, the hidden copy that sizes it
  'chrome-spacer',  // where the spare width goes
  'chrome-state',   // hover, pressed, selected and focus looks shared with the rest of the chrome
- 'has-line',       // the chrome-field variant with the stitch count as a second line
+ 'has-line',       // the chrome-field variant: the name on one line, the stitch count and save mark on the second
+ 'chrome-apart',   // the Delete control, set apart from Duplicate on a desktop
+ 'chrome-badge',   // the count in the corner of a square control (the issues button)
  'sep',            // the group divider
  'chrome-group',   // a run of controls that sit closer than the bar's gap (Undo, Redo, Duplicate, Delete)
  'file-menu',      // a menu trigger's anchor, so its list opens under it
@@ -28,9 +30,10 @@ const COMPONENTS = new Set([
 ]);
 // Parts a component lays out inside itself, reachable only as a child (>) of that component.
 const PARTS = {
- 'chrome-field': new Set(['input', 'save-status', 'top-status', 'figure', 'icon']),
+ 'chrome-field': new Set(['input', 'save-status', 'name-count']),
+ 'has-line': new Set(['input', 'save-status', 'name-count']),
+ 'name-count': new Set(['figure']),
  'chrome-control': new Set(['icon', 'logo-mark', 'export-label', 'export-icon']),
- 'top-status': new Set(['figure', 'icon']),
  'figure': new Set(['icon']),
  'save-status': new Set(['icon']),
  'hugs-name': new Set(['input']),
@@ -40,12 +43,9 @@ const PARTS = {
 const BAR_IDS = ['name', 'export', 'exportReason', 'new', 'open', 'importMachine', 'save', 'undo', 'redo', 'duplicate', 'remove',
  'helpBtn', 'settingsBtn', 'fileMenu', 'editMenu', 'arrangeMenu', 'viewMenu', 'phoneMenu', 'issuesBtn', 'savedStatus', 'unsavedMark', 'idleStatus'];
 const BAR_CLASSES = ['name-field', 'export-split', 'export-reason', 'export-label', 'export-icon', 'logo', 'logo-mark', 'save-status',
- 'top-design', 'top-status', 'issues-tile', 'issues-count', 'edit-tools', 'menu-trigger', 'file-menu', 'agent-pill'];
+ 'name-count', 'issues-tile', 'chrome-badge', 'edit-tools', 'menu-trigger', 'file-menu', 'agent-pill'];
 const BAR = new RegExp(`(^|[^\\w-])(\\.top(?![\\w-])|${BAR_IDS.map(i => `#${i}(?![\\w-])`).join('|')}|${BAR_CLASSES.map(c => `\\.${c}(?![\\w-])`).join('|')})`);
 const NOT_BAR = /file-menu-list|phoneMenuList|#exportDialog|\.zoombar|\.tool-rail|\.layers|#inspector|footer/;
-// Bar elements whose rules are not checked yet. The portrait design-name stack is out of scope for this check.
-const EXEMPT = ['top-design', 'has-line', 'top-status', 'issues-count'];
-const EXEMPT_SELECTOR = new RegExp(`\\.(${EXEMPT.join('|')})(?![\\w-])`);
 
 // Size, position, spacing, wrap and text-size properties. display is one too, except display:none.
 const LAYOUT = /^(width|height|min-width|min-height|max-width|max-height|inline-size|block-size|padding.*|margin.*|inset.*|top|right|bottom|left|position|order|flex.*|gap|row-gap|column-gap|grid.*|place-self|align-self|justify-self|border|border-width|border-(top|right|bottom|left)(-width)?|border-radius|font|font-size|line-height|white-space|text-wrap|transform|translate|scale|box-sizing|overflow.*|display)$/;
@@ -136,7 +136,7 @@ function offenders(source) {
   const custom = decls.filter(([p]) => p.startsWith('--'));
   if (!layout.length && !custom.length) continue;
   for (const sel of r.selector.split(/,(?![^(]*\))/).map(s => s.trim())) {
-   if (!BAR.test(sel) || NOT_BAR.test(sel) || EXEMPT_SELECTOR.test(sel)) continue;
+   if (!BAR.test(sel) || NOT_BAR.test(sel)) continue;
    const where = r.media.length ? r.media.join(' & ') : 'every width';
    if (custom.length && !componentSelector(sel)) bad.push(`line ${r.line} [${where}] ${sel} sets custom property ${custom.map(([p]) => p).join(', ')}`);
    if (!layout.length) continue;

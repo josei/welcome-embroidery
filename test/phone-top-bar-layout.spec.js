@@ -63,7 +63,7 @@ async function checkStatusLine(page,where){
  const r=await page.evaluate(()=>{
   const box=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
   const count=document.querySelector('#count');
-  const line=count.closest('.top-status');
+  const line=count.closest('.name-count');
   // The line passes taps through to the input; turn that off for a moment to see what is painted on top at its centre.
   const was=line.style.pointerEvents;line.style.pointerEvents='auto';
   const c=count.getBoundingClientRect();
@@ -78,7 +78,8 @@ async function checkStatusLine(page,where){
  expect(r.clipped,`${where}: the count is not clipped`).toBe(false);
  expect(r.count.y,`${where}: the count is inside the name field's box`).toBeGreaterThanOrEqual(r.name.y-0.5);
  expect(r.count.y+r.count.h,`${where}: the count is inside the name field's box`).toBeLessThanOrEqual(r.name.y+r.name.h+0.5);
- expect(r.count.y,`${where}: the count is under the save mark, on its own line`).toBeGreaterThanOrEqual(r.mark.y+r.mark.h-2);
+ expect(r.count.y,`${where}: the count is on the field's second line`).toBeGreaterThan(r.name.y+r.name.h/2);
+ expect(r.mark.x,`${where}: the save mark follows the count on that line`).toBeGreaterThanOrEqual(r.count.x+r.count.w-1);
 }
 
 for(const lang of ['es','en']) for(const [w,h] of SIZES){
