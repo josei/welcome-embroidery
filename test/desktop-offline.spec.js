@@ -88,16 +88,30 @@ test('a user can choose a font, type, save and export with the network blocked',
   // The second row is a font other than the default, so the choice is a real change.
   await page.locator('.font-row').nth(1).click();
 
-  await page.locator('#letteringText').fill('Hola offline');
+  // Short enough to sit inside the 110 mm hoop in the chosen font. A longer line makes the export refuse (correctly).
+  await page.locator('#letteringText').fill('Hola');
   await page.locator('#letteringText').press('Tab');
+
+  // Save with no native picker writes the .welcome file as a download; collect it and the export's download alike.
+  const downloads=[];
+  page.on('download',d=>downloads.push(d));
   await page.locator('#save').click();
+  await expect.poll(()=>downloads.length,{message:'the save did not download a project file'}).toBe(1);
+  const saved=downloads[0];
+  expect(saved.suggestedFilename()).toMatch(/\.welcome$/);
+  const savedText=fs.readFileSync(await saved.path(),'utf8');
+  expect(JSON.parse(savedText).objects.some(o=>JSON.stringify(o).includes('Hola'))).toBe(true);
 
   await page.locator('#export').click();
   await expect(page.locator('#exportDialog')).toBeVisible();
+  await expect(page.locator('#download'),'the export refused the design').toBeEnabled();
   const downloadPromise=page.waitForEvent('download');
   await page.locator('#download').click();
   const download=await downloadPromise;
   expect(await download.failure(),'download failure').toBeNull();
+  expect(download.suggestedFilename(),'exported file name').toMatch(/\.(dst|jef|vp3|exp|pes|svg|txt|dxf)$/i);
+  const exported=fs.readFileSync(await download.path());
+  expect(exported.length,'exported file bytes').toBeGreaterThan(0);
 
   await page.waitForLoadState('networkidle');
   expect(outside,'requests that left 127.0.0.1').toEqual([]);
