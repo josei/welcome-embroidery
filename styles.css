@@ -1036,12 +1036,10 @@ body{height:100dvh;min-height:0;overflow:hidden}
 #exportDialog{padding:0}
 #exportDialog form{padding:24px}
 
-/* Phone and tablet lay the Export dialog out as the desktop dialog is: a 340 px card whose fields keep the desktop's width,
-   with the same stacked footer. Field text takes the form's label size, as every form does. Below the desktop breakpoint only. */
+/* Phone and tablet lay the Export dialog out as one two-column form in a 340 px card. Field text takes the form's label size,
+   as every form does. Below the desktop breakpoint only. */
 @media (max-width:1100px){
 #exportDialog{width:340px;max-width:calc(100vw - 24px)}
-#exportDialog form{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
-#exportDialog form>:not(button){grid-column:1/-1}
 #exportDialog select,#exportDialog input:not([type=checkbox]){min-height:44px}
 /* On a short window (a landscape phone at 390 px) the Export card is taller than the screen. The fields scroll inside it and the
    Download button stays pinned at the foot, so the main action is always in view. The sides keep the desktop's 24 px margin. */
@@ -1584,7 +1582,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
 .form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--form-h);min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
-.form-toggle-wide{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;min-height:var(--form-h);cursor:pointer}
 .form-command:disabled{opacity:.5;cursor:default}
 .form-command.form-command-full{width:100%}
 .form-command[aria-pressed=true]{background:#e3f1ec;border-color:var(--teal)}
@@ -1640,7 +1637,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* Phone and tablet form switches: a 44 by 26 track at the control column's right edge, the knob at the left when off and the right when on. */
 
-.layout>#inspector .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
+.form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
 /* A slider stays inside its control column on the desktop panel, whatever the panel's width. */
 .layout>#inspector .form-row>.form-control:has(>input[type=range]){min-width:0;width:100%}
 .layout>#inspector .form-control>input[type=range]{min-width:0;max-width:100%;width:100%;margin:0;box-sizing:border-box}
@@ -1744,21 +1741,21 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
 #exportDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
-/* The Export footer is a form row with an empty label column, so its button sits in the control column with the fields. */
-#exportDialog .dialog-actions.form-row>button,#saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
+/* The Save As footer is a form row with an empty label column, so its button sits in the control column with the fields. */
+#saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
 #exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
+/* The Export footer's note: a caption in the label column, level with the Download button. It is a note, not a field's label. */
+#exportDialog .form-row>.form-action-note{flex:0 0 calc(var(--label-share) - 4px);min-width:0;font-size:var(--fs-caption);color:var(--mute-text)}
+/* Desktop Export is the same form in a 460 px card: a 160 px label column, and every control fills the rest of the content width.
+   The action note sits in the same column as the labels. */
+@media (min-width:1025px){
+ #exportDialog{width:460px}
+ #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-action-note{flex:0 0 160px}
+}
 /* The discard dialog's pair: Descartar is a red outline, Guardar the primary fill. Both are form commands, so height, radius and type are the form's. */
 #discardDialog #discardDiscard{color:#b42318;border-color:#b42318}
 #discardDialog #discardSave{background:var(--primary-fill);color:#fff;border-color:var(--primary-fill)}
 
-/* Desktop Export keeps its 292 px format select, file-name field and Download button. The card's content is 292 px wide, so each
-   form row stacks its label above its control: the control column then ends at the content edge and the fields fit it. Side-by-side
-   label and control columns stay on phones and tablets, where the form column sets the widths. */
-@media (min-width:1025px){
- #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-control,#saveAsDialog .form-row>.form-label,#saveAsDialog .form-row>.form-control{flex-basis:100%}
- #exportDialog .form-row #format,#exportDialog .form-row #exportFileStem{width:292px;max-width:none}
- #exportDialog .dialog-actions.form-row>.dialog-primary,#saveAsDialog .dialog-actions.form-row>.dialog-primary{width:292px;flex:0 0 292px;max-width:none}
-}
 
 /* The empty-design hint (#canvasHint) is placed by this one rule for every size. It sits inside the canvas: its left edge clears the
    tool rail when the tools run down the left, and it sits above the tools when they run along the bottom. Its width comes from its

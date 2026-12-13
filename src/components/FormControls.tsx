@@ -233,7 +233,7 @@ export function TileGrid({rowId, hidden, caption, options, value, onChange, disa
  * An on/off setting in a form row: a native checkbox drawn as a 44 by 26 switch at the control column's right edge, with no
  * word beside it. The checkbox keeps its id and checked state, so the editor's wiring and the tests check it as before.
  */
-export function FormToggle({id, rowId, hidden, label, checked, onChange, title, disabled = false, wide = false}: {
+export function FormToggle({id, rowId, hidden, label, checked, onChange, title, disabled = false}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -242,12 +242,7 @@ export function FormToggle({id, rowId, hidden, label, checked, onChange, title, 
   onChange: (checked: boolean) => void;
   title?: string;
   disabled?: boolean;
-  /** The name and the switch share the control column, for a name too long for the label column. */
-  wide?: boolean;
 }) {
-  if (wide) return <FormRow id={rowId} hidden={hidden} label="" control={
-    <label className="form-toggle-wide" title={title}><span>{label}</span>
-      <input id={id} type="checkbox" role="switch" className="form-switch" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /></label>} />;
   return (
     <FormRow
       id={rowId}

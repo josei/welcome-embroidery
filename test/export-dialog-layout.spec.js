@@ -67,10 +67,11 @@ test('the Export select and file-name field at 768x1024 are no wider than the de
  expect(tablet.fileStem.w,'file-name width').toBeLessThanOrEqual(desktop.fileStem.w+0.5);
 });
 
-test('the desktop Export dialog keeps its card width, field widths and stacked actions (en)',async({page})=>{
+test('the desktop Export dialog is a 460 px card: the controls fill the 412 px content beside a 160 px label column (en)',async({page})=>{
  const d=await measureDialog(page,1280,800,'en');
- expect(d.dialog.w,'card width').toBeCloseTo(340,0);
- expect(d.select.w,'select width').toBeCloseTo(292,0);
- expect(d.fileStem.w,'file-name width').toBeCloseTo(292,0);
- expect(d.download.w,'Download width').toBeCloseTo(292,0);
+ expect(d.dialog.w,'card width').toBeCloseTo(460,0);
+ // 460 px card, 24 px margins, a 160 px label column and an 8 px gap leave 244 px for every control.
+ expect(d.select.w,'select width').toBeCloseTo(244,0);
+ expect(d.fileStem.w,'file-name width').toBeCloseTo(244,0);
+ expect(d.download.w,'Download width').toBeCloseTo(244,0);
 });

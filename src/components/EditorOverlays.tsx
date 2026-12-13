@@ -22,7 +22,7 @@ import {fontsDialogState, setFontsDialogOpen} from '../fontsDialogState.js';
 import {removeUnusedFonts} from '../fontsDialogCommands.js';
 import {SettingsDialog} from './SettingsDialog';
 import {CloseButton} from './CloseButton';
-import {FormRow, FormToggle} from './FormControls';
+import {FormRow, FormSection, FormToggle} from './FormControls';
 import {ThreadPopover} from './ThreadPopover';
 import {agentReachNote, pageBindScope} from '../agentReach.js';
 // The stitch count the chosen format's file holds, when it differs from the preview's. Shown only while the export dialog is open.
@@ -186,12 +186,15 @@ export function EditorOverlays() {
           </h2>
           <CloseButton type={"submit"} />
         </div>
-        <FormRow htmlFor={"machine"} label={t("Your machine")} control={
+        <FormRow htmlFor={"machine"} label={t("Your machine")}
+          note={<span className={"form-caption"}>{t("Check hoop and thread for your machine")}</span>}
+          control={
           <select className={"form-field form-select"} id={"machine"} value={exportFormat.brand} onChange={e => setExportBrand(e.target.value)} onKeyDown={keepEnterOnSelect}>
             {MACHINE_BRANDS.map(b => <option key={b.value} value={b.value}>{t(b.label)}</option>)}
           </select>
         } />
-        <FormRow htmlFor={"format"} label={t("File format")} control={
+        <FormRow htmlFor={"format"} label={t("File format")}
+          control={
           <select className={"form-field form-select"} id={"format"} value={exportFormat.format} onChange={e => setExportFormat(e.target.value)} onKeyDown={keepEnterOnSelect}>
             {EXPORT_FORMAT_GROUPS.map(g => (
               <optgroup key={g.group} label={t(g.label)}>
@@ -203,10 +206,14 @@ export function EditorOverlays() {
         } />
         <ExportStitchNote format={exportFormat.format} open={exportDialog.open} />
         <FormToggle id={"allFormats"} label={t("Show every format")} checked={exportFormat.showAll} onChange={setExportShowAll} />
-        <p id={"exportHint"} className={"form-hint"}>
-          {"Check hoop and thread for your machine."}
-        </p>
-        <FormRow htmlFor={"exportFileStem"} label={t("File name")} control={<>
+        <FormRow htmlFor={"exportFileStem"} label={t("File name")}
+          note={<p id={"exportFile"} className={"form-hint"}>
+            {t("Output file:")}{" "}
+            <code id={"exportFileName"}>
+              {exportFileName(exportFormat.format)}
+            </code>
+          </p>}
+          control={
           <input
             id={"exportFileStem"}
             className={"form-field"}
@@ -216,39 +223,36 @@ export function EditorOverlays() {
             onChange={e => setExportDialog({fileStem: e.target.value})}
             onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
           />
-          <p id={"exportFile"} className={"form-hint"}>
-            {"Output file: "}
-            <code id={"exportFileName"}>
-              {exportFileName(exportFormat.format)}
-            </code>
-          </p>
-        </>} />
-        <FormToggle id={"perName"} wide label={t("One file per name")} checked={exportDialog.perName} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}
-          title={t("Writes one file for each name in the Array sheet's names box, or one per copy when that box is empty")}
-          onChange={checked => setExportDialog({perName: checked})} />
-        <FormToggle id={"perHoop"} wide label={t("One file per hoop")} checked={exportDialog.perHoop} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}
-          title={t("Writes one file for each hoop the batch needs")}
-          onChange={checked => setExportDialog({perHoop: checked})} />
-        <p id={"exportNotice"} className={"form-hint"}>
-          {"Export does not save your project. Not yet sewn."}
-        </p>
+        } />
+        <div id={"perFileSection"} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}>
+          <FormSection caption={t("One file")}>
+            <FormToggle id={"perName"} label={t("By name")} checked={exportDialog.perName}
+              title={t("Writes one file for each name in the Array sheet's names box, or one per copy when that box is empty")}
+              onChange={checked => setExportDialog({perName: checked})} />
+            <FormToggle id={"perHoop"} label={t("By hoop")} checked={exportDialog.perHoop}
+              title={t("Writes one file for each hoop the batch needs")}
+              onChange={checked => setExportDialog({perHoop: checked})} />
+          </FormSection>
+        </div>
         <div id={"worksheetRow"} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}>
-          <FormToggle id={"withWorksheet"} label={t("Sewing sheet")} checked={exportDialog.withWorksheet}
-            onChange={checked => setExportDialog({withWorksheet: checked})} />
-          <FormRow htmlFor={"withWorksheetFormat"} label={t("Worksheet format")} control={
-            <select className={"form-field form-select"} id={"withWorksheetFormat"} disabled={!exportDialog.withWorksheet}
-              onKeyDown={keepEnterOnSelect}
-              value={exportDialog.worksheetFormat}
-              onChange={e => setExportDialog({worksheetFormat: e.target.value === 'svg' ? 'svg' : 'text'})}
-            >
-              <option value={"text"}>
-                {"Text (.txt)"}
-              </option>
-              <option value={"svg"}>
-                {"SVG (printable)"}
-              </option>
-            </select>
-          } />
+          <FormSection caption={t("Sewing sheet")}>
+            <FormToggle id={"withWorksheet"} label={t("Include")} checked={exportDialog.withWorksheet}
+              onChange={checked => setExportDialog({withWorksheet: checked})} />
+            <FormRow htmlFor={"withWorksheetFormat"} label={t("Format")} control={
+              <select className={"form-field form-select"} id={"withWorksheetFormat"} disabled={!exportDialog.withWorksheet}
+                onKeyDown={keepEnterOnSelect}
+                value={exportDialog.worksheetFormat}
+                onChange={e => setExportDialog({worksheetFormat: e.target.value === 'svg' ? 'svg' : 'text'})}
+              >
+                <option value={"text"}>
+                  {"Text (.txt)"}
+                </option>
+                <option value={"svg"}>
+                  {"SVG (printable)"}
+                </option>
+              </select>
+            } />
+          </FormSection>
         </div>
         {exportProblem ? (
           <p id={"exportError"} role={"alert"} className={"export-error"}>
@@ -256,16 +260,19 @@ export function EditorOverlays() {
           </p>
         ) : null}
         <div className={"dialog-actions form-row"}>
-          <span className={"form-label"} aria-hidden={"true"} />
-          <button
-            id={"download"}
-            className={"dialog-primary"}
-            disabled={exportDialog.busy || Boolean(exportDialog.refusal)}
-            aria-busy={exportDialog.busy}
-            onClick={e => { e.preventDefault(); void exportCurrent(); }}
-          >
-            {exportDialog.busy ? t("Downloading…") : t('Download {fmt} file', {fmt: exportKind(exportFormat.format)})}
-          </button>
+          {/* A note in the label column, at the caption size: it is not a field's label, so it may wrap. */}
+          <span className={"form-action-note"}>{t("Export does not save your project.")}</span>
+          <div className={"form-control"}>
+            <button
+              id={"download"}
+              className={"dialog-primary"}
+              disabled={exportDialog.busy || Boolean(exportDialog.refusal)}
+              aria-busy={exportDialog.busy}
+              onClick={e => { e.preventDefault(); void exportCurrent(); }}
+            >
+              {exportDialog.busy ? t("Downloading…") : t('Download {fmt} file', {fmt: exportKind(exportFormat.format)})}
+            </button>
+          </div>
         </div>
       </form>
     </dialog>
