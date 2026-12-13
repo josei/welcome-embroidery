@@ -11,6 +11,9 @@ const DIALOGS=[
  {id:'exportDialog',open:p=>opener(p,'#export','exportDialog')},
  {id:'traceDialog',open:p=>opener(p,'#traceBtn','traceDialog')},
  {id:'saveAsDialog',open:p=>p.keyboard.press('ControlOrMeta+Shift+KeyS')},
+ // The issues sheet is opened as the dialog itself: its button is hidden when the design has no issue, so a click on it would not open it. With no
+ // issue in the design the sheet lists nothing, but its × and its text colour are still checked.
+ {id:'issuesSheet',open:p=>p.evaluate(()=>document.getElementById('issuesSheet').showModal())},
  {id:'discardDialog',open:async p=>{await p.evaluate(()=>{document.getElementById('rect')?.click();document.getElementById('ellipse')?.click();});if(await p.locator('#new').isVisible()) await p.locator('#new').click();else{await p.locator('#phoneMenu').click();if(await p.locator('#menuSection-File[aria-expanded="false"]').count()) await p.locator('#menuSection-File').click();await p.locator('#menuNew').click();}}}, // New asks first once a shape is drawn; where New is not in the top bar it is reached through the Menu, as a user does
 ];
 
