@@ -3,7 +3,7 @@ import {documentState, settingsActions} from '../documentState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {FABRIC_PROFILES} from '../engine.js';
 import {rangeText} from '../fieldRanges.js';
-import {FormNumber, FormNumberRow, FormSection, FormSelect, FormToggle} from './FormControls';
+import {FormActionSlot, FormNumber, FormNumberRow, FormSection, FormSelect, FormToggle} from './FormControls';
 import {t} from '../i18n.js';
 import {Fold} from './Fold';
 
@@ -19,6 +19,7 @@ export function FabricSection() {
  return (
   <section className="fabric-section form-group" aria-label="Fabric">
    <FormSelect id="fabric" label="Fabric" ariaLabel="Fabric" value={settings.fabric ?? 'woven'} onChange={v => settingsActions.set({fabric: v})}
+    action={<FormActionSlot />}
     title="Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.">
     {Object.entries(FABRIC_PROFILES).map(([key, profile]) => <option key={key} value={key}>{formFabricName(key, profile.label)}</option>)}
    </FormSelect>

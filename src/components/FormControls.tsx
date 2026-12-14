@@ -120,6 +120,14 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
 }
 
 /**
+ * The empty action column. Every field in a section that has one action takes the same column, so their right edges line up
+ * (the rows that have no action of their own keep this blank slot).
+ */
+export function FormActionSlot() {
+  return <span className="form-action-empty" aria-hidden="true" />;
+}
+
+/**
  * An action in a form row's control column: 24 by 24 with its full name in aria-label and title. A label puts a word
  * beside the glyph; the name still goes in aria-label and title, so the control keeps its full name.
  */

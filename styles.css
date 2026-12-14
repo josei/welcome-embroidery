@@ -1568,7 +1568,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-row[hidden]{display:none}
 .form-row>.form-label{flex:0 0 calc(var(--label-share) - 4px);min-width:0}
 .form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
-.form-row>.form-control:has(>select){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
 .form-row>.form-control>select.form-field{width:100%;min-width:0;align-self:flex-start}
 .form-row>.form-control:has(>.form-action-group, >.form-button){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:calc(100% - var(--label-share) - 4px)}
 .form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(100% - var(--label-share) - 56px)}
