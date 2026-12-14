@@ -63,6 +63,18 @@ This starts the same server as `npm start` (`PORT` and `HOST` apply) and builds 
 
 The desktop app is a Tauri shell in `src-tauri/`. `npm run desktop:build` builds it.
 
+### Signing the desktop update manifest
+
+The desktop app installs a newer editor bundle only when its `manifest.json` carries a valid Ed25519 signature. The public key is `UPDATE_PUBLIC_KEY_PEM` in `server-updates.js`, shipped with the shell. The private key is never committed. The build (`scripts/build-desktop-bundle.mjs`) reads it from `WELCOME_UPDATE_SIGNING_KEY`, and `npm run build:pages` publishes the bundle only when that variable is set.
+
+To set up signing once:
+
+```sh
+node -e "const {generateKeyPairSync}=require('node:crypto');const k=generateKeyPairSync('ed25519');console.log(k.privateKey.export({type:'pkcs8',format:'pem'}));console.log(k.publicKey.export({type:'spki',format:'pem'}))"
+```
+
+Store the private key PEM (the first block) as the repository secret `WELCOME_UPDATE_SIGNING_KEY`, and paste the public key PEM (the second block) into `UPDATE_PUBLIC_KEY_PEM` in `server-updates.js`. Until the public key is set, desktop apps install no updates. A key that is lost or leaked must be replaced: ship a new public key in a desktop release first, since older shells only trust the one they were built with.
+
 ## Tests
 
 ```sh

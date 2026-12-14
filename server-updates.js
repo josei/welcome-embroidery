@@ -15,10 +15,17 @@ export const MIN_SHELL='0.1.0';
 export const DEFAULT_UPDATE_URL='https://josei.github.io/welcome-embroidery/app-update/manifest.json';
 export const UPDATES_DIR='editor-updates';
 export const TARBALL_NAME='editor.tar.gz';
-// Two verified bundles are kept: the newest, and the one before it, so a bad newest bundle still leaves a good one.
-export const KEEP_BUNDLES=2;
+// The public half of the key that signs every manifest, as an Ed25519 SPKI PEM. The private half is held by the
+// publisher (see README, "Signing the desktop update manifest"). Null until a key pair is generated: with no key,
+// every manifest is refused and the bundled editor is the only one that runs.
+export const UPDATE_PUBLIC_KEY_PEM=null;
+// A bundle dated further ahead than this is refused, so a wrong clock or a forged date cannot make it win.
+export const FUTURE_SKEW_MS=24*60*60*1000;
 
 const MARKER='bundle.json';
+// Names which bundle is current and which one was current before it. It lives beside the updates folder, not in it.
+const POINTER='editor-current.json';
+const COMMIT_NAME=/^[0-9a-f]{7,40}$/;
 const TIMEOUT_MS=20000;
 const MAX_TARBALL_BYTES=64*1024*1024;
 
@@ -28,11 +35,42 @@ export const parseVersion=text=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(String(tex
 // Negative when a < b, zero when equal, positive when a > b. Both must parse.
 export const compareVersions=(a,b)=>{const x=parseVersion(a),y=parseVersion(b);if(!x||!y)throw new Error('Not a version: '+(x?b:a));for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
 
+// Stable text for a manifest without its signature: keys sorted at every level, so publisher and checker agree.
+const canonicalJson=v=>{
+  if(Array.isArray(v))return `[${v.map(canonicalJson).join(',')}]`;
+  if(v&&typeof v==='object')return `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`;
+  return JSON.stringify(v);
+};
+const signedBytes=m=>{const {signature,...rest}=m;return Buffer.from(canonicalJson(rest));};
+
+// Returns the manifest with an Ed25519 signature over everything except the signature field.
+export const signManifest=(m,privateKeyPem)=>({...m,signature:crypto.sign(null,signedBytes(m),crypto.createPrivateKey(privateKeyPem)).toString('base64')});
+
+// Null when the manifest carries a valid signature from the given public key, else the reason. Fails closed.
+export const signatureProblem=(m,publicKeyPem)=>{
+  if(!m||typeof m!=='object')return 'manifest is not an object';
+  if(!publicKeyPem)return 'no update signing key is set in this app';
+  if(typeof m.signature!=='string'||!m.signature)return 'manifest is not signed';
+  try{
+    return crypto.verify(null,signedBytes(m),crypto.createPublicKey(publicKeyPem),Buffer.from(m.signature,'base64'))
+      ?null:'manifest signature does not match';
+  }catch{return 'manifest signature is malformed';}
+};
+
+// Null when a build date is plausible, else the reason. A date more than a day ahead of this clock is refused.
+export const futureProblem=(built,now=Date.now())=>{
+  const t=Date.parse(built??'');
+  if(Number.isNaN(t))return 'version.built is not a date';
+  if(t>now+FUTURE_SKEW_MS)return 'version.built is more than a day ahead of this clock';
+  return null;
+};
+
 // Checks the fields a manifest must have before anything is downloaded. Returns null when valid, else the reason.
-export const manifestProblem=m=>{
+export const manifestProblem=(m,now=Date.now())=>{
   if(!m||typeof m!=='object')return 'manifest is not an object';
   if(!/^[0-9a-f]{7,40}$/.test(m.version?.commit??''))return 'version.commit is missing';
-  if(Number.isNaN(Date.parse(m.version?.built??'')))return 'version.built is not a date';
+  const dateProblem=futureProblem(m.version?.built,now);
+  if(dateProblem)return dateProblem;
   if(m.url!==TARBALL_NAME)return 'url is not the editor tarball';
   if(!/^[0-9a-f]{64}$/.test(m.sha256??''))return 'sha256 is not a SHA-256 hex digest';
   if(!Number.isSafeInteger(m.size)||m.size<=0||m.size>MAX_TARBALL_BYTES)return 'size is out of range';
@@ -69,14 +107,32 @@ const readBundle=async dir=>{
   }catch{return null;}
 };
 
-// The newest installed bundle that this shell and server can run, else the bundled editor. Called before the server starts.
-export const chooseEditorRoot=async({dataDir,bundledRoot,shellVersion,serverApi=SERVER_API})=>{
+const readPointer=async dataDir=>{
+  try{
+    const p=JSON.parse(await fs.readFile(path.join(dataDir,POINTER),'utf8'));
+    return {current:COMMIT_NAME.test(p.current??'')?p.current:null,previous:COMMIT_NAME.test(p.previous??'')?p.previous:null};
+  }catch{return {current:null,previous:null};}
+};
+
+// Makes the bundle a verified manifest named the current one; the bundle it replaces becomes the previous one.
+const pointTo=async(dataDir,commit)=>{
+  const pointer=await readPointer(dataDir);
+  if(pointer.current===commit)return;
+  await fs.mkdir(dataDir,{recursive:true});
+  await fs.writeFile(path.join(dataDir,POINTER),JSON.stringify({current:commit,previous:pointer.current},null,2));
+};
+
+// The bundle the last verified manifest named, else the one before it, else the bundled editor. A bundle the shell
+// cannot run, or one dated in the future, is passed over. Dates are never used to choose between bundles.
+export const chooseEditorRoot=async({dataDir,bundledRoot,shellVersion,serverApi=SERVER_API,now=Date.now()})=>{
   const base=path.join(dataDir,UPDATES_DIR);
-  const entries=await fs.readdir(base,{withFileTypes:true}).catch(()=>[]);
-  const bundles=(await Promise.all(entries.filter(e=>e.isDirectory()&&!e.name.startsWith('.')).map(e=>readBundle(path.join(base,e.name))))).filter(Boolean);
-  const usable=bundles.filter(b=>!compatibilityProblem(b.marker,{shellVersion,serverApi}));
-  usable.sort((a,b)=>Date.parse(b.marker.built)-Date.parse(a.marker.built));
-  return usable[0]?.dir??bundledRoot;
+  const pointer=await readPointer(dataDir);
+  for(const commit of [pointer.current,pointer.previous]){
+    if(!commit)continue;
+    const bundle=await readBundle(path.join(base,commit));
+    if(bundle&&!compatibilityProblem(bundle.marker,{shellVersion,serverApi})&&!futureProblem(bundle.marker.built,now))return bundle.dir;
+  }
+  return bundledRoot;
 };
 
 // Removes a bundle that failed to start. Only folders inside the updates folder are touched.
@@ -102,7 +158,7 @@ const downloadTo=async(response,file)=>{
 
 // Fetches the manifest and, when it describes a bundle this shell can run and that is not installed yet, downloads,
 // verifies, unpacks and installs it. Every failure is returned as a status, never thrown, and nothing is retried here.
-export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_API,manifestUrl=DEFAULT_UPDATE_URL,fetchImpl=fetch})=>{
+export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_API,manifestUrl=DEFAULT_UPDATE_URL,publicKeyPem=UPDATE_PUBLIC_KEY_PEM,fetchImpl=fetch})=>{
   if(!manifestUrl)return {status:'disabled'};
   if(!parseVersion(shellVersion))return {status:'skipped',reason:'shell version is unknown'};
   let manifest;
@@ -111,12 +167,15 @@ export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_A
     if(!res.ok)return {status:'unreachable',reason:`manifest HTTP ${res.status}`};
     manifest=await res.json();
   }catch(error){return {status:'unreachable',reason:error.message};}
-  const problem=manifestProblem(manifest)??compatibilityProblem(manifest,{shellVersion,serverApi});
+  const problem=signatureProblem(manifest,publicKeyPem)??manifestProblem(manifest)??compatibilityProblem(manifest,{shellVersion,serverApi});
   if(problem)return {status:'skipped',reason:problem};
 
   const base=path.join(dataDir,UPDATES_DIR);
   const installed=path.join(base,manifest.version.commit);
-  if(await readBundle(installed))return {status:'current',commit:manifest.version.commit};
+  if(await readBundle(installed)){
+    await pointTo(dataDir,manifest.version.commit);
+    return {status:'current',commit:manifest.version.commit};
+  }
 
   await fs.mkdir(base,{recursive:true});
   const suffix=crypto.randomBytes(6).toString('hex');
@@ -136,7 +195,8 @@ export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_A
       min_shell:manifest.min_shell,server_api:manifest.server_api,
     },null,2));
     await fs.rename(unpack,installed);
-    await pruneBundles(base);
+    await pointTo(dataDir,manifest.version.commit);
+    await pruneBundles(base,dataDir);
     return {status:'installed',commit:manifest.version.commit};
   }catch(error){
     return {status:'failed',reason:error.message};
@@ -146,12 +206,12 @@ export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_A
   }
 };
 
-// Keeps the KEEP_BUNDLES newest complete bundles and removes the rest, so the updates folder cannot grow forever.
-const pruneBundles=async base=>{
+// Keeps the bundle the manifest names and the one before it, and removes every other bundle folder.
+const pruneBundles=async(base,dataDir)=>{
+  const pointer=await readPointer(dataDir);
+  const keep=new Set([pointer.current,pointer.previous].filter(Boolean));
   const entries=await fs.readdir(base,{withFileTypes:true});
-  const bundles=(await Promise.all(entries.filter(e=>e.isDirectory()&&!e.name.startsWith('.')).map(e=>readBundle(path.join(base,e.name)))))
-    .filter(Boolean).sort((a,b)=>Date.parse(b.marker.built)-Date.parse(a.marker.built));
-  for(const old of bundles.slice(KEEP_BUNDLES))await fs.rm(old.dir,{recursive:true,force:true});
+  for(const e of entries)if(e.isDirectory()&&!e.name.startsWith('.')&&!keep.has(e.name))await fs.rm(path.join(base,e.name),{recursive:true,force:true});
 };
 
 // Command line used by the desktop shell, which needs the web root before the server starts:
