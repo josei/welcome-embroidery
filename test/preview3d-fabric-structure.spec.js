@@ -56,7 +56,7 @@ function fabricStructure(c,{viewHmm,N}){
 }
 
 // Opens the default design with every object hidden, so no threads are drawn, on the chosen fabric, and the 3D preview looking straight down.
-async function topDownPreview(page,fabric,viewHmm){
+async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640}){
  // The document and the view are set up at desktop width, where every view and setting is one button; then the phone width is restored.
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:1600,height:1000});
@@ -71,12 +71,13 @@ async function topDownPreview(page,fabric,viewHmm){
  await page.locator('button[data-view="stitches"]').click();
  await page.locator('#seek').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.locator('button[data-view="preview"]').click();
- await page.setViewportSize({width:390,height:640});
+ await page.setViewportSize(size);
  await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
- // Drag 200 px straight down to clear the tilt, then wheel in until the view is viewHmm mm tall.
+ // Drag 200 px straight down from the canvas's top-left corner to clear the tilt. A press on the cloth dents it rather than orbiting,
+ // so the drag starts on empty space. Then wheel in until the view is viewHmm mm tall.
  const box=await canvas.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
- await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx,cy+200,{steps:4});await page.mouse.up();
+ await page.mouse.move(box.x+4,box.y+4);await page.mouse.down();await page.mouse.move(box.x+4,box.y+204,{steps:4});await page.mouse.up();
  await page.waitForTimeout(60);
  const d0=Number(await canvas.getAttribute('data-distance'));
  const z=0.6115*d0/viewHmm;
@@ -93,21 +94,38 @@ const PASS={
  towel:{towelRepeat:[-Infinity,0.30],towelDepth:[0.06,Infinity]},
 };
 
-for(const fabric of Object.keys(PASS)){
- test(`the ${fabric} fabric reads as its structure from above at a 6 mm view`,async({page})=>{
-  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
-  test.setTimeout(90000);
-  const canvas=await topDownPreview(page,fabric,6);
-  const m=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
-  // The numbers are logged so the same measures can be read against main's shader.
-  console.log('fabric-structure',fabric,JSON.stringify(m));
-  await canvas.screenshot({path:`test-results/fabric-${fabric}-6mm.png`});
-  for(const [key,[lo,hi]] of Object.entries(PASS[fabric])){
-   expect(m[key],key).toBeGreaterThanOrEqual(lo);
-   expect(m[key],key).toBeLessThanOrEqual(hi);
-  }
- });
+// The woven and knit structure must read at each phone and tablet size. The towel check runs at the phone size only.
+const SIZES=[{width:360,height:640},{width:390,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024}];
+for(const fabric of ['woven','knit']){
+ for(const size of SIZES){
+  test(`the ${fabric} fabric reads as its structure from above at a 6 mm view, ${size.width}×${size.height}`,async({page})=>{
+   const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+   test.setTimeout(90000);
+   const canvas=await topDownPreview(page,fabric,6,size);
+   const m=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+   // The numbers are logged so the same measures can be read against main's shader.
+   console.log('fabric-structure',fabric,size.width+'x'+size.height,JSON.stringify(m));
+   await canvas.screenshot({path:`test-results/fabric-${fabric}-${size.width}x${size.height}-6mm.png`});
+   for(const [key,[lo,hi]] of Object.entries(PASS[fabric])){
+    expect(m[key],key).toBeGreaterThanOrEqual(lo);
+    expect(m[key],key).toBeLessThanOrEqual(hi);
+   }
+  });
+ }
 }
+
+test('the towel fabric reads as its structure from above at a 6 mm view',async({page})=>{
+ const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+ test.setTimeout(90000);
+ const canvas=await topDownPreview(page,'towel',6);
+ const m=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+ console.log('fabric-structure','towel',JSON.stringify(m));
+ await canvas.screenshot({path:'test-results/fabric-towel-6mm.png'});
+ for(const [key,[lo,hi]] of Object.entries(PASS.towel)){
+  expect(m[key],key).toBeGreaterThanOrEqual(lo);
+  expect(m[key],key).toBeLessThanOrEqual(hi);
+ }
+});
 
 test('a restored WebGL context redraws the fabric with its structure',async({page})=>{
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');

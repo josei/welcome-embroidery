@@ -7,7 +7,8 @@ import {test,expect} from '@playwright/test';
 async function openPreview(page,fabric){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
- await expect(page.locator('#count')).toContainText('Ready to sew');
+ // The sample design has stitches, so the count shows the stitch total rather than the empty-design text.
+ await expect(page.locator('#count')).toHaveText(/\d[\d,]*/);
  await page.locator('[data-view=preview]').click();
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
