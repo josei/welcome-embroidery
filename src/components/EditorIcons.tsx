@@ -140,6 +140,9 @@ export function EditorIcons() {
         <symbol id={"i-pull"} viewBox={"0 0 24 24"}>
           <path d={"M7 7h10v10H7ZM3 12h4M17 12h4M5 10l-2 2 2 2M19 10l2 2-2 2"} />
         </symbol>
+        <symbol id={"i-hang"} viewBox={"0 0 24 24"}>
+          <path d={"M3 4h18M6 4v13l3-2 3 2 3-2 3 2V4"} />
+        </symbol>
         <symbol id={"i-loupe"} viewBox={"0 0 24 24"}>
           <path d={"M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM15.5 15.5 20 20M8.5 8.5h4v4h-4ZM8.5 10.5h4M10.5 8.5v4"} />
         </symbol>

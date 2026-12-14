@@ -7,7 +7,7 @@ import {createStore} from './store.js';
  * controls change them through previewActions. The 3D canvas sets orbited when the user moves the camera.
  */
 export type PreviewView = 'front' | 'close' | 'turntable';
-/** Tensa: the cloth is held flat in the hoop. Suelta: it hangs from its top edge. */
+/** tensa: the cloth is held flat in the hoop. suelta: it hangs from its top edge (the Hang tile). */
 export type PreviewDrape = 'tensa' | 'suelta';
 export interface PreviewState {
   threeD: boolean;

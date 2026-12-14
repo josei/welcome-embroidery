@@ -2,8 +2,8 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
-// The 3D preview's drape toggle: the cloth held in the hoop, or hanging from its top edge.
-'Hooped':'Tensa','Hanging':'Suelta','Cloth':'Tela',
+// The 3D preview's Hang tile: the cloth held in the hoop, or hanging from its top edge.
+'Hang':'Colgar','Hang the cloth':'Colgar la tela',
 // The Texto and Lote form rows of the phone and tablet sheet, and the export dialog's per-name option.
 'Vertical':'Vertical','Name drop':'Nombres por letra','Bold thickness':'Grosor de negrita',
 'Italic slant (°)':'Inclinación (°)',

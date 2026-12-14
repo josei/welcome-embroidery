@@ -162,7 +162,9 @@ export default {
       });
     }},
     {name: 'choose-turntable', run: async page => {
-      await page.locator('#previewView button').nth(2).click();
+      // The preset is chosen by its name, which is Turntable or Giro depending on the language.
+      const lang = await page.evaluate(() => document.documentElement.lang);
+      await page.locator('#previewView').getByRole('button', {name: lang === 'es' ? 'Giro' : 'Turntable', exact: true}).click();
       await page.waitForTimeout(300);
     }},
     {name: 'toggle-pull', run: async page => {
@@ -191,9 +193,11 @@ export default {
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
     ...fabricSteps('towel'),
-    {name: 'drape', run: async page => {
-      // Hanging the cloth: Hanging lets the sheet fall from its top edge; the wait lets it settle before the screenshot.
-      await page.locator('#drapeSuelta').click();
+    {name: 'hang', run: async page => {
+      // Hang lets the cloth fall from its top edge and the camera frames the sheet. The wait lets the fall settle, so the
+      // screenshot shows the cloth at rest.
+      await page.locator('#previewHang').click();
+      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.drape === 'suelta');
       await page.waitForTimeout(1500);
     }},
     {name: 'back-to-2d', run: page => viewStep(page, 'design')},

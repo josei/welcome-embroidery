@@ -131,7 +131,8 @@ export function mountSimulation() {
     if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
     setPreviewState({view, orbited: false});
   };
-  previewActions.chooseDrape = drape => { setPreviewState({drape}); if (preview3d.available) preview3d.setDrape(drape, clothForMode(drape)); };
+  // Hang swaps the cloth and the camera frames it; the camera's orbit starts again, as it does for a view change.
+  previewActions.chooseDrape = drape => { setPreviewState({drape, orbited: false}); if (preview3d.available) preview3d.setDrape(drape, clothForMode(drape)); };
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
   previewActions.resetCamera = () => { if (preview3d.available) preview3d.reset(); setPreviewState({orbited: false}); };
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };

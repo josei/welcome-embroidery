@@ -83,7 +83,7 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
 
 test('hanging the cloth drops its bottom edge below the top and bows the middle', async({page})=>{
  const canvas=await openPreview(page);
- await page.locator('#drapeSuelta').click();
+ await page.locator('#previewHang').click();
  await expect(canvas).toHaveAttribute('data-drape','suelta');
  // The sheet falls for a few seconds; the reading is taken once its drop stops changing.
  let last='';
