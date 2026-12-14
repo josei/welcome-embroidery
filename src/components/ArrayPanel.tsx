@@ -52,7 +52,7 @@ export function ArrayPanel() {
      <FormCommand id="arrBtn" label={t('Create array')} title={t('Linear and radial use the selected object; along-path needs the motif and the path selected')} onClick={() => createArray()} />
     </div>
     <div className="form-group">
-     <FormSection caption={t('Batch')}>
+     <FormSection caption={t('Batch').toLocaleUpperCase()}>
       <FormFacts id="batchInfo" facts={[
        {name: t('Copies per hoop'), value: batch.hoops ? batch.perHoop : '—'},
        {name: t('Hoops'), value: batch.hoops ? batch.hoops : '—'},

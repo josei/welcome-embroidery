@@ -27,7 +27,7 @@ export function TransformPanel() {
  const rotation = useDecimalNumber(fields.rotation, text => transformActions.commit('rotation', text), undefined, {unit: '°'});
  const info = picking ? t('Click the canvas to set the pivot.') : pivot ? t('Pivot at {x}, {y} mm', {x: pivot[0], y: pivot[1]}) : '';
  // The transform is a form, one row per field, with the ids and commit paths the panel's fields are wired to.
- // An angle's unit is the field's hint under it, so the label carries only the name.
+ // An angle's unit is the field's hint under it, written as a word so the hint stays on one line.
  const numberRow = (id: string, label: string, field: ReturnType<typeof useDecimalNumber>, step: string, ariaLabel = label, hint?: string) => (
   <FormRow label={label} htmlFor={id} note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}</>}
    control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} step={step} {...field.inputProps} />} />
@@ -38,7 +38,7 @@ export function TransformPanel() {
    {numberRow('posY', 'Y', posY, '0.1')}
    {numberRow('sizeW', t('Width'), sizeW, '0.1')}
    {numberRow('sizeH', t('Height'), sizeH, '0.1')}
-   {numberRow('rotation', t('Rotation'), rotation, '1', t('Rotation'), '°')}
+   {numberRow('rotation', t('Rotation'), rotation, '1', t('Rotation'), t('Degrees'))}
    {/* The pivot's two commands share the control column as equal cells, like the other glyph command rows. Reset stays in
        its cell and is disabled while no pivot is set, so the pair never changes width. */}
    <FormRow label={t('Pivot')} htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}

@@ -191,7 +191,8 @@ export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null
         (plan.errors.length ? ' · ' + plan.errors.map(e => t(e)).join(' ') : '')
       : compileError
         ? t('⚠ Can\'t compile: {e}', {e: t(compileError)})
-        : documentNow().doc.objects.length ? 'Compiling…' : 'No generated stitches.',
+        // While the design compiles the top bar's stitch count shows it; the Document panel says nothing rather than repeat it.
+        : documentNow().doc.objects.length ? '' : 'No generated stitches.',
   });
 }
 

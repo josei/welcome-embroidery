@@ -149,7 +149,7 @@ export const ES={...ES_ADDITIONS,
   'A filled path that is not closed imports as an outline.':'Una ruta rellena que no está cerrada se importa como contorno.',
   'Closest of your threads':'Más cercano de tus hilos',
   'Worksheet copied to the clipboard.':'Hoja copiada al portapapeles.',
-  'The browser did not allow copying. Use Download instead.':'El navegador no permitió copiar. Usa Descargar.','Rotation (°)':'Rotación (°)','Stitching':
+  'The browser did not allow copying. Use Download instead.':'El navegador no permitió copiar. Usa Descargar.','Rotation (°)':'Rotación (°)','Degrees':'Grados','Stitching':
   'Puntadas','Default for objects without their own value':'Predeterminado para objetos sin valor propio',
   'Inherits {value} mm from document':'Hereda {value} mm del documento','Set on this object':'Definido en este objeto','Document':'Documento','Stitch type':'Tipo de puntada','Go to the stitch type of the selected object':'Ir al tipo de puntada del objeto seleccionado','Fill':'Relleno',
   'Running stitch':'Puntada recta','Satin column':'Columna de satén',

@@ -97,8 +97,11 @@ test('Document panel shows Compiling… after an undo, not the empty-design mess
  await page.keyboard.press('Control+z');
  await expect(page.locator('.object-row'),'the undo removes the rectangle').toHaveCount(0);
  const states=await page.evaluate(()=>window.__panelStates);
- expect(states.some(p=>p.count.includes('Compiling')),'the status line showed Compiling…').toBe(true);
+ // The compile state is read from the top bar's stitch count. The Document panel shows no sentence for it, so it never says
+ // Compiling… and never says there are no stitches while the design is compiling.
+ expect(states.some(p=>p.count.includes('Compiling')),'the top bar showed Compiling…').toBe(true);
  for(const p of states){
+  expect(p.stats,'the Document panel does not repeat Compiling…').not.toContain('Compiling');
   if(p.count.includes('Compiling')) expect(p.stats,'the Document panel does not say no stitches while compiling').not.toContain('No generated stitches.');
  }
  expect(errors).toEqual([]);
