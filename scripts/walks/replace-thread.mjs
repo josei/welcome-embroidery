@@ -26,7 +26,7 @@ async function noSidewaysScroll(page) {
 
 export default {
   name: 'replace-thread',
-  sizes: [[390, 844], [844, 390]],
+  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024]],
   steps: [
     {name: 'start', run: async () => {}},
     {name: 'open-properties', run: page => openPanel(page, 'properties')},
