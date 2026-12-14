@@ -390,6 +390,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const f=lensF();
     // Zoom scales the framed distance: a larger zoom brings the camera closer, but never below the threads' clearance.
     const dist=Math.max(framedRadius(aspect)/zoom,clearanceRadius(f));
+    // The camera's distance is this zoom's distance: the readouts and the lighting read it, so it is set only here.
+    camDist=f*dist;
     return cameraFor(f,aspect,dist);
   }
   // The smallest distance (in the lens's units) that keeps the eye CAMERA_CLEARANCE_MM above the highest thread at this tilt.
@@ -457,7 +459,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
     const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
     const [tx,ty,tz]=target();
-    const D=camDist=f*r,near=D*.08,far=D*4;
+    const D=f*r,near=D*.08,far=D*4;
     const rz=new Float32Array([cy,sy,0,0,-sy,cy,0,0,0,0,1,0,0,0,0,1]),rx=new Float32Array([1,0,0,0,0,ct,st,0,0,-st,ct,0,0,0,0,1]),back=
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,-D,1]);
     const proj=new Float32Array([f/aspect,0,0,0,0,-f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]),shift=

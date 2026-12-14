@@ -103,14 +103,16 @@ test.describe('mouse',()=>{
   expect(after.yaw).toBeCloseTo(before.yaw,3);expect(after.tilt).toBeCloseTo(before.tilt,3);
  });
 
- test('zoom reaches the point where single stitches fill the view',async({page})=>{
+ // The limit follows the thread's width (src/zoomLimit.js), so the test reads it from the canvas rather than fixing a number.
+ test('zoom reaches the limit where single stitches fill the view',async({page})=>{
   const canvas=await openPreview(page);
+  const limit=await canvas.getAttribute('data-zoom-limit');
   const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
   for(let i=0;i<10;i++){
-   if((await canvas.getAttribute('data-zoom'))==='100.000')break;
+   if((await canvas.getAttribute('data-zoom'))===limit)break;
    await page.mouse.wheel(0,-1500);await page.waitForTimeout(60);
   }
-  await expect(canvas).toHaveAttribute('data-zoom','100.000');
+  await expect(canvas).toHaveAttribute('data-zoom',limit);
  });
 });
 
