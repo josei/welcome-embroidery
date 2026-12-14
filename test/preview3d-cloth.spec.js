@@ -93,3 +93,17 @@ test('hanging the cloth drops its bottom edge below the top and bows the middle'
  expect(drop).toBeGreaterThan(0);
  expect(sag).toBeGreaterThan(1);
 });
+
+test('hanging the cloth frames the whole sheet inside the view at phone and desktop sizes', async({page})=>{
+ const canvas=await openPreview(page);
+ await page.locator('#previewHang').click();
+ await expect(canvas).toHaveAttribute('data-drape','suelta');
+ // Wait until the sheet has fallen most of the way (its drop is about 124 mm); the camera then frames it at rest.
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-drop')),{timeout:15000}).toBeGreaterThan(100);
+ // The canvas reports whether the sheet's projected bounds reach past the view, the presets or the playback bar.
+ for(const size of [{width:390,height:844},{width:1440,height:900}]){
+  await page.setViewportSize(size);
+  await expect.poll(async()=>canvas.getAttribute('data-cloth-clip'),{timeout:5000}).toBe('off');
+  expect(Number(await canvas.getAttribute('data-cloth-cover'))).toBeGreaterThan(0.2);
+ }
+});
