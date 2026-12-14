@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The Relleno / Contorno row belongs to outline (TrueType) fonts. Picking one in the font picker shows the row at once,
 // at every phone and tablet size, without a reload. A stitch (satin) font keeps it hidden.
@@ -11,7 +12,7 @@ async function openPropertiesOnPhone(page,width,height){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The document-side folds in Properties on phones and tablets, with nothing selected and a reference picture loaded, every fold
 // open. The checks are measured in the page: control size and spacing, wrapping and clipping, which inputs are sliders or switches,
@@ -23,7 +24,7 @@ async function openPropertiesOnPhone(page,width,height){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

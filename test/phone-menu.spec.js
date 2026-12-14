@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {headingNames} from './menu-reveal.js';
+import {headingNames,revealMenuRow} from './menu-reveal.js';
 
 // Unfolds every Menu group, so the rows of a folded group are in the DOM.
 async function expandMenuGroups(page){
@@ -93,6 +93,19 @@ async function menuContents(page){
    else if(el.matches('[role="menuitem"]')) out.push({id:el.id,href:el.querySelector('svg use')?.getAttribute('href')??null,drawnReason:[...el.querySelectorAll('.menu-reason')].filter(r=>r.getClientRects().length).map(r=>r.textContent.trim()).join('')});
   }
   return out;
+ });
+}
+
+// With nothing selected the Menu lists Properties; its View group is folded, so the row is revealed first.
+for(const lang of ['en','es']){
+ test(`the phone Menu opens Properties at 390x844 (${lang})`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(lang==='en'?'/':`/?lang=${lang}`);
+  await page.locator('#phoneMenu').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();
+  await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
+  expect(errors).toEqual([]);
  });
 }
 

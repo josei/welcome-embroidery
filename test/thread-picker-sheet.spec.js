@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {captureAround,comparePixels} from '../scripts/chrome-controls.mjs';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The thread picker is a sheet with the font picker's frame. At phone and tablet widths its swatches are 40 px touch targets,
 // it sits inside the viewport below the top bar, and it has exactly one close control. On desktop it is a popover with swatches
@@ -19,7 +20,7 @@ async function openProperties(page,width,height){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

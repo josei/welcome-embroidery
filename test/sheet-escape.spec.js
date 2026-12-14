@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Escape closes an open Layers or Properties panel at a landscape phone (844x390, where the panels are sheets over the
 // canvas). Focus goes back to the Menu button that opened the sheet. With no panel open Escape changes nothing.
@@ -24,7 +25,7 @@ test('Escape closes Properties with focus inside it, and focus goes back to its 
  await page.goto('/?lang=en');
  await expect(page.locator('.canvas')).toBeVisible();
  await page.locator('#phoneMenu').click();
- await page.locator('#menuProperties').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();
  await expect(page.locator('#inspector')).toBeVisible();
  await page.locator('#inspector').locator('button,input,select,[tabindex]').first().focus();
  await page.keyboard.press('Escape');

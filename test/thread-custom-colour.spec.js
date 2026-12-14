@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // A custom thread colour is typed into the Custom colour fold of the thread picker and added. It is applied to the thread,
 // and it shows as a swatch in the picker the next time it opens. Checked at a phone and a landscape phone size, in both languages.
@@ -15,7 +16,7 @@ async function openProperties(page){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone, opening Properties covers the lower part of the canvas. The selected object is brought into the part still visible
 // above the panel, the panel's Close button stays in view while the panel scrolls, and an object dragged to the bottom stops above
@@ -20,7 +21,7 @@ const rectOf=(page,selector)=>page.locator(selector).evaluate(e=>{const r=e.getB
 async function openProperties(page){
  // A selected object's Properties is the selection bar's control; with nothing selected it is the Menu row.
  if(await page.locator('#barProperties').isVisible()) await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
  // The reveal waits a frame and then the canvas animates nothing, so one more frame settles the view.
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));

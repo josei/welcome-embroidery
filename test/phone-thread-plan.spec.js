@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The Thread plan on phones and tablets: one form row per colour block, its thread button opens the shared picker without a
 // "None" choice, and a pick changes the thread in every object that sews in it, with the count the edit reports.
@@ -15,7 +16,7 @@ async function openPropertiesOnPhone(page,width,height){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

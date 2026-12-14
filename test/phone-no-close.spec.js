@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The phone Menu has no Close or × control. Layers and Properties close with the shared × in their heading row, never a text Close. Menu > View
 // holds the 2D / Stitches / 3D switch on a landscape phone, and the canvas has none. On a landscape phone, choosing Menu > Layers or
@@ -31,7 +32,7 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
   await page.locator('#layersSheet').getByRole('button',{name:/^(Close|Cerrar)$/}).click();
   await expect(page.locator('#layersSheet')).not.toHaveClass(/sheet-open/);
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuProperties').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();
   await expect(page.locator('#phoneMenuList')).toHaveCount(0);
   await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
   const propWords=await page.locator('#inspector button:visible').evaluateAll(bs=>bs.map(b=>(b.textContent||'').trim()));

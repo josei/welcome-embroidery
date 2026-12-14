@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
+import {revealMenuRow} from './menu-reveal.js';
 
 // A phone user reaches the font picker from a lettering object they selected: the object's layer row is tapped,
 // Properties opens, and the font button is visible. Picking an outline font shows the stitch-type row.
@@ -11,7 +12,7 @@ async function openProperties(page,width,height){
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')).catch(()=>false))return;
  if(width>=1024||(width>=768&&height>width))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

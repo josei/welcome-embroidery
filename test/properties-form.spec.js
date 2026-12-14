@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {pinnedMachineFixture} from './fixture-archive.js';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Properties on phones and tablets is one form: every section uses the same row, control height, border and radius,
 // the labels and controls share their columns, and object Properties never shows the document sections.
@@ -71,7 +72,7 @@ async function openPropertiesOnPhone(page,width,height){
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  // With an object selected the Menu has no Properties row; the selection bar's Properties control is the phone's route then.
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 
@@ -259,7 +260,7 @@ test('hoop stays in the visible canvas with Layers open on 844x390',async({page}
  await page.goto('/');
  await clearDialogs(page);
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
  await page.waitForTimeout(450);
  await expectHoopInVisibleArea(page);

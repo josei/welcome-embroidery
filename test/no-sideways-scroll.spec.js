@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {pinnedMachineFixture} from './fixture-archive.js';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Nothing scrolls sideways and nothing runs past its panel. Every check runs on the whole editor, not on the folds one change
 // touched: each state is built, Properties and Layers are opened, every fold is opened, and the page is measured. A new control
@@ -61,7 +62,7 @@ async function openProperties(page,width,height){
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(sheet).toHaveClass(/sheet-open/);
 }
 

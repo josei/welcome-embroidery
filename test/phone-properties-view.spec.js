@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone, opening Properties pans the view so the selection sits above the sheet, without changing the zoom. Closing the sheet
 // puts back the zoom and centre the view had before. A shape added while the sheet is open lands in the part still showing.
@@ -55,7 +56,7 @@ async function expectSelectionInView(page){
 async function openProperties(page){
  // A selected object's Properties is the selection bar's control; with nothing selected it is the Menu row.
  if(await page.locator('#barProperties').isVisible()) await page.locator('#barProperties').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuProperties').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
  await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 }
