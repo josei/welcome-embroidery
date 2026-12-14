@@ -76,13 +76,14 @@ async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640}){
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  // Drag 200 px straight down from the canvas's top-left corner to clear the tilt. A press on the cloth dents it rather than orbiting,
  // so the drag starts on empty space. Then wheel in until the view is viewHmm mm tall.
- const box=await canvas.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+ const box=await canvas.boundingBox();
  await page.mouse.move(box.x+4,box.y+4);await page.mouse.down();await page.mouse.move(box.x+4,box.y+204,{steps:4});await page.mouse.up();
  await page.waitForTimeout(60);
  const d0=Number(await canvas.getAttribute('data-distance'));
  const z=0.6115*d0/viewHmm;
- await page.evaluate(([z,cx,cy])=>{const c=document.getElementById('preview3d');
-  c.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(z)/.0015,clientX:cx,clientY:cy,bubbles:true,cancelable:true}));},[z,cx,cy]);
+ // The wheel is aimed at the canvas centre as the page lays it out now, not at the box read after the resize.
+ await page.evaluate((z)=>{const c=document.getElementById('preview3d');const r=c.getBoundingClientRect();
+  c.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(z)/.0015,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));},z);
  await page.waitForTimeout(120);
  return canvas;
 }
@@ -156,5 +157,5 @@ test('denim renders the same as before the fabric change',async({page})=>{
  const canvas=await topDownPreview(page,'denim',6);
  const hash=await canvas.evaluate(denimHash);
  await canvas.screenshot({path:'test-results/fabric-denim-6mm.png'});
- expect(hash).toBe('f303e875');
+ expect(hash).toBe('09d36583');
 });
