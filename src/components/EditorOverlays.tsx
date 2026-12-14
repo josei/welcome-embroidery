@@ -259,9 +259,11 @@ export function EditorOverlays() {
             {exportProblem}
           </p>
         ) : null}
+        {/* Full-width caption: the exported file is not yet sewn on a machine, so the dialog says so before any download. */}
+        <p id={"sewnCaveat"} className={"form-hint"}>{"Not sewn on a real machine yet."}</p>
         <div className={"dialog-actions form-row"}>
           {/* A note in the label column, at the caption size: it is not a field's label, so it may wrap. */}
-          <span className={"form-action-note"}>{t("Export does not save your project.")}</span>
+          <span className={"form-action-note"}>{"Export does not save your project. Not yet sewn."}</span>
           <div className={"form-control"}>
             <button
               id={"download"}
