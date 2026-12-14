@@ -28,6 +28,19 @@ test('sweep removes backdated export files and keeps fresh ones and saved docume
  assert.equal(existsSync(path.join(dir,names.oldOther)),true, 'non-export names are never swept');
 });
 
+test('sweep removes an expired .pes export and keeps a fresh one', async () => {
+ const dir=mkdtempSync(path.join(tmpdir(),'welcome-expiry-pes-'));
+ const oldPes=`${crypto.randomUUID()}.pes`,freshPes=`${crypto.randomUUID()}.pes`;
+ writeFileSync(path.join(dir,oldPes),'x');
+ writeFileSync(path.join(dir,freshPes),'x');
+ backdate(path.join(dir,oldPes),8*DAY,now);
+ backdate(path.join(dir,freshPes),6*DAY,now);
+ const removed=await sweepExports(dir,{maxAgeMs:7*DAY,now});
+ assert.deepEqual(removed,[oldPes]);
+ assert.equal(existsSync(path.join(dir,oldPes)),false,'8-day-old .pes is swept');
+ assert.equal(existsSync(path.join(dir,freshPes)),true,'6-day-old .pes is kept');
+});
+
 test('retention setting defaults to 7 days and accepts positive overrides only', () => {
  assert.equal(DEFAULT_EXPORT_RETENTION_DAYS,7);
  assert.equal(exportRetentionDays(undefined),7);

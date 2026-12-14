@@ -12,7 +12,7 @@ export const exportRetentionDays=raw=>{const days=Number(raw);return raw!==undef
 export const SERVED_NAME=/^[0-9a-f-]{36}\.(jef|vp3|dst|sew|pes|welcome|svg|txt)$/;
 
 // Only UUID-named export files. Saved documents (.welcome) are deliberately absent from this list.
-const EXPORT_NAME=/^[0-9a-f-]{36}\.(jef|vp3|dst|sew|svg|txt)$/;
+const EXPORT_NAME=/^[0-9a-f-]{36}\.(jef|vp3|dst|sew|pes|svg|txt)$/;
 
 // True when an export written at mtimeMs is past its retention window. Saved documents are never expired.
 export const isExpiredExport=(name,mtimeMs,{maxAgeMs,now=Date.now()})=>!name.endsWith(".welcome")&&now-mtimeMs>maxAgeMs;
