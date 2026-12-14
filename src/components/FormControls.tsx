@@ -449,6 +449,20 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
 }
 
 /**
+ * A section heading in Properties: the section's name and its unit, "NAME · MM", in capitals. A section without a unit
+ * leaves `unit` out, and its heading is the name alone. The unit is named here once, so no field repeats it.
+ */
+export function SectionHeading({id, name, unit, hidden}: {id?: string; name: string; unit?: string; hidden?: boolean}) {
+  const text = t(name).toLocaleUpperCase();
+  return <h4 id={id} className="section-heading" hidden={hidden}>{unit ? `${text} · ${unit.toLocaleUpperCase()}` : text}</h4>;
+}
+
+/** A section caption that names its unit once, in the heading's capitals: "NOMBRE · MM". */
+export function unitCaption(name: string, unit = 'mm'): string {
+  return `${t(name).toLocaleUpperCase()} · ${unit.toLocaleUpperCase()}`;
+}
+
+/**
  * A panel body's section: its unit is named once, in a caption under the heading, and the form rows follow it.
  */
 export function FormSection({caption, children}: {caption?: ReactNode; children: ReactNode}) {

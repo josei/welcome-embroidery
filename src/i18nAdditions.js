@@ -159,5 +159,8 @@ export const ES_ADDITIONS={
 'Nothing selected. Tap an object to select it, tap another to add it, or pick a tool below.':'Nada seleccionado. Toca un objeto para seleccionarlo, toca otro para añadirlo o elige una herramienta abajo.',
 'Nothing selected. Click an object, drag a box around several, or pick a tool below.':'Nada seleccionado. Haz clic en un objeto, arrastra un recuadro alrededor de varios o elige una herramienta abajo.',
 'No thread':'Ninguno','Custom colour':'Personalizado','Add this colour':'Añadir este color',
+// Properties headings and field labels that name their unit once, in the heading or the field's hint.
+'Stitching':'Puntadas','Transform':'Transformar','Stitch spacing':'Separación de puntadas','Rotation':'Rotación','Total angle':'Ángulo total','Italic slant':'Inclinación',
+'Position':'Posición','Lower = denser':'Menor = más denso',
 };
 

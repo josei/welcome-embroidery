@@ -8,7 +8,7 @@ import {shortcutFor} from '../shortcutTable.js';
 import {t} from '../i18n.js';
 import {stitchRowsState} from '../stitchRowsState.js';
 import {Fold} from './Fold';
-import {FormAction, FormButtonPair, FormCommand, FormNumberRow, FormSection} from './FormControls';
+import {FormAction, FormButtonPair, FormCommand, FormNumberRow, FormSection, unitCaption} from './FormControls';
 // The shape and path tools panel, rendered by React. Ids match the markup it replaced, because tests and layout address them.
 export function PathPanel() {
  // The knife's tooltip names the key from the shortcut table.
@@ -34,7 +34,7 @@ export function PathPanel() {
   // commands are pairs or full rows.
   return (
    <Fold id="secPath" className="sec-fold" dataSec hidden={layout.secPath} summary={t('Shape & path tools')}>
-    <FormSection caption={t('Measures in mm')}>
+    <FormSection caption={unitCaption('Offset')}>
      <FormNumberRow id="offsetMm" label={t('Offset')} ariaLabel={t('Offset')} field={offsetField} step="0.5"
       action={<FormAction id="offsetBtn" name={t('Apply: Offset')} glyph="i-apply" disabled={panel.pathOffset} onClick={() => shapePathActions.offset(offsetMm)} />} />
      <FormNumberRow id="roundMm" label={t('Round corners')} ariaLabel={t('Round corners')} field={roundField} step="0.5"

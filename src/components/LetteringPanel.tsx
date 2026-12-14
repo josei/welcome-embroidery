@@ -8,7 +8,7 @@ import {useDecimalNumber} from './useDecimalInput';
 import {selectAllInField} from './selectAllKey';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
-import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormText, FormToggle} from './FormControls';
+import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormText, FormToggle, SectionHeading} from './FormControls';
 // The lettering panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // The Fill and Outline choices for outline fonts: the value, its label and its icon.
 const STITCH_CHOICES: Array<[string, string, string]> = [['fill', 'Fill', 'i-fill'], ['run', 'Outline (running)', 'i-run']];
@@ -42,14 +42,14 @@ useLayoutEffect(() => {
  const boldMm = useDecimalNumber(l.boldMm, v => letteringActions.commit('boldMm', v), {min: 0, max: 3});
  const italicDeg = useDecimalNumber(l.italicDeg, v => letteringActions.commit('italicDeg', v), {min: 0, max: 35}, {unit: '°'});
  return (
-  <section id="secText" data-sec="" hidden={layout.secText}><h4 className="section-heading">{t('Lettering')} · mm</h4>
+  <section id="secText" data-sec="" hidden={layout.secText}><SectionHeading name="Lettering" unit="mm" />
 <FormChoice id="followPath" hidden={rows.followRow} label={t('Follow path')} value={panel.followPathValue}
   options={panel.followPathOptions.map(o => ({value: o.value, label: o.label}))} onChange={v => stitchPanelActions.chooseFollowPath(v)} />
 <FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
 <FormRow label={t('Font')} htmlFor="fontButton" control={<>
   <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
     aria-expanded="false" aria-controls="fontPanel" title={t('Font')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
-    <span id="fontButtonName">Welcome Mono</span><svg className="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    <span id="fontButtonName">Welcome Mono</span></button>
   <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
     letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
 </>} />
@@ -70,7 +70,7 @@ useLayoutEffect(() => {
   ]} />
   <FormNumberRow id="boldMm" label={t('Bold thickness')} ariaLabel={t('Bold thickness')} field={boldMm} step="0.1" min="0" max="3" disabled={l.styleOff}
     title="Extra weight added to fills and satin columns, in mm. The B button turns bold on or off at a default amount." />
-  <FormNumberRow id="italicDeg" label={t('Italic slant (°)')} ariaLabel={t('Italic slant (°)')} field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
+  <FormNumberRow id="italicDeg" label={t('Italic slant')} ariaLabel={t('Italic slant')} hint="°" field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
     title="Slant of the letters, in degrees. The I button turns italic on or off at a default amount." />
 </FormSection>
 <FormSection caption={t('Text spacing')}>

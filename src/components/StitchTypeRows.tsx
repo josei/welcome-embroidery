@@ -6,7 +6,7 @@ import {SATIN_WIDTH_DEFAULT, typeRowsActions, typeRowsState} from '../typeRowsSt
 import {loopRowsActions, loopRowsState} from '../loopRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SATIN_WIDTH_RANGE} from '../fieldRanges.js';
-import {FormAction, FormChoice, FormNumberRow, FormSelect, type TileOption} from './FormControls';
+import {FormAction, FormChoice, FormNumberRow, FormSelect, SectionHeading, type TileOption} from './FormControls';
 import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
@@ -42,7 +42,7 @@ export function StitchTypeRows() {
  );
  return (
   <>
-   <h4 id="stitchTitle" className="section-heading">{labels.stitchTitle}<span className="section-unit">{t('Lengths in mm, angles in °, percentages in %')}</span></h4>
+   <SectionHeading id="stitchTitle" name={labels.stitchTitle} unit="mm" />
    <FormChoice id="type" rowId={undefined} hidden={layout.typeHidden} label="Stitch type" options={typeOptions} value={choices.type}
     disabled={choices.typeDisabled} onChange={v => stitchChoiceActions.choose('type', v)} note={<>{satinHint}{mixedHint}</>} />
    <FormSelect id="thread" hidden={layout.threadHidden} label="Thread" ariaLabel="Thread" value={panel.threadValue}

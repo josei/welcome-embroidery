@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {hoopActions, hoopState} from '../hoopState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {HOOP_SIDE_RANGE} from '../fieldRanges.js';
-import {FormAction, FormRow, FormSection, FormSelect} from './FormControls';
+import {FormAction, FormRow, FormSection, FormSelect, unitCaption} from './FormControls';
 import {t} from '../i18n.js';
 
 // The stacked layout, where Layers and Properties panels stack: the same condition styles.css uses for them.
@@ -23,10 +23,10 @@ export function HoopFields() {
  const hoop = useSyncExternalStore(hoopState.subscribe, hoopState.get);
  const width = useDecimalNumber(hoop.hoopW, text => hoopActions.commit('hoopW', text), HOOP_SIDE_RANGE);
  const height = useDecimalNumber(hoop.hoopH, text => hoopActions.commit('hoopH', text), HOOP_SIDE_RANGE);
- // The unit is shown once, in the section caption, so the two rows name only the dimension.
+ // The unit is shown once, in the section caption, so the rows name only the dimension.
  return (
   <div className="form-group hoop-form">
-   <FormSection caption={t('Measures in mm')}>
+   <FormSection caption={unitCaption('Hoop')}>
     <FormSelect id="hoopPreset" label={t('Hoop')} ariaLabel={t('Hoop preset')} value={hoop.preset} onChange={hoopActions.preset}
      title="Hoop presets: 110 × 110 mm, 4×4 in, 5×7 in and 6×10 in">
      {/* The caption above names the unit, so the presets show their sizes without repeating it. */}

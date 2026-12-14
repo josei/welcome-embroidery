@@ -28,21 +28,22 @@ export function DocumentStitchDefaults() {
    <h4 id="stitchTitle" className="section-heading">{t('Default stitches')}</h4>
    <FormSection caption={t('For objects without their own value')}>
    {layout.spacingHidden ? null : (
-    <FormRow label={layout.spacingLabel} htmlFor="spacing"
+    <FormRow label={t(layout.spacingLabel)} htmlFor="spacing"
      note={<>
       <span className="field-range">{rangeText(ROW_SPACING_RANGE, '')}</span>
       {spacing.note && <span className="clamp-note" role="status">{spacing.note}</span>}
       {fill.spacingNote && <small className="field-note" id="spacingNote">{fill.spacingNote}</small>}
      </>}
-     control={<input id="spacing" type="text" inputMode="decimal" className="form-field" aria-label={layout.spacingLabel} {...spacing.inputProps} />} />
+     control={<input id="spacing" type="text" inputMode="decimal" className="form-field" aria-label={t(layout.spacingLabel)} {...spacing.inputProps} />} />
    )}
    {layout.angleHidden ? null : (
-    <FormRow label="Angle (°)" htmlFor="angle"
+    <FormRow label="Angle" htmlFor="angle"
      note={<>
+      <span className="field-range">°</span>
       {layout.angleDisabled && layout.angleNote && <small className="field-note" id="angleNote">{layout.angleNote}</small>}
       {angle.note && <span className="clamp-note" role="status">{angle.note}</span>}
      </>}
-     control={<input id="angle" type="text" inputMode="decimal" className="form-field" aria-label="Angle (°)" disabled={layout.angleDisabled} {...angle.inputProps} />} />
+     control={<input id="angle" type="text" inputMode="decimal" className="form-field" aria-label="Angle" disabled={layout.angleDisabled} {...angle.inputProps} />} />
    )}
    {rows.stitchLenRow ? null : (
     <FormStitchLength id="stitchLength" label="Stitch length" value={stitchLength} />

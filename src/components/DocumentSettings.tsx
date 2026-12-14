@@ -38,7 +38,7 @@ export function DocumentSettings() {
  // The advanced settings are form rows under the summary. Each range is the note under its field.
  return (
   <Fold id="secDoc" className="doc-settings" open={open} onToggle={o => {documentSettingsOpen = o; setOpen(o);}} summary="Advanced stitch settings">
-   <FormSection caption={t('Measures in mm')}>
+   <FormSection>
     <FormToggle id="ties" label="Tie-in / tie-off" checked={Boolean(settings.ties)} onChange={checked => settingsActions.set({ties: checked})} />
     <FormToggle id="trims" label="Trim long jumps" checked={Boolean(settings.trims)} onChange={checked => settingsActions.set({trims: checked})} />
     <FormNumberRow id="trimMm" label="Trim jumps from" ariaLabel="Trim jumps from" field={trim} placeholder="5" step="0.5" hint={rangeText(TRIM_RANGE, '')}

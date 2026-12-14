@@ -199,7 +199,7 @@ nav .icon-button:first-of-type{margin-left:auto}
 
 /* Font picker and text options */
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;opacity:0}
-.font-button .font-preview{flex:1;min-width:0;height:28px;color:#1d2925}.font-button #fontButtonName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.font-button .chevron{width:14px;height:14px;flex:none;color:var(--mute-text)}
+.font-button .font-preview{flex:1;min-width:0;height:28px;color:#1d2925}.font-button #fontButtonName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .font-panel{position:fixed;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;background:#fff;border:1px solid #dfe3dd;border-radius:12px;box-shadow:0 14px 44px #1d29252e;overflow:hidden;box-sizing:border-box}.font-panel[hidden]{display:none}
 .font-panel .font-caption{font-size:var(--fs-caption);font-weight:var(--fw-emphasis);letter-spacing:.04em;color:var(--mute-text);text-transform:uppercase}
 .font-tools{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -1288,7 +1288,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .layout main:not(.design-view) .playback-bar .playback-time span{overflow:visible;text-overflow:clip;white-space:nowrap}
 }
 /* Numeric fields in the panels share one right edge, as the X, Y, W and H fields do. Text fields keep their left alignment. */
-.panel input[inputmode=decimal],.panel input[type=number]{text-align:right}
+.panel input[inputmode=decimal],.panel input[inputmode=numeric],.panel input[type=number]{text-align:right}
 
 /* The controls along the bottom of the canvas, at tablet and desktop sizes. Phones keep their own rules above.
    The lettering caption sits 8 px above the zoom bar: tablets set the bar 8 px up, 46 px tall (62 px in all); the desktop

@@ -7,6 +7,7 @@ import {fillValuesActions, fillValuesState} from '../fillValuesState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {PressToggle} from './PressToggle';
 import {FormNumberRow, FormToggle} from './FormControls';
+import {t} from '../i18n.js';
 import {ANGLE_RANGE, ROW_SPACING_RANGE, SATIN_WIDTH_RANGE, rangeText} from '../fieldRanges.js';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // On phones and tablets (stacked) the settings are form rows: switches for the on/off settings, number fields for the values.
@@ -40,8 +41,8 @@ export function StitchFillRows() {
     title="Raised satin: adds a center run and a zigzag underlay under the satin so the column stands up" />
    <FormNumberRow id="satinWidthEnd" rowId="satinEndRow" hidden={rows.satinEndRow} label="End width" ariaLabel="End width"
     field={satinWidthEnd} placeholder="same" title="Leave empty for a constant width; a different value tapers the column from the start width to this one" />
-   <FormNumberRow id="spacing" hidden={layout.spacingHidden} label={layout.spacingLabel} ariaLabel={layout.spacingLabel} field={spacing}
-    title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote].filter(Boolean).join('. ')} />
+   <FormNumberRow id="spacing" hidden={layout.spacingHidden} label={t(layout.spacingLabel)} ariaLabel={t(layout.spacingLabel)} field={spacing}
+    title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote, layout.spacingLabel === 'Stitch spacing' ? t('Lower = denser') : ''].filter(Boolean).join('. ')} />
    <FormNumberRow id="angle" hidden={layout.angleHidden} label="Angle" ariaLabel="Angle" field={angle} disabled={layout.angleDisabled}
     note={layout.angleDisabled && layout.angleNote && !layout.angleHidden ? <small className="field-note" id="angleNote">{layout.angleNote}</small> : undefined} />
   </>

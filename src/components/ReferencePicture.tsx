@@ -16,7 +16,7 @@ import {
 } from '../referencePicture.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {Fold} from './Fold';
-import {FormButtonPair, FormCommand, FormNumberRow, FormRow, FormSection, FormToggle} from './FormControls';
+import {FormButtonPair, FormCommand, FormNumberRow, FormRow, FormSection, FormToggle, unitCaption} from './FormControls';
 // The reference image panel, rendered by React. Ids match the markup it replaced; the picture itself is ReferenceLayer.
 // It is a form: the opacity slider, the two switches, the position fields, then the commands.
 export function ReferencePicture() {
@@ -61,7 +61,7 @@ export function ReferencePicture() {
           />
           <FormToggle id="refVisible" label={t('Show the picture')} checked={fields.refVisible} onChange={checked => chooseReference('refVisible', checked)} />
           <FormToggle id="refLocked" label={t('Lock its position')} checked={fields.refLocked} onChange={checked => chooseReference('refLocked', checked)} />
-          <FormSection caption={t('Measures in mm')}>
+          <FormSection caption={unitCaption('Position')}>
             <FormNumberRow id="refX" label="X" ariaLabel="X" field={refX} step="0.5" />
             <FormNumberRow id="refY" label="Y" ariaLabel="Y" field={refY} step="0.5" />
             <FormNumberRow id="refW" label={t('Width')} ariaLabel={t('Width')} field={refW} step="0.5" />

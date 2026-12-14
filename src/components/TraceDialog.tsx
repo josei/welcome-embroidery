@@ -75,7 +75,7 @@ export function TraceDialog() {
      <option value="0.5">{t('Normal')}</option>
      <option value="1.2">{t('Smooth')}</option>
     </FormSelect>
-    <FormNumber id="traceWidth" label={t('Width (mm)')} ariaLabel={t('Width (mm)')} stored={widthText} commit={setWidthText}
+    <FormNumber id="traceWidth" label={t('Width')} ariaLabel={t('Width')} stored={widthText} commit={setWidthText}
      range={{min: 10, max: 200}} />
     <FormToggle id="traceBg" rowId="traceBgRow" hidden={lines} label={t('Skip background')} checked={background}
      onChange={setBackground} />

@@ -30,9 +30,9 @@ for(const [width,height] of SIZES){
   const doc=page.locator('#secDocument');
   await expect(doc).toBeVisible();
 
-  // The hoop rows sit under one "Medidas en mm" caption, with Rotate beside Alto.
-  // Scoped to the hoop form: the advanced stitch settings below it carry their own "Medidas en mm" caption.
-  await expect(doc.locator('.hoop-form .form-caption',{hasText:'Medidas en mm'})).toHaveCount(1);
+  // The hoop rows sit under one "BASTIDOR · MM" caption, with Rotate beside Alto.
+  // Scoped to the hoop form: the advanced stitch settings below it carry their own "AJUSTES DE PUNTADA · MM" caption.
+  await expect(doc.locator('.hoop-form .form-caption',{hasText:'BASTIDOR · MM'})).toHaveCount(1);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Bastidor$/})).toHaveCount(1);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Ancho$/})).toHaveCount(1);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Alto$/})).toHaveCount(1);
