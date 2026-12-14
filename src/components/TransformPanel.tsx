@@ -39,11 +39,13 @@ export function TransformPanel() {
    {numberRow('sizeW', t('Width'), sizeW, '0.1')}
    {numberRow('sizeH', t('Height'), sizeH, '0.1')}
    {numberRow('rotation', t('Rotation'), rotation, '1', t('Rotation'), '°')}
+   {/* The pivot's two commands share the control column as equal cells, like the other glyph command rows. Reset stays in
+       its cell and is disabled while no pivot is set, so the pair never changes width. */}
    <FormRow label={t('Pivot')} htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
-    action={<FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />}
-    control={<span className="form-action-group">
-     <FormAction id="pivotReset" name={t('Use center')} glyph="i-reset" hidden={!pivot} onClick={() => pivotActions.reset()} />
-    </span>} />
+    control={<div className="form-glyph-set" role="group" aria-label={t('Pivot')}>
+     <FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />
+     <FormAction id="pivotReset" name={t('Use center')} glyph="i-reset" disabled={!pivot} onClick={() => pivotActions.reset()} />
+    </div>} />
    <div id="radiusRow" hidden={rows.radiusRow}>
     {numberRow('radius', 'Corner radius', radius, '0.5')}
     {numberRow('radiusTL', 'Top-left corner', radiusTL, '0.5', 'Top-left corner radius (mm)')}
