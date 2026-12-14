@@ -169,7 +169,7 @@ async function selectLeaf(page){
  const sheet=page.locator('#layersSheet');
  if(!(await sheet.isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await page.locator('.object-row[data-id="leaf"]').click();
  if(await sheet.locator('[data-close-control]').first().isVisible())await sheet.locator('[data-close-control]').first().click();

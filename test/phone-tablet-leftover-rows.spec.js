@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // Layout leftovers on phone and tablet: an empty status row under the dock in the phone Stitches and 3D views, a Layers row cut
@@ -96,7 +97,7 @@ test('phone Layers refits the design above the open sheet',async({page})=>{
  await draw(page,'#rect');
  await draw(page,'#rect',0.6,0.6);
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
  await page.waitForTimeout(700);
  const r=await page.evaluate(()=>{

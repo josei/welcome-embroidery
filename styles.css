@@ -458,17 +458,9 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
    The field column is 100px, which leaves the label column about 170px in the 300px desktop inspector: wide enough for the longest Spanish label on one line. */
 .panel label:not(.block):not(.form-label):not(#blendPaletteRow>label){display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;column-gap:6px}
 .panel label:not(.block)>input:not([type=checkbox]),.panel label:not(.block)>select{grid-column:2;width:100%;min-width:0}
-/* Dropdowns whose longest option cannot fit the 100 px field column (underlay, accordion curve, needle stagger) stack: the label
-   sits above and the select takes the full inspector width, so no option text is covered by the label beside it. */
-.panel label.block>select{width:100%;min-width:0}
 .panel label:not(.block)>input[type=checkbox]{grid-column:2;justify-self:start;margin:0}
 .panel label:not(.block)>.field-range{grid-column:2;justify-self:start;margin:0}
 .panel label:not(.block)>.thread-btn{grid-column:2;width:100%;min-width:0}
-/* Tool rows (array, path, lettering spacing): the label spans the row and its field and button share the 112 px column with the inspector rows. Blend rows keep their own layout. */
-.tool-grid:has(>span,>button){grid-template-columns:minmax(0,1fr) 100px}
-.tool-grid:has(>span,>button)>label{grid-column:1/-1}
-.tool-grid:has(>span,>button)>span{display:none}
-.tool-grid:has(>span,>button)>button{grid-column:2;width:100px;justify-self:stretch}
 /* The blend's From and To fields share a row of two equal columns, each label above its own field. Every other field row keeps its
    label in the left column; here the label needs the whole column, so it can never run over the field beside it. */
 #blendRange{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -482,7 +474,6 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .scope-document{margin-top:8px}.scope-heading{margin-top:14px}
 .fabric-section{margin-top:14px}.fabric-hint{font-size:var(--fs-caption);color:#66726c;margin:6px 0 0;line-height:1.4}
 #compUseDoc{margin:2px 0 0;font-size:var(--fs-caption);padding:0;border:0;background:none;color:var(--teal);cursor:pointer;text-decoration:underline}#compUseDoc[hidden]{display:none}
-.fabric-section select{width:100%}
 .tip-item{margin:0 0 8px}.tip-actions{display:flex;gap:6px;margin-top:4px}.tip-actions button{height:26px;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-caption);cursor:pointer}.tip-actions .tip-fix{border-color:var(--teal);color:var(--teal-deep);font-weight:var(--fw-emphasis)}
 /* A colour-change dot is 8 px, centred on its place and held inside the track at either end: at the track's last stitch the
    dot would otherwise hang past the edge, and on a phone past the screen edge, where it cannot be seen or tapped. */
@@ -1567,20 +1558,22 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
 .form-row>.form-label{flex:0 0 calc(var(--label-share) - 4px);min-width:0}
-.form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
-.form-row>.form-control>select.form-field{width:100%;min-width:0;align-self:flex-start}
-.form-row>.form-control:has(>.form-action-group, >.form-button){flex:1 1 calc(100% - var(--label-share) - 4px);min-width:calc(100% - var(--label-share) - 4px)}
-.form-row:has(>.form-action-slot)>.form-control{flex-basis:calc(100% - var(--label-share) - 56px)}
-.form-row>.form-action-slot{flex:0 0 var(--form-h);display:flex;align-items:center;justify-content:center}
+.form-row>:is(.form-control,.form-input){flex:1 1 calc(100% - var(--label-share) - 4px);max-width:100%}
+.form-input{display:flex;align-items:flex-start;gap:8px}
+.form-input>.form-control{flex:1 1 0}
+.form-action-slot{flex:0 0 var(--form-h);height:var(--form-h);display:flex;align-items:center;justify-content:center}
+.form-control>select.form-field{width:auto}
+.form-commands{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
+.form-commands[hidden]{display:none}
 .form-label{font-size:var(--fs-body);color:#4d5a54;min-width:0}
 /* The panel's own label rule makes every label a two-column grid with a 100 px track; a form label is one block in the label column. */
 .layout>#inspector .form-row>.form-label{display:block;margin:0}
-.form-control{min-width:0;display:flex;flex-direction:column;gap:4px}
+.form-control{display:flex;flex-direction:column;gap:4px}
 .form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:var(--fs-body);color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's label size. */
 .layout>#inspector .form-field{font-size:var(--fs-body)}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
-.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical}
+.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical;field-sizing:content}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
 .form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--form-h);min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
@@ -1600,16 +1593,13 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    the form's label size, the same size as its fields. */
 .layout>#inspector .form-command{font-size:var(--fs-body)}
 .form-facts{margin:0}
-.form-fact{display:flex;align-items:center;gap:8px;min-height:var(--form-h);margin:0 0 8px}
-.form-fact>dt.form-label{flex:1 1 0;min-width:0;margin:0}
-.form-fact>dd{flex:1 1 0;min-width:0;margin:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:var(--fs-body);color:#252c29;text-align:right}
+.form-fact>dt.form-label{margin:0}
+.form-fact>dd.form-control{margin:0;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;font-size:var(--fs-body);color:#252c29;text-align:right}
 .form-fact-tick{width:18px;height:18px;flex:none;color:var(--teal)}
 /* A button in the form's control column: a field-height control whose word is centred. */
 .form-button{cursor:pointer;text-align:center;white-space:nowrap;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e}
 /* A button row has no label, so the button always takes the whole row, at every width and in every language, rather than
    sitting alone in the control column beside an empty label. The label is hidden, not left as an empty column. */
-.form-row:has(>.form-control>.form-button, >.form-control>.form-button-pair, >.form-control>.form-action-pair)>.form-control{flex-basis:100%}
-.layout>#inspector .form-row:has(>.form-control>.form-button, >.form-control>.form-button-pair, >.form-control>.form-action-pair)>.form-label{display:none}
 .form-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f6b65 50%),linear-gradient(135deg,#5f6b65 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:22px}
 /* The action is a 44 px touch target with its 24 px glyph centred, so it fits the action column beside its field. */
 .form-action-button{width:var(--form-h);height:var(--form-h);padding:0;border:1px solid var(--field-line);background:#f6f7f5;color:#4d5a54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;box-sizing:border-box}
@@ -1641,7 +1631,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
 /* A slider stays inside its control column on the desktop panel, whatever the panel's width. */
-.layout>#inspector .form-row>.form-control:has(>input[type=range]){min-width:0;width:100%}
 .layout>#inspector .form-control>input[type=range]{min-width:0;max-width:100%;width:100%;margin:0;box-sizing:border-box}
 :is(.layout>#inspector,dialog) .form-switch{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;padding:0;flex:none;border:1px solid var(--field-line);border-radius:13px;background:#f6f7f5;cursor:pointer;transition:background .15s}
 :is(.layout>#inspector,dialog) .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}

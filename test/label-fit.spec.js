@@ -76,7 +76,7 @@ function findDropdownCovers(){
    ctx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
    const textWidth=ctx.measureText(opt.text).width;
    // The arrow takes about 18 px at the field's right edge; the rest is the text box.
-   const available=sr.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-18;
+   const available=sr.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(cs.appearance==='none'?0:18);
    if(textWidth>available){
     out.push({label,text:opt.text,problem:`option text ${Math.round(textWidth)} px does not fit in ${Math.round(available)} px`});
    }
@@ -106,7 +106,7 @@ for(const [locale,lang] of LOCALES){
     await expect(page.locator('header.top')).toBeVisible();
     if(selected){
      await page.locator('#rect').click();
-     await expect(page.locator('#remove')).toBeEnabled();
+     await expect(page.locator('.sel-box')).toBeVisible();
     }
     const overflows=await page.evaluate(findOverflows);
     const exceptionLabels=new Set(EXCEPTIONS.map(x=>x.selector));

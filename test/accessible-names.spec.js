@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 import {createRequire} from 'node:module';
 
@@ -31,7 +32,7 @@ async function selectObject(page){
  const row=page.locator('.object-row[data-id="s0"]');
  if(!(await row.isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await row.click();
  await expect(row).toHaveClass(/selected/);

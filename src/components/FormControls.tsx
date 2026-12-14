@@ -18,16 +18,19 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
   id?: string;
   hidden?: boolean;
 }) {
+  // A field and its action are one unit: they sit beside the label together, or drop under it together.
+  const body = <div className="form-control">{control}{note}</div>;
   return (
     <div className="form-row" id={id} hidden={hidden}>
       <label className="form-label" htmlFor={htmlFor}>{label}</label>
-      <div className="form-control">
-        {control}
-        {note}
-      </div>
-      {action && <div className="form-action-slot">{action}</div>}
+      {action ? <div className="form-input">{body}<div className="form-action-slot">{action}</div></div> : body}
     </div>
   );
+}
+
+/** A row of commands: no label, the commands take the whole row. */
+export function FormCommandRow({id, hidden, note, children}: {id?: string; hidden?: boolean; note?: ReactNode; children: ReactNode}) {
+  return <div className="form-commands" id={id} hidden={hidden}>{children}{note}</div>;
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
@@ -337,15 +340,11 @@ export function FormButton({id, rowId, hidden, label = '', onClick, title, disab
   className?: string;
   children: ReactNode;
 }) {
+  void label;
   return (
-    <FormRow
-      id={rowId}
-      hidden={hidden}
-      label={label}
-      control={
-        <button id={id} type="button" className={`form-field form-button${className ? ` ${className}` : ""}`} title={title} disabled={disabled} onClick={onClick}>{children}</button>
-      }
-    />
+    <FormCommandRow id={rowId} hidden={hidden}>
+      <button id={id} type="button" className={`form-field form-button${className ? ` ${className}` : ""}`} title={title} disabled={disabled} onClick={onClick}>{children}</button>
+    </FormCommandRow>
   );
 }
 
@@ -400,18 +399,12 @@ export function FormButtonPair({id, rowId, hidden, first, second, note}: {
   note?: ReactNode;
 }) {
   return (
-    <FormRow
-      id={rowId}
-      hidden={hidden}
-      label=""
-      note={note}
-      control={
-        <div className="form-button-pair" id={id} role="group">
-          <FormCommand {...first} width="full" />
-          <FormCommand {...second} width="full" />
-        </div>
-      }
-    />
+    <FormCommandRow id={rowId} hidden={hidden} note={note}>
+      <div className="form-button-pair" id={id} role="group">
+        <FormCommand {...first} width="full" />
+        <FormCommand {...second} width="full" />
+      </div>
+    </FormCommandRow>
   );
 }
 
@@ -446,7 +439,7 @@ export function FormText({id, rowId, hidden, label, value, onChange, placeholder
       label={label}
       htmlFor={id}
       control={rows ? (
-        <textarea id={id} ref={textRef} rows={rows} className="form-field form-textarea" value={value} placeholder={placeholder}
+        <textarea id={id} ref={textRef} rows={Math.min(rows, Math.max(1, value.split('\n').length))} className="form-field form-textarea" value={value} placeholder={placeholder}
           aria-label={ariaLabel} maxLength={maxLength} disabled={disabled} onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown} onFocus={onFocus} onBlur={onBlur} />
       ) : (
         <input id={id} type="text" className="form-field" value={value} placeholder={placeholder} inputMode={inputMode}
@@ -497,7 +490,7 @@ export function FormFacts({id, facts}: {id?: string; facts: FormFact[]}) {
       {facts.map((fact) => (
         <div className="form-row form-fact" key={fact.name}>
           <dt className="form-label">{fact.name}</dt>
-          <dd>
+          <dd className="form-control">
             {fact.tick && <svg className="icon form-fact-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-apply" /></svg>}
             <span>{fact.value}</span>
           </dd>

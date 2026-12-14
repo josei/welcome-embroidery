@@ -61,7 +61,8 @@ function measure(){
    const L=labelEl.getBoundingClientRect(),C=r.querySelector('.form-control').getBoundingClientRect();
    const lineHeight=parseFloat(getComputedStyle(labelEl).fontSize)*1.35;
    const row={id:r.id||r.querySelector('[id]')?.id||'',label:labelEl.textContent.trim(),labelLeft:L.left,labelLines:Math.round(L.height/lineHeight),
-    controlLeft:C.left,controlRight:C.right,controlWidth:C.width,stacked:C.top>=L.bottom-1,rowRight:r.getBoundingClientRect().right,select:null,button:!!r.querySelector('.form-button')};
+    controlLeft:C.left,controlRight:C.right,controlWidth:C.width,stacked:C.top>=L.bottom-1,rowRight:r.getBoundingClientRect().right,select:null,button:!!r.querySelector('.form-button'),
+    action:(()=>{const a=r.querySelector('.form-action-slot');return a?a.getBoundingClientRect().width+8:0;})()};
    const s=r.querySelector('.form-control > select:not(.sr-only)');
    if(s){
     const cs=getComputedStyle(s);
@@ -118,10 +119,10 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
     const name=`${where}: "${r.label}"`;
     // Only a select stacks, and only one whose longest choice would not fit the inline control column.
     expect(r.select,`${name}: only a select row stacks`).not.toBeNull();
-    if(columnWidth!==null)expect(r.select.longest.width+r.select.padding,`${name}: stacks only when its longest choice is wider than the column`).toBeGreaterThan(columnWidth-SELECT_SLACK);
+    if(columnWidth!==null)expect(r.select.longest.width+r.select.padding,`${name}: stacks only when its longest choice is wider than the column`).toBeGreaterThan(columnWidth-r.action-SELECT_SLACK);
     // A stacked select starts at the heading's edge and ends at the form's edge.
     expect(Math.abs(r.controlLeft-sec.headingLeft),`${name}: stacked select left`).toBeLessThanOrEqual(1);
-    expect(Math.abs(r.controlRight-formRight),`${name}: stacked select right`).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.controlRight-(formRight-r.action)),`${name}: stacked select right`).toBeLessThanOrEqual(1);
    }
   }
  });

@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // A hidden layer is left out of the stitches and the export, so the drawing shows it ghosted at every size. Hiding it
@@ -29,7 +30,7 @@ async function drawRect(page){
  await expect(page.locator('#remove')).toBeEnabled();
  if(!(await page.locator('.object-row').first().isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await expect(page.locator('.object-row').first()).toBeVisible();
  // The rectangle is the one object the draw added.

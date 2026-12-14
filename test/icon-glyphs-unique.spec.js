@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // Two controls on one screen never share a glyph. A desktop toolbar button and a phone Menu row each name their icon in
@@ -74,7 +75,7 @@ test('the Save and Save As, Front and Back, Messages and Issues rows each have t
  // Moving an object outside the hoop adds an issue, which the status bar's issues chip shows (the Menu has no row for it).
  await page.locator('#phoneMenu').click();
  await page.locator('#menuSection-View').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await page.locator('.object-row').first().click();
  // The Layers sheet covers the selection bar, so it closes before the bar's Properties control is tapped.
  await page.locator('#layersSheet .close-control').click();
@@ -101,7 +102,7 @@ test('phone Copy has its own glyph, and Duplicate matches the selection bar (390
  await expect(page.locator('header.top #name')).toBeVisible();
  await page.locator('#phoneMenu').click();
  await page.locator('#menuSection-View').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await page.locator('.object-row').first().click();
  await page.locator('#phoneMenu').click();
  const headings=page.locator('#phoneMenuList button.menu-section[aria-expanded="false"]');

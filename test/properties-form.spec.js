@@ -93,7 +93,8 @@ function measure(TILE_OR_ACTION){
   const heights=[...new Set(controls.map(c=>Math.round(c.getBoundingClientRect().height)))];
   const radii=[...new Set(controls.map(c=>getComputedStyle(c).borderRadius))];
   // A form row with its label above its control has stacked: the select starts at the heading's edge. Inline controls share one edge.
-  const stacked=c=>{const row=c.closest('.form-row'),label=row?.querySelector('.form-label');return Boolean(label)&&c.getBoundingClientRect().top>=label.getBoundingClientRect().bottom-1;};
+  // A command row has no label: its commands take the whole row, from the heading's edge, so they count as stacked too.
+  const stacked=c=>{if(c.closest('.form-commands'))return true;const row=c.closest('.form-row'),label=row?.querySelector('.form-label');return Boolean(label)&&c.getBoundingClientRect().top>=label.getBoundingClientRect().bottom-1;};
   // Only the first control of an action group is compared for column alignment: the rest of the group sits beside it.
   const groupFollower=c=>c.classList.contains('form-action')&&c.previousElementSibling?.classList.contains('form-action');
   const aligned=controls.filter(c=>!groupFollower(c));

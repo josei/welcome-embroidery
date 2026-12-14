@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // Unfolds every Menu group, so the rows of a folded group are in the DOM.
@@ -116,7 +117,7 @@ test('the Menu holds grid, snap, the sheets and Messages at 390x844 (en)',async(
  for(const id of ['menuSave','menuGrid','menuSnap','menuSnapObjects','menuLayers','menuProperties','menuMessages']){
   await expect(page.locator(`#${id}`),`${id} in the Menu`).toBeVisible();
  }
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
  expect(errors).toEqual([]);
 });
@@ -133,7 +134,7 @@ test('the portrait screenshots (EN and ES) are written to the artifacts folder',
   // Selected state: add a rectangle and pick it in the Layers sheet.
   await page.locator('#rect').click();
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
   await page.locator('.object-line').first().click();
   // Opening the Menu closes the sheet; toggling the Menu shut leaves the selection on the canvas.
   await page.locator('#phoneMenu').click();

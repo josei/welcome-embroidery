@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // At 390x844 with Layers open, a transient toast does not cover the Menu button or the Layers header's Properties button.
@@ -8,7 +9,7 @@ test('a toast does not cover the Menu or the Properties button at 390x844 with L
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:390,height:844});
  await page.goto('/?lang=en');
- await page.locator('#phoneMenu').click();await page.locator('#menuLayers').click();
+ await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
  // An invalid machine file raises an error toast.
  await page.locator('#machineFile').setInputFiles({name:'broken.jef',mimeType:'application/octet-stream',buffer:Buffer.from([1,2,3])});

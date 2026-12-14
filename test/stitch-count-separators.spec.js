@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // Every stitch count the editor shows uses the UI language's thousands separator: "1.102" in Spanish, "1,102" in English.
@@ -27,7 +28,7 @@ for(const [width,height] of SIZES) for(const [lang,right,wrong] of LANGS){
   // Opening Layers: on a phone it sits in the Menu, elsewhere it is already drawn.
   if(width<768){
    await page.locator('#phoneMenu').click();
-   await page.locator('#menuLayers').click();
+   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
   }
   const rowTag=page.locator('.object-row .row-tag').first();
   await expect(rowTag).toBeVisible();

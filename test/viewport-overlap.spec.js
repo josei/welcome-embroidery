@@ -203,7 +203,7 @@ for(const {name,width,height} of VIEWPORTS.filter(v=>v.cover)) for(const lang of
   await expect(page.locator('header.top')).toBeVisible();
   if(selected){
    await page.locator('#rect').click();
-   await expect(page.locator('#remove')).toBeEnabled();
+   await expect(page.locator('.sel-box')).toBeVisible();
   }
   const m=await page.evaluate(measure,'body');
   const overflows=(await page.evaluate(findOverflows)).filter(o=>!OVERFLOW_EXCEPTIONS.includes(o.label));

@@ -28,6 +28,12 @@ export default {
       await width.fill('30');
       await width.press('Enter');
     }},
+    // The Array fold of the selected object: three names typed into the batch names field, one per line, as the batch export reads them.
+    {name: 'type-batch-names', run: async page => {
+      await openFold(page, '#secArray');
+      await page.locator('#batchNames').fill('Ana\nBen\nCarla');
+      await page.locator('#batchNames').scrollIntoViewIfNeeded();
+    }},
     // The Stitch section (Puntadas) of the selected object: its labels, field values and thread button are seen side by side here.
     {name: 'stitch-section', run: async page => {
       await page.locator('#secStitch').waitFor();
@@ -80,6 +86,21 @@ export default {
       await page.locator('#issuesBtn').waitFor();
     }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
+    // The selected object's underlay takes its longest choice ("Base de relleno (filas anchas)"), so the walk shows a long select at
+    // full length in the Stitch section. The leaf is still selected from the step above.
+    {name: 'choose-long-underlay', run: async page => {
+      await openPanel(page, 'properties');
+      await page.locator('#secStitch').waitFor();
+      await page.locator('#secStitch').evaluate(el => { if (!el.open) el.querySelector(':scope > summary')?.click(); });
+      await page.locator('#underlayType').first().evaluate(el => {
+        const option = [...el.options].find(o => /filas anchas|wide rows/i.test(o.text));
+        if (!option) throw new Error('no wide-rows underlay choice');
+        el.value = option.value;
+        el.dispatchEvent(new Event('change', {bubbles: true}));
+      });
+      await page.locator('#underlayType').first().scrollIntoViewIfNeeded();
+    }},
+    {name: 'close-long-underlay', run: page => closePanel(page, '#inspector')},
     // The stem is a satin column, so its Stitch section has the switches and choices: the walk goes to the section's end.
     {name: 'stitch-section-end', run: async page => {
       await openPanel(page, 'layers');

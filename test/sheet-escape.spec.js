@@ -13,7 +13,7 @@ test('Escape closes Layers with focus inside it, and focus goes back to its butt
  await page.goto('/?lang=en');
  await expect(page.locator('.canvas')).toBeVisible();
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toBeVisible();
  await page.locator('#layersSheet').locator('button,input,select,[tabindex]').first().focus();
  await page.keyboard.press('Escape');

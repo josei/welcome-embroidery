@@ -1,3 +1,4 @@
+import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
 // At phone portrait (600 px wide and narrower) the canvas takes the full width and at least 55% of the height with no
@@ -46,7 +47,7 @@ for(const [width,height] of PORTRAIT) for(const lang of ['en','es']){
 
  test(`the canvas shows at least 40% of the screen with Layers open at ${width}x${height} (${lang})`,async({page})=>{
   const errors=await openEditor(page,width,height,lang);
-  await page.locator('#phoneMenu').click();await page.locator('#menuLayers').click();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
   await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
   const share=await page.evaluate(()=>{
    const c=document.querySelector('.layout main>.canvas').getBoundingClientRect();
