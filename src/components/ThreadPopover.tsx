@@ -96,7 +96,7 @@ export function ThreadPopover() {
       <span className={owner.value ? 'sw' : 'sw none'} style={owner.value ? {background: owner.value} : undefined} aria-hidden="true" />
       <span className="thread-current-name">{owner.value ? threadName(owner.value) : t('No thread')}</span>
      </div>
-     <div className="thread-body">
+     <div className="thread-picker-body">
       <div className="thread-grid">
        {owner.allowNone !== false && (
         <button type="button" className="thread-swatch none-btn" aria-pressed={!cur} aria-label={t('No thread')} title={t('No thread')}

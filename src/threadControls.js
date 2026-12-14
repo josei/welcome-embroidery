@@ -154,7 +154,7 @@ export function renderPlan() {
 
 function mountThreadSwatches() {
   // React replaces a select when its row remounts, which leaves the swatch button it had beside it behind; remove those first.
-  for (const button of document.querySelectorAll('button.thread-btn')) {
+  for (const button of document.querySelectorAll('button.thread-btn:not(.plan-thread-btn)')) {
     const previous = button.previousElementSibling;
     if (!(previous instanceof HTMLSelectElement && previous.classList.contains('sr-only'))) button.remove();
   }

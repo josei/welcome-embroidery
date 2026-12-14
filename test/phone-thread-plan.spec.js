@@ -26,8 +26,9 @@ for(const [width,height] of SIZES){
   await page.setViewportSize({width,height});
   await page.goto('/?lang=es');
   await clearDialogs(page);
-  // New sits in the phone Menu; the button itself is in the DOM, so the test starts from an empty design the same way.
-  await page.evaluate(()=>document.getElementById('new').click());
+  // Start from an empty design: where New is in the top bar use it, otherwise reach it through the Menu as a user does.
+  if(await page.locator('#new').isVisible())await page.locator('#new').click();
+  else{await page.locator('#phoneMenu').click();if(await page.locator('#menuSection-File[aria-expanded="false"]').count())await page.locator('#menuSection-File').click();await page.locator('#menuNew').click();}
   await clearDialogs(page);
   await page.locator('#rect').click();await page.locator('#rect').click();
   // The thread plan sits in the Document section, which shows with nothing selected.

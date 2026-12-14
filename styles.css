@@ -323,7 +323,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .thread-current .sw{width:24px;height:24px;border-radius:50%;border:1px solid #0003;flex:none}
 .thread-current .sw.none,.thread-swatch.none-btn{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 50%/8px 8px}
 .thread-current-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.thread-body{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden}
+.thread-picker-body{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden}
 /* The swatches are 28 px on desktop; a swatch's ring is drawn inside its own box, so it never spills into the next swatch. */
 .thread-grid{display:grid;grid-template-columns:repeat(auto-fill,28px);justify-content:space-between;gap:6px}
 .thread-swatch{width:28px;height:28px;padding:0;border:1px solid #0003;border-radius:50%;background-clip:padding-box;cursor:pointer}
