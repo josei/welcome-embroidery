@@ -49,7 +49,7 @@ useLayoutEffect(() => {
 <FormRow label={t('Font')} htmlFor="fontButton" control={<>
   <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
     aria-expanded="false" aria-controls="fontPanel" title={t('Font')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
-    <span id="fontButtonName">Welcome Mono</span></button>
+    <span id="fontButtonName" className="sr-only">Welcome Mono</span></button>
   <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
     letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
 </>} />

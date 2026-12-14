@@ -351,7 +351,7 @@ export function EditorLayout() {
             stays at the end of object Properties, where the selected object's own notes read. */}
         {selectionLabels.hintHidden ? null : (
           <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
-            <h3 id={"secDocumentHeading"} className={"form-caption scope-heading"}>
+            <h3 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
               {t('Document')}
             </h3>
             <HoopFields />

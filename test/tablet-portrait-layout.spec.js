@@ -106,8 +106,8 @@ test('desktop layout at 1280x800 keeps its three columns',async({page})=>{
  await page.goto('/?lang=en');
  await expect(page.locator('#objects')).toBeVisible();
  const cols=await page.evaluate(()=>getComputedStyle(document.querySelector('.layout')).gridTemplateColumns);
- // The desktop grid is 256 px, a flexible centre, and 256 px.
- expect(cols).toBe('256px 768px 256px');
+ // The desktop grid is 256 px, a flexible centre, and a 310 px Properties column that fits the Spanish labels on one line.
+ expect(cols).toBe('256px 714px 310px');
  expect(await page.locator('.tool-rail').isVisible()).toBe(true);
  expect(Math.round((await rect(page,'.canvas')).left)).toBeGreaterThan(200);
 });

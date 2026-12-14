@@ -69,9 +69,12 @@ body{background:#f6f7f5;min-height:580px}
 
 .top button{border-color:transparent;color:var(--mute-text)}.top button:hover{background:#eef1ec;border-color:transparent}
 
-.layout{height:calc(100vh - var(--top-bar-h));grid-template-columns:256px minmax(0,1fr) 256px}
+.layout{height:calc(100vh - var(--top-bar-h));grid-template-columns:256px minmax(0,1fr) 310px}
 /* Desktop: the Properties button folds the inspector away and its column goes to the canvas. */
 @media (min-width:1101px){.layout>.panel.inspector-collapsed:nth-child(2){display:none}.layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}}
+/* The desktop Properties column is 310 px. Its label column takes 62% of a form row, about 173 px, which holds the longest Spanish
+   label ("Desplazamiento bajo las filas", about 165 px at --fs-body) on one line; the field column keeps about 105 px. Measured in Chromium. */
+@media (min-width:1101px){.layout>#inspector{--label-share:62%}}
 .panel{padding:16px;background:#fff}.layout>.panel:first-child{border-color:#e3e6e1}.layout>.panel:nth-child(2){border-color:#e3e6e1}
 .panel h3{font-size:var(--fs-body);color:#34413b}.panel h4{font-size:var(--fs-caption);color:#66726c;letter-spacing:.07em;margin-top:18px}
 .panel>button{border-color:transparent;background:#f6f7f5;border-radius:7px;padding:7px 9px;color:#53635b}.panel>button:hover{background:var(--teal-soft);color:var(--teal)}
@@ -452,7 +455,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 
 .icon-seg.labelled .stitch-thumb{width:40px;height:24px;display:block;color:#4f5551}.icon-seg.labelled button[aria-pressed=true] .stitch-thumb{color:var(--teal)}
 /* Inspector rows: one label column and one field column, so every field starts at the same left edge and has the same width. Labels wrap inside their column and never push the field.
-   The field column is 100px, which leaves the label column about 118px in the 256px inspector: wide enough for "Pull compensation" on one line. */
+   The field column is 100px, which leaves the label column about 170px in the 300px desktop inspector: wide enough for the longest Spanish label on one line. */
 .panel label:not(.block):not(.form-label):not(#blendPaletteRow>label){display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;column-gap:6px}
 .panel label:not(.block)>input:not([type=checkbox]),.panel label:not(.block)>select{grid-column:2;width:100%;min-width:0}
 /* Dropdowns whose longest option cannot fit the 100 px field column (underlay, accordion curve, needle stagger) stack: the label
@@ -1659,7 +1662,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-choice-button{padding-top:2px;padding-bottom:2px;line-height:1.15}
 .form-choice-button>.sw{flex:none}
 .form-choice-button span{min-width:0}
-.form-choice-button>span:last-child{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The chosen option's words wrap inside the field's 44 px box rather than clip: "Puntada recta" in Spanish is wider than the tablet's control column. */
+.form-choice-button>span:last-child{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .form-choice-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(264px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 6px 22px #1d292526}
 .form-choice-pop .tile-group{margin:0}
 .form-control>.thread-btn{width:100%;height:var(--form-h);min-width:0;border-radius:6px}

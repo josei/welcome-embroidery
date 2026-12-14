@@ -85,3 +85,35 @@ for(const lang of LANGS){
   });
  }
 }
+
+// The Properties panel is a form too: no label is clipped, and none runs past two lines. Checked on desktop and tablet in both
+// languages, with a rectangle selected so the panel shows its shape fields.
+for(const lang of LANGS){
+ for(const size of [{width:1440,height:900},{width:768,height:1024}]){
+  test(`Properties labels fit in ${lang} at ${size.width}×${size.height}`,async({page})=>{
+   page.on('dialog',d=>d.accept());
+   await page.setViewportSize({width:1280,height:800});
+   await page.goto(lang==='en'?'/':'/?lang=es');
+   await page.locator('#new').click();
+   if(await page.locator('#discardDialog[open]').count()) await page.locator('#discardDiscard').click();
+   await page.locator('#rect').click();
+   await page.setViewportSize(size);
+   if(!(await page.locator('#inspector').isVisible())) await page.locator('#barProperties').click();
+   await expect(page.locator('#inspector')).toBeVisible();
+   const labels=await page.evaluate(()=>{
+    const visible=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(el).display!=='none';};
+    return [...document.querySelectorAll('#inspector .form-label, #inspector label')].filter(visible).map(el=>{
+     const cs=getComputedStyle(el);
+     const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;
+     return {text:el.textContent.trim(),clipped:el.scrollWidth>el.clientWidth+1,lines:Math.round(el.getBoundingClientRect().height/lh)};
+    });
+   });
+   const where=`#inspector ${lang} ${size.width}×${size.height}`;
+   expect(labels.length,`${where} has labels`).toBeGreaterThan(0);
+   for(const l of labels){
+    expect(l.clipped,`${where} label "${l.text}" is not clipped`).toBe(false);
+    expect(l.lines,`${where} label "${l.text}" is at most two lines`).toBeLessThanOrEqual(2);
+   }
+  });
+ }
+}
