@@ -77,8 +77,6 @@ function audit({desktop,spanish}){
  };
  const describe=el=>el.id?`#${el.id}`:(el.getAttribute('aria-label')||el.textContent.trim().slice(0,30)||el.tagName);
  const rows=[...inspector.querySelectorAll('.form-row')].filter(visible);
- // The control column holds a control, or a read-only value such as a count (a fact row keeps its value in a dd).
- const columnOf=row=>{const col=row.querySelector(':scope > .form-control, :scope > dd');return col&&visible(col)&&(col.querySelector('input, select, textarea, button, [role=switch]')||col.textContent.trim())?col:null;};
 
  // Every row with a label has a label with words in it, and a control that is drawn.
  for(const row of rows){
@@ -93,8 +91,34 @@ function audit({desktop,spanish}){
     if(tops.length>2)findings.push(`"${label.textContent.trim()}" wraps to ${tops.length} lines on desktop`);
    }
   }
-  const hasLabel=label&&visible(label)&&label.textContent.trim();
-  if(hasLabel&&!columnOf(row))findings.push(`"${label.textContent.trim()}" has no control`);
+
+ }
+
+ // Every row is one grid: its control column has the same left and right edges as every other row's in the panel, a label
+ // overlaps its control vertically, and its control is the form height.
+ const grid=rows.map(row=>({row,label:row.querySelector(':scope > .form-label'),col:row.querySelector(':scope > .form-control')})).filter(b=>b.col&&visible(b.col));
+ const first=grid[0]?.col.getBoundingClientRect();
+ for(const {row,label,col} of grid){
+  const r=col.getBoundingClientRect();
+  if(first&&(Math.abs(r.left-first.left)>1||Math.abs(r.right-first.right)>1))findings.push(`${describe(row)} control column is ${Math.round(r.left)}-${Math.round(r.right)}, not ${Math.round(first.left)}-${Math.round(first.right)}`);
+  if(label&&visible(label)&&label.textContent.trim()){
+   const l=label.getBoundingClientRect();
+   // The label is centred on its control, so the two boxes overlap vertically: the label never sits wholly above or below.
+   if(l.top>r.bottom+1)findings.push(`"${label.textContent.trim()}" sits below its control`);
+   if(l.bottom<r.top-1)findings.push(`"${label.textContent.trim()}" sits above its control`);
+  }
+  const formH=parseFloat(getComputedStyle(row).minHeight);
+  // A field, a choice, a command or a button is the form height. A note under the control grows the row, so the control is
+  // measured, not the row. A switch keeps its 26 px track, and a text area is taller by design.
+  const control=col.querySelector(':scope > .form-field, :scope > .form-choice .form-choice-button, :scope > .form-command, :scope > .form-button, :scope > .thread-btn, :scope > .form-control-field > .form-field, :scope > .form-control-field > .form-choice .form-choice-button, :scope > .form-control-field > .thread-btn, :scope > .form-control-field > .form-command, :scope > .form-control-field > .form-button');
+  if(control&&!row.querySelector('textarea')&&Math.abs(control.getBoundingClientRect().height-formH)>1)findings.push(`${describe(row)} control is ${Math.round(control.getBoundingClientRect().height)} px, not the ${formH} px form height`);
+ }
+ // A command row spans the whole form, from the label column's left edge to the control column's right edge.
+ const span=first&&{right:first.right};
+ for(const cmd of inspector.querySelectorAll('.form-commands')){
+  if(!visible(cmd)||!span)continue;
+  const b=cmd.getBoundingClientRect();
+  if(b.right<span.right-1)findings.push(`command row ends at ${Math.round(b.right)}, short of the form's ${Math.round(span.right)}`);
  }
 
  // No control's text is clipped, and no label either.

@@ -1,10 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {revealMenuRow} from './menu-reveal.js';
 
-// A Properties form row is a label beside its control, or the control stacked under the label. The browser decides: a row stacks
-// exactly when the control's minimum width (for a select, its longest choice plus its padding) is wider than the room beside the
-// label. Nothing sets a width or a wrap on one row, so these checks hold at every size and in both languages, on phones, tablets
-// and the desktop panel alike, whatever is selected and whichever folds are open.
+// A Properties form row is a label beside its control, always. The row is a grid whose second column is the panel's one control
+// width, so a row never wraps: a long choice does not push its control under the label. These checks hold at every size and in
+// both languages, on phones, tablets and the desktop panel alike, whatever is selected and whichever folds are open.
 
 const SIZES=[[360,640],[390,844],[844,390],[768,1024],[1024,768],[1280,800]];
 const LANGS=['es','en'];
@@ -43,41 +42,26 @@ function measure(){
   const rowBox=r.getBoundingClientRect(),labelBox=label.getBoundingClientRect(),controlBox=control.getBoundingClientRect();
   const select=control.querySelector(':scope > select.form-field:not(.sr-only)');
   const row={id:r.id||select?.id||'',label:label.textContent.trim(),
-   rowWidth:rowBox.width,labelBasis:parseFloat(getComputedStyle(r).getPropertyValue('--label-share'))/100*rowBox.width-4,
-   action:slot?slot.getBoundingClientRect().width+8:0,
    stacked:controlBox.top>=labelBox.bottom-1,controlLeft:controlBox.left,controlRight:controlBox.right,controlWidth:controlBox.width,
    rowRight:rowBox.right,
-   // The heading's edge. A row outside any headed fold (Fabric) starts at its own label's edge, which is the same edge.
-   headingLeft:heading?heading.getBoundingClientRect().left:labelBox.left,
-   minWidth:0,select:null};
+   // The panel's one control width, set by the row's own custom property.
+   columnWidth:parseFloat(getComputedStyle(r).getPropertyValue('--form-control-w')),
+   action:slot?slot.getBoundingClientRect().width:0,
+   select:null};
   if(select){
    // The select's minimum width: its width with no room constraint, which is its longest choice plus its padding.
-   const before=select.style.width;
-   select.style.width='max-content';
-   row.minWidth=select.getBoundingClientRect().width;
-   select.style.width=before;
    const cs=getComputedStyle(select);
    ctx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
    const padding=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
    row.select={id:select.id,width:select.getBoundingClientRect().width,controlWidth:controlBox.width,
     options:[...select.options].map(o=>({text:o.text,fits:ctx.measureText(o.text).width+padding}))};
   }
-  // A choice button has no native select to measure: its minimum width is its own max-content width, which is its longest name
-  // beside the chevron, so the row stacks exactly when that is wider than the room beside the label.
-  const choice=control.querySelector('.form-choice-button');
-  if(choice&&!select){
-   const before=choice.style.width;
-   choice.style.width='max-content';
-   row.minWidth=choice.getBoundingClientRect().width;
-   choice.style.width=before;
-   row.choice=true;
-  }
   return row;
  })};
 }
 
 for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STATES){
- test(`form rows stack exactly when they are too wide at ${width}x${height} ${lang} with ${state}`,async({page})=>{
+ test(`every form row keeps its control beside its label at ${width}x${height} ${lang} with ${state}`,async({page})=>{
   await page.setViewportSize({width,height});
   await page.goto(`/?lang=${lang}`);
   await clearDialogs(page);
@@ -94,15 +78,10 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
    const name=`"${r.id||r.label}"`;
    // No row has an empty label: a row without a label is a command row.
    expect(r.label,`${name}: has a label`).not.toBe('');
-   // A row stacks if and only if its control's minimum width is wider than the room beside the label. The room is the row, less
-   // the label's basis, the 8 px gap, and the action column with its gap when the row has one.
-   const room=r.rowWidth-r.labelBasis-8-r.action;
-   expect(r.stacked,`${name}: stacks iff ${Math.round(r.minWidth)} px > room ${Math.round(room)} px`).toBe(r.minWidth>room);
-   if(r.stacked){
-    // A stacked input starts on the heading's edge and ends before its action column, at the form's edge.
-    expect(Math.abs(r.controlLeft-r.headingLeft),`${name}: stacked input starts on the heading edge`).toBeLessThanOrEqual(1);
-    expect(Math.abs(r.controlRight-(r.rowRight-r.action)),`${name}: stacked input ends at the form edge`).toBeLessThanOrEqual(1);
-   }
+   // The control stays beside the label, in the panel's control column, whatever its choices are.
+   expect(r.stacked,`${name}: control sits beside its label`).toBe(false);
+   expect(Math.abs(r.controlWidth-r.columnWidth),`${name}: control is the panel's control column`).toBeLessThanOrEqual(1);
+   expect(Math.abs(r.controlRight-r.rowRight),`${name}: control column ends at the row's edge`).toBeLessThanOrEqual(1+r.action);
    if(r.select){
     expect(Math.abs(r.select.width-r.select.controlWidth),`${name}: select is within 1 px of its control`).toBeLessThanOrEqual(1);
     for(const o of r.select.options)

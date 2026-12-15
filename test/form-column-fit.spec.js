@@ -3,16 +3,14 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {revealMenuRow} from './menu-reveal.js';
 
-// Properties on phones and tablets is one form. A form row is either inline (its label in the label column, its control in
-// the control column) or stacked: the label above and the select across the form. A row may stack only when its select's
-// longest choice does not fit the control column, so no row gets its own layout. Every choice of every select is shown in
-// full, every select keeps the product's chevron and fills its control column, and no label takes more than two lines.
+// Properties on phones and tablets is one form. Every form row is inline: its label in the label column and its control in the
+// one control column, so no row stacks. Every choice of every select is shown in full, every select keeps the product's chevron
+// and fills its control column, and no label takes more than two lines.
 
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=['es','en'];
 const STATES=['nothing','rectangle','satin-path','line','several','photo'];
 // A select lays out a few pixels wider than its text measured on a canvas, so a select within this much of the column may stack.
-const SELECT_SLACK=6;
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -71,6 +69,7 @@ function measure(){
     const longest=options.reduce((a,b)=>b.width>a.width?b:a,{text:'',width:0});
     const padding=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
     row.select={id:s.id,width:s.getBoundingClientRect().width,padding,longest,appearance:cs.appearance,chevron:cs.backgroundImage!=='none'};
+    row.select.inColumn=r.querySelector('.form-control-field')?'field':'control';
    }
    return row;
   });
@@ -90,12 +89,10 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
   expect(sections.length,'Properties shows form rows').toBeGreaterThan(0);
   for(const sec of sections){
    const where=`${sec.id} (${sec.heading})`;
-   const inline=sec.rows.filter(r=>!r.stacked&&!r.button),stacked=sec.rows.filter(r=>r.stacked&&!r.button);
-   const formRight=Math.max(...sec.rows.map(r=>r.rowRight));
+   const inline=sec.rows.filter(r=>!r.stacked&&!r.button);
    // The control column of this section: where inline controls start. One edge for all of them.
    const lefts=[...new Set(inline.map(r=>Math.round(r.controlLeft)))];
    expect(lefts.length,`${where}: inline control column edges ${lefts}`).toBeLessThanOrEqual(1);
-   const columnWidth=lefts.length?formRight-lefts[0]:null;
    for(const r of sec.rows){
     const name=`${where}: "${r.label}"`;
     // A button row has no label: its label is hidden and the button takes the whole row.
@@ -111,19 +108,12 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
      expect(r.select.width,`${name}: "${r.select.longest.text}" fits`).toBeGreaterThanOrEqual(r.select.longest.width+r.select.padding);
      expect(r.select.appearance,`${name}: product chevron, not the platform's`).toBe('none');
      expect(r.select.chevron,`${name}: chevron drawn`).toBe(true);
-     // The select fills its control column: no older width rule shrinks it.
-     expect(Math.abs(r.select.width-r.controlWidth),`${name}: select fills its column`).toBeLessThanOrEqual(1);
+     // The select fills its control column, less the action beside it when the row has one.
+     expect(Math.abs(r.select.width-(r.controlWidth-r.action)),`${name}: select fills its column`).toBeLessThanOrEqual(1);
     }
    }
-   for(const r of stacked){
-    const name=`${where}: "${r.label}"`;
-    // Only a select stacks, and only one whose longest choice would not fit the inline control column.
-    expect(r.select,`${name}: only a select row stacks`).not.toBeNull();
-    if(columnWidth!==null)expect(r.select.longest.width+r.select.padding,`${name}: stacks only when its longest choice is wider than the column`).toBeGreaterThan(columnWidth-r.action-SELECT_SLACK);
-    // A stacked select starts at the heading's edge and ends at the form's edge.
-    expect(Math.abs(r.controlLeft-sec.headingLeft),`${name}: stacked select left`).toBeLessThanOrEqual(1);
-    expect(Math.abs(r.controlRight-(formRight-r.action)),`${name}: stacked select right`).toBeLessThanOrEqual(1);
-   }
+   // No row stacks: a control that is not beside its label is a wrap, and the one control column never wraps.
+   expect(sec.rows.filter(r=>r.stacked&&!r.button).map(r=>r.label),`${where}: rows that stack under their label`).toEqual([]);
   }
  });
 }

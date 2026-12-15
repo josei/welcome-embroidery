@@ -91,7 +91,7 @@ export const ES={...ES_ADDITIONS,
   'Contorno en ida y vuelta','Fabric':'Tela','Stretchy knit':'Punto elástico','Terry towel or fleece':'Toalla de rizo o polar','Fabric stabilizer':
   'Estabilizador de tela','Woven (default)':'Tejido (por defecto)','Woven':'Tejido','Towel':'Toalla','Knit':'Punto','Towel or fleece':'Toalla o polar','Appliqué templates · 1:1 SVG':
   'Plantillas de aplicación · SVG a 1:1','Print template · 1:1 SVG (placement sheet)':'Plantilla para imprimir · SVG a 1:1 (hoja de colocación)',
-  'Laydown (wide rows)':'Base de relleno (filas anchas)','Satin pull on the right (mm)':'Empuje del satén a la derecha (mm)','Satin pull on the left (mm)':
+  'Laydown (wide rows)':'Base de relleno (filas anchas)','Wide rows':'Filas anchas','Satin pull on the right (mm)':'Empuje del satén a la derecha (mm)','Satin pull on the left (mm)':
   'Empuje del satén a la izquierda (mm)','Fixing rings':'Anillos de fijación','Bead shape':'Forma de la cuenta','Twin beads (two side by side across the path)':
   'Cuentas gemelas (dos juntas a lo ancho del trazado)','Dash':'Raya','Dot':'Punto','Two rings':'Dos anillos','One ring':'Un anillo','Hexagon':'Hexágono',
   'Round':'Redonda','Square':'Cuadrada','Circle':'Círculo','Leaf (along the path)':'Hoja (siguiendo el trazado)','Loop size warp':
@@ -125,7 +125,7 @@ export const ES={...ES_ADDITIONS,
   'Satin columns too narrow or too wide':'Columnas de satén demasiado estrechas o anchas','Small text':'Texto pequeño','by {author}':'de {author}',
   'Teardrop':'Gota','Baguette':'Baguette','Marquise':'Marquesa','Pear':'Pera','Trim jumps from (mm)':'Cortar saltos desde (mm)','Ease in':'Entrada','Ease out':
   'Salida','Stem width (mm)':'Ancho del punto tallo (mm)','Laydown rows (mm)':'Filas de base (mm)','Raised underlay turn (° from the fill)':
-  'Giro del relleno elevado (° desde el relleno)','Accordion curve':'Curva del acordeón','Ease in and out':'Entrada y salida suaves',
+  'Giro del relleno elevado (° desde el relleno)','Accordion curve':'Curva del acordeón','Ease in and out':'Entrada y salida',
   'Vertical text needs a bundled or loaded font. Choose one in Font.':'El texto vertical necesita una fuente incluida o cargada. Elige una en Fuente.',
   'Vertical text fitted to the hoop at {h} mm.':'Texto vertical ajustado al bastidor a {h} mm.','Remove small holes':'Quitar agujeros pequeños',
   'Remove small islands':'Quitar islas pequeñas','Island limit (mm²)':'Límite de islas (mm²)','Removed small islands: {n}.':'Islas pequeñas quitadas: {n}.',
@@ -158,10 +158,10 @@ export const ES={...ES_ADDITIONS,
 'Needle stagger':'Desfase de agujas','Off':'Desactivado','2 phases':'2 fases','4 phases':'4 fases','8 phases':'8 fases','Underlay':'Base',
   'Inset (mm)':'Margen interior (mm)',
 'Auto (by size)':'Automática','None':'Ninguna','Edge walk':'Recorrido del borde','Tatami (90°)':'Tatami (90°)','Edge walk + tatami':
-  'Recorrido del borde + tatami','Auto (by width)':'Auto (según ancho)','Center run':'Línea central','Zigzag':'Zigzag','Center + zigzag':'Centro + zigzag',
-  'Edge walk + zigzag':'Recorrido del borde + zigzag',
+  'Contorno + tatami','Auto (by width)':'Auto (según ancho)','Center run':'Línea central','Zigzag':'Zigzag','Center + zigzag':'Centro + zigzag',
+  'Edge walk + zigzag':'Contorno + zigzag',
 'Border':'Borde','Border thread':'Hilo del borde','Closed shape':'Forma cerrada','Smooth curve':'Curva suave','This object overrides row spacing/angle':
-  'Este objeto sustituye la separación/ángulo de filas','Use defaults':'Usar valores por defecto',
+  'Este objeto sustituye la separación/ángulo de filas','Use defaults':'Restablecer',
 'Lettering':'Texto','Offset along path (mm)':'Desplazamiento a lo largo del trazado (mm)','Font':'Fuente','Embroidery font':'Fuente de bordado',
   'Néon blinking (centerline)':'Néon blinking (línea central)','Text':'Texto','Text content':'Contenido del texto','Edit text content':
   'Editar contenido del texto',

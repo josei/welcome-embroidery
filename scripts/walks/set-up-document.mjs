@@ -5,7 +5,7 @@ import {openPanel, closePanel, showMenu, hideMenu} from '../walk-helpers.mjs';
 export default {
   name: 'set-up-document',
   // The desktop panel is walked too: its Documento section is the same form as the phone's.
-  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900]],
+  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 900]],
   steps: [
     {name: 'start', run: async () => {}},
     // The Menu with File open, before any row is tapped: New must show in full, with nothing selected.

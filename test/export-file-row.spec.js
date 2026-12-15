@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// The Export dialog's file-name row at phone and tablet widths: the label sits in the label column, level with the field's top
-// edge, and the file name under the field is set in the form's body family at its caption size.
+// The Export dialog's file-name row at phone and tablet widths: the label sits in the label column, beside the field and centred on
+// it, and the file name under the field is set in the form's body family at its caption size.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -22,11 +22,15 @@ for(const lang of ['es','en']) for(const size of SIZES){
     heading:left(document.querySelector('#exportDialog .dialog-head h2')),
     label:left(label),
     labelTop:top(label),
+    labelBottom:label.getBoundingClientRect().bottom,
     fieldTop:top(document.querySelector('#exportFileStem')),
+    fieldHeight:document.querySelector('#exportFileStem').getBoundingClientRect().height,
    };
   });
   expect(Math.abs(m.label-m.heading),'label left edge on the heading edge').toBeLessThan(1);
-  expect(Math.abs(m.labelTop-m.fieldTop),'label top level with the field top').toBeLessThan(2);
+  // The label is centred on its field: the two boxes overlap vertically, so the label is never wholly above or below it.
+  expect(m.labelTop,'label not below the field').toBeLessThanOrEqual(m.fieldTop+m.fieldHeight);
+  expect(m.labelBottom,'label not above the field').toBeGreaterThanOrEqual(m.fieldTop);
   await page.keyboard.press('Escape');
  });
 

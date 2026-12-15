@@ -18,13 +18,20 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
   id?: string;
   hidden?: boolean;
 }) {
-  // The control column is always a direct child of the row. An action is a sibling after it, so the field keeps its own
-  // width and the action stays beside the field, wherever the row breaks.
+  // The control column is always the row's second grid cell. An action lives inside that column, beside the field, so the
+  // field shrinks to make room and the action sits at the column's right edge. A row without an action has no placeholder.
   return (
     <div className="form-row" id={id} hidden={hidden}>
       <label className="form-label" htmlFor={htmlFor}>{label}</label>
-      <div className="form-control">{control}{note}</div>
-      {action && <div className="form-action-slot">{action}</div>}
+      {action ? (
+        <div className="form-control form-control-action">
+          <div className="form-control-field">{control}</div>
+          <div className="form-action-slot">{action}</div>
+          {note && <div className="form-control-note">{note}</div>}
+        </div>
+      ) : (
+        <div className="form-control">{control}{note}</div>
+      )}
     </div>
   );
 }
@@ -44,7 +51,7 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   action?: ReactNode;
   ariaLabel: string;
   title?: string;
-  /** The range, shown under the field without its unit. */
+  /** The range. It goes in the field's title, so no text sits under the field. */
   hint?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -63,9 +70,9 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       label={label}
       htmlFor={id}
       action={action}
-      note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
+      note={<>{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
       control={<>
-        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={title ?? field.inputProps.title} />
+        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={[title ?? field.inputProps.title, hint].filter(Boolean).join('. ') || undefined} />
       </>}
     />
   );

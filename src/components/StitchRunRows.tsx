@@ -60,7 +60,7 @@ export function StitchRunRows() {
    <FormSelect id="underlayType" rowId="underlayRow" hidden={rows.underlayRow} label={underlayLabel} ariaLabel={underlayLabel} value={underlay.value}
     title="Underlay: a first layer of stitches under the top stitches that holds the fabric flat. Automatic by default." onChange={v => underlayActions.choose(v)}>
     {/* The section heading gives the degree sign once, so an underlay's name drops its angle here. */}
-    {underlay.types.map(o => <option key={o.value} value={o.value} title={o.hint}>{o.label.replace(/\s*\(\d+°\)/, '')}</option>)}
+    {underlay.types.map(o => <option key={o.value} value={o.value} title={o.hint}>{o.label === 'Laydown (wide rows)' ? t('Wide rows') : o.label.replace(/\s*\(\d+°\)/, '')}</option>)}
    </FormSelect>
    <div id="underlayDetails" hidden={rows.underlayDetails}>
     <FormNumberRow id="underlayInset" label="Inset" ariaLabel="Inset" field={underlayInset} />

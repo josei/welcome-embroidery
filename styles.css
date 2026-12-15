@@ -1060,7 +1060,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 @media (max-height:500px) and (orientation:landscape) and (max-width:1024px){
 .font-tools{flex-direction:row;align-items:center}
 .font-tools input[type=search]{flex:1 1 0}
-.font-tools .font-filter{flex:1 1 0}
+.font-tools .font-filter{flex:1.6 1 0}
 }
 /* The font picker's heading row: the title and the shared × close, one row tall at every size. */
 .font-panel .font-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0}
@@ -1573,25 +1573,26 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 .form-group{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 .form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}h3.form-caption{font-weight:inherit}
-/* A form row is a label and a control side by side, in two equal columns, so every control starts on one edge. A select whose
-   longest choice is wider than the control column drops under its label and takes the row: the browser decides from the select's
-   own width, so no row needs a prop or a class. An action sits beside its field, so its field gives up the action's width. */
-.form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:var(--form-h);margin:0 0 8px}
+/* A form row is a grid of two columns: the label takes the rest of the row, and the control column is one fixed width per panel,
+   so every control in a panel starts and ends on the same edges. The grid cannot wrap, so a long choice name never drops a
+   label above its control. An action sits inside the control column, at the column's right edge. */
+:root{--form-control-w:176px}
+@media (min-width:1025px) and (hover:hover) and (pointer:fine){:root{--form-control-w:168px}}
+@media (min-width:901px) and (max-width:1100px){.layout>#inspector{--form-control-w:150px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(max-width:900px) and (orientation:landscape){:root{--form-control-w:150px}}
+.form-row{display:grid;grid-template-columns:minmax(0,1fr) var(--form-control-w);column-gap:8px;align-items:center;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
-.form-row>.form-label{flex:0 0 calc(var(--label-share) - 4px);min-width:0}
-.form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);max-width:100%}
-/* With an action, the field's margin holds the action's width, so the field and its action break together: the field's outer
-   size includes the action, and the action's negative margin pulls it back over that space. The field fills the row beside the
-   label, and the action ends at the row's right edge. */
-.form-row:has(>.form-action-slot)>.form-control{flex:1 1 calc(100% - var(--label-share) - var(--form-h) - 12px);margin-right:calc(var(--form-h) + 8px)}
-.form-row>.form-action-slot{flex:0 0 var(--form-h);height:var(--form-h);display:flex;align-items:center;justify-content:center}
-.form-row:has(>.form-action-slot)>.form-action-slot{margin-left:calc(-1 * (var(--form-h) + 8px))}
-.form-control>select.form-field{width:auto}
+.form-row>.form-label{min-width:0}
+.form-row>.form-control{min-width:0;max-width:100%}
+/* With an action, the control column holds the field and the icon button beside it. A row with no action has no placeholder. */
+/* The field and its action share the control column. This selector outranks .form-control's own gap, so the 6px column gap holds. */
+.form-control.form-control-action{display:grid;grid-template-columns:minmax(0,1fr) var(--form-h);column-gap:6px;row-gap:4px;align-items:center}
+.form-control-action>.form-control-field{min-width:0}
+.form-control-action>.form-action-slot{display:flex;align-items:center;justify-content:flex-end}
+.form-control-action>.form-control-note{grid-column:1 / -1}
 .form-commands{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
 .form-commands[hidden]{display:none}
 .form-label{font-size:var(--fs-body);color:#4d5a54;min-width:0}
-/* The panel's own label rule makes every label a two-column grid with a 100 px track; a form label is one block in the label column. */
-.layout>#inspector .form-row>.form-label{display:block;margin:0}
 .form-control{display:flex;flex-direction:column;gap:4px}
 .form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:var(--fs-body);color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's label size. */
@@ -1754,25 +1755,24 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-hint{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-caption);color:var(--mute-text)}
 /* A code sample in a form caption (the export file name) takes the form's body family and the caption size, not the browser's monospace. */
 .form-control code{font-family:inherit;font-size:inherit}
-/* A row whose control stacks a field over a caption keeps its label level with the field's top edge, not centred on both. */
-.form-row:has(>.form-control>.form-hint){align-items:flex-start}
 
 /* The three form dialogs share one layout: a narrower label column so a select's value fits, form-field controls at the
    full column width, and one primary button in the footer. */
-#exportDialog,#traceDialog,#saveAsDialog{--label-share:42%}
+#exportDialog,#traceDialog,#saveAsDialog{--label-share:42%;--form-control-w:54%}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
 #exportDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
 /* The Save As footer is a form row with an empty label column, so its button sits in the control column with the fields. */
+#saveAsDialog .dialog-actions.form-row{display:flex;flex-wrap:wrap;gap:4px 8px}
 #saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
 #exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
 /* The Export footer's note: a caption in the label column, level with the Download button. It is a note, not a field's label. */
-#exportDialog .form-row>.form-action-note{flex:0 0 calc(var(--label-share) - 4px);min-width:0;font-size:var(--fs-caption);color:var(--mute-text)}
+#exportDialog .form-row>.form-action-note{min-width:0;font-size:var(--fs-caption);color:var(--mute-text)}
 /* Desktop Export is the same form in a 460 px card: a 160 px label column, and every control fills the rest of the content width.
    The action note sits in the same column as the labels. */
 @media (min-width:1025px){
  #exportDialog{width:460px}
- #exportDialog .form-row>.form-label,#exportDialog .form-row>.form-action-note{flex:0 0 160px}
+ #exportDialog .form-row{grid-template-columns:160px minmax(0,1fr)}
 }
 /* The discard dialog's pair: Descartar is a red outline, Guardar the primary fill. Both are form commands, so height, radius and type are the form's. */
 #discardDialog #discardDiscard{color:#b42318;border-color:#b42318}

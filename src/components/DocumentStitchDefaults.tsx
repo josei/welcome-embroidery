@@ -68,6 +68,8 @@ export function DocumentStitchDefaults() {
 
 // The form shows an underlay by its name. Names such as "Tatami (90°)" drop the angle, which the hint carries, so the section shows the degree sign once.
 function formUnderlayName(label: string): string {
+ // The laydown's full name is too long for the form's control column, so the field shows its short name; the title keeps the rest.
+ if (label === 'Laydown (wide rows)') return t('Wide rows');
  return label.replace(/\s*\(\d+°\)/, '');
 }
 

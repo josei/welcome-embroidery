@@ -31,7 +31,10 @@ async function openPropertiesOnPhone(page,width,height){
 // Everything the fold checks measure. It returns the findings as text, so a failure names the control, the line or the value.
 // The document folds check the whole panel. The object folds check only the folds named by scope: the other sections keep their own
 // layout, which the object folds do not change.
-function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
+// Labels may run to two lines on the 150 px control sheets: the portrait tablet sheet and the landscape phone sheet.
+function labelLinesFor(width,height){return width===768||(width===844&&height===390)?2:1}
+
+function audit({ranges:expectedRanges='refOpacity',scope=null,labelLines=1}={}){
  const inspector=document.querySelector('#inspector');
  const roots=scope?[...document.querySelectorAll(scope)]:[inspector];
  const visible=el=>{
@@ -102,7 +105,8 @@ function audit({ranges:expectedRanges='refOpacity',scope=null}={}){
     if(r.width<1||r.height<1)continue;
     if(!tops.some(t=>Math.abs(t-r.top)<4))tops.push(r.top);
    }
-   if(tops.length>1)findings.push(`"${node.textContent.trim().slice(0,40)}" wraps to ${tops.length} lines`);
+   const allowed=el.matches('label,.form-label,summary')?labelLines:1;
+   if(tops.length>allowed)findings.push(`"${node.textContent.trim().slice(0,40)}" wraps to ${tops.length} lines`);
   }
  }
 
@@ -158,7 +162,7 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS){
   await page.locator('#refFile').setInputFiles(PICTURE);
   await expect(page.locator('#refControls')).toBeVisible();
   await expect(page.locator('#secPlan .plan-form-row').first()).toBeVisible();
-  const findings=await page.evaluate(audit);
+  const findings=await page.evaluate(audit,{labelLines:labelLinesFor(width,height)});
   expect(findings,'document folds findings').toEqual([]);
   expect(errors).toEqual([]);
  });
@@ -194,7 +198,7 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS){
   await expect(page.locator('#secPath #offsetBtn')).toBeVisible();
   await expect(page.locator('#secArray #arrBtn')).toBeVisible();
   await expect(page.locator('#secOrder #ordSort')).toBeVisible();
-  const findings=await page.evaluate(audit,{ranges:'',scope:OBJECT_FOLDS});
+  const findings=await page.evaluate(audit,{ranges:'',scope:OBJECT_FOLDS,labelLines:labelLinesFor(width,height)});
   expect(findings,'object folds findings').toEqual([]);
   expect(errors).toEqual([]);
  });
