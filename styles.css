@@ -1535,7 +1535,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .view-foot-row{display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px;min-width:0}
 .view-foot-row>.context-tiles{flex:none;align-self:center}
 .view-foot-row .playback-bar{flex:1 1 0;width:100%;min-width:0}
-@container view-foot (min-width:640px){
+/* Beside the bar only when the slot is wide enough for the bar's own minimum (its readout, track and counts) and the tile row:
+   at a 714 px canvas (1280 px desktop) the track ran under the Pull tile. Stacked, the tiles and the bar are taller than the
+   desktop footer's 92 px, so a footer that holds the view-foot grows to fit them; the canvas gives up the height. */
+.layout main:not(.design-view)>footer:has(.view-foot){height:auto;min-height:92px}
+@container view-foot (min-width:800px){
 .view-foot-row{flex-direction:row;align-items:center}
 .view-foot-row>.context-tiles{align-self:auto}
 }

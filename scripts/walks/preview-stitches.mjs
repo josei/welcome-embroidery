@@ -53,6 +53,7 @@ function fabricSteps(fabric) {
     }},
     {name: `fabric-${fabric}-10mm`, run: page => zoomToViewHeight(page, 10)},
     {name: `fabric-${fabric}-limit`, run: async page => {
+      await holdStillView(page);
       const canvas = page.locator('#preview3d');
       const c = await canvasCentre(page);
       await page.mouse.move(c.x, c.y);
@@ -69,6 +70,7 @@ function fabricSteps(fabric) {
     {name: `fabric-${fabric}-zoom-limit-on-satin`, run: async page => {
       // Resets the camera, then zooms with the pointer on the stitched shape, the same spot the pinch step uses, so the
       // limit shows satin and not bare fabric.
+      await holdStillView(page);
       await page.locator('#previewReset').click();
       await page.waitForTimeout(100);
       const c = await canvasCentre(page);
@@ -88,6 +90,13 @@ function fabricSteps(fabric) {
   ];
 }
 
+// The zoom limit depends on the turntable's angle, so it moves on every frame while the turntable spins. The limit steps
+// choose the first preset, Front, which holds still, so the zoom can settle on the limit the view reports.
+async function holdStillView(page) {
+  await page.locator('#previewView button').first().click();
+  await page.waitForTimeout(100);
+}
+
 // True once the 3D view has reached its zoom limit, which the view reports for its current aspect.
 async function atLimit(canvas) {
   const zoom = Number(await canvas.getAttribute('data-zoom'));
@@ -102,6 +111,8 @@ async function canvasCentre(page) {
 
 export default {
   name: 'preview-stitches',
+  // The walk's phone and tablet sizes, plus a 1280 px desktop, where the 3D tiles sit beside the playback bar.
+  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 800]],
   steps: [
     {name: 'start', run: async () => {}},
     {name: 'open-stitches', run: page => viewStep(page, 'stitches')},

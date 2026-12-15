@@ -35,13 +35,15 @@ try {
     if (tries > 100) throw new Error('the editor server did not start');
     await new Promise(r => setTimeout(r, 100));
   }
-  const browser = await chromium.launch({headless: true});
   const failures = [];
-  try {
+  // Each run gets its own browser. The 3D view holds WebGL contexts, and one browser that ran every size in turn was killed
+  // part way through the walk, so the later runs never happened.
+  {
     for (const walk of walks) for (const [w, h] of walk.sizes ?? SIZES) for (const [lang, query] of LANGS) {
       const dir = path.join(outRoot, sanitise(walk.name), `${lang}-${w}x${h}`);
       await fs.rm(dir, {recursive: true, force: true});
       await fs.mkdir(dir, {recursive: true});
+      const browser = await chromium.launch({headless: true});
       // Touch input, as on a real phone or tablet: phone sizes also emulate a mobile device, so hover-only controls show as they do on a touch screen.
       const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: w < 768});
       const page = await context.newPage();
@@ -66,10 +68,9 @@ try {
       }
       if (errors.length) failures.push(`${walk.name} ${lang} ${w}x${h}: page errors: ${errors.join('; ')}`);
       await context.close();
+      await browser.close();
       console.log(`${walk.name} ${lang} ${w}x${h}: ${walk.steps.length} steps -> ${path.relative(root, dir)}`);
     }
-  } finally {
-    await browser.close();
   }
   if (failures.length) {
     console.error('\nWalk failures:\n' + failures.join('\n'));

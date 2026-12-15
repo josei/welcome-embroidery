@@ -520,8 +520,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // its midpoint while the midpoint moves. The zoom is clamped; if the point is off the plane, only the zoom changes.
   function moveView(/** @type {number} */ fromX,/** @type {number} */ fromY,/** @type {number} */ toX,/** @type {number} */ toY,/** @type {number} */ k){
     const X=designUnder(fromX,fromY);
-    const r=canvas.getBoundingClientRect();
-    zoom=Math.max(.5,Math.min(zoomCap(r.width/Math.max(1,r.height)),zoom*k));
+    // The cap is the one the frame reports: the same aspect the draw uses, so a zoom can land exactly on the limit.
+    zoom=Math.max(.5,Math.min(zoomCap(viewAspect),zoom*k));
     if(X)keepUnder(toX,toY,X);
   }
   // The spot a pinch or a gesture scales about: the midpoint of the pressed pointers, or the canvas centre without them.
