@@ -79,10 +79,15 @@ export function createSueltaCloth(_size) {
   let lastChange = 0;
   const nowSeconds = () => drape.elapsed;
   const touch = () => { lastChange = nowSeconds(); };
+  // The solver hangs its sheet with its top rows at +half on y and the drop along -z. The design is drawn with its top at -y
+  // (the camera projects +y down the screen), so the solver's frame is mapped onto the design's: x stays x, the solver's
+  // y is the design's -y, the drop -z becomes +y (down the screen), and the sheet's face, +y in the solver, faces the viewer
+  // at +z. The mapping is a rotation, so the sheet is not mirrored. A design point (px, py) sits at solver y = -py.
+  const toWorld = (X, Y, Z) => [X, -half - Z, Y - half];
 
   // Rest-grid cell and weights under a point of the hoop plane, clamped to the sheet.
   function cellAt(px, py) {
-    const fk = Math.min(n - 1, Math.max(0, (px + half) / spacing)), fj = Math.min(n - 1, Math.max(0, (py + half) / spacing));
+    const fk = Math.min(n - 1, Math.max(0, (px + half) / spacing)), fj = Math.min(n - 1, Math.max(0, (half - py) / spacing));
     const k = Math.min(n - 2, Math.floor(fk)), j = Math.min(n - 2, Math.floor(fj));
     return {i: j * n + k, tk: fk - k, tj: fj - j};
   }
@@ -107,7 +112,8 @@ export function createSueltaCloth(_size) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     nx /= len; ny /= len; nz /= len;
-    if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    // The sheet hangs in the solver's x-z plane, so its face is ±y: the face toward the viewer is +y.
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
     out[o] = nx; out[o + 1] = ny; out[o + 2] = nz;
   }
   function normalAt(i) {
@@ -119,7 +125,7 @@ export function createSueltaCloth(_size) {
   function heightOf(px, py) {
     if (!inside(px, py)) return 0;
     const {i, tk, tj} = cellAt(px, py);
-    return sheetAt(i, tk, tj)[2];
+    return sheetAt(i, tk, tj)[1] - half;
   }
   function stiffnessFrom(segments) {
     const cover = new Float32Array(count), step = spacing / 4;
@@ -129,7 +135,7 @@ export function createSueltaCloth(_size) {
       const samples = Math.max(1, Math.ceil(len / step));
       for (let q = 0; q <= samples; q++) {
         const t = q / samples, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-        const k = Math.round((px + half) / spacing), j = Math.round((py + half) / spacing);
+        const k = Math.round((px + half) / spacing), j = Math.round((half - py) / spacing);
         if (k < 0 || j < 0 || k >= n || j >= n) continue;
         cover[j * n + k] += len / (samples + 1);
       }
@@ -151,7 +157,7 @@ export function createSueltaCloth(_size) {
     get active() { return pressed !== null || nowSeconds() - lastChange < SUELTA_SETTLE_SECONDS; },
     press(px, py) {
       // The fingertip meets the sheet at the grid point under the pick, along the sheet's normal toward the viewer.
-      const row = Math.min(n - 1, Math.max(0, Math.round((py + half) / spacing)));
+      const row = Math.min(n - 1, Math.max(0, Math.round((half - py) / spacing)));
       const col = Math.min(n - 1, Math.max(0, Math.round((px + half) / spacing)));
       const idx = row * n + col;
       const [nx, ny, nz] = normalAt(idx);
@@ -189,8 +195,9 @@ export function createSueltaCloth(_size) {
       return {drop: (topZ - bottomZ) / n, sag};
     },
     low() {
+      // The height of the sheet's face, which is the solver's y less half: the greatest signed value.
       let most = 0;
-      for (let i = 0; i < count; i++) if (Math.abs(drape.z[i]) > Math.abs(most)) most = drape.z[i];
+      for (let i = 0; i < count; i++) { const h = drape.y[i] - half; if (Math.abs(h) > Math.abs(most)) most = h; }
       return most;
     },
     step(seconds) { drape.advance(seconds); },
@@ -215,9 +222,10 @@ export function createSueltaCloth(_size) {
           let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
           const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
           nx /= len; ny /= len; nz /= len;
-          if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-          out[o] = X[i]; out[o + 1] = Y[i]; out[o + 2] = Z[i];
-          out[o + 3] = nx; out[o + 4] = ny; out[o + 5] = nz;
+          // The face toward the viewer is +y in the solver (see normalInto), and the mapping to the design frame is toWorld.
+          if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          out[o] = X[i]; out[o + 1] = -half - Z[i]; out[o + 2] = Y[i] - half;
+          out[o + 3] = nx; out[o + 4] = -nz; out[o + 5] = ny;
         }
       }
       return out;
@@ -234,7 +242,7 @@ export function createSueltaCloth(_size) {
           const o = (s * width + q) * 3;
           if (!inside(px, py)) { result[o] = px; result[o + 1] = py; result[o + 2] = 0; continue; }
           const {i, tk, tj} = cellAt(px, py);
-          const [X, Y, Z] = sheetAt(i, tk, tj);
+          const [X, Y, Z] = toWorld(...sheetAt(i, tk, tj));
           result[o] = X; result[o + 1] = Y; result[o + 2] = Z;
         }
       }

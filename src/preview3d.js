@@ -350,11 +350,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Half the hanging sheet's side (clothSurface.js holds the sheet at 130 mm square), in mm.
   const SHEET_HALF_MM=65;
   // The share of the view's half-height or half-width the hanging sheet's projected bounds fill (leaving room for the playback bar),
-  // and the camera's tilt when the cloth hangs (nearer the side, so the drop shows).
+  // and the camera's tilt when the cloth hangs: the sheet faces the viewer, so the camera looks at it nearly from the front,
+  // with a little tilt from above so the fall of the cloth still reads as depth.
   const HANG_FILL=.95;
-  const HANG_TILT=1.45;
-  // On a landscape view the sheet is limited by its height, so the camera tilts less there: the sheet is seen more from above and fills more of the view.
-  const HANG_TILT_WIDE=0.7;
+  const HANG_TILT=.25;
   let viewAspect=1;
   // The centre of the hanging sheet's bounds in mm, refreshed each frame: the camera aims there, so the sheet is centred wherever it hangs.
   let hangCx=0,hangCy=0,hangCz=0;
@@ -373,8 +372,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // camera itself, so the point stays under the finger at any zoom, orbit or tilt.
   let panX=0,panY=0;
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
-  // The camera's resting tilt: a hanging sheet is seen from nearer the side, so its drop shows; the hooped piece from above.
-  const restTilt=()=>hanging?(viewAspect>1?HANG_TILT_WIDE:HANG_TILT):.95;
+  // The camera's resting tilt: a hanging sheet is seen nearly from the front; the hooped piece from above.
+  const restTilt=()=>hanging?HANG_TILT:.95;
   const reset=()=>{yaw=0;tilt=restTilt();zoom=1;panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the shader lifts a thread by THREAD_LIFT_MM per unit of sewing order, its ridge adds
@@ -433,6 +432,25 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       if(nx<x0)x0=nx;if(nx>x1)x1=nx;if(ny<y0)y0=ny;if(ny>y1)y1=ny;
     }
     return {x0,x1,y0,y1};
+  }
+  // The projected width, in client pixels, of the hanging sheet's top edge (the row at the least height) and its bottom edge
+  // (the row at the greatest). Read by the tests: a sheet that hangs keeps its bottom edge at least as wide as its top.
+  /** @param {Float32Array} vp */
+  function edgeWidths(vp){
+    let lo=Infinity,hi=-Infinity;
+    for(let i=0;i<cloth.count;i++){const y=clothVerts[i*6+1];if(y<lo)lo=y;if(y>hi)hi=y;}
+    const r=canvas.getBoundingClientRect(),band=2;
+    const span=pick=>{
+      let x0=Infinity,x1=-Infinity;
+      for(let i=0;i<cloth.count;i++){
+        const k=i*6,y=clothVerts[k+1];if(!pick(y))continue;
+        const x=clothVerts[k],z=clothVerts[k+2];
+        const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],nx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w;
+        if(nx<x0)x0=nx;if(nx>x1)x1=nx;
+      }
+      return (x1-x0)/2*r.width;
+    };
+    return {top:span(y=>y<lo+band),bottom:span(y=>y>hi-band)};
   }
   /** Half the projected bounds' width and height, as shares of the view's half-size. */
   /** @param {Float32Array} vp */
@@ -840,6 +858,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
+    /** The hanging sheet's projected top and bottom edge widths, in client px (both are 0 when the cloth is not drawn yet). */
+    edgeWidths(){return lastVp&&cloth.hang?edgeWidths(lastVp):{top:0,bottom:0};},
     /** Sets the whole piece travelling in one swell, which then settles. */
     wave(){cloth.wave();schedule();},
   };

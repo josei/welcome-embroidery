@@ -118,8 +118,8 @@ test('thread ends on the hanging cloth follow the sheet in 3D, and match the fla
   surface.setThreadDensity(sheetSegments);
   const points = surface.threadPoints(sheetSegments, 1);
   assert.equal(points.length, 2 * 2 * 3);
-  // Before any fall, the sheet is flat, so each end's height is zero.
-  for (let q = 2; q < points.length; q += 3) assert.ok(Math.abs(points[q]) < 1e-6);
+  // Before any fall, the sheet lies flat in the plane of its top edge, so every end sits on that edge: y is the top, -65 mm.
+  for (let q = 1; q < points.length; q += 3) assert.ok(Math.abs(points[q] + 65) < 1e-6);
 });
 
 // The hanging cloth through the preview's own interface: step, then the same vertex upload the preview does each frame.

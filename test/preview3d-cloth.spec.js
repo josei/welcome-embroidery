@@ -135,3 +135,43 @@ test('hanging the cloth frames the whole sheet inside the view at phone and desk
   expect(Number(await canvas.getAttribute('data-cloth-cover'))).toBeGreaterThan(0.2);
  }
 });
+
+// Centres of the sample blossom's objects in design mm (the middle of each object's bounds), for the hanging sheet's checks.
+const FLOWER_MM={x:0,y:-16}, TITLE_MM={x:0,y:38.5}, LEAF_MM={x:-17.2,y:-1.4}, STEM_MM={x:-0.5,y:10.5};
+
+// Chooses a fabric the way the Document section does, without opening the panel: the select's value and its change.
+async function chooseFabric(page,key){
+ await page.locator('#fabric').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},key);
+}
+
+for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+for(const fabric of ['towel','denim']){
+test.describe(`hanging ${fabric} at ${viewport.width}x${viewport.height}`,()=>{
+test.use({viewport});
+test('the hanging design is upright: the flower sits above the title, and the leaf is left of the stem', async({page})=>{
+ await page.goto('/');page.on('dialog',d=>d.accept());
+ await open3d(page);
+ await chooseFabric(page,fabric);
+ const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
+ await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
+ await page.locator('#previewHang').click();
+ await expect(canvas).toHaveAttribute('data-drape','suelta');
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ const at=await canvas.evaluate((c,o)=>{const t=c.threadPreview;return {f:t.projectMm(o.flower.x,o.flower.y),ti:t.projectMm(o.title.x,o.title.y),l:t.projectMm(o.leaf.x,o.leaf.y),s:t.projectMm(o.stem.x,o.stem.y)};},{flower:FLOWER_MM,title:TITLE_MM,leaf:LEAF_MM,stem:STEM_MM});
+ expect(at.f.y).toBeLessThan(at.ti.y);
+ expect(at.l.x).toBeLessThan(at.s.x);
+});
+test('the hanging sheet hangs: its bottom edge is at least 85 % as wide as its top edge', async({page})=>{
+ await page.goto('/');page.on('dialog',d=>d.accept());
+ await open3d(page);
+ await chooseFabric(page,fabric);
+ const canvas=page.locator('#preview3d');await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
+ await page.locator('#previewHang').click();
+ await expect(canvas).toHaveAttribute('data-drape','suelta');
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ const e=await canvas.evaluate(c=>c.threadPreview.edgeWidths());
+ expect(e.bottom).toBeGreaterThanOrEqual(0.85*e.top);
+});
+});
+}
+}
