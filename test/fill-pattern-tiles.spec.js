@@ -49,5 +49,5 @@ test('Selecting a Fill pattern tile chooses that pattern and presses it',async({
  await page.locator('#fillMethodChoice').click();
  await page.locator('.form-choice-pop').getByRole('radio',{name:'Loop fill'}).click();
  await expect(page.locator('#fillMethod')).toHaveValue('motif');
- await expect(page.locator('#fillMethodChoice')).toContainText('Loop fill');
+ await expect(page.locator('#fillMethodChoice')).toContainText('Loops');
 });

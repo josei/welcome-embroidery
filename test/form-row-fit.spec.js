@@ -62,6 +62,16 @@ function measure(){
    row.select={id:select.id,width:select.getBoundingClientRect().width,controlWidth:controlBox.width,
     options:[...select.options].map(o=>({text:o.text,fits:ctx.measureText(o.text).width+padding}))};
   }
+  // A choice button has no native select to measure: its minimum width is its own max-content width, which is its longest name
+  // beside the chevron, so the row stacks exactly when that is wider than the room beside the label.
+  const choice=control.querySelector('.form-choice-button');
+  if(choice&&!select){
+   const before=choice.style.width;
+   choice.style.width='max-content';
+   row.minWidth=choice.getBoundingClientRect().width;
+   choice.style.width=before;
+   row.choice=true;
+  }
   return row;
  })};
 }

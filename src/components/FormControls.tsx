@@ -175,12 +175,31 @@ export function FormGlyphSet({label, name, options}: {label: string; name: strin
 
 export interface TileOption {
   value: string;
+  /** The full name: the tile's words, and the title and accessible name of the option. */
   label: string;
+  /** The name on the choice button, when the full name would not fit there. Left out, the button shows the full name. */
+  short?: string;
   /** The desktop's icon id for this choice (for example i-fill), drawn at the tile's top. Left out for a choice that has no glyph: the tile is then its word alone. */
   glyph?: string;
   disabled?: boolean;
-  /** Gloss for a term the label keeps in English, shown as the option's tooltip. */
+  /** A gloss for the option, added after its full name in the title and accessible name after a colon. */
   hint?: string;
+}
+
+/** The full name of an option as a tile shows it: its name, then its hint after a colon when it has one. */
+export function tileName(o: TileOption): string {
+  return o.hint ? `${t(o.label)}: ${t(o.hint)}` : t(o.label);
+}
+
+/**
+ * The short name an option shows on its choice button. It is translated under its row's own key, `Row|Short`, so a word such as
+ * "Round" can read differently in two rows. Without a translation the short name is shown as it is.
+ */
+export function shortName(row: string, o: TileOption): string {
+  const short = o.short ?? o.label;
+  const key = `${row}|${short}`;
+  const out = t(key);
+  return out === key ? short : out;
 }
 
 /** How a tile grid breaks into rows: threes, and never a lone tile on the last row (7 is 3 + 2 + 2, 10 is 3 + 3 + 2 + 2). */
@@ -221,15 +240,15 @@ export function TileGrid({rowId, hidden, caption, options, value, onChange, disa
                 className="tile"
                 data-value={o.value}
                 role="radio"
-                aria-label={o.label}
+                aria-label={tileName(o)}
                 aria-checked={value === o.value}
                 aria-pressed={value === o.value}
-                title={o.label}
+                title={tileName(o)}
                 disabled={disabled || o.disabled}
                 onClick={e => { e.preventDefault(); if (value !== o.value && !o.disabled) onChange(o.value); }}
               >
                 {o.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${o.glyph}`} /></svg>}
-                <span>{o.label}</span>
+                <span>{t(o.label)}</span>
               </button>
             ))}
           </div>
@@ -285,14 +304,20 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
   const current = options.find(o => o.value === value);
   useEffect(() => {
     if (!open) return;
+    // Escape closes an open choice and goes no further: the same key must not also clear the selection or close the sheet
+    // behind it. The listener runs in the capture phase so it sees the key before the editor's own handlers do.
     const close = (e: PointerEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        setOpen(false);
+      } else if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
+    document.addEventListener('keydown', close, true);
     return () => {
       document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
+      document.removeEventListener('keydown', close, true);
     };
   }, [open]);
   return (
@@ -308,9 +333,13 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
             {!current && <option value="" disabled>{label}</option>}
             {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled} title={o.hint && t(o.hint)}>{o.label}</option>)}
           </select>
-          <button id={`${id}Choice`} type="button" className="form-field form-choice-button form-select" aria-haspopup="true" aria-expanded={open}
-            title={current?.label ?? label} disabled={disabled} onClick={() => setOpen(o => !o)}>
-            {current && <>{current.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg>}<span>{current.label}</span></>}
+          <button id={`${id}Choice`} type="button" className="form-field form-select form-choice-button" aria-haspopup="dialog" aria-expanded={open}
+            title={current ? tileName(current) : label} disabled={disabled} onClick={() => setOpen(o => !o)}>
+            {current?.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg>}
+            {/* Every short name sits in one grid cell and only the chosen one is visible, so the button is as wide as the longest name. */}
+            <span className="form-choice-name">
+              {options.map(o => <span key={o.value} aria-hidden={o.value !== value || undefined}>{shortName(label, o)}</span>)}
+            </span>
           </button>
           {open && (
             <div className="form-choice-pop">

@@ -8,17 +8,18 @@ import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js'
 import {FormButton, FormChoice, FormNumberRow, FormToggle} from './FormControls';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const CAP_ENDS = [
- {value: 'butt', label: 'Flat ends', icon: 'i-cap-butt'},
- {value: 'round', label: 'Round ends', icon: 'i-cap-round'},
- {value: 'square', label: 'Square ends', icon: 'i-cap-square'},
+ {value: 'butt', label: 'Flat ends', short: 'Flat', icon: 'i-cap-butt'},
+ {value: 'round', label: 'Round ends', short: 'Round', icon: 'i-cap-round'},
+ {value: 'square', label: 'Square ends', short: 'Square', icon: 'i-cap-square'},
 ];
 const JOIN_CORNERS = [
- {value: 'round', label: 'Rounded corners', icon: 'i-join-round'},
- {value: 'miter', label: 'Sharp (mitered) corners', icon: 'i-join-miter'},
- {value: 'bevel', label: 'Bevelled corners', icon: 'i-join-bevel'},
+ {value: 'round', label: 'Rounded corners', short: 'Rounded', icon: 'i-join-round'},
+ {value: 'miter', label: 'Sharp corners', short: 'Sharp', icon: 'i-join-miter',
+  hint: 'Mitered: the columns meet in a point, cut on the diagonal.'},
+ {value: 'bevel', label: 'Bevelled corners', short: 'Bevelled', icon: 'i-join-bevel'},
 ];
-const CAP_TILES = CAP_ENDS.map(o => ({value: o.value, label: o.label, glyph: o.icon}));
-const JOIN_TILES = JOIN_CORNERS.map(o => ({value: o.value, label: o.label, glyph: o.icon}));
+const CAP_TILES = CAP_ENDS.map(o => ({value: o.value, label: o.label, short: o.short, glyph: o.icon}));
+const JOIN_TILES = JOIN_CORNERS.map(o => ({value: o.value, label: o.label, short: o.short, glyph: o.icon, hint: o.hint}));
 
 export function StitchCapRows() {
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);

@@ -26,13 +26,13 @@ export function StitchTypeRows() {
  const motifSpacing = useDecimalNumber(type.motifSpacing, text => typeRowsActions.commit('motifSpacing', text), {min: 1, max: 20});
  const motifSize = useDecimalNumber(type.motifSize, text => typeRowsActions.commit('motifSize', text), {min: 0.4, max: 6});
  const typeOptions: TileOption[] = [
-  {value: 'fill', label: 'Fill', glyph: 'i-fill', disabled: choices.fillOff},
-  {value: 'run', label: 'Running stitch', glyph: 'i-run'},
-  {value: 'satin', label: 'Satin column', glyph: 'i-satin', disabled: choices.satinOff},
-  {value: 'motif', label: 'Motif loops', glyph: 'i-cross'},
-  {value: 'sequin', label: 'Sequins', glyph: 'i-ripple'},
-  {value: 'bead', label: 'Beads', glyph: 'i-satin'},
-  {value: 'bling', label: 'Bling', glyph: 'i-ripple'},
+  {value: 'fill', label: 'Fill', short: 'Fill', glyph: 'i-fill', disabled: choices.fillOff},
+  {value: 'run', label: 'Running stitch', short: 'Running', glyph: 'i-run'},
+  {value: 'satin', label: 'Satin column', short: 'Satin', glyph: 'i-satin', disabled: choices.satinOff},
+  {value: 'motif', label: 'Motif loops', short: 'Loops', glyph: 'i-cross'},
+  {value: 'sequin', label: 'Sequins', short: 'Sequins', glyph: 'i-ripple'},
+  {value: 'bead', label: 'Beads', short: 'Beads', glyph: 'i-satin'},
+  {value: 'bling', label: 'Bling', short: 'Bling', glyph: 'i-ripple'},
  ];
  const satinHint = choices.satinOff && <p id="satinOffHint" className="sel-hint">{t('Satin column needs a path. Convert to path first.')}</p>;
  const mixedHint = choices.typeMixed && <p id="typeMixedHint" className="sel-hint">{mixedTypeNote()}</p>;

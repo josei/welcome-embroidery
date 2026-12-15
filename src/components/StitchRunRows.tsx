@@ -14,13 +14,16 @@ import {selectionLabelsState} from '../selectionLabelsState.js';
 import {FormChoice, FormNumberRow, FormSelect, FormToggle} from './FormControls';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const RUN_STYLES = [
- {value: 'single', label: 'Single run', icon: 'i-run'},
- {value: 'bean', label: 'Bean (triple) run', icon: 'i-bean'},
- {value: 'redwork', label: 'Redwork (out and back)', icon: 'i-run', hint: 'Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.'},
- {value: 'stem', label: 'Stem stitch (braid)', icon: 'i-run'},
+ {value: 'single', label: 'Single run', short: 'Single', icon: 'i-run'},
+ {value: 'bean', label: 'Triple run', short: 'Triple', icon: 'i-bean',
+  hint: 'Bean: each stitch is sewn three times, for a bold line.'},
+ {value: 'redwork', label: 'Redwork', short: 'Redwork', icon: 'i-run',
+  hint: 'Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.'},
+ {value: 'stem', label: 'Stem stitch', short: 'Stem stitch', icon: 'i-run',
+  hint: 'Overlapping stitches that form a braid.'},
 ];
-// The stacked run style choice shows the same four choices and glyphs as the icon row.
-const RUN_STYLE_TILES = RUN_STYLES.map(o => ({value: o.value, label: o.label, glyph: o.icon, hint: o.hint}));
+// The run style choice shows the same four choices and glyphs as the icon row.
+const RUN_STYLE_TILES = RUN_STYLES.map(o => ({value: o.value, label: o.label, short: o.short, glyph: o.icon, hint: o.hint}));
 
 export function StitchRunRows() {
  const selection = useSyncExternalStore(selectionLabelsState.subscribe, selectionLabelsState.get);

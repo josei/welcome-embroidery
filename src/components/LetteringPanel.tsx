@@ -8,10 +8,13 @@ import {useDecimalNumber} from './useDecimalInput';
 import {selectAllInField} from './selectAllKey';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
-import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormText, FormToggle, SectionHeading} from './FormControls';
+import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle, SectionHeading, type TileOption} from './FormControls';
 // The lettering panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // The Fill and Outline choices for outline fonts: the value, its label and its icon.
-const STITCH_CHOICES: Array<[string, string, string]> = [['fill', 'Fill', 'i-fill'], ['run', 'Outline (running)', 'i-run']];
+const STITCH_CHOICES: TileOption[] = [
+ {value: 'fill', label: 'Fill', glyph: 'i-fill'},
+ {value: 'run', label: 'Outline', short: 'Outline', glyph: 'i-run', hint: 'The letters\' edges, in running stitch.'},
+];
 export function LetteringPanel() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
@@ -43,8 +46,10 @@ useLayoutEffect(() => {
  const italicDeg = useDecimalNumber(l.italicDeg, v => letteringActions.commit('italicDeg', v), {min: 0, max: 35}, {unit: '°'});
  return (
   <section id="secText" data-sec="" hidden={layout.secText}><SectionHeading name="Lettering" unit="mm" />
-<FormChoice id="followPath" hidden={rows.followRow} label={t('Follow path')} value={panel.followPathValue}
-  options={panel.followPathOptions.map(o => ({value: o.value, label: o.label}))} onChange={v => stitchPanelActions.chooseFollowPath(v)} />
+<FormSelect id="followPath" hidden={rows.followRow} label={t('Follow path')} ariaLabel={t('Follow path')} value={panel.followPathValue}
+  onChange={v => stitchPanelActions.chooseFollowPath(v)}>
+  {panel.followPathOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+</FormSelect>
 <FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
 <FormRow label={t('Font')} htmlFor="fontButton" control={<>
   <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
@@ -84,8 +89,8 @@ useLayoutEffect(() => {
   <FormToggle id="textNameDrop" label={t('Name drop')} checked={l.nameDrop} title="Each letter of this text takes one name from the names list"
     onChange={checked => letteringActions.choose('nameDrop', checked)} />
 </FormSection>
-<FormChoice id="textStitch" rowId="textStitchRow" hidden={rows.textStitchRow} label={t('Sew as')} disabled={l.textOff} value={l.stitch}
-  onChange={v => letteringActions.choose('stitch', v)} options={STITCH_CHOICES.map(([value, label, glyph]) => ({value, label: t(label), glyph}))} />
+<FormChoice id="textStitch" rowId="textStitchRow" hidden={rows.textStitchRow} label="Sew as" disabled={l.textOff} value={l.stitch}
+  onChange={v => letteringActions.choose('stitch', v)} options={STITCH_CHOICES} />
 <p id="fontInfo" className="font-info" hidden={l.fontInfoHidden}>{l.fontInfoText}</p>
 </section>
  );

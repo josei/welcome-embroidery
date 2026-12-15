@@ -3,6 +3,7 @@ import {ES_ADDITIONS} from './i18nAdditions.js';import {countText, formatCount} 
 // Tiny UI translation layer: English is the source language, Spanish is looked up by exact string.
 // Static markup and dynamically written text/attributes are translated by a DOM walker + observer; strings with numbers use {name} placeholders.
 export const ES={...ES_ADDITIONS,
+  'Stitch type|Fill':'Relleno','Stitch type|Running':'Recta','Stitch type|Satin':'Satén','Stitch type|Loops':'Bucles','Stitch type|Sequins':'Lentejuelas','Stitch type|Beads':'Abalorios','Stitch type|Bling':'Pedrería','Line ends|Flat':'Planos','Line ends|Round':'Redondos','Line ends|Square':'Cuadrados','Corners|Rounded':'Redondas','Corners|Sharp':'En punta','Corners|Bevelled':'Biseladas','Fill pattern|Rows':'Filas','Fill pattern|Rings':'Anillos','Fill pattern|Spiral':'Espiral','Fill pattern|Meander':'Meandro','Fill pattern|Guided':'Guiado','Fill pattern|Cross':'Cruz','Fill pattern|Ripple':'Ondas','Fill pattern|Loops':'Bucles','Fill pattern|Sequins':'Lentejuelas','Fill pattern|Bling':'Piedras','Run style|Single':'Simple','Run style|Triple':'Triple','Run style|Redwork':'Redwork','Run style|Stem stitch':'Punto tallo','Sew as|Fill':'Relleno','Sew as|Outline':'Contorno','Mitered: the columns meet in a point, cut on the diagonal.':'Inglete: las columnas se unen en punta, cortadas en diagonal.','Bean: each stitch is sewn three times, for a bold line.':'Bean: cada puntada se cose tres veces, para una línea gruesa.','Overlapping stitches that form a braid.':'Puntadas solapadas que forman una trenza.','The rows follow a line you draw.':'Las filas siguen una línea que dibujas.',"The letters' edges, in running stitch.":'El borde de las letras, en puntada recta.','Tatami: parallel rows of short stitches, each row offset from the last, so the fill lies flat and even.':'Tatami: filas paralelas de puntadas cortas, cada fila desplazada respecto a la anterior, para que el relleno quede plano y uniforme.','Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.':'Redwork: una recta cosida de ida y vuelta sobre las mismas puntadas, para un contorno fino.',
 'Hand':'Mano','Canvas':'Lienzo','Playback':'Reproducción',
 'Import':'Importar','Not connected':'No conectado','Settings: agent connected':'Ajustes: agente conectado','Settings: waiting for agent':'Ajustes: esperando al agente','Messages':'Mensajes','Dismiss':'Descartar','No messages yet.':'Todavía no hay mensajes.',
 'Welcome Embroidery':'Welcome Embroidery','Untitled.welcome':'Sin título.welcome','New design':'Nuevo diseño','Open project or SVG':'Abrir proyecto o SVG',
@@ -98,8 +99,7 @@ export const ES={...ES_ADDITIONS,
   'Shrinks the motif loops from one edge of the shape to the other, or from the start of a motif path to its end (approximate depth cue)':
   'Reduce los bucles de motivo de un borde de la forma al otro, o del inicio de un trazado de motivo a su final (pista de profundidad aproximada)',
   'Left to right':'De izquierda a derecha','Top to bottom':'De arriba abajo','Size (mm)':'Tamaño (mm)','Sequins':'Lentejuelas','Beads':'Abalorios','Bling':
-  'Pedrería','Motif loops':'Bucles repetidos','Buttonhole (bar tacks at both ends)':'Ojal (fijaciones en ambos extremos)','Redwork (out and back)':
-  'Redwork (ida y vuelta)','Raised satin (thick underlay)':'Satén elevado (base gruesa)','Continue digitizing':'Seguir digitalizando',
+  'Pedrería','Motif loops':'Bucles repetidos','Buttonhole (bar tacks at both ends)':'Ojal (fijaciones en ambos extremos)','Redwork':'Redwork','Raised satin (thick underlay)':'Satén elevado (base gruesa)','Continue digitizing':'Seguir digitalizando',
   'Continue digitizing this path':'Seguir digitalizando este trazado','Click to add points. Click the first point to close the path, or press Enter to finish.':
   'Haz clic para añadir puntos. Haz clic en el primer punto para cerrar el trazado, o pulsa Intro para terminar.','Select a path first.':
   'Selecciona primero un trazado.','Add node at the midpoint of the segment after the selected node':
@@ -115,7 +115,7 @@ export const ES={...ES_ADDITIONS,
   'Nada seleccionado. Haz clic en un objeto, arrastra un recuadro alrededor de varios o elige una herramienta a la izquierda.',
 'Transform · mm':'Transformar · mm','Set pivot':'Fijar pivote','Use center':'Usar el centro','Choose the point the rotation field turns the selection around':
   'Elige el punto alrededor del cual el campo de rotación gira la selección','Click the canvas to set the pivot.':'Haz clic en el lienzo para fijar el pivote.',
-  'Pivot at {x}, {y} mm':'Pivote en {x}, {y} mm','Measure (M)':'Medir (M)','Stem stitch (braid)':'Punto tallo (trenza)','Corner radii (mm)':
+  'Pivot at {x}, {y} mm':'Pivote en {x}, {y} mm','Measure (M)':'Medir (M)','Stem stitch':'Punto tallo','Corner radii (mm)':
   'Radios de esquina (mm)','Also download the sewing worksheet (text)':'Descargar también la hoja de bordado (texto)',
   ' The sewing worksheet is downloaded with it.':' La hoja de bordado se descarga con él.','Measure: click the first point':
   'Medir: haz clic en el primer punto','Measure: click the second point':'Medir: haz clic en el segundo punto','Distance {d} mm · dx {dx} mm · dy {dy} mm':
@@ -169,7 +169,7 @@ export const ES={...ES_ADDITIONS,
 'Font size (mm)':'Tamaño de fuente (mm)','Text style':'Estilo de texto','Bold (adds weight to fills and satin columns)':
   'Negrita (añade grosor a rellenos y columnas de satén)','Bold':'Negrita','Italic (slant)':'Cursiva (inclinación)','Italic':'Cursiva',
 'Letter spacing (mm)':'Espaciado de letras (mm)','Word spacing (mm)':'Espaciado de palabras (mm)','Line height (×)':'Interlineado (×)','Bold (mm)':
-  'Negrita (mm)','Italic (°)':'Cursiva (°)','Sew as':'Bordar como','Outline (running)':'Contorno (puntada recta)',
+  'Negrita (mm)','Italic (°)':'Cursiva (°)','Sew as':'Bordar como','Outline':'Contorno',
 'Shape & path tools':'Herramientas de forma y trazado','Offset (mm)':'Desplazamiento (mm)','Offset':'Desplazar',
   'Grow (positive) or shrink (negative) the selected closed shape':'Agranda (positivo) o reduce (negativo) la forma cerrada seleccionada',
 'Stroke width (mm)':'Grosor del trazo (mm)','Stroke → shape':'Trazo → forma','Turn the selected path into a filled shape of this width':
@@ -322,7 +322,7 @@ export const ES={...ES_ADDITIONS,
   'Punto foto añadido. Ajusta la separación y el contraste en la barra lateral.','That picture could not be read.':'No se pudo leer esa imagen.',
   'Rectangle added, {w} × {h} mm':'Rectángulo añadido, {w} × {h} mm',
   'Ellipse added, {w} × {h} mm':'Elipse añadida, {w} × {h} mm', 'Rectangle added over another shape, {w} × {h} mm':'Rectángulo añadido sobre otra forma, {w} × {h} mm', 'Ellipse added over another shape, {w} × {h} mm':'Elipse añadida sobre otra forma, {w} × {h} mm', 'Rectangle added beside the others, {w} × {h} mm':'Rectángulo añadido junto a los demás, {w} × {h} mm', 'Ellipse added beside the others, {w} × {h} mm':'Elipse añadida junto a las demás, {w} × {h} mm',
-  'Cross size (mm)':'Tamaño de la cruz (mm)','Run style':'Estilo de la recta','Single run':'Recta simple','Bean (triple) run':'Recta triple (bean)',
+  'Cross size (mm)':'Tamaño de la cruz (mm)','Run style':'Estilo de la recta','Single run':'Recta simple','Triple run':'Recta triple',
   'Stitch length variation (%)':'Variación del largo de puntada (%)','Randomises the needle spacing from row to row so the fill shows less pattern (moiré)':
   'Varía al azar el espaciado de agujas entre filas para que el relleno muestre menos patrón (moiré)','Appliqué':'Aplique',
   'Appliqué: sews a placement line, stops for the fabric, tacks it down, stops to trim, then covers the edge with satin (the area is not filled)':
@@ -334,7 +334,7 @@ export const ES={...ES_ADDITIONS,
   'Snap to other objects (nodes, midpoints, edges, centers)':'Encajar a otros objetos (nodos, puntos medios, bordes, centros)','Snap to other objects':
   'Encajar a otros objetos','Snapping to other objects on.':'Encaje a otros objetos activado.','Snapping to other objects off.':
   'Encaje a otros objetos desactivado.','Line ends':'Extremos de línea','Flat ends':'Extremos planos','Round ends':'Extremos redondos','Square ends':
-  'Extremos cuadrados','Corners':'Esquinas','Rounded corners':'Esquinas redondeadas','Sharp (mitered) corners':'Esquinas en punta (inglete)','Bevelled corners':
+  'Extremos cuadrados','Corners':'Esquinas','Rounded corners':'Esquinas redondas','Sharp corners':'Esquinas en punta','Bevelled corners':
   'Esquinas biseladas','Width at selected node (mm)':'Ancho en el nodo seleccionado (mm)',
   'Select a node of the satin path in node-edit mode, then set the column width there; the width eases between nodes':
   'Selecciona un nodo del trazado de satén en modo edición de nodos y fija ahí el ancho de la columna; el ancho cambia suavemente entre nodos',
@@ -352,8 +352,8 @@ export const ES={...ES_ADDITIONS,
   'Redondear funciona en rectángulos y trazados. Convierte antes la forma en trazado.','Border: sew an outline around the fill':
   'Borde: borda un contorno alrededor del relleno','Closed shape: joins the last point to the first, so the path can be filled':
   'Forma cerrada: une el último punto con el primero, así el trazado se puede rellenar','Smooth curve: rounds the corners of the path':
-  'Curva suave: redondea las esquinas del trazado','Rows (tatami)':'Filas (tatami)','Stitch spacing (mm) · lower = denser':
-  'Separación de puntadas (mm) · menor = más denso','Spiral':'Espiral','Meander':'Meandro','Guided (follows a line)':'Guiado (sigue una línea)','Draw guide':
+  'Curva suave: redondea las esquinas del trazado','Rows':'Filas','Stitch spacing (mm) · lower = denser':
+  'Separación de puntadas (mm) · menor = más denso','Spiral':'Espiral','Meander':'Meandro','Guided':'Guiado','Draw guide':
   'Dibujar guía','Finish guide':'Terminar guía','Clear guide':'Quitar guía',
   'Click points on the canvas for the line the rows follow, then press this button again':
   'Haz clic en puntos del lienzo para la línea que siguen las filas y luego pulsa de nuevo este botón','Remove the guide line':'Quita la línea guía',
