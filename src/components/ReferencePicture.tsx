@@ -41,8 +41,9 @@ export function ReferencePicture() {
       {ref ? (
         <div id="refControls">
           <FormRow
-            label={t('Opacity (%)')}
+            label={t('Opacity')}
             htmlFor="refOpacity"
+            note={<span className="field-range">%</span>}
             control={
               <input
                 id="refOpacity"

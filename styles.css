@@ -1596,6 +1596,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-field{width:100%;min-width:0;height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#f6f7f5;padding:0 10px;font:inherit;font-size:var(--fs-body);color:#252c29;box-sizing:border-box}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's label size. */
 .layout>#inspector .form-field{font-size:var(--fs-body)}
+/* Numbers read against the field's right edge, so digits of different widths line up down a Properties form. */
+.layout>#inspector .form-field[inputmode=numeric],.layout>#inspector .form-field[inputmode=decimal]{text-align:right}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
 .form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical;field-sizing:content}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command

@@ -129,3 +129,17 @@ for(const [width,height] of SIZES)for(const [lang,query] of LANGS)for(const [nam
   expect(errors).toEqual([]);
  });
 }
+
+// A unit belongs in the section heading, a caption or the field's title, never in a label.
+for(const [lang,query] of LANGS){
+ test(`no Properties label carries a unit in parentheses: ${lang}`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width:1440,height:900});
+  await loadCase(page,query,'leaf');
+  await page.locator('#inspector details').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
+  const labels=await page.locator('#inspector .form-label').allTextContents();
+  expect(labels.length,'the Properties form has labels').toBeGreaterThan(0);
+  for(const text of labels) expect(text,`label "${text.trim()}"`).not.toMatch(/\((mm|°|%)\)/);
+  expect(errors).toEqual([]);
+ });
+}
