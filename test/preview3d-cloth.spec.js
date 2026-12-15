@@ -5,6 +5,13 @@ import {open3d} from './open3d.js';
 // across it sends ripples on, and the Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as
 // data-dent, in mm, and is drawn at the client size times the device pixel ratio.
 
+// The cloth comes to rest when data-active reads 'off'. The simulation advances at most 1/30 s per frame, so coming to rest
+// takes about 180 frames; software WebGL draws only a few frames a second, which puts a settle at 20 to 45 s of wall clock
+// (the hanging sheet's fall is the slowest). The per-test limit is raised to match, so the settle bound is reachable inside
+// the test: a settle that is still going after SETTLE_MS fails as a timeout of the bound, not of the whole test.
+const SETTLE_MS=120000;
+test.setTimeout(150000);
+
 // Opens the 3D preview of the default design and waits until its threads are drawn.
 async function openPreview(page){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
@@ -35,9 +42,10 @@ test('a press on the fabric dents it, and the dent settles after release', async
  const at=await fabricCentre(canvas);
  await page.mouse.move(at.x,at.y);
  await page.mouse.down();
- await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:3000}).toBeLessThan(-1);
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
  await page.mouse.up();
- await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
 
 test('a drag across the pressed fabric sends ripples that travel and then die away', async({page})=>{
@@ -47,15 +55,17 @@ test('a drag across the pressed fabric sends ripples that travel and then die aw
  for(let i=1;i<=10;i++){await page.mouse.move(cx-box.width*0.2+(box.width*0.4*i)/10,cy);await page.waitForTimeout(16);}
  const during=Math.abs(Number(await canvas.getAttribute('data-dent')));
  await page.mouse.up();
- await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
  expect(during).toBeGreaterThan(0);
 });
 
 test('the Wave tile shakes the cloth and it settles again', async({page})=>{
  const canvas=await openPreview(page);
  await page.locator('#previewWave').click();
- await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:3000}).toBeGreaterThan(0.05);
- await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+ await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:SETTLE_MS}).toBeGreaterThan(0.05);
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
 
 test('the frame time of the cloth step stays within a 16 ms frame in the browser', async({page})=>{
@@ -77,18 +87,18 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
  const at={x:box.x+box.width*0.3,y:box.y+box.height*0.6};
  await page.mouse.move(at.x,at.y);
  await page.mouse.down();
- await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:3000}).toBeLessThan(-1);
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
  await page.mouse.up();
- await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-dent'))),{timeout:8000}).toBeLessThan(0.01);
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
 
 test('hanging the cloth drops its bottom edge below the top and bows the middle', async({page})=>{
  const canvas=await openPreview(page);
  await page.locator('#previewHang').click();
  await expect(canvas).toHaveAttribute('data-drape','suelta');
- // The sheet falls for a few seconds; the reading is taken once its drop stops changing.
- let last='';
- await expect.poll(async()=>{const now=await canvas.getAttribute('data-drop');const same=now===last;last=now;return same;},{timeout:15000}).toBe(true);
+ // The sheet falls for a few seconds; the reading is taken once the cloth is at rest.
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
  const drop=Number(await canvas.getAttribute('data-drop'));
  const sag=Number(await canvas.getAttribute('data-sag'));
  expect(drop).toBeGreaterThan(0);
@@ -100,7 +110,7 @@ test('hanging the cloth frames the whole sheet inside the view at phone and desk
  await page.locator('#previewHang').click();
  await expect(canvas).toHaveAttribute('data-drape','suelta');
  // Wait until the sheet has fallen most of the way (its drop is about 124 mm); the camera then frames it at rest.
- await expect.poll(async()=>Number(await canvas.getAttribute('data-drop')),{timeout:15000}).toBeGreaterThan(100);
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-drop')),{timeout:SETTLE_MS}).toBeGreaterThan(100);
  // The canvas reports whether the sheet's projected bounds reach past the view, the presets or the playback bar.
  for(const size of [{width:390,height:844},{width:1440,height:900}]){
   await page.setViewportSize(size);
