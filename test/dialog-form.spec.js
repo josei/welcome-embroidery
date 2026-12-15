@@ -54,11 +54,15 @@ async function measure(page,id){
   // A label is one line: a wrapped label leaves its row ragged.
   const wrapped=[...d.querySelectorAll('.form-label')].filter(visible).filter(el=>{const cs=getComputedStyle(el);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return el.getBoundingClientRect().height>lh*1.5;}).map(el=>el.textContent.trim());
   for(const w of wrapped) clipped.push(`label wraps: "${w}"`);
-  // The trace dialog's file name is not measured: its file row is laid out separately and still needs its own fix.
+  // A file name, hint or code sample is never cut off sideways. A file name may end in an ellipsis after two lines, and its full text is its title.
   for(const el of d.querySelectorAll('.form-file-name,.form-hint,code')){
    if(!visible(el)) continue;
-   if(d.id==='traceDialog'&&el.classList.contains('form-file-name')) continue;
    if(el.scrollWidth>el.clientWidth+1) clipped.push(`${el.className}: "${el.textContent.trim()}"`);
+  }
+  // A file picker's button and file name stay in the control column's width: the button's text is never cut off.
+  for(const b of d.querySelectorAll('.form-file-button')){
+   if(!visible(b)) continue;
+   if(b.scrollWidth>b.clientWidth+1) clipped.push(`file button: "${b.textContent.trim()}"`);
   }
   // Text contrast: each visible button's label against the first opaque background behind it (WCAG 2.x ratio).
   const parse=c=>c.match(/[\d.]+/g).map(Number);
@@ -66,7 +70,11 @@ async function measure(page,id){
   const ratio=(x,y)=>{const [a,b]=[lum(x),lum(y)].sort((p,q)=>q-p);return (a+0.05)/(b+0.05);};
   const bgOf=el=>{for(let e=el;e;e=e.parentElement){const c=parse(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>=1) return c.slice(0,3);}return [255,255,255];};
   const contrast=[...d.querySelectorAll('button')].filter(b=>visible(b)&&!b.disabled&&b.textContent.trim()).map(b=>({text:b.textContent.trim(),ratio:ratio(parse(getComputedStyle(b).color).slice(0,3),bgOf(b))}));
-  return {heights,fileInputs,nativeChecks,labels,values,paragraphs,clipped,contrast};
+  // A file name wraps in at most two lines: the longest realistic name still fits its row.
+  // Lines are counted from the text's own line boxes, and a name wider than its row counts as overflowing.
+  // Only the line boxes that are drawn count: a clamped name's later lines exist in the text but sit below the element's box.
+  const fileLines=[...d.querySelectorAll('.form-file-name')].filter(visible).map(el=>{const box=el.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(el);const tops=new Set([...range.getClientRects()].filter(r=>r.top>=box.top-1&&r.top<box.bottom-1).map(r=>Math.round(r.top)));const row=el.closest('.form-row').getBoundingClientRect();return {text:el.textContent.trim(),title:el.title,lines:tops.size,overflowsRow:box.right>row.right+1||box.left<row.left-1};});
+  return {heights,fileInputs,nativeChecks,labels,values,paragraphs,clipped,contrast,fileLines};
  },id);
 }
 
@@ -82,8 +90,19 @@ for(const {lang,query,cancel} of LANGS){
    for(const dialog of DIALOGS){
     await dialog.open(page);
     await expect(page.locator(`#${dialog.id}[open]`),`${dialog.id} opens`).toHaveCount(1);
-    const m=await measure(page,dialog.id);
+    // A file picker is measured with a short name, a spaced name of about 90 characters and an unbroken name of 150 characters.
     const where=`${dialog.id} ${lang} ${size.width}`;
+    const names=['dibujo.png','mi dibujo de prueba con un nombre bastante largo para ver como se parte en dos lineas.png','mi_dibujo_de_prueba_sin_ningun_espacio_para_partirla_con_nombre_de_ciento_cincuenta_caracteres_en_la_columna_xyz_para_probar_el_corte_a_a_a_a_a_a_.png'];
+    const ms=[];
+    if(await page.locator(`#${dialog.id} input[type=file]`).count()){
+     for(const name of names){
+      await page.locator(`#${dialog.id} input[type=file]`).first().setInputFiles({name,mimeType:'image/png',buffer:Buffer.from([0x89,0x50,0x4e,0x47])});
+      ms.push(await measure(page,dialog.id));
+     }
+    } else ms.push(await measure(page,dialog.id));
+    const m=ms[0];
+    m.fileLines=ms.flatMap(x=>x.fileLines);
+    m.clipped=ms.flatMap(x=>x.clipped);
     // The × is the heading's close control, and nothing in the dialog is a word button that closes it.
     await expect(page.locator(`#${dialog.id} .dialog-head [data-close-control]`),`${where} has a × close`).toHaveCount(1);
     expect(m.labels.filter(l=>cancel.test(l)),`${where} word close button`).toEqual([]);
@@ -103,6 +122,11 @@ for(const {lang,query,cancel} of LANGS){
      expect(new Set(row.heights).size,`${where} buttons are one height`).toBe(1);
     } else for(const p of m.paragraphs) expect(p.lines,`${where} paragraph "${p.text}" is one line`).toBeLessThanOrEqual(1);
     expect(m.clipped,`${where} clipped text`).toEqual([]);
+    for(const f of m.fileLines){
+     expect(f.overflowsRow,`${where} file name "${f.text}" stays in its row`).toBe(false);
+     expect(f.lines,`${where} file name "${f.text}" wraps to at most two lines`).toBeLessThanOrEqual(2);
+     expect(f.title,`${where} file name "${f.text}" has its full name as title`).toBe(f.text);
+    }
     for(const k of m.contrast) expect(k.ratio,`${where} "${k.text}" text contrast`).toBeGreaterThanOrEqual(4.5);
     await page.keyboard.press('Escape');
     await expect(page.locator(`#${dialog.id}`)).toBeHidden();

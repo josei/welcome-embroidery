@@ -305,7 +305,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .icon-check[data-icon="applique"]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 8c0-2 2-3 7-3s7 1 7 3v8c0 2-2 3-7 3s-7-1-7-3z%22 stroke-dasharray=%222.2 1.6%22/%3E%3Cpath d=%22M8 9c0-1 1.5-1.5 4-1.5s4 .5 4 1.5v6c0 1-1.5 1.5-4 1.5s-4-.5-4-1.5z%22 fill=%22black%22/%3E%3C/svg%3E")}
 #crossRow[hidden],#runStyleRow[hidden],#varianceRow[hidden],#appliqueRow[hidden],#appliqueWidthRow[hidden],#compRow[hidden]{display:none}
 #pinCenter[hidden],#maskRow[hidden],#photoBox[hidden],#underpathRow[hidden]{display:none}
-.dlg-note{font-size:var(--fs-body);color:#64706a;margin:0}#traceDialog label{display:flex;align-items:center;justify-content:space-between;gap:10px}#traceDialog input:not([type=checkbox]):not([type=file]),#traceDialog select{width:110px}
+.dlg-note{font-size:var(--fs-body);color:#64706a;margin:0}#traceDialog input:not([type=checkbox]):not([type=file]),#traceDialog select{width:110px}
 #traceDialog [hidden]{display:none!important}
 #refControls[hidden],#refRemove[hidden],#refEmpty[hidden]{display:none}#refMove.armed{background:#e3f1ec;border-color:var(--teal)}#art.ref-moving{cursor:move}
 
@@ -1745,12 +1745,24 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .timeline-marker:hover{border-color:rgba(29,41,37,.14)}
 .timeline-marker:active{border-color:rgba(29,41,37,.3)}
 
-/* A file picked in a dialog: the browser's file input stays in the page, visually hidden, and the product's field shows the choice. */
-.form-file{display:flex;align-items:center;gap:8px;min-width:0;width:100%;min-height:var(--form-h);cursor:pointer}
-.form-file-button{flex:none;display:inline-flex;align-items:center;padding:0 12px;min-height:var(--form-h);border:1px solid var(--field-line);border-radius:6px;background:#fff;color:var(--teal-deep)}
-.form-file:hover .form-file-button{border-color:#7b9a89}
-.form-file:focus-within .form-file-button{outline:2px solid var(--teal);outline-offset:2px}
-.form-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute-text)}
+/* A file picker in a form row: the browser's file input stays in the page, visually hidden. The control column holds the button at
+   the form's control height, and the chosen file's name sits under it, so neither is squeezed beside the other. The name is
+   read at the form's body size and wraps inside the column, so the whole name always shows; the row's label is level with the button. */
+.form-file{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;cursor:pointer}
+.form-file-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;height:var(--form-h);padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:var(--teal-deep);font:inherit;font-size:var(--fs-body);white-space:nowrap;overflow:hidden}
+.form-file:hover .form-file-button{border-color:#4d5a54}
+.form-file:focus-within .form-file-button{outline:2px solid var(--teal);outline-offset:-2px}
+/* A name wraps at word boundaries, breaks inside a word only when one word is wider than the row, and shows at most two lines:
+   a longer name ends in an ellipsis on its second line, and its full text is the element's title. */
+.form-file-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-width:0;font-size:var(--fs-body);line-height:1.3;color:var(--mute-text);overflow-wrap:anywhere}
+/* A file picker's button sits in the control column, and its chosen file name spans the whole row under the label and
+   button, so a long name wraps in two lines of the full dialog width rather than in the narrow control column. */
+.form-row:has(>.form-control>.form-file){row-gap:4px;align-items:start}
+.form-row:has(>.form-control>.form-file)>.form-control{display:contents}
+.form-row:has(>.form-control>.form-file)>.form-control>.form-file{display:contents}
+.form-row:has(>.form-control>.form-file)>.form-label{grid-column:1;grid-row:1;line-height:var(--form-h)}
+.form-row:has(>.form-control>.form-file) .form-file-button{grid-column:2;grid-row:1}
+.form-row:has(>.form-control>.form-file) .form-file-name{grid-column:1 / -1;grid-row:2;justify-self:stretch;width:auto}
 /* A hint under a field: one line, cut off with an ellipsis rather than wrapped. */
 .form-hint{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-caption);color:var(--mute-text)}
 /* A code sample in a form caption (the export file name) takes the form's body family and the caption size, not the browser's monospace. */

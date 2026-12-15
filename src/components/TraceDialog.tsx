@@ -58,7 +58,7 @@ export function TraceDialog() {
       <input id="traceFile" ref={file} type="file" accept="image/*" className="sr-only"
        onChange={e => setPictureName(e.target.files?.[0]?.name ?? '')} />
       <span className="form-file-button">{t('Choose file')}</span>
-      <span className="form-file-name">{pictureName || t('No file')}</span>
+      <span className="form-file-name" title={pictureName || t('No file')}>{pictureName || t('No file')}</span>
      </label>
     } />
     <FormSelect id="traceMode" label={t('Mode')} ariaLabel={t('Mode')} value={mode}
