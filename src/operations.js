@@ -31,6 +31,14 @@ const objectById=(doc,id)=>objById(doc,id);
  * @param {Operation[]} operations
  * @returns {Doc}
  */
+// Removes the settings that belong only to an object's stitch type, so the type can change without the validator
+// refusing a leftover setting. Satin and motif own the end width; only fills own the blend settings.
+/** @param {any} o */
+function clearOtherTypeSettings(o) {
+  if (o.stitch !== 'satin' && o.stitch !== 'motif') delete o.satinWidthEnd;
+  if (o.stitch !== 'fill') for (const k of ['blendThread', 'blendPalette', 'blendStart', 'blendEnd', 'blendAngle']) delete o[k];
+}
+
 export function applyOperations(doc,operations) {
   if(!doc||doc.schema!=='welcome/1'||!Array.isArray(doc.objects)||!Array.isArray(operations))throw Error('Invalid Welcome document operation.');
   for(const op of operations){
@@ -93,6 +101,9 @@ function applyOperation(doc,op){
       'edgeClose','borderWidth','join','cap','widthStops','blendThread','blendPalette','blendStart','blendEnd','blendAngle','rippleCenter','photo',
       'compensation','pullLeft','pullRight','underpath','runStyle','lengthVariance','crossSize','applique','appliqueWidth',...TEXT_OPTION_KEYS])if(op[k]!==
       undefined){if(op[k]===null)delete o[k];else o[k]=op[k];if(op.radius!==undefined&&op.radii===undefined)delete o.radii;}
+      // A new stitch type takes the settings that only the old type used, so the object stays valid (e.g. a satin end
+      // width on a running stitch, or a blend palette on a sequin fill).
+      if(op.stitch!==undefined)clearOtherTypeSettings(o);
       if(o.kind==='text'&&(['text','font',...TEXT_OPTION_KEYS].some(k=>op[k]!==undefined))){const f=isRegistryFont(o.font)?getFont(o.font):null;
         if(f&&op.font!==undefined&&op.h===undefined&&!(o.h>=f.size*f.minScale&&o.h<=f.size*f.maxScale))o.h=f.size;o.w=
         measureText(o.text,o.font||'welcome-mono/1',o.h,o);if(op.text!==undefined&&typeof op.text==='string'&&op.name===undefined&&automaticName)o.name=letteringName(op.text);}if(

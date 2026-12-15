@@ -162,5 +162,7 @@ export const ES_ADDITIONS={
 // Properties headings and field labels that name their unit once, in the heading or the field's hint.
 'Stitching':'Puntadas','Transform':'Transformar','Stitch spacing':'Separación de puntadas','Rotation':'Rotación','Total angle':'Ángulo total','Italic slant':'Inclinación',
 'Position':'Posición','Lower = denser':'Menor = más denso',
+// The stitch type menu's refusal for a fill on an open path, shown as a toast.
+'Open paths can only be filled once they are closed.':'Los trazados abiertos solo se pueden rellenar una vez cerrados.',
 };
 

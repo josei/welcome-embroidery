@@ -45,6 +45,10 @@ export function mountRowActions() {
         editor.toast(t('Satin column needs a path. Convert to path first.'));
         return;
       }
+      if (value === 'fill' && sel && sel.kind === 'path' && !sel.closed) {
+        editor.toast(t('Open paths can only be filled once they are closed.'));
+        return;
+      }
       if (selState().selected) editor.edit([{op: 'set_object', id: selState().selected, stitch: value}]);
     }
   };
