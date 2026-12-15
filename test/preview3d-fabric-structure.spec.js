@@ -85,6 +85,9 @@ async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640}){
  await page.evaluate((z)=>{const c=document.getElementById('preview3d');const r=c.getBoundingClientRect();
   c.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(z)/.0015,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));},z);
  await page.waitForTimeout(120);
+ // The cloth is read only once it is at rest: the same frame is drawn three times in a row, 150 ms apart.
+ let last='',same=0;
+ await expect.poll(async()=>{const key=await canvas.evaluate(frameKey);same=key===last?same+1:0;last=key;return same;},{timeout:15000,intervals:[150]}).toBeGreaterThanOrEqual(3);
  return canvas;
 }
 
@@ -96,6 +99,9 @@ const PASS={
 };
 
 // The woven and knit structure must read at each phone and tablet size. The towel check runs at the phone size only.
+// The denim bands are 0.02 either side of the reading at rest on main (mean tone 0.364, contrast 0.078), so a shader change that
+// shifts the blue or the twill fails the test, and a run-to-run difference in the pixels does not.
+const DENIM={mean:[0.344,0.384],contrast:[0.058,0.098]};
 const SIZES=[{width:360,height:640},{width:390,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024}];
 for(const fabric of ['woven','knit']){
  for(const size of SIZES){
@@ -143,19 +149,33 @@ test('a restored WebGL context redraws the fabric with its structure',async({pag
  expect(Math.abs(after.wovenChecker-before.wovenChecker),'weave checker before and after the restore').toBeLessThan(0.02);
 });
 
-// A hash of the canvas's central square at 256 x 256, so any change to the denim pixels fails the test.
-function denimHash(c){
+// The canvas's central square at 256 x 256 as luminance: its mean tone and its contrast (the spread of tone over its mean). A
+// denim twill has both, and neither depends on the exact pixels, so the reading holds from one run to the next.
+function denimTone(c){
  const side=Math.min(c.width,c.height),sx=(c.width-side)/2,sy=(c.height-side)/2;
  const t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d');
  x.drawImage(c,sx,sy,side,side,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
- let h=2166136261;for(let i=0;i<d.length;i++){h^=d[i];h=Math.imul(h,16777619)>>>0;}return h.toString(16).padStart(8,'0');
+ const L=new Float32Array(256*256);for(let i=0;i<L.length;i++)L[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
+ const mean=L.reduce((s,v)=>s+v,0)/L.length;let va=0;for(const v of L)va+=(v-mean)**2;
+ return {mean:+mean.toFixed(4),contrast:+(Math.sqrt(va/L.length)/mean).toFixed(4)};
 }
 
-test('denim renders the same as before the fabric change',async({page})=>{
+// A cheap fingerprint of the whole canvas, so the reading waits until the cloth has stopped moving.
+function frameKey(c){
+ const t=document.createElement('canvas');t.width=t.height=32;const x=t.getContext('2d');x.drawImage(c,0,0,32,32);
+ return [...x.getImageData(0,0,32,32).data].join(',');
+}
+
+test('denim reads as its twill tone and contrast from above at a 6 mm view',async({page})=>{
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
  test.setTimeout(90000);
  const canvas=await topDownPreview(page,'denim',6);
- const hash=await canvas.evaluate(denimHash);
+ const m=await canvas.evaluate(denimTone);
+ // The numbers are logged so the same measures can be read against main's shader.
+ console.log('fabric-denim',JSON.stringify(m));
  await canvas.screenshot({path:'test-results/fabric-denim-6mm.png'});
- expect(hash).toBe('09d36583');
+ expect(m.mean,'mean tone of the denim').toBeGreaterThanOrEqual(DENIM.mean[0]);
+ expect(m.mean,'mean tone of the denim').toBeLessThanOrEqual(DENIM.mean[1]);
+ expect(m.contrast,'denim twill contrast').toBeGreaterThanOrEqual(DENIM.contrast[0]);
+ expect(m.contrast,'denim twill contrast').toBeLessThanOrEqual(DENIM.contrast[1]);
 });

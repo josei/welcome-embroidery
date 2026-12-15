@@ -16,16 +16,28 @@ test.setTimeout(150000);
 async function openPreview(page){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
- await expect(page.locator('#count')).toContainText('Ready to sew');
+ // open3d waits until the design reports it is ready to sew, at phone widths too, where the count shows only the stitch total.
  await open3d(page);
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
  return canvas;
 }
 
-// The canvas's centre, in client pixels, where the fabric is drawn in the default view.
-async function fabricCentre(canvas){
- const box=await canvas.boundingBox();return {x:box.x+box.width/2,y:box.y+box.height/2};
+// A point of bare cloth in the default view: just beyond the design's stitches, on the side where the design leaves the canvas
+// room. The stitch ends stand in for the design's bounds (the design fills the view's tighter axis), with a 3 mm margin.
+async function bareClothPoint(canvas){
+ const at=await canvas.evaluate(c=>{
+  const ends=c.threadPreview.stitchEnds(),r=c.getBoundingClientRect();
+  const xs=ends.map(e=>e.x),ys=ends.map(e=>e.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const inside=q=>q&&q.x>r.left+8&&q.x<r.right-8&&q.y>r.top+8&&q.y<r.bottom-8;
+  for(const [x,y] of [[(x0+x1)/2,y1+3],[(x0+x1)/2,y0-3],[x1+3,(y0+y1)/2],[x0-3,(y0+y1)/2]]){
+   const q=c.threadPreview.projectMm(x,y);if(inside(q))return {x:q.x,y:q.y};
+  }
+  return null;
+ });
+ expect(at,'bare cloth is visible beside the design').not.toBeNull();
+ return at;
 }
 
 test('the canvas is drawn at client size times the device pixel ratio', async({page})=>{
@@ -35,11 +47,14 @@ test('the canvas is drawn at client size times the device pixel ratio', async({p
  expect(size.ch).toBe(Math.max(2,Math.round(size.h*size.dpr)));
 });
 
-test('a press on the fabric dents it, and the dent settles after release', async({page})=>{
+for(const viewport of [{width:390,height:640},{width:1440,height:900}]){
+test.describe(`at ${viewport.width}x${viewport.height}`,()=>{
+test.use({viewport});
+test('a press on bare fabric beside the design dents it, and the dent settles after release', async({page})=>{
  const canvas=await openPreview(page);
  // Let the first frames settle so the reading starts from a flat cloth.
  await expect(canvas).toHaveAttribute('data-dent','0.000');
- const at=await fabricCentre(canvas);
+ const at=await bareClothPoint(canvas);
  await page.mouse.move(at.x,at.y);
  await page.mouse.down();
  await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
@@ -47,6 +62,8 @@ test('a press on the fabric dents it, and the dent settles after release', async
  await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
  expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
+});
+}
 
 test('a drag across the pressed fabric sends ripples that travel and then die away', async({page})=>{
  const canvas=await openPreview(page);

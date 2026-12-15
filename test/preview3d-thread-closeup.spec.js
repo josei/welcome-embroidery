@@ -2,12 +2,21 @@ import {test,expect} from '@playwright/test';
 import {open3d} from './open3d.js';
 
 // At 8x on a satin column, neighbouring satin stitches should lie shoulder to shoulder: the fabric showing between them
-// is a small share of the crop. The fabric colour is read from a corner of the crop, where the cloth is bare.
+// is a small share of the crop. The fabric colour is read from a corner of the canvas, where the cloth is bare.
 // Needs a browser with WebGL2 and Playwright; it is not part of the node test run.
 
-async function openPreview(page,fabric){
+// A single satin column, 3 mm wide and 60 mm long, centred on the design's origin. Its centre is satin, and the bare cloth lies
+// 2 mm either side of it, so an 8x view of the centre shows satin stitches with fabric at the crop's edges.
+const SATIN_COLUMN={schema:'welcome/1',name:'Satin column',revision:0,hoop:110,settings:{spacing:.4,angle:32,underlay:false,compensation:0},
+ objects:[{id:'column',name:'Column',kind:'path',closed:false,smooth:false,x:0,y:0,w:0,h:0,points:[[0,-30],[0,30]],thread:'#b5614f',stitch:'satin',satinWidth:3}]};
+
+async function openPreview(page,fabric,design){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
+ if(design){
+  await page.locator('#file').setInputFiles({name:'design.welcome',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
+  await expect(page.locator('.object-row')).toHaveCount(design.objects.length);
+ }
  // The sample design has stitches, so the count shows the stitch total rather than the empty-design text.
  await expect(page.locator('#count')).toHaveText(/\d[\d,]*/);
  await open3d(page);
@@ -17,15 +26,19 @@ async function openPreview(page,fabric){
  return canvas;
 }
 
-// Share of pixels in the centre crop that are close to the bare-fabric colour sampled at the crop's corner.
+// Share of pixels in the centre crop that are close to the bare-fabric colour, read at the canvas's corner (the cloth there is
+// well clear of the column). Also reports whether the crop's centre pixel is thread rather than fabric, so the share is read
+// from satin.
 async function fabricShare(canvas){
  return canvas.evaluate(c=>{
   const side=Math.round(Math.min(c.width,c.height)/3),x0=Math.round((c.width-side)/2),y0=Math.round((c.height-side)/2);
   const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;const cx=copy.getContext('2d');cx.drawImage(c,0,0);
-  const d=cx.getImageData(x0,y0,side,side).data;
-  const ref=[d[0],d[1],d[2]];let near=0,n=0;
-  for(let i=0;i<d.length;i+=4){n++;if(Math.abs(d[i]-ref[0])+Math.abs(d[i+1]-ref[1])+Math.abs(d[i+2]-ref[2])<24)near++;}
-  return near/n;
+  const d=cx.getImageData(x0,y0,side,side).data,corner=cx.getImageData(2,2,1,1).data;
+  const differs=i=>Math.abs(d[i]-corner[0])+Math.abs(d[i+1]-corner[1])+Math.abs(d[i+2]-corner[2])>=24;
+  let near=0,n=0;
+  for(let i=0;i<d.length;i+=4){n++;if(!differs(i))near++;}
+  const mid=((side>>1)*side+(side>>1))*4;
+  return {share:near/n,centreIsThread:differs(mid)};
  });
 }
 
@@ -34,7 +47,7 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
   const page=await context.newPage();
   try{
-   const canvas=await openPreview(page);
+   const canvas=await openPreview(page,undefined,SATIN_COLUMN);
    const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
    // Zoom in until the camera reaches 8x.
    for(let k=0;k<20;k++){
@@ -42,7 +55,9 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
     await page.mouse.wheel(0,-300);
    }
    await expect.poll(async()=>Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThanOrEqual(8);
-   expect(await fabricShare(canvas)).toBeLessThan(0.05);
+   const crop=await fabricShare(canvas);
+   expect(crop.centreIsThread,'the centre of the view is satin, not fabric').toBe(true);
+   expect(crop.share).toBeLessThan(0.05);
   }finally{
    await context.close();
   }
@@ -184,14 +199,22 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
   const page=await context.newPage();
   try{
-   const canvas=await openPreview(page);
+   // The satin column puts stitch ends across the whole centre of the view, so enough of them project on the canvas at 8x.
+   const canvas=await openPreview(page,undefined,SATIN_COLUMN);
    const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
    for(let k=0;k<20;k++){
     if(Number(await canvas.getAttribute('data-zoom'))>=8)break;
     await page.mouse.wheel(0,-300);
    }
-   const ends=await canvas.evaluate(c=>c.threadPreview.stitchEnds());
-   expect(ends.length).toBeGreaterThan(0);
+   // Only stitch ends whose 1 mm ring lies on the canvas are read: an end off the canvas has no pixels to sample.
+   const ends=await canvas.evaluate(c=>{
+    const r=c.getBoundingClientRect(),inside=q=>q&&q.x>=r.left&&q.x<=r.right&&q.y>=r.top&&q.y<=r.bottom;
+    return c.threadPreview.stitchEnds().filter(e=>{
+     for(let k=0;k<8;k++){const a=k*Math.PI/4;if(!inside(c.threadPreview.projectMm(e.x+Math.cos(a),e.y+Math.sin(a))))return false;}
+     return true;
+    });
+   });
+   expect(ends.length,'stitch ends projected on the canvas at 8x').toBeGreaterThanOrEqual(4);
    const near=[],far=[];
    for(const e of ends.slice(0,8)){
     near.push(await fabricRingLum(canvas,e,.15));
