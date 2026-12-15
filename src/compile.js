@@ -120,7 +120,7 @@ export function compile(doc,legacyPlacement=false) {
   // Where each object's stitches start in the list, so the stitch counts per object can be read back after the last one.
   const objectStarts=/** @type {any[]} */([]);
   for(const {o,lines,satin,rails,maskRings,clippedFill} of records){
-    objectStarts.push({id:o.id,start:stitches.length});
+    objectStarts.push({id:o.id,name:o.name,stitch:o.stitch,start:stitches.length});
     const comp=o.compensation??doc.settings.compensation;
     if(o.kind==='stitch_layer'){
       hasImportedLayer=true;
@@ -284,6 +284,6 @@ export function compile(doc,legacyPlacement=false) {
   // Non-DST writers take the placement of the legacy pass, so their bytes match the export before the 0.1 mm placement fix.
   const writer=hasImportedLayer&&!legacyPlacement?compile(doc,true).writer:{stitches:writerStitches,count:writerCount,bounds:writerBounds};
   // An imported layer's count is the planned one: the DST plan splits long moves, so it can differ from the stitches the other writers and the source hold.
-  return {revision:doc.revision,stitches,bounds,count,planned:hasImportedLayer,objectCounts,writer,threads:threadTotals({stitches}),
+  return {revision:doc.revision,stitches,bounds,count,planned:hasImportedLayer,objectCounts,objects:objectStarts,writer,threads:threadTotals({stitches}),
     colors:[...new Set(stitches.filter(s=>s.cmd==='stitch'||s.cmd==='color').map(s=>s.thread).filter(Boolean))],errors:[...new Set(errors)],issues};
 }

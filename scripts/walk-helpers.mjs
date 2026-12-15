@@ -69,3 +69,37 @@ export async function showMenu(page) {
 export async function hideMenu(page) {
   if (await page.locator('#phoneMenuList').isVisible()) await page.keyboard.press('Escape');
 }
+
+// The Stem satin end nearest the middle of the default 3/4 view, so the zoom limit lands on visible satin, not on the text
+// fill. Candidates are the satin stitch ends of the object whose id is 'stem' that lie inside its needle bounds, and that
+// project inside the canvas. Ties go to the lower stitch index. Call with the turntable off and the view reset.
+// Returns the chosen end's design position and screen point, with its object and bounds, or null.
+export async function stemSatinEndSpot(page) {
+  return page.locator('#preview3d').evaluate((c) => {
+    const {objects, ends} = c.threadPreview.objectEnds();
+    const obj = objects.find((o) => o.id === 'stem');
+    if (!obj) return null;
+    const b = obj.bounds;
+    const r = c.getBoundingClientRect();
+    const mx = r.left + r.width / 2;
+    const my = r.top + r.height / 2;
+    let best = null;
+    for (const e of ends) {
+      if (e.object !== 'stem' || !e.satin) continue;
+      if (e.x < b.x0 || e.x > b.x1 || e.y < b.y0 || e.y > b.y1) continue;
+      const p = c.threadPreview.projectMm(e.x, e.y);
+      if (!p || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) continue;
+      const d = Math.hypot(p.x - mx, p.y - my);
+      if (!best || d < best.d || (d === best.d && e.stitch < best.stitch)) best = {x: e.x, y: e.y, stitch: e.stitch, d, p};
+    }
+    if (!best) return null;
+    return {
+      object: obj.id,
+      bounds: b,
+      stitch: best.stitch,
+      design: {x: best.x, y: best.y},
+      x: best.p.x,
+      y: best.p.y,
+    };
+  });
+}

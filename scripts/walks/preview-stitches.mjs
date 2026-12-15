@@ -1,7 +1,7 @@
 // Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pan down,
 // pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, press the cloth,
 // wave it, go back to 2D.
-import {viewStep, openPanel, closePanel} from '../walk-helpers.mjs';
+import {viewStep, openPanel, closePanel, stemSatinEndSpot} from '../walk-helpers.mjs';
 
 // Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
 async function touch(cdp, type, points) {
@@ -68,15 +68,16 @@ function fabricSteps(fabric) {
       });
     }},
     {name: `fabric-${fabric}-zoom-limit-on-satin`, run: async page => {
-      // Resets the camera, then zooms with the pointer on the stitched shape, the same spot the pinch step uses, so the
-      // limit shows satin and not bare fabric.
+      // Resets the camera, then zooms with the pointer on the Stem's satin end the shared rule picks, so the limit shows
+      // satin and not the text fill. The turntable is off here (Front is held still).
       await holdStillView(page);
       await page.locator('#previewReset').click();
       await page.waitForTimeout(100);
-      const c = await canvasCentre(page);
-      const shape = {x: c.x + c.w * 0.1, y: c.y - c.h * 0.12};
+      const spot = await stemSatinEndSpot(page);
+      if (!spot) throw new Error('no Stem satin end on screen');
+      console.log(`zoom-limit-on-satin: object=${spot.object} bounds=${JSON.stringify(spot.bounds)} stitch=${spot.stitch} screen=${spot.x.toFixed(1)},${spot.y.toFixed(1)}`);
       const canvas = page.locator('#preview3d');
-      await page.mouse.move(shape.x, shape.y);
+      await page.mouse.move(spot.x, spot.y);
       for (let i = 0; i < 20; i++) {
         if (await atLimit(canvas)) break;
         await page.mouse.wheel(0, -1500);

@@ -59,7 +59,7 @@ const FABRIC_VERT=`#version 300 es
 precision highp float;layout(location=0) in vec3 a_pos;layout(location=1) in vec3 a_normal;uniform mat4 u_vp;out vec2 v_mm;out float v_z;out vec3 v_n;
 void main(){v_mm=a_pos.xy;v_z=a_pos.z;v_n=a_normal;gl_Position=u_vp*vec4(a_pos,1.);}`;
 const FABRIC_FRAG=`#version 300 es
-precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;
+precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;
 uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
 // Integer hash: stable at any coordinate, unlike fract(sin()) whose argument loses precision far from the origin.
 float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p))+ivec2(40000));uint h=q.x*1597334677u^q.y*3812015801u;h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h)*(1./4294967296.);}
@@ -161,7 +161,7 @@ void main(){
     denim=vec3(.33,.42,.58)*(.8+.2*ddiag)*(.97+.03*dgrain);
   }
   // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
-  float s=lod(period,fw);
+  float s=lod(period,fw)*u_weave;
   vec3 L=normalize(u_light),V=normalize(u_eye-vec3(v_mm,v_z)),H=normalize(L+V);
   vec3 N=normalize(mix(normalize(v_n),y.n,s));
   // Each sewn stitch end sinks into the cloth: its dip is read per pixel from a texture of the hoop, so the slope tilts the
@@ -179,7 +179,7 @@ void main(){
   vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
   if(u_pullOn>.5&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){vec4 d=texture(u_pull,uv);vec2 dir=texture(u_pullDir,uv).rg*2.-1.;
     float lines=.5+.5*sin(dot(v_mm,vec2(-dir.y,dir.x))*6.2832/.8);base=mix(base,d.rgb,d.a);base*=mix(1.,.8+.2*lines,d.a);}
-  o=vec4(base*mix(.88,1.,rim),1.);
+  o=u_key>.5?vec4(1.,0.,1.,1.):vec4(base*mix(.88,1.,rim),1.);
 }`;
 // Fabric textures by index: the shader branches on it, woven (0) keeps the plain weave.
 /** @type {Record<string, number>} */
@@ -254,9 +254,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let endXY=new Float32Array(0);
   /** The piece each entry of endXY belongs to, so only the stitches sewn so far dip the cloth. */
   let endPiece=new Int32Array(0);
-  /** @type {Array<{x:number,y:number,ux:number,uy:number}>} */ let endSpots=[];
+  /** @type {Array<{x:number,y:number,ux:number,uy:number}>} */ let endSpots=[];/** @type {any} */ let taggedEnds={objects:[],ends:[]};
   /** @type {any} */ let u=null;
-  /** @type {any} */ let ffabric=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;
+  /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;
   /** @type {any} */ let fpull=null;
   /** @type {any} */ let fpullRect=null;
   /** @type {any} */ let fpullOn=null;
@@ -298,7 +298,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
     u={vp:U(threadProg,'u_vp'),lift:U(threadProg,'u_lift'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
-    ffabric=U(fabricProg,'u_fabric');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
+    ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
     uploadCloth();
@@ -621,6 +621,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const MAX_DPR=4;
   /** @type {Float32Array|null} */
   let lastVp=null;
+  let weaveShown=1,keyFabric=false;
   function draw(){
     raf=0;if(!visible||lost)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
     stepCloth();if(!spin&&cloth.active)raf=requestAnimationFrame(draw);
@@ -634,18 +635,18 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';if(cloth.hang){const h=cloth.hang();canvas.dataset.drop=h.drop.toFixed(2);canvas.dataset.sag=h.sag.toFixed(2);canvas.dataset.clothCover=clothCover(lastVp).toFixed(3);canvas.dataset.clothClip=clothClipped(lastVp)?'on':'off';}canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
-  function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h){
+  function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h,withThreads=true,withShadows=true){
     gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const {eye,light}=lightAndEye();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
-      gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.activeTexture(gl.TEXTURE0);
+      gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.uniform1f(fweave,weaveShown);gl.uniform1f(fkey,keyFabric?1:0);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
       gl.uniform1f(fpullOn,pullOn?1:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.uniform1i(fdip,2);
       gl.uniform4f(fdipRect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.activeTexture(gl.TEXTURE0);gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
-    const drawn=shown<0?count:Math.min(shown,count);if(!drawn)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
+    const drawn=shown<0?count:Math.min(shown,count);if(!drawn||!withThreads)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(u.lift,.9);gl.uniform1f(talpha,pullOn?.5:1);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
+      if(withShadows)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
   }
@@ -787,13 +788,13 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const api={
     available:true,
     setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize){
-      hoop=hoopSize;const segs=[],satinFlags=[],pieces=/** @type {number[]} */ ([]),caps=/** @type {number[]} */ ([]);let last=null,color=plan.colors?.[0]||'#527461',n=plan.stitches.length;
+      hoop=hoopSize;const segStitch=/** @type {number[]} */([]);const segs=[],satinFlags=[],pieces=/** @type {number[]} */ ([]),caps=/** @type {number[]} */ ([]);let last=null,color=plan.colors?.[0]||'#527461',n=plan.stitches.length;
       segEnd=new Array(n);
         // Segments are collected first and split after, because a satin segment's width depends on the stitches beside it.
         for(let i=0;i<n;i++){segEnd[i]=segs.length/8;const s=plan.stitches[i];
         if(s.cmd==='color'){color=s.thread||color;last=[s.x,s.y];continue;}if(s.cmd==='jump'){last=[s.x,s.y];continue;}if(s.cmd==='trim'||s.cmd==='end'){last=
         null;continue;}if(s.cmd!=='stitch')continue;
-        if(last&&(last[0]!==s.x||last[1]!==s.y)){const [r,g,b]=hex(s.thread||color);segs.push(last[0],last[1],s.x,s.y,r,g,b,i/Math.max(1,n));satinFlags.push(s.satin===true);}last=[s.x,s.y];}
+        if(last&&(last[0]!==s.x||last[1]!==s.y)){const [r,g,b]=hex(s.thread||color);segStitch.push(i);segs.push(last[0],last[1],s.x,s.y,r,g,b,i/Math.max(1,n));satinFlags.push(s.satin===true);}last=[s.x,s.y];}
       let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
       for(let i=0;i<segs.length;i+=8){
         x0=Math.min(x0,segs[i],segs[i+2]);y0=Math.min(y0,segs[i+1],segs[i+3]);
@@ -814,6 +815,15 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       endSpots=[];const stride=Math.max(1,Math.floor(ends.length/64));
       for(let k=0;k<ends.length;k+=stride){const p=ends[k],dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1;
         endSpots.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l});}
+      // Every real stitch end, tagged with the stitch it ends, whether that stitch is satin, and the object it belongs to. Read by tests only.
+      {const objs=(plan.objects||[]).map((/** @type {any} */ o,/** @type {number} */ r,/** @type {any[]} */ all)=>{const end=r+1<all.length?all[r+1].start:n;let bx0=Infinity,by0=Infinity,bx1=-Infinity,by1=-Infinity;
+        for(let q=o.start;q<end;q++){const s=plan.stitches[q];if(s.cmd!=='stitch')continue;bx0=Math.min(bx0,s.x);by0=Math.min(by0,s.y);bx1=Math.max(bx1,s.x);by1=Math.max(by1,s.y);}
+        return {id:o.id,name:o.name,stitch:o.stitch,start:o.start,end,bounds:{x0:bx0,y0:by0,x1:bx1,y1:by1}};});
+       const objAt=(/** @type {number} */ i)=>{let lo=-1;for(let r=0;r<objs.length;r++){if(objs[r].start<=i)lo=r;else break;}return lo;};
+       const ends=[];for(let k=0;k<segStitch.length;k++){for(let p=pieceStart[k];p<pieceStart[k+1];p++){if(caps[p*2+1]!==1)continue;
+         const dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1,r=objAt(segStitch[k]);
+         ends.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l,stitch:segStitch[k],satin:satinFlags[k],object:r<0?null:objs[r].id});}}
+       taggedEnds={objects:objs,ends};}
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       threadSegs=segs;cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
@@ -856,8 +866,24 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       const cx=m[0]*x+m[4]*y+m[12],cy=m[1]*x+m[5]*y+m[13],cw=m[3]*x+m[7]*y+m[15];
       return {x:r.left+(cx/cw+1)/2*r.width,y:r.top+(1-cy/cw)/2*r.height};
     },
+    coverage(){
+      if(!lastVp||!canvas)return null;
+      const w=canvas.width,h=canvas.height,n=w*h;
+      const read=()=>{const b=new Uint8Array(n*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);return b;};
+      keyFabric=true;drawScene(lastVp,w,h,true,false);keyFabric=false;const keyed=read();
+      const mask=new Uint8Array(n);let thread=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.abs(keyed[i]-255)+keyed[i+1]+Math.abs(keyed[i+2]-255)>=24){mask[(h-1-y)*w+x]=1;thread++;}}
+      drawScene(lastVp,w,h,true,true);const on=read();
+      weaveShown=0;drawScene(lastVp,w,h,true,true);const off=read();weaveShown=1;
+      let fabric=0,shown=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,m=(h-1-y)*w+x;if(mask[m])continue;fabric++;
+        const lum=j=>.299*on[j]+.587*on[j+1]+.114*on[j+2]-(.299*off[j]+.587*off[j+1]+.114*off[j+2]);if(Math.abs(lum(i))>=3)shown++;}
+      drawScene(lastVp,w,h,true);
+      return {thread:thread/n,fabric:1-thread/n,weave:fabric?shown/fabric:0,mask};
+    },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
+    objectEnds(){return {objects:taggedEnds.objects.map((/** @type {any} */ o)=>({...o,bounds:{...o.bounds}})),ends:taggedEnds.ends.map((/** @type {any} */ e)=>({...e}))};},
     /** The hanging sheet's projected top and bottom edge widths, in client px (both are 0 when the cloth is not drawn yet). */
     edgeWidths(){return lastVp&&cloth.hang?edgeWidths(lastVp):{top:0,bottom:0};},
     /** Sets the whole piece travelling in one swell, which then settles. */
