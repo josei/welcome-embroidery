@@ -11,11 +11,12 @@ export function SelectionHeading() {
  return <h3 id="selected" hidden={layout.objectHeadingHidden}>{heading}</h3>;
 }
 
-// On phones and tablets a compiled design shows its four figures as form rows; any other state keeps the sentence.
+// A compiled design shows its four figures as form rows, on every layout, the same rows as the stacked panel. Any other state
+// keeps its one line of text.
 export function DesignSummary() {
  const {summary, facts} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
  const stacked = useHoopInProperties();
- if (stacked && facts) return <FormFacts id="stats" facts={facts} />;
+ if (facts) return <FormFacts id="stats" facts={facts} />;
  // While compiling, the phone form shows no status row; the top bar's stitch count carries the state.
  if (stacked && summary === 'Compiling…') return <p id="stats" hidden />;
  return <p id="stats">{summary}</p>;

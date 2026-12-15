@@ -37,6 +37,7 @@ for(const [width,height] of SIZES){
   await page.locator('#secPlan summary').click();
 
   await expect(page.locator('#secPlan .form-caption',{hasText:'Cambiar en todo el diseño'})).toHaveCount(1);
+  await expect(page.locator('#planList')).toHaveAttribute('title','Toca para cambiarlo en todo el diseño');
   const row=page.locator('#planList .plan-form-row').first();
   await expect(row.locator('.form-label')).toContainText(/^Color 1/);
   await expect(row.locator('.plan-caption')).toContainText(/[\d.]+ puntadas · \d+:\d{2}$/);

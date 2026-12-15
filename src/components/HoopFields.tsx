@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {hoopActions, hoopState} from '../hoopState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {HOOP_SIDE_RANGE} from '../fieldRanges.js';
-import {FormAction, FormRow, FormSection, FormSelect, unitCaption} from './FormControls';
+import {FormAction, FormRow, FormSection, FormSelect} from './FormControls';
 import {t} from '../i18n.js';
 
 // The stacked layout, where Layers and Properties panels stack: the same condition styles.css uses for them.
@@ -23,14 +23,13 @@ export function HoopFields() {
  const hoop = useSyncExternalStore(hoopState.subscribe, hoopState.get);
  const width = useDecimalNumber(hoop.hoopW, text => hoopActions.commit('hoopW', text), HOOP_SIDE_RANGE);
  const height = useDecimalNumber(hoop.hoopH, text => hoopActions.commit('hoopH', text), HOOP_SIDE_RANGE);
- // The unit is shown once, in the section caption, so the rows name only the dimension.
+ // The unit is shown once, in the Document heading, so the rows name only the dimension.
  return (
   <div className="form-group hoop-form">
-   <FormSection caption={unitCaption('Hoop')}>
+   <FormSection>
     <FormSelect id="hoopPreset" label={t('Hoop')} ariaLabel={t('Hoop preset')} value={hoop.preset} onChange={hoopActions.preset}
      action={<FormAction id="hoopRotate" name={t('Rotate hoop')} glyph="i-hoop-rotate" onClick={() => hoopActions.rotate()} />}
      title="Hoop presets: 110 × 110 mm, 4×4 in, 5×7 in and 6×10 in">
-     {/* The caption above names the unit, so the presets show their sizes without repeating it. */}
      <option value="custom">Custom</option><option value="110x110">110 × 110</option><option value="4x4in">4×4 in</option>
      <option value="5x7in">5×7 in</option><option value="6x10in">6×10 in</option>
     </FormSelect>

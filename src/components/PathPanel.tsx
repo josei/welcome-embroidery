@@ -8,7 +8,7 @@ import {shortcutFor} from '../shortcutTable.js';
 import {t} from '../i18n.js';
 import {stitchRowsState} from '../stitchRowsState.js';
 import {Fold} from './Fold';
-import {FormAction, FormButtonPair, FormCommand, FormNumberRow, FormSection, unitCaption} from './FormControls';
+import {FormAction, FormButtonPair, FormCommand, FormNumberRow, FormSection} from './FormControls';
 // The shape and path tools panel, rendered by React. Ids match the markup it replaced, because tests and layout address them.
 export function PathPanel() {
  // The knife's tooltip names the key from the shortcut table.
@@ -34,7 +34,7 @@ export function PathPanel() {
   // commands are pairs or full rows.
   return (
    <Fold id="secPath" className="sec-fold" dataSec hidden={layout.secPath} summary={t('Shape & path tools')}>
-    <FormSection caption={unitCaption('Offset')}>
+    <FormSection>
      <FormNumberRow id="offsetMm" label={t('Offset')} ariaLabel={t('Offset')} field={offsetField} step="0.5"
       action={<FormAction id="offsetBtn" name={t('Apply: Offset')} glyph="i-apply" disabled={panel.pathOffset} onClick={() => shapePathActions.offset(offsetMm)} />} />
      <FormNumberRow id="roundMm" label={t('Round corners')} ariaLabel={t('Round corners')} field={roundField} step="0.5"
@@ -45,11 +45,11 @@ export function PathPanel() {
       action={<FormAction id="strokeBtn" name={t('Apply: Stroke to shape')} glyph="i-apply" disabled={panel.pathStroke} onClick={() => shapePathActions.strokeToShape(strokeW)} />} />
     </FormSection>
     <div className="form-group">
-     <FormSection caption={t('Remove smaller than this area, in mm²')}>
+     <FormSection>
       <FormNumberRow id="smallHoleArea" label={t('Remove holes')} ariaLabel={t('Remove holes')} field={smallHole} step="0.1"
-       action={<FormAction id="removeSmallHoles" name={t('Apply: Remove holes')} glyph="i-apply" onClick={() => shapePathActions.removeSmallHoles(holeArea)} />} />
+       title={t('Remove smaller than this area, in mm²')} action={<FormAction id="removeSmallHoles" name={t('Apply: Remove holes')} glyph="i-apply" onClick={() => shapePathActions.removeSmallHoles(holeArea)} />} />
       <FormNumberRow id="smallIslandArea" label={t('Remove islands')} ariaLabel={t('Remove islands')} field={smallIsland} step="0.1"
-       action={<FormAction id="removeSmallIslands" name={t('Apply: Remove islands')} glyph="i-apply" onClick={() => shapePathActions.removeSmallIslands(islandArea)} />} />
+       title={t('Remove smaller than this area, in mm²')} action={<FormAction id="removeSmallIslands" name={t('Apply: Remove islands')} glyph="i-apply" onClick={() => shapePathActions.removeSmallIslands(islandArea)} />} />
      </FormSection>
     </div>
     <div className="form-group">

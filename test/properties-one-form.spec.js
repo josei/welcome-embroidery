@@ -112,7 +112,31 @@ function audit({desktop,spanish}){
   // measured, not the row. A switch keeps its 26 px track, and a text area is taller by design.
   const control=col.querySelector(':scope > .form-field, :scope > .form-choice .form-choice-button, :scope > .form-command, :scope > .form-button, :scope > .thread-btn, :scope > .form-control-field > .form-field, :scope > .form-control-field > .form-choice .form-choice-button, :scope > .form-control-field > .thread-btn, :scope > .form-control-field > .form-command, :scope > .form-control-field > .form-button');
   if(control&&!row.querySelector('textarea')&&Math.abs(control.getBoundingClientRect().height-formH)>1)findings.push(`${describe(row)} control is ${Math.round(control.getBoundingClientRect().height)} px, not the ${formH} px form height`);
+  if(!row.querySelector('textarea')&&Math.abs(row.getBoundingClientRect().height-formH)>1)findings.push(`${describe(row)} row is ${Math.round(row.getBoundingClientRect().height)} px, not the ${formH} px form height`);
  }
+ // The form has no notes under its controls: nothing is drawn below a control but a clamp note. A row is one line of its form
+ // height, so a sentence or a range can't hang under it.
+ for(const row of rows){
+  const control=row.querySelector(':scope > .form-control');
+  if(!control||!visible(control))continue;
+  const bottom=control.getBoundingClientRect().bottom;
+  for(const el of row.querySelectorAll('*')){
+   if(control.contains(el)||el.closest('.clamp-note')||!visible(el))continue;
+   if(el.getBoundingClientRect().top>bottom+1)findings.push(`${describe(row)} draws "${el.textContent.trim().slice(0,40)}" under its control`);
+  }
+ }
+ // Outside a title, the text in Properties is short: a word or phrase of at most five words, no full stop at the end. A clamp
+ // note is the one sentence the form draws, and it shows only when a value is clamped.
+ const walker=document.createTreeWalker(inspector,NodeFilter.SHOW_TEXT);
+ for(let node=walker.nextNode();node;node=walker.nextNode()){
+  const text=node.textContent.trim();
+  if(!text)continue;
+  const parent=node.parentElement;
+  if(!parent||parent.closest('select, option, script, style, .clamp-note')||!visible(parent))continue;
+  const words=text.split(/\s+/).length;
+  if(words>5||/\.$/.test(text))findings.push(`text "${text.slice(0,50)}" is a sentence outside a title`);
+ }
+
  // A command row spans the whole form, from the label column's left edge to the control column's right edge.
  const span=first&&{right:first.right};
  for(const cmd of inspector.querySelectorAll('.form-commands')){

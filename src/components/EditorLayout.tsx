@@ -21,6 +21,7 @@ import {ArrayPanel} from './ArrayPanel';
 import {DocumentSettings, FabricSection} from './DocumentSettings';
 import {DocumentStitchDefaults} from './DocumentStitchDefaults';
 import {HoopFields} from './HoopFields';
+import {unitCaption} from './FormControls';
 import {LetteringPanel} from './LetteringPanel';
 import {PathNodeButtons} from './PathNodeButtons';
 import {PathPanel} from './PathPanel';
@@ -352,7 +353,7 @@ export function EditorLayout() {
         {selectionLabels.hintHidden ? null : (
           <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
             <h3 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
-              {t('Document')}
+              {unitCaption('Document')}
             </h3>
             <HoopFields />
             <FabricSection />
@@ -377,7 +378,7 @@ export function EditorLayout() {
         {selectionLabels.hintHidden && !stacked ? (
           <div className={"scope-document"}>
             <h3 className={"section-heading scope-heading"}>
-              {t('Document')}
+              {unitCaption('Document')}
             </h3>
             <DesignSummary />
             <FabricSection />

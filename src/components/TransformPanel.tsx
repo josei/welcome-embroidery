@@ -7,7 +7,7 @@ import {transformActions, transformState} from '../transformState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SHAPE_SIZE_RANGE} from '../fieldRanges.js';
 import {radiusActions, radiusState} from '../radiusState.js';
-import {FormAction, FormRow, SectionHeading} from './FormControls';
+import {FormAction, FormNumberRow, FormRow, SectionHeading} from './FormControls';
 // The transform panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 export function TransformPanel() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
@@ -27,10 +27,9 @@ export function TransformPanel() {
  const rotation = useDecimalNumber(fields.rotation, text => transformActions.commit('rotation', text), undefined, {unit: '°'});
  const info = picking ? t('Click the canvas to set the pivot.') : pivot ? t('Pivot at {x}, {y} mm', {x: pivot[0], y: pivot[1]}) : '';
  // The transform is a form, one row per field, with the ids and commit paths the panel's fields are wired to.
- // An angle's unit is the field's hint under it, written as a word so the hint stays on one line.
- const numberRow = (id: string, label: string, field: ReturnType<typeof useDecimalNumber>, step: string, ariaLabel = label, hint?: string) => (
-  <FormRow label={label} htmlFor={id} note={<>{hint && <span className="field-range">{hint}</span>}{field.note && <span className="clamp-note" role="status">{field.note}</span>}</>}
-   control={<input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} step={step} {...field.inputProps} />} />
+ // An angle's unit is a muted suffix inside its field, and the word for it is the field's title.
+ const numberRow = (id: string, label: string, field: ReturnType<typeof useDecimalNumber>, step: string, ariaLabel = label, title?: string, suffix?: string) => (
+  <FormNumberRow id={id} label={label} ariaLabel={ariaLabel} field={field} step={step} title={title} suffix={suffix} />
  );
  return (
   <section id="secTransform" data-sec="" hidden={layout.secTransform}><SectionHeading name="Transform" unit="mm" />
@@ -38,11 +37,11 @@ export function TransformPanel() {
    {numberRow('posY', 'Y', posY, '0.1')}
    {numberRow('sizeW', t('Width'), sizeW, '0.1')}
    {numberRow('sizeH', t('Height'), sizeH, '0.1')}
-   {numberRow('rotation', t('Rotation'), rotation, '1', t('Rotation'), t('Degrees'))}
+   {numberRow('rotation', t('Rotation'), rotation, '1', t('Rotation'), t('Degrees'), '°')}
    {/* The pivot's two commands share the control column as equal cells, like the other glyph command rows. Reset stays in
        its cell and is disabled while no pivot is set, so the pair never changes width. */}
-   <FormRow label={t('Pivot')} htmlFor="pivotPick" note={info && <span id="pivotInfo" className="form-caption" role="status">{info}</span>}
-    control={<div className="form-glyph-set" role="group" aria-label={t('Pivot')}>
+   <FormRow label={t('Pivot')} htmlFor="pivotPick"
+    control={<div className="form-glyph-set" role="group" aria-label={t('Pivot')} title={info || undefined}>
      <FormAction id="pivotPick" name={t('Set pivot')} glyph="i-snap" pressed={picking} onClick={() => pivotActions.togglePick()} />
      <FormAction id="pivotReset" name={t('Use center')} glyph="i-reset" disabled={!pivot} onClick={() => pivotActions.reset()} />
     </div>} />

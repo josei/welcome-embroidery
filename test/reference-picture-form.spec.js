@@ -31,7 +31,7 @@ for(const [width,height] of SIZES){
   await openPropertiesOnPhone(page,width,height);
   const section=page.locator('#secRef');
   await section.locator('summary').click();
-  await expect(page.locator('#refEmpty')).toBeVisible();
+  await expect(page.locator('#refLoad')).toHaveAttribute('title',/Load a picture to draw over|Carga una imagen para dibujar encima/);
   await expect(section.locator('input[type=range]')).toHaveCount(0);
   await expect(section.locator('.form-command')).toHaveCount(1);
   await expect(section.locator('#refLoad')).toHaveClass(/form-command-full/);

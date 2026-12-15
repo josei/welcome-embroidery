@@ -75,7 +75,7 @@ test('bundled embroidery font and bounded SVG import are editable',async({page})
 
 test('row spacing default is labelled as a default, inherited objects show it, own values stay put',async({page})=>{page.on('dialog',d=>d.accept());await page.goto('/');await newDesign(page);
  await page.locator('#rect').click();await page.keyboard.press('Escape');await expect(page.locator('.object-row.selected')).toHaveCount(0);
- await expect(page.locator('.stitch-defaults-form')).toHaveAttribute('title','For objects without their own value');
+ await expect(page.locator('#stitchTitle')).toHaveAttribute('title','For objects without their own value');
  await page.locator('#spacing').fill('0.8');await page.locator('#spacing').press('Tab');
  await page.locator('.object-row').first().click();await expect(page.locator('#spacing')).toHaveAttribute('title',/Inherits 0\.8 mm from document/);
  await page.locator('#spacing').fill('0.5');await page.locator('#spacing').press('Tab');await expect(page.locator('#spacing')).toHaveAttribute('title',/Set on this object/);
@@ -265,10 +265,10 @@ test('satin column: path stitch type, width control, thick design stroke and com
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#line').click();const m=await page.evaluate(()=>{const m=document.querySelector('#art').getScreenCTM();return {a:m.a,d:m.d,e:m.e,f:m.f};}),at=(x,y)=>({x:m.a*x+m.e,y:m.d*y+m.f}),a=at(-25,0),b=at(25,0);
  await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:4});await page.mouse.up();
- await expect(page.locator('#satinRow')).toBeHidden();await expect(page.locator('#satinOffHint')).toBeHidden();expect(await page.locator('#type option[value=satin]').evaluate(o=>o.disabled)).toBe(false);await page.locator('#type').selectOption('satin');await expect(page.locator('#satinRow')).toBeVisible();await page.locator('#satinWidth').fill('6');await page.locator('#satinWidth').press('Tab');
+ await expect(page.locator('#satinRow')).toBeHidden();await expect(page.locator('#typeChoice')).not.toHaveAttribute('title',/Convert to path first/);expect(await page.locator('#type option[value=satin]').evaluate(o=>o.disabled)).toBe(false);await page.locator('#type').selectOption('satin');await expect(page.locator('#satinRow')).toBeVisible();await page.locator('#satinWidth').fill('6');await page.locator('#satinWidth').press('Tab');
  expect(await page.locator('#shapes polyline.shape').evaluate(el=>getComputedStyle(el).strokeWidth)).toBe('6px');
  await page.locator('button[data-view="stitches"]').click();await expect.poll(async()=>Number(((await page.locator('#playbackStitches').textContent())||'').replace(/,/g,'').match(/ of (\d+)/)?.[1]||0)).toBeGreaterThan(90);
- await page.locator('#rect').click();expect(await page.locator('#type option[value=satin]').evaluate(o=>o.disabled)).toBe(true);await expect(page.locator('#satinOffHint')).toContainText('Convert to path first');await pickTile(page,'#typeChoice','satin',{force:true});await expect(page.locator('#type')).toHaveValue('fill');await expect(page.locator('#toast')).not.toContainText('Invalid Welcome project');await expect(page.locator('#toast')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}/);expect(errors).toEqual([]);
+ await page.locator('#rect').click();expect(await page.locator('#type option[value=satin]').evaluate(o=>o.disabled)).toBe(true);await expect(page.locator('#typeChoice')).toHaveAttribute('title',/Convert to path first/);await pickTile(page,'#typeChoice','satin',{force:true});await expect(page.locator('#type')).toHaveValue('fill');await expect(page.locator('#toast')).not.toContainText('Invalid Welcome project');await expect(page.locator('#toast')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}/);expect(errors).toEqual([]);
 });
 
 test('satin width reset: shown off default, one click restores 3 mm as one undo step, keyboard reachable',async({page})=>{
@@ -575,15 +575,15 @@ test('keyboard resize and rotate: Ctrl+Arrows change size, Ctrl+Alt+Left/Right r
 test('rotation pivot: Set pivot then click the canvas, and the rotation field turns the rectangle about that point',async({page})=>{
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await page.locator('#rect').click();await page.locator('.object-row').first().click();
  await page.locator('#posX').fill('20');await page.locator('#posX').press('Enter');await page.locator('#posY').fill('5');await page.locator('#posY').press('Enter');
- await page.locator('#pivotPick').click();await expect(page.locator('#pivotPick')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#pivotInfo')).toContainText('Click the canvas');
+ await page.locator('#pivotPick').click();await expect(page.locator('#pivotPick')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#pivotPick').locator('xpath=..')).toHaveAttribute('title',/Click the canvas/);
  const box=await page.locator('#art').boundingBox();await page.mouse.click(box.x+box.width*.3,box.y+box.height*.3);
  await expect(page.locator('#pivotPick')).toHaveAttribute('aria-pressed','false');await expect(page.locator('#overlay .pivot-mark')).toHaveCount(1);
- const [, px, py]=(await page.locator('#pivotInfo').textContent()).match(/Pivot at (-?[\d.]+), (-?[\d.]+) mm/),P=[Number(px),Number(py)];
+ const [, px, py]=(await page.locator('#pivotPick').locator('xpath=..').getAttribute('title')).match(/Pivot at (-?[\d.]+), (-?[\d.]+) mm/),P=[Number(px),Number(py)];
  const read=async()=>{const x=Number(await page.locator('#posX').inputValue()),y=Number(await page.locator('#posY').inputValue()),w=Number(await page.locator('#sizeW').inputValue()),h=Number(await page.locator('#sizeH').inputValue());return [x+w/2,y+h/2];};
  const c0=await read();await page.locator('#rotation').fill('90');await page.locator('#rotation').press('Enter');
  const c1=await read(),want=[P[0]-(c0[1]-P[1]),P[1]+(c0[0]-P[0])];
  expect(Math.abs(c1[0]-want[0])).toBeLessThan(.15);expect(Math.abs(c1[1]-want[1])).toBeLessThan(.15);expect(Number(await page.locator('#rotation').inputValue())).toBe(90);
- await page.locator('#pivotReset').click();await expect(page.locator('#pivotInfo')).toHaveCount(0);await expect(page.locator('#overlay .pivot-mark')).toHaveCount(0);
+ await page.locator('#pivotReset').click();await expect(page.locator('#pivotPick').locator('xpath=..')).not.toHaveAttribute('title');await expect(page.locator('#overlay .pivot-mark')).toHaveCount(0);
 });
 
 test('sewing tips to show: unticking a category hides its tips from the panel and the count, and the choice is saved in this browser',async({page})=>{
@@ -875,10 +875,10 @@ test('batch angle: a mixed fill selection keeps Angle visible and disabled, with
  const rows=page.locator('.object-row');await expect(rows).toHaveCount(3);
  await rows.nth(2).click();await page.locator('#fillMethod').selectOption('contour');
  await rows.nth(0).click();await rows.nth(1).click({modifiers:['Shift']});
- await expect(page.locator('#angle')).toBeVisible();await expect(page.locator('#angle')).toBeEnabled();await expect(page.locator('#angleNote')).toHaveCount(0);
+ await expect(page.locator('#angle')).toBeVisible();await expect(page.locator('#angle')).toBeEnabled();await expect(page.locator('#angle')).not.toHaveAttribute('title',/Angle applies/);
  await rows.nth(0).click();await rows.nth(2).click({modifiers:['Shift']});
  await expect(page.locator('#angle')).toBeVisible();await expect(page.locator('#angle')).toBeDisabled();
- await expect(page.locator('#angleNote')).toHaveText('Angle applies to row-fill objects; 1 of 3 uses contours');
+ await expect(page.locator('#angle')).toHaveAttribute('title','Angle applies to row-fill objects; 1 of 3 uses contours');
  expect(errors).toEqual([]);
 });
 
@@ -893,14 +893,14 @@ test('mixed selection: type and thread say Mixed when objects differ, and a type
  await expect(rows).toHaveCount(2);
   // A fill and a satin column with different threads: no type button is active, and both controls say Mixed.
  await at(rect).click();await at(path).click({modifiers:['Shift']});
- await expect(page.locator('#typeMixedHint')).toBeVisible();await expect(page.locator('#typeMixedHint')).toContainText('Mixed');
+ await expect(page.locator('#typeChoice')).toHaveAttribute('title',/Mixed/);
  await expect(page.locator('[role="radiogroup"][aria-label="Stitch type"] button[aria-checked="true"]')).toHaveCount(0);
  await expect(page.locator('#thread')).toHaveValue('');
  await expect(page.locator('#thread option[value=""]')).toHaveAttribute('disabled');
  await expect(page.locator('#thread').locator('xpath=following-sibling::button[contains(@class,"thread-btn")]').locator('.nm')).toHaveText('Mixed');
  // A type click on the mixed selection changes only the last-clicked object (the path), not the fill.
  await pickTile(page,'#typeChoice','run');
- await at(rect).click();await expect(page.locator('#type')).toHaveValue('fill');await expect(page.locator('#typeMixedHint')).toHaveCount(0);
+ await at(rect).click();await expect(page.locator('#type')).toHaveValue('fill');await expect(page.locator('#typeChoice')).not.toHaveAttribute('title',/Mixed/);
  await at(path).click();await expect(page.locator('#type')).toHaveValue('run');
  // Same thread on both: the thread shows that colour, and the type stays Mixed while the types differ.
  await at(rect).click();await page.locator('#thread').selectOption('#d9897e');
@@ -908,7 +908,7 @@ test('mixed selection: type and thread say Mixed when objects differ, and a type
  await at(rect).click();await at(path).click({modifiers:['Shift']});
  await expect(page.locator('#thread')).toHaveValue('#d9897e');
  await expect(page.locator('#thread').locator('xpath=following-sibling::button[contains(@class,"thread-btn")]').locator('.nm')).toHaveText('Coral');
- await expect(page.locator('#typeMixedHint')).toBeVisible();
+ await expect(page.locator('#typeChoice')).toHaveAttribute('title',/Mixed/);
  expect(errors).toEqual([]);
 });
 
@@ -1163,7 +1163,7 @@ test('reference image: load a picture, draw on top of it, adjust, move, hide, re
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await expect(page.locator('#refLayer image')).toHaveCount(0);
- await page.locator('#secRef summary').click();await expect(page.locator('#refEmpty')).toBeVisible();
+ await page.locator('#secRef summary').click();await expect(page.locator('#refLoad')).toHaveAttribute('title',/Load a picture to draw over/);
  await page.locator('#refFile').setInputFiles({name:'sketch.png',mimeType:'image/png',buffer:pngBytes(120,80,(x,y)=>(x+y)%20<3?[30,30,30]:[240,230,210])});
  await expect(page.locator('#refLayer image')).toHaveCount(1);await expect(page.locator('#refControls')).toBeVisible();
  const w0=Number(await page.locator('#refW').inputValue());expect(w0).toBeGreaterThan(80);
@@ -1177,7 +1177,7 @@ test('reference image: load a picture, draw on top of it, adjust, move, hide, re
  await page.locator('#refLocked').check();await expect(page.locator('#refMove')).toBeDisabled();
  await page.locator('#refVisible').uncheck();await expect(page.locator('#refLayer image')).toHaveCount(0);await page.locator('#refVisible').check();await expect(page.locator('#refLayer image')).toHaveCount(1);
  await page.locator('[data-view=preview]').click();await expect(page.locator('#refLayer image')).toHaveCount(0);await page.locator('[data-view=design]').click();await expect(page.locator('#refLayer image')).toHaveCount(1);
- await page.locator('#refRemove').click();await expect(page.locator('#refLayer image')).toHaveCount(0);await expect(page.locator('#refEmpty')).toBeVisible();
+ await page.locator('#refRemove').click();await expect(page.locator('#refLayer image')).toHaveCount(0);await expect(page.locator('#refLoad')).toHaveAttribute('title',/Load a picture to draw over/);
  expect(errors).toEqual([]);
 });
 
@@ -1300,7 +1300,7 @@ test('thread colors: swatch palette, custom color, recent colors, None for blend
  await btn.click();await expect(page.locator('#threadPop .thread-name')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#threadPop')).toBeHidden();
  // None for the blend colour
  await openFold(page,'blendRow');const blend=page.locator('#blendThread + .thread-btn');await expect(blend).toContainText('None');await blend.click();await page.locator('#threadPop .thread-grid button[title="Gold"]').click();await expect(page.locator('#blendThread')).toHaveValue('#c9962b');await blend.click();await page.locator('#threadPop .none-btn').click();await expect(page.locator('#blendThread')).toHaveValue('');
- await expect(page.locator('#stats')).toContainText('to sew');
+ await expect(page.locator('#stats')).toContainText('Sewing time');
  expect(errors).toEqual([]);
 });
 

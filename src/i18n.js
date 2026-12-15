@@ -137,7 +137,7 @@ export const ES={...ES_ADDITIONS,
   'Se reemplazó {thread} en {n} objetos.','Replaced {thread} in 1 object.':'Se reemplazó {thread} en 1 objeto.','Rotate hoop':'Girar el bastidor','Appliqué from a group needs two or more closed shapes.':
   'Aplicado desde un grupo necesita dos formas cerradas o más.','{n} open objects left as they are.':'{n} objetos abiertos se dejan como están.',
   'Thin regions sewn as running outline: {n}.':'Regiones finas cosidas como contorno de punto corrido: {n}.','Cushion':'Cojín','Redwork by color':
-  'Punto de ida y vuelta por color','Knife ({shortcut}): click two points to cut the selected closed shape along the line between them':
+  'Redwork por color','Knife ({shortcut}): click two points to cut the selected closed shape along the line between them':
   'Cuchillo ({shortcut}): haz clic en dos puntos para cortar la forma cerrada seleccionada por la línea entre ellos','Select a closed shape to cut.':
   'Selecciona una forma cerrada para cortar.','Knife':'Cuchillo','Appliqué from selection':'Aplicado desde la selección',
   'With two or more closed shapes selected: the bottom-most stays the fabric, and each other shape becomes an appliqué on it':

@@ -42,7 +42,7 @@ export function FormCommandRow({id, hidden, note, children}: {id?: string; hidde
 }
 
 /** A number field in a form row, from a field the caller already drew with useDecimalNumber. */
-export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, placeholder, disabled = false, note, step, min, max}: {
+export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabel, title, hint, suffix, placeholder, disabled = false, note, step, min, max}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -53,6 +53,8 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   title?: string;
   /** The range. It goes in the field's title, so no text sits under the field. */
   hint?: string;
+  /** A unit drawn as a muted suffix inside the field, such as the degree sign or a percent. */
+  suffix?: string;
   placeholder?: string;
   disabled?: boolean;
   /** A note under the field: a clamp message from the field, or a line the setting needs. */
@@ -63,6 +65,9 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
   min?: string;
   max?: string;
 }) {
+  const input = <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={[title ?? field.inputProps.title, hint].filter(Boolean).join('. ') || undefined} />;
+  // The note row is left out when there is nothing to show, so the row keeps the form height.
+  const extra = field.note || note ? <>{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</> : undefined;
   return (
     <FormRow
       id={rowId}
@@ -70,10 +75,10 @@ export function FormNumberRow({id, rowId, hidden, label, field, action, ariaLabe
       label={label}
       htmlFor={id}
       action={action}
-      note={<>{field.note && <span className="clamp-note" role="status">{field.note}</span>}{note}</>}
-      control={<>
-        <input id={id} type="text" inputMode="decimal" className="form-field" aria-label={ariaLabel} placeholder={placeholder} step={step} min={min} max={max} disabled={disabled} {...field.inputProps} title={[title ?? field.inputProps.title, hint].filter(Boolean).join('. ') || undefined} />
-      </>}
+      note={extra}
+      control={suffix ? (
+        <span className="form-field-wrap">{input}<span className="form-suffix" aria-hidden="true">{suffix}</span></span>
+      ) : input}
     />
   );
 }
@@ -288,7 +293,7 @@ export function FormToggle({id, rowId, hidden, label, checked, onChange, title, 
  * A choice shown as its current tile in the form's control column. Tapping it opens the tile grid in a popover below the
  * field, and picking a tile closes it. The hidden native select keeps the id the editor and tests set the value through.
  */
-export function FormChoice({id, rowId, hidden, label, options, value, onChange, disabled = false, note}: {
+export function FormChoice({id, rowId, hidden, label, options, value, onChange, disabled = false, hint}: {
   id: string;
   rowId?: string;
   hidden?: boolean;
@@ -297,7 +302,8 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
-  note?: ReactNode;
+  /** A line about the choice, such as why it is limited; it goes in the button's title, not under the field. */
+  hint?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -326,7 +332,6 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
       hidden={hidden}
       label={label}
       htmlFor={`${id}Choice`}
-      note={note}
       control={
         <div className="form-choice" ref={wrap}>
           <select id={id} className="sr-only" tabIndex={-1} aria-hidden="true" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
@@ -334,7 +339,7 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
             {options.map(o => <option key={o.value} value={o.value} disabled={o.disabled} title={o.hint && t(o.hint)}>{o.label}</option>)}
           </select>
           <button id={`${id}Choice`} type="button" className="form-field form-select form-choice-button" aria-haspopup="dialog" aria-expanded={open}
-            title={current ? tileName(current) : label} disabled={disabled} onClick={() => setOpen(o => !o)}>
+            title={[current ? tileName(current) : label, hint].filter(Boolean).join('. ')} disabled={disabled} onClick={() => setOpen(o => !o)}>
             {current?.glyph && <svg className="icon" aria-hidden="true" focusable="false"><use href={`#${current.glyph}`} /></svg>}
             {/* Every short name sits in one grid cell and only the chosen one is visible, so the button is as wide as the longest name. */}
             <span className="form-choice-name">
@@ -487,13 +492,13 @@ export function SectionHeading({id, name, unit, hidden}: {id?: string; name: str
   return <h4 id={id} className="section-heading" hidden={hidden}>{unit ? `${text} · ${unit.toLocaleUpperCase()}` : text}</h4>;
 }
 
-/** A section caption that names its unit once, in the heading's capitals: "NOMBRE · MM". */
+/** A section heading that names its unit once, in capitals: "NOMBRE · MM". */
 export function unitCaption(name: string, unit = 'mm'): string {
   return `${t(name).toLocaleUpperCase()} · ${unit.toLocaleUpperCase()}`;
 }
 
 /**
- * A panel body's section: its unit is named once, in a caption under the heading, and the form rows follow it.
+ * A panel body's section: an optional caption under the heading, then the form rows that follow it.
  */
 export function FormSection({caption, children}: {caption?: ReactNode; children: ReactNode}) {
   return (

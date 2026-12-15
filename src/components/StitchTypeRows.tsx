@@ -34,8 +34,8 @@ export function StitchTypeRows() {
   {value: 'bead', label: 'Beads', short: 'Beads', glyph: 'i-satin'},
   {value: 'bling', label: 'Bling', short: 'Bling', glyph: 'i-ripple'},
  ];
- const satinHint = choices.satinOff && <p id="satinOffHint" className="sel-hint">{t('Satin column needs a path. Convert to path first.')}</p>;
- const mixedHint = choices.typeMixed && <p id="typeMixedHint" className="sel-hint">{mixedTypeNote()}</p>;
+ // The reason the type is limited, said in the type's title rather than under the field.
+ const typeHint = [choices.satinOff && t('Satin column needs a path. Convert to path first.'), choices.typeMixed && mixedTypeNote()].filter(Boolean).join('. ');
  const reset = satinWidthDiffers && (
   <FormAction id="satinWidthReset" name={t('Reset to default ({n} mm)', {n: SATIN_WIDTH_DEFAULT})} glyph="i-reset"
    onClick={() => typeRowsActions.commit('satinWidth', String(SATIN_WIDTH_DEFAULT))} />
@@ -44,7 +44,7 @@ export function StitchTypeRows() {
   <>
    <SectionHeading id="stitchTitle" name={labels.stitchTitle} unit="mm" />
    <FormChoice id="type" rowId={undefined} hidden={layout.typeHidden} label="Stitch type" options={typeOptions} value={choices.type}
-    disabled={choices.typeDisabled} onChange={v => stitchChoiceActions.choose('type', v)} note={<>{satinHint}{mixedHint}</>} />
+    disabled={choices.typeDisabled} onChange={v => stitchChoiceActions.choose('type', v)} hint={typeHint} />
    <FormSelect id="thread" hidden={layout.threadHidden} label="Thread" ariaLabel="Thread" value={panel.threadValue}
     onChange={v => stitchPanelActions.chooseThread(v)}>
     {panel.threadOptions.map(o => <option key={o.value} value={o.value} disabled={o.value === MIXED_THREAD}>{o.label}</option>)}

@@ -27,7 +27,7 @@ test('single-line font explains why bold and italic are off (English)', async ({
  await openFresh(page);
  await addText(page);
  await expect(page.locator('#textBold')).toBeDisabled();
- await expect(page.locator('.style-hint')).toHaveText('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.');
+ await expect(page.locator('#textBold')).toHaveAttribute('title',/Bold and italic need an outline or satin font\. This font is single-line: choose another under Font\./);
  await page.locator('#textBold').evaluate(el=>el.parentElement.scrollIntoView({block:'center'}));
  await page.screenshot({path:'test-results/613-en-single-line.png'});
  await usePacifico(page);
@@ -41,7 +41,7 @@ test('single-line font explains why bold and italic are off (Spanish)', async ({
  await openFresh(page,'?lang=es');
  await addText(page);
  await expect(page.locator('#textBold')).toBeDisabled();
- await expect(page.locator('.style-hint')).toHaveText('La negrita y la cursiva necesitan una fuente de contorno o de satén. Esta fuente es de una sola línea: elige otra en Fuente.');
+ await expect(page.locator('#textBold')).toHaveAttribute('title',/La negrita y la cursiva necesitan una fuente de contorno o de satén\. Esta fuente es de una sola línea: elige otra en Fuente\./);
  await page.locator('#textBold').evaluate(el=>el.parentElement.scrollIntoView({block:'center'}));
  await page.screenshot({path:'test-results/613-es-single-line.png'});
  await usePacifico(page);

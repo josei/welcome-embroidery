@@ -150,6 +150,7 @@ export const ES_ADDITIONS={
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',
 'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
 'Change everywhere':'Cambiar en todo el diseño',
+'Tap a thread to change it everywhere':'Toca para cambiarlo en todo el diseño',
 'Angle applies to row-fill objects; {count} {kind}':'El ángulo se aplica a los objetos de relleno por filas; {count} {kind}','contours':'contornos','other fill methods':'otros métodos de relleno','all {n} use':'todos los {n} usan','{a} of {b} uses':'{a} de {b} usa','{a} of {b} use':'{a} de {b} usan','Corner radius':'Radio de esquina','Top-left corner':'Esquina superior izquierda','Top-right corner':'Esquina superior derecha',
 'Bottom-right corner':'Abajo derecha','Bottom-left corner':'Abajo izquierda',
 'Satin width, 0.5 to 12 mm':'Ancho de satén, 0,5 a 12 mm',
@@ -164,5 +165,6 @@ export const ES_ADDITIONS={
 'Position':'Posición','Lower = denser':'Menor = más denso',
 // The stitch type menu's refusal for a fill on an open path, shown as a toast.
 'Open paths can only be filled once they are closed.':'Los trazados abiertos solo se pueden rellenar una vez cerrados.',
+'Not compiled yet':'Aún sin compilar',
 };
 

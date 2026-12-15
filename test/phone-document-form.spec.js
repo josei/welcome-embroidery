@@ -30,18 +30,17 @@ for(const [width,height] of SIZES){
   const doc=page.locator('#secDocument');
   await expect(doc).toBeVisible();
 
-  // The hoop rows sit under one "BASTIDOR · MM" caption, with Rotate beside Alto.
+  // The hoop rows sit under the Document heading, which names the unit once, with Rotate beside Alto.
   // Scoped to the hoop form: the advanced stitch settings below it carry their own "AJUSTES DE PUNTADA · MM" caption.
-  await expect(doc.locator('.hoop-form .form-caption',{hasText:'BASTIDOR · MM'})).toHaveCount(1);
+  await expect(doc.locator('.hoop-form .form-caption')).toHaveCount(0);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Bastidor$/})).toHaveCount(1);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Ancho$/})).toHaveCount(1);
   await expect(doc.locator('.hoop-form .form-label',{hasText:/^Alto$/})).toHaveCount(1);
   await expect(doc.locator('#hoopRotate')).toBeVisible();
   await expect(doc.locator('.fabric-section')).toBeVisible();
 
-  // The default stitch rows carry their caption once and no row-spacing slider; the number field stays.
-  // The sentence says which objects the defaults reach; it is the form's title, not a line in the panel body.
-  await expect(page.locator('.stitch-defaults-form')).toHaveAttribute('title','Para objetos sin valor propio');
+  // The default stitch rows name what they set in the heading's title, with no caption and no row-spacing slider; the number field stays.
+  await expect(page.locator('#stitchTitle')).toHaveAttribute('title','Para objetos sin valor propio');
   await expect(page.locator('.stitch-defaults-form .form-caption')).toHaveCount(0);
   await expect(page.getByText('Para objetos sin valor propio', {exact: true})).toHaveCount(0);
   await expect(page.locator('#spacingSlider')).toHaveCount(0);

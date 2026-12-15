@@ -5,7 +5,8 @@ test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.show
 
 for(const lang of ['en','es']){
  const q=lang==='en'?'/':'/?lang=es';
- const docHeading=lang==='en'?/^Document$/:/^Documento$/;
+ // The Document heading names its unit once: "DOCUMENT · MM" or "DOCUMENTO · MM".
+const docHeading=lang==='en'?/^DOCUMENT · MM$/:/^DOCUMENTO · MM$/;
 
  test(`desktop Properties reaches the hoop preset from the Document section (${lang})`,async({page})=>{
   page.on('dialog',d=>d.accept());
@@ -49,7 +50,7 @@ for(const [lang,q,name] of [['en','/','Rotate hoop'],['es','/?lang=es','Girar el
   await expect(rotate).toHaveAttribute('aria-label',name);
   await expect(rotate).toHaveAttribute('title',name);
   const section=rotate.locator('xpath=ancestor::*[self::section or self::details][1]');
-  await expect(section.locator('h3, h4, summary').first()).toHaveText(lang==='en'?/^Document$/:/^Documento$/);
+  await expect(section.locator('h3, h4, summary').first()).toHaveText(lang==='en'?/^DOCUMENT · MM$/:/^DOCUMENTO · MM$/);
   await rotate.click();
  });
 }

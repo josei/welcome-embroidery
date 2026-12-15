@@ -1608,6 +1608,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical;field-sizing:content}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
+/* A unit drawn inside its field: a muted suffix at the field's right edge, never a row of its own. */
+.form-field-wrap{position:relative;display:block;min-width:0}
+.form-field-wrap>.form-field{padding-right:26px}
+.form-suffix{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mute-text);font-size:var(--fs-caption);pointer-events:none}
 .form-command{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--form-h);min-width:0;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:#3c423e;font:inherit;font-size:var(--fs-body);cursor:pointer;box-sizing:border-box}
 .form-command:disabled{opacity:.5;cursor:default}
 .form-command.form-command-full{width:100%}

@@ -44,6 +44,8 @@ useLayoutEffect(() => {
  const lineHeight = useDecimalNumber(l.lineHeight, v => letteringActions.commit('lineHeight', v), {min: 0.5, max: 3}, {unit: ''});
  const boldMm = useDecimalNumber(l.boldMm, v => letteringActions.commit('boldMm', v), {min: 0, max: 3});
  const italicDeg = useDecimalNumber(l.italicDeg, v => letteringActions.commit('italicDeg', v), {min: 0, max: 35}, {unit: '°'});
+ // Why bold and italic are off, said in the buttons' titles rather than under them.
+ const styleTitle = (name: string) => [name, l.styleOffWhy === 'select' ? t('Select lettering on the canvas, or add some, to set bold and italic.') : l.styleOffWhy ? t('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.') : ''].filter(Boolean).join('. ');
  return (
   <section id="secText" data-sec="" hidden={layout.secText}><SectionHeading name="Lettering" unit="mm" />
 <FormSelect id="followPath" hidden={rows.followRow} label={t('Follow path')} ariaLabel={t('Follow path')} value={panel.followPathValue}
@@ -53,7 +55,7 @@ useLayoutEffect(() => {
 <FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
 <FormRow label={t('Font')} htmlFor="fontButton" control={<>
   <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
-    aria-expanded="false" aria-controls="fontPanel" title={t('Font')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
+    aria-expanded="false" aria-controls="fontPanel" title={[t('Font'), l.fontInfoHidden ? '' : l.fontInfoText].filter(Boolean).join('. ')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
     <span id="fontButtonName" className="sr-only">Welcome Mono</span></button>
   <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
     letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
@@ -65,9 +67,8 @@ useLayoutEffect(() => {
     title={l.heightTitle || undefined} disabled={l.textOff} />
 </FormSection>
 <FormSection caption={t('Style')}>
-  <FormButtonPair first={{id: 'textBold', label: t('Bold'), pressed: l.bold, disabled: l.styleOff, onClick: () => letteringActions.press('bold'), title: t('Bold (adds weight to fills and satin columns)')}}
-    second={{id: 'textItalic', label: t('Italic'), pressed: l.italic, disabled: l.styleOff, onClick: () => letteringActions.press('italic'), title: t('Italic (slant)')}}
-    note={l.styleOffWhy ? <span className="style-hint" role="note">{l.styleOffWhy === 'select' ? t('Select lettering on the canvas, or add some, to set bold and italic.') : t('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.')}</span> : undefined} />
+  <FormButtonPair first={{id: 'textBold', label: t('Bold'), pressed: l.bold, disabled: l.styleOff, onClick: () => letteringActions.press('bold'), title: styleTitle(t('Bold (adds weight to fills and satin columns)'))}}
+    second={{id: 'textItalic', label: t('Italic'), pressed: l.italic, disabled: l.styleOff, onClick: () => letteringActions.press('italic'), title: styleTitle(t('Italic (slant)'))}} />
   <FormGlyphSet label={t('Align')} name={t('Align')} options={[
     {id: 'alignLeft', name: t('Align left'), glyph: 'i-al-left', pressed: l.align === 'left', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'left')},
     {id: 'alignCenter', name: t('Align center'), glyph: 'i-al-hcenter', pressed: l.align === 'center', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'center')},
@@ -75,7 +76,7 @@ useLayoutEffect(() => {
   ]} />
   <FormNumberRow id="boldMm" label={t('Bold thickness')} ariaLabel={t('Bold thickness')} field={boldMm} step="0.1" min="0" max="3" disabled={l.styleOff}
     title="Extra weight added to fills and satin columns, in mm. The B button turns bold on or off at a default amount." />
-  <FormNumberRow id="italicDeg" label={t('Italic slant')} ariaLabel={t('Italic slant')} hint="°" field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
+  <FormNumberRow id="italicDeg" label={t('Italic slant')} ariaLabel={t('Italic slant')} suffix="°" field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
     title="Slant of the letters, in degrees. The I button turns italic on or off at a default amount." />
 </FormSection>
 <FormSection caption={t('Text spacing')}>
@@ -91,7 +92,6 @@ useLayoutEffect(() => {
 </FormSection>
 <FormChoice id="textStitch" rowId="textStitchRow" hidden={rows.textStitchRow} label="Sew as" disabled={l.textOff} value={l.stitch}
   onChange={v => letteringActions.choose('stitch', v)} options={STITCH_CHOICES} />
-<p id="fontInfo" className="font-info" hidden={l.fontInfoHidden}>{l.fontInfoText}</p>
 </section>
  );
 }

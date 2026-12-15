@@ -16,7 +16,7 @@ import {
 } from '../referencePicture.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {Fold} from './Fold';
-import {FormButtonPair, FormCommand, FormNumberRow, FormRow, FormSection, FormToggle, unitCaption} from './FormControls';
+import {FormButtonPair, FormCommand, FormNumberRow, FormRow, FormSection, FormToggle} from './FormControls';
 // The reference image panel, rendered by React. Ids match the markup it replaced; the picture itself is ReferenceLayer.
 // It is a form: the opacity slider, the two switches, the position fields, then the commands.
 export function ReferencePicture() {
@@ -43,12 +43,12 @@ export function ReferencePicture() {
           <FormRow
             label={t('Opacity')}
             htmlFor="refOpacity"
-            note={<span className="field-range">%</span>}
             control={
               <input
                 id="refOpacity"
                 type="range"
                 className="form-range"
+                title={t('Opacity (%)')}
                 min="5"
                 max="100"
                 step="5"
@@ -62,7 +62,7 @@ export function ReferencePicture() {
           />
           <FormToggle id="refVisible" label={t('Show the picture')} checked={fields.refVisible} onChange={checked => chooseReference('refVisible', checked)} />
           <FormToggle id="refLocked" label={t('Lock its position')} checked={fields.refLocked} onChange={checked => chooseReference('refLocked', checked)} />
-          <FormSection caption={unitCaption('Position')}>
+          <FormSection caption={t('Position')}>
             <FormNumberRow id="refX" label="X" ariaLabel="X" field={refX} step="0.5" />
             <FormNumberRow id="refY" label="Y" ariaLabel="Y" field={refY} step="0.5" />
             <FormNumberRow id="refW" label={t('Width')} ariaLabel={t('Width')} field={refW} step="0.5" />
@@ -89,10 +89,8 @@ export function ReferencePicture() {
         </div>
       ) : (
         <div className="form-section">
-          <p id="refEmpty" className="form-caption">
-            {t('Load a picture to draw over: it is shown under your shapes (never sewn), so you can trace it by hand with the drawing tools.')}
-          </p>
-          <FormCommand id="refLoad" label={t('Load picture…')} onClick={choosePicture} />
+          <FormCommand id="refLoad" label={t('Load picture…')} onClick={choosePicture}
+            title={t('Load a picture to draw over: it is shown under your shapes (never sewn), so you can trace it by hand with the drawing tools.')} />
         </div>
       )}
     </Fold>
