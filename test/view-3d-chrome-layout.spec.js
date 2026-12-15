@@ -75,10 +75,10 @@ test('the Pull, Loupe and Reset tiles sit in the slot under the canvas, and the 
  await expect(pull).toHaveAttribute('aria-pressed','false');
  await pull.click();
  await expect(pull).toHaveAttribute('aria-pressed','true');
- // Beside the playback bar: the tiles' vertical centres sit inside the bar's vertical range.
+ // The tiles never sit over the playback bar. At this width they may stand beside it or above it, so only overlap is checked.
  const bar=await box(page,'.view-foot .playback-bar');
- for(const tile of await page.locator('#previewTiles .chrome-tile').evaluateAll(ts=>ts.map(t=>{const r=t.getBoundingClientRect();return (r.top+r.bottom)/2;}))){
-  expect(tile>=bar.top&&tile<=bar.bottom,'a tile sits beside the playback bar').toBe(true);
+ for(const tile of await page.locator('#previewTiles .chrome-tile').evaluateAll(ts=>ts.map(t=>{const r=t.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};}))){
+  expect(intersects(tile,bar),'a tile overlaps the playback bar').toBe(false);
  }
 });
 

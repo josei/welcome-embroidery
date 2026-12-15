@@ -1536,6 +1536,20 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .view-foot-row{flex-direction:row;align-items:center}
 .view-foot-row>.context-tiles{align-self:auto}
 }
+/* On the desktop, side by side needs about 960 px of foot: the bar's counts sit on one line beside the five 84 px tiles. Narrower, the tiles
+   take a row of their own above the track, so the track never runs under a tile and the counts are not clipped. */
+@media (min-width:1025px){
+@container view-foot (max-width:959px){
+.view-foot-row{flex-direction:column-reverse;align-items:stretch}
+.view-foot-row>.context-tiles{align-self:center}
+}
+}
+/* On the desktop the canvas takes what the footer does not, rather than a fixed 92 px, so a foot that stacks its tiles grows and the status row
+   stays inside the window. */
+@media (min-width:1025px){
+.layout main:not(.design-view) .canvas{height:auto;flex:1 1 0;min-height:360px}
+.layout main:not(.design-view)>footer{flex:none;height:auto;min-height:92px}
+}
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
 /* On a tablet the segmented controls take the same 44 px touch height as the phone's. The top bar's gap tightens to 3 px, a shared spacing value, so the bar stays within its width. */
 @media (min-width:601px) and (max-width:1024px){.segmented button{min-height:44px}}
