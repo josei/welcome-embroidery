@@ -753,6 +753,9 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* A tablet's Properties disclosure rows get the 44 px touch height that phone sheets already use. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#inspector .sec-fold>summary,.layout>#inspector .doc-settings>summary{min-height:44px;display:flex;align-items:center}}
 .layout{display:grid;height:calc(100vh - var(--top-bar-h));height:calc(100dvh - var(--top-bar-h));grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,0.42fr) minmax(0,1fr)}
+/* On a portrait tablet the side column is 340px, not 300px, so a Properties row keeps its full label beside a 150px control:
+   "Base predeterminada" stays on one line in Spanish. Layers shares the column, so it widens with the panel. */
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout{grid-template-columns:minmax(0,1fr) 340px}}
 .layout>main{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;min-width:0;min-height:0;order:0}
 .layout main>.canvas{flex:1 1 0;height:auto;min-height:0}
 /* The toast hangs above the status line, outside its 28 px box, so the status line must not clip it. Its children fit the bar. */
