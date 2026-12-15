@@ -1579,10 +1579,13 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
 .form-row>.form-label{flex:0 0 calc(var(--label-share) - 4px);min-width:0}
-.form-row>:is(.form-control,.form-input){flex:1 1 calc(100% - var(--label-share) - 4px);max-width:100%}
-.form-input{display:flex;align-items:flex-start;gap:8px}
-.form-input>.form-control{flex:1 1 0}
-.form-action-slot{flex:0 0 var(--form-h);height:var(--form-h);display:flex;align-items:center;justify-content:center}
+.form-row>.form-control{flex:1 1 calc(100% - var(--label-share) - 4px);max-width:100%}
+/* With an action, the field's margin holds the action's width, so the field and its action break together: the field's outer
+   size includes the action, and the action's negative margin pulls it back over that space. The field fills the row beside the
+   label, and the action ends at the row's right edge. */
+.form-row:has(>.form-action-slot)>.form-control{flex:1 1 calc(100% - var(--label-share) - var(--form-h) - 12px);margin-right:calc(var(--form-h) + 8px)}
+.form-row>.form-action-slot{flex:0 0 var(--form-h);height:var(--form-h);display:flex;align-items:center;justify-content:center}
+.form-row:has(>.form-action-slot)>.form-action-slot{margin-left:calc(-1 * (var(--form-h) + 8px))}
 .form-control>select.form-field{width:auto}
 .form-commands{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
 .form-commands[hidden]{display:none}

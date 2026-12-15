@@ -18,12 +18,13 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
   id?: string;
   hidden?: boolean;
 }) {
-  // A field and its action are one unit: they sit beside the label together, or drop under it together.
-  const body = <div className="form-control">{control}{note}</div>;
+  // The control column is always a direct child of the row. An action is a sibling after it, so the field keeps its own
+  // width and the action stays beside the field, wherever the row breaks.
   return (
     <div className="form-row" id={id} hidden={hidden}>
       <label className="form-label" htmlFor={htmlFor}>{label}</label>
-      {action ? <div className="form-input">{body}<div className="form-action-slot">{action}</div></div> : body}
+      <div className="form-control">{control}{note}</div>
+      {action && <div className="form-action-slot">{action}</div>}
     </div>
   );
 }
@@ -120,14 +121,6 @@ export function FormSelect({id, rowId, hidden, label, ariaLabel, value, onChange
       }
     />
   );
-}
-
-/**
- * The empty action column. Every field in a section that has one action takes the same column, so their right edges line up
- * (the rows that have no action of their own keep this blank slot).
- */
-export function FormActionSlot() {
-  return <span className="form-action-empty" aria-hidden="true" />;
 }
 
 /**

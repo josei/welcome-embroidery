@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {hoopActions, hoopState} from '../hoopState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {HOOP_SIDE_RANGE} from '../fieldRanges.js';
-import {FormAction, FormActionSlot, FormRow, FormSection, FormSelect, unitCaption} from './FormControls';
+import {FormAction, FormRow, FormSection, FormSelect, unitCaption} from './FormControls';
 import {t} from '../i18n.js';
 
 // The stacked layout, where Layers and Properties panels stack: the same condition styles.css uses for them.
@@ -35,10 +35,8 @@ export function HoopFields() {
      <option value="5x7in">5×7 in</option><option value="6x10in">6×10 in</option>
     </FormSelect>
     <FormRow label={t('Width')} htmlFor="hoopW" note={width.note && <span className="clamp-note" role="status">{width.note}</span>}
-     action={<FormActionSlot />}
      control={<input id="hoopW" type="text" inputMode="decimal" className="form-field" aria-label={t('Hoop width (mm)')} {...width.inputProps} />} />
     <FormRow label={t('Height')} htmlFor="hoopH" note={height.note && <span className="clamp-note" role="status">{height.note}</span>}
-     action={<FormActionSlot />}
      control={<input id="hoopH" type="text" inputMode="decimal" className="form-field" aria-label={t('Hoop height (mm)')} {...height.inputProps} />} />
    </FormSection>
   </div>
