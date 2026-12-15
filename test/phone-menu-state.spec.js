@@ -121,8 +121,8 @@ test('the phone Menu still fills the screen width',async({page})=>{
  expect(box.width).toBe(PHONE[0]);
 });
 
-// On a fresh profile the Menu opens with File unfolded, so New, Open and Export are one tap away. Once an object is selected, the
-// Menu opens with Arrange unfolded instead, since its rows act on the selection.
+// On a fresh profile the Menu opens with File unfolded, so New, Open and Export are one tap away. Selecting an object does not change
+// that: File stays unfolded and Arrange stays folded.
 async function openBareEditor(page,[width,height]){
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width,height});
@@ -148,13 +148,13 @@ for(const size of [PHONE,TABLET]){
   await expect(page.locator('#menuNew')).toBeVisible();
  });
 
- test(`the Menu opens with Arrange unfolded once an object is selected at ${size.join('x')}`,async({page})=>{
+ test(`the Menu keeps File unfolded and Arrange folded once an object is selected at ${size.join('x')}`,async({page})=>{
   await openBareEditor(page,size);
   await drawRect(page);
   await page.locator('#phoneMenu').click();
   await expect(page.locator('#phoneMenuList')).toBeVisible();
-  await expect(page.locator('#menuSection-Arrange')).toHaveAttribute('aria-expanded','true');
-  await expect(page.locator('#menuSection-File')).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('#menuSection-File')).toHaveAttribute('aria-expanded','true');
+  await expect(page.locator('#menuSection-Arrange')).toHaveAttribute('aria-expanded','false');
  });
 }
 

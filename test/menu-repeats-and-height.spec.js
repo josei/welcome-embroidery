@@ -41,14 +41,17 @@ test('the tablet Menu leaves out the Layers, Properties and view rows that stay 
  for(const id of ['menuLayers','menuProperties','menuView-design','menuView-stitches','menuView-preview']) expect(ids,`${id} is not listed`).not.toContain(id);
  const headings=await page.locator('#phoneMenuList .menu-heading').allTextContents();
  expect(headings.map(h=>h.trim())).not.toContain('View');
- // The rows the tablet Menu does keep, such as the grid and zoom commands, are still there.
- expect(ids).toEqual(expect.arrayContaining(['menuGrid','menuSnap','menuSnapObjects','menuFitHoop','menuSave','menuUndo']));
+ // The rows the tablet Menu does keep, such as the grid and zoom commands, are still there. Save and Undo stay in the top bar, so the
+ // Menu lists Save As and Cut in their place.
+ expect(ids).toEqual(expect.arrayContaining(['menuGrid','menuSnap','menuSnapObjects','menuFitHoop','menuSaveAs','menuCut']));
 });
 
-test('with an object selected, the phone Menu keeps Layers and the view switch at the top',async({page})=>{
+test('the phone Menu opens with the File rows first and View folded',async({page})=>{
  await openMenu(page,PHONE);
  const ids=(await menuIds(page)).filter(id=>!id.startsWith('menuSection-'));
- expect(ids.slice(0,5)).toEqual(['menuCommandPalette','menuLayers','menuView-design','menuView-stitches','menuView-preview']);
+ // File is the only group open by default, so View's rows are not listed until it is unfolded.
+ expect(ids.slice(0,5)).toEqual(['menuCommandPalette','menuNew','menuOpen','menuImport','menuSave']);
+ expect(ids).not.toContain('menuLayers');
 });
 
 test('the phone Menu is under 2,000 px tall in English as it opens',async({page})=>{

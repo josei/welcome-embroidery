@@ -3045,7 +3045,7 @@ test('export is labelled as a machine file, shows its file name, says it does no
  await expect(page.locator('#exportDialog h2')).toHaveText('Export');
  await expect(page.locator('#download')).toHaveText('Download VP3 file');
  await expect(page.locator('#exportFileName')).toHaveText(/\.vp3$/);
- await expect(page.locator('#exportDialog .form-action-note')).toHaveText('Export does not save your project.');
+ await expect(page.locator('#exportDialog .form-action-note')).toHaveText('Export does not save your project. Not yet sewn.');
  expect(errors).toEqual([]);
 });
 
