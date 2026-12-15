@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 import {mkdirSync} from 'node:fs';
 
 // The 3D camera frames the design, not the fabric: its projected bounds fill most of the view's tighter axis (the height
@@ -14,12 +15,7 @@ for(const [width,height] of SIZES) test(`the 3D design fills at least 60% of the
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.goto('/?lang=es');
- const segment=page.locator('.canvas-views button[data-view="preview"]');
- if(await segment.isVisible()) await segment.click();
- else{
-  await page.locator('#phoneMenu').click();
-  await page.locator('#menuView-preview').click();
- }
+ await open3d(page);
  const cv=page.locator('#preview3d');
  await expect(cv).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
  const fill=Number(await cv.getAttribute('data-design-fill'));

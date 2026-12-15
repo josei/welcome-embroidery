@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // At 8x on a satin column, neighbouring satin stitches should lie shoulder to shoulder: the fabric showing between them
 // is a small share of the crop. The fabric colour is read from a corner of the crop, where the cloth is bare.
@@ -9,7 +10,7 @@ async function openPreview(page,fabric){
  await page.goto('/');page.on('dialog',d=>d.accept());
  // The sample design has stitches, so the count shows the stitch total rather than the empty-design text.
  await expect(page.locator('#count')).toHaveText(/\d[\d,]*/);
- await page.locator('[data-view=preview]').click();
+ await open3d(page);
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
  if(fabric){await page.evaluate(f=>{const s=document.getElementById('fabric');if(s){s.value=f;s.dispatchEvent(new Event('change',{bubbles:true}));}},fabric);await page.waitForTimeout(1500);}

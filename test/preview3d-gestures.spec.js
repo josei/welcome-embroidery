@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // The 3D preview's camera moves by gesture: one finger or a drag orbits, the right button or Shift-drag pans, the wheel and a
 // pinch zoom toward the pointer, and two fingers pan with their midpoint. Each gesture is driven here, and the camera's
@@ -10,8 +11,7 @@ test.use({hasTouch:true});
 async function openPreview(page){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
- await expect(page.locator('#count')).toContainText('Ready to sew');
- await page.locator('[data-view=preview]').click();
+ await open3d(page);
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
  return canvas;

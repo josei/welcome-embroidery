@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // The 3D fabric is cloth: a press on it dents it under the finger, the surface ripples out and settles once released, a drag
 // across it sends ripples on, and the Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as
@@ -9,7 +10,7 @@ async function openPreview(page){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
  await expect(page.locator('#count')).toContainText('Ready to sew');
- await page.locator('[data-view=preview]').click();
+ await open3d(page);
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
  return canvas;

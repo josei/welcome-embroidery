@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // At the zoom limit, the plain 0.5 mm thread is a ribbon filling a view three diameters tall. Satin ribbons are wider and
 // fall outside that rule, so the thread's share of the view is recorded for review, not gated.
@@ -9,8 +10,7 @@ const FABRICS=['woven','knit','towel'];
 async function openPreview(page,fabric){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await page.goto('/');page.on('dialog',d=>d.accept());
- await expect(page.locator('#count')).toContainText('Ready to sew');
- await page.locator('[data-view=preview]').click();
+ await open3d(page);
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
  await page.evaluate(f=>{const s=document.getElementById('fabric');if(s){s.value=f;s.dispatchEvent(new Event('change',{bubbles:true}));}},fabric);

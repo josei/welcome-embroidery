@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // A tablet's canvas is narrow enough that the 3D camera presets cannot sit beside the 2D / Stitches / 3D
 // switch. They drop below it, so every camera view is its own touch target in English and Spanish and a tap
@@ -17,14 +18,6 @@ const presetBoxes=page=>page.locator('#previewView button').evaluateAll(bs=>bs.m
 }));
 const intersects=(a,b)=>a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5;
 const inside=(a,b)=>a.left>=b.left-0.5&&a.right<=b.right+0.5&&a.top>=b.top-0.5&&a.bottom<=b.bottom+0.5;
-
-async function open3d(page,{phone=false}={}){
- if(phone){
-  await page.locator('#phoneMenu').click();
-  await page.locator('#menuView-preview').click();
- }else await page.locator('.segmented:has(> button[data-view]) button[data-view="preview"]').click();
- await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
-}
 
 async function goto(page,width,height,lang){
  await page.setViewportSize({width,height});
@@ -127,7 +120,7 @@ for(const lang of ['en','es']){
 
  test(`390x844 ${lang}: the phone camera presets keep the top-left corner`,async({page})=>{
   await goto(page,390,844,lang);
-  await open3d(page,{phone:true});
+  await open3d(page);
   expect(await page.locator('.segmented:has(> button[data-view])').isVisible(),'the switch is in the Menu on a phone').toBe(false);
   const canvas=await box(page,'.canvas');
   const row=await box(page,'#previewView');

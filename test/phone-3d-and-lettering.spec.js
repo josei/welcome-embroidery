@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // On a phone, the 3D view is painted to its bottom edge, the handles of small lettering leave its letters clear,
 // and the lettering save hint stays off the lettering in portrait.
@@ -11,8 +12,7 @@ async function openView(page,width,height,view){
  await page.setViewportSize({width,height});
  await page.goto('/');
  if(view==='preview'){
-  if(await page.locator('#phoneMenu').isVisible()){await page.locator('#phoneMenu').click();await page.locator('#menuView-preview').click();}
-  else await page.locator('[data-view=preview]').click();
+  await open3d(page);
   await expect(page.locator('#play')).toBeVisible();
   await page.waitForTimeout(1500);
  }
@@ -59,9 +59,7 @@ for(const [w,h] of [[844,390],[390,844]]) for(const lang of ['en','es']) test(`t
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:w,height:h});
  await page.goto(lang==='en'?'/':`/?lang=${lang}`);
- if(await page.locator('#phoneMenu').isVisible()){await page.locator('#phoneMenu').click();await page.locator('#menuView-preview').click();}
- else await page.locator('[data-view=preview]').click();
- await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
+ await open3d(page);
  const views=lang==='en'?['Front ¾','Close-up','Turntable']:['Frontal ¾','Primer plano','Giro'];
  for(const name of views){
   await page.locator('#previewView button',{hasText:name}).click();

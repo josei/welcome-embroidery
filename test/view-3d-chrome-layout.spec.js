@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
@@ -12,14 +13,6 @@ const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer p
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
 const intersects=(a,b)=>a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5;
 const inside=(a,b)=>a.left>=b.left-0.5&&a.right<=b.right+0.5&&a.top>=b.top-0.5&&a.bottom<=b.bottom+0.5;
-
-async function open3d(page,{phone=false}={}){
- if(phone){
-  await page.locator('#phoneMenu').click();
-  await page.locator('#menuView-preview').click();
- }else await page.locator('.canvas-views button[data-view="preview"]').click();
- await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
-}
 
 async function goto(page,width,height,lang){
  await page.setViewportSize({width,height});
@@ -44,7 +37,7 @@ for(const lang of ['en','es']){
    const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
    await goto(page,width,height,lang);
    // A phone keeps the switch in the Menu, so it opens 3D from there.
-   await open3d(page,{phone:width<=600||height<=500});
+   await open3d(page);
    const canvas=await box(page,'.canvas');
    const presets=await page.locator('#previewView button').evaluateAll(bs=>bs.map(b=>{
     const r=b.getBoundingClientRect();
