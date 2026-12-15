@@ -110,7 +110,7 @@ export const ES_ADDITIONS={
 'Two beads side by side across the path, one either side of the center line, each a bead length wide':'Dos cuentas una junto a otra cruzando el trazado, una a cada lado de la línea central, cada una del ancho de una longitud de cuenta',
 'Two sequins side by side across the path, one either side of the center line, each a sequin wide':'Dos lentejuelas una junto a otra cruzando el trazado, una a cada lado de la línea central, cada una del ancho de una lentejuela',
 'same':'igual',
-'pull compensation':'compensación de tirón',
+'pull compensation':'compensación de tirón','Default':'Por defecto',
 'across rows':'a través de las filas',
 'Angle of the blend, −360 to 360°; empty blends across the rows':'Ángulo de la mezcla, de −360 a 360°; si está vacío, mezcla a través de las filas',
 'Stack the letters one under another, top to bottom':'Apila las letras una debajo de otra, de arriba abajo',

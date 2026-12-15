@@ -75,6 +75,9 @@ body{background:#f6f7f5;min-height:580px}
 @media (min-width:1101px){.layout>.panel.inspector-collapsed:nth-child(2){display:none}.layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}}
 /* Properties takes an even split of label and control at every size, so a row's label starts on one edge at every width. */
 .layout>#inspector{--label-share:50%}
+/* At 1024-1100px the inspector is 280 px, too narrow for the longest label beside an even split. Its label column takes 55% here, so
+   labels stay on one line and the control column keeps room for a number. Choice rows still drop under their labels. */
+@media (min-width:1024px) and (max-width:1100px){.layout>#inspector{--label-share:55%}}
 .panel{padding:16px;background:#fff}.layout>.panel:first-child{border-color:#e3e6e1}.layout>.panel:nth-child(2){border-color:#e3e6e1}
 .panel h3{font-size:var(--fs-body);color:#34413b}.panel h4{font-size:var(--fs-caption);color:#66726c;letter-spacing:.07em;margin-top:18px}
 .panel>button{border-color:transparent;background:#f6f7f5;border-radius:7px;padding:7px 9px;color:#53635b}.panel>button:hover{background:var(--teal-soft);color:var(--teal)}

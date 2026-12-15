@@ -26,9 +26,9 @@ export function StitchSatinEndRows() {
    <FormNumberRow id="endInsetEnd" rowId="endInsetEndRow" hidden={rows.endInsetEndRow} label="End inset" ariaLabel="End inset" field={endInsetEnd}
     placeholder="0" title="Moves the last needle of the satin column inward, so the end stitch is shorter" />
    <FormNumberRow id="pullRight" rowId="pullRightRow" hidden={rows.pullRightRow} label="Pull right" ariaLabel="Pull right" field={pullRight}
-    placeholder="pull compensation" title="Pulls the right-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
+    placeholder="Default" title="Pulls the right-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
    <FormNumberRow id="pullLeft" rowId="pullLeftRow" hidden={rows.pullLeftRow} label="Pull left" ariaLabel="Pull left" field={pullLeft}
-    placeholder="pull compensation" title="Pulls the left-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
+    placeholder="Default" title="Pulls the left-hand satin rail (as seen walking along the path) out by this much; leave empty to use the pull compensation" />
    <FormNumberRow id="borderWidth" rowId="borderWidthRow" hidden={rows.borderWidthRow} label="Border width" ariaLabel="Border width" field={borderWidth}
     title={`${t('0 sews a plain running outline; more makes a satin border of that width.')} ${rangeText(BORDER_WIDTH_RANGE)}`} />
    <FormRow hidden={layout.borderThreadHidden} label="Border thread" control={<ThreadSelect id="borderThread" label="Border thread" value={run.borderThread}

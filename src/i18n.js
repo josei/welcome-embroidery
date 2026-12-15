@@ -170,7 +170,7 @@ export const ES={...ES_ADDITIONS,
   'Negrita (añade grosor a rellenos y columnas de satén)','Bold':'Negrita','Italic (slant)':'Cursiva (inclinación)','Italic':'Cursiva',
 'Letter spacing (mm)':'Espaciado de letras (mm)','Word spacing (mm)':'Espaciado de palabras (mm)','Line height (×)':'Interlineado (×)','Bold (mm)':
   'Negrita (mm)','Italic (°)':'Cursiva (°)','Sew as':'Bordar como','Outline':'Contorno',
-'Shape & path tools':'Herramientas de forma y trazado','Offset (mm)':'Desplazamiento (mm)','Offset':'Desplazar',
+'Shape & path tools':'Forma y trazado','Offset (mm)':'Desplazamiento (mm)','Offset':'Desplazar',
   'Grow (positive) or shrink (negative) the selected closed shape':'Agranda (positivo) o reduce (negativo) la forma cerrada seleccionada',
 'Stroke width (mm)':'Grosor del trazo (mm)','Stroke → shape':'Trazo → forma','Turn the selected path into a filled shape of this width':
   'Convierte el trazado seleccionado en una forma rellena de este ancho','Simplify (mm)':'Simplificar (mm)','Simplify':'Simplificar',
@@ -313,7 +313,7 @@ export const ES={...ES_ADDITIONS,
   'Segundo hilo (tonos claros)','Ripple':'Ondas','Ripple center':'Centro de las ondas','Click the canvas to choose the point the ripple shrinks towards':
   'Haz clic en el lienzo para elegir el punto hacia el que se encogen las ondas','Click the canvas to place the ripple center.':
   'Haz clic en el lienzo para colocar el centro de las ondas.','Direction (°)':'Dirección (°)','Angle of the blend; empty blends across the rows':
-  'Ángulo del degradado; vacío degrada a través de las filas','Underpath travel':'Desplazamiento bajo las filas',
+  'Ángulo del degradado; vacío degrada a través de las filas','Underpath travel':'Recorrido bajo filas',
   'Hide longer travel stitches under rows that are sewn later instead of jumping':
   'Oculta los desplazamientos largos bajo filas que se bordan después, en lugar de saltar','Select mask':'Seleccionar máscara',
   'Select the shape that clips this object so it can be moved or edited':'Selecciona la forma que recorta este objeto para poder moverla o editarla',

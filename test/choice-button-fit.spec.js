@@ -212,8 +212,9 @@ for(const [width,height] of SIZES)for(const lang of LANGS){
    }
   }
   // Which rows stack under their label. Phones, the tablet in portrait and the wide desktop keep every row beside its label; the
-  // 1024 by 768 panel is narrow enough that the long choice rows drop under it, and in English only the run style row does.
-  const expectedStacks=width===1024&&height===768?(lang==='es'?['typeChoice','capChoice','fillMethodChoice','runStyleChoice']:['runStyleChoice']):[];
+  // 1024 by 768 panel gives its label column 55%, which leaves the control too narrow for the longer choice names, so those rows drop
+  // under it. The per-row check above still holds each row to its own rule.
+  const expectedStacks=width===1024&&height===768?(lang==='es'?['capChoice','fillMethodChoice','joinChoice','runStyleChoice','textStitchChoice','typeChoice']:['fillMethodChoice','joinChoice','runStyleChoice','typeChoice']):[];
   const stacking=Object.keys(stackedBy).filter(id=>stackedBy[id].some(r=>r.stacked)).sort();
   failures.push(...(JSON.stringify(stacking)===JSON.stringify([...expectedStacks].sort())?[]:[`rows that stack are ${JSON.stringify(stacking)}, expected ${JSON.stringify(expectedStacks)}`]));
   expect(failures,`choice button findings at ${width}x${height} ${lang}`).toEqual([]);
