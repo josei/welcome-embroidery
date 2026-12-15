@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone and a tablet the status line, the playback readouts, the 3D hint and pull switch, and the Layers header carry
 // icons and numbers, not sentences. Each figure keeps its full sentence as its accessible name and tooltip. These checks
@@ -61,7 +62,7 @@ test('390x844 es: the status figure keeps its sentence, and the 3D tiles keep th
  await seed(page,'es');
  await expect(page.locator('#count .figure')).toHaveAttribute('aria-label',/puntadas · listo para bordar/);
  await page.locator('#phoneMenu').tap();
- await page.locator('#menuView-preview').tap();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).tap();
  await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
  await expect(page.locator('#showPull')).toHaveAttribute('aria-label','Mostrar la tracción de la tela');
 });
@@ -71,7 +72,7 @@ test('390x844 es: the phone bar and the 3D view are shown as icons',async({page}
  await seed(page,'es');
  await page.screenshot({path:'test-results/phone-bar-es-390x844.png',fullPage:false});
  await page.locator('#phoneMenu').click();
- await page.locator('#menuView-preview').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).click();
  await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
  await page.waitForTimeout(400);
  await page.screenshot({path:'test-results/3d-view-es-390x844.png',fullPage:false});

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At the tablet portrait size, keyboard focus on every chrome control draws the one shared ring: a 2 px teal outline, inset 2 px.
 // Each control is reached with Tab from the start of the page. The test then reads the computed outline back, and samples the
@@ -77,7 +78,7 @@ for(const lang of ['es','en']){
    if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
    await page.keyboard.press('Escape');
    await page.locator('#rect').click();
-   await expect(page.locator('#remove')).toBeEnabled();
+   await expect(page.locator('.object-row.selected').first()).toBeAttached();
   });
 
   test('export draws the shared teal ring when Tab reaches it',async({page})=>{
@@ -92,7 +93,7 @@ for(const lang of ['es','en']){
    if(await page.locator('[data-view=stitches]').isVisible())await page.locator('[data-view=stitches]').click();
    else{
     await page.locator('#phoneMenu').click();
-    await page.locator('#menuView-stitches').click();
+    await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
    }
    await expect(page.locator('#seek')).toBeVisible();
    await expectSharedRing(page,'#seek',{inset:true});

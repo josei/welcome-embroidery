@@ -31,7 +31,7 @@ async function openStitches(page,lang){
  if(await page.locator('[data-view=stitches]').isVisible()){
   await page.locator('[data-view=stitches]').click();
  }else{
-  await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
  }
  await expect(page.locator('#play')).toBeVisible();
  await expect(page.locator('#playbackStitches')).toHaveText(/2[.,]687/);

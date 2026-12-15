@@ -21,7 +21,7 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
   const labels=await page.locator('#phoneMenuList button:visible').evaluateAll(bs=>bs.map(b=>(b.getAttribute('aria-label')||b.textContent||'').trim()));
   expect(labels.filter(l=>closeLike.test(l)||/close|cerrar/i.test(l))).toEqual([]);
   await expect(page.locator('#phoneMenuList use[href="#i-cross"]')).toHaveCount(0);
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
   await expect(page.locator('#phoneMenuList')).toHaveCount(0);
   await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
   // The panels close with the × control in their heading row (see close-control.spec.js); the Menu has none. Neither header has a
@@ -51,7 +51,7 @@ test('the 2D / Stitches / 3D switch is in Menu > View on a landscape phone, not 
  await expect(page.locator('.canvas .canvas-views')).toBeHidden();
  await page.locator('#phoneMenu').click();
  for(const [id,mode] of [['menuView-stitches','stitches'],['menuView-preview','preview'],['menuView-design','design']]){
-  await page.locator(`#${id}`).click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),id)).click();
   if(mode==='design') await expect(page.locator('.layout main')).toHaveClass(/design-view/);
   else await expect(page.locator('.layout main')).not.toHaveClass(/design-view/);
   if(mode!=='design') await page.locator('#phoneMenu').click();

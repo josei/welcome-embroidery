@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone the Layers sheet scrolls as a whole. When its rows run past the bottom edge, the edge fades (data-more="true"),
 // so the cut-off row reads as more to reach by scrolling; once the list is read to its end, the fade goes.
@@ -17,7 +18,7 @@ async function openLayers(page,lang,w,h){
  if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
  if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet.sheet-open')).toBeVisible();
  await expect(page.locator('#layersSheet[data-more]')).toHaveCount(1);
 }

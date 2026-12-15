@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The simulation timeline's colour-change markers, at tablet portrait, phone portrait and desktop, in English and Spanish.
 // Each marker's centre must be the element a tap lands on, no two markers may overlap by more than half their width, and no
@@ -34,7 +35,7 @@ async function openStitches(page,width,height,lang){
  await expect(page.locator('.object-row')).toHaveCount(6);
  // The view switch shows on wide screens; phones and tablets in portrait reach Stitches through the Menu.
  if(await page.locator('[data-view=stitches]').isVisible()){await page.locator('[data-view=stitches]').click();}
- else{await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
  await expect(page.locator('#play')).toBeVisible();
  await page.waitForFunction(()=>{const s=document.getElementById('playbackSummary');const v=s?.querySelector('.figure-value');return v?v.textContent!=='–':!!s?.textContent;},null,{timeout:60000});
  return errors;

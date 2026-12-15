@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // An armed start point places itself on the next canvas tap. It must not outlive the object it was armed for, nor the
 // open Properties panel: after either, the next tap selects the object under the finger and sets no point.
@@ -39,7 +40,7 @@ test('closing Properties disarms an armed start point',async({page})=>{
  await page.goto('/?lang=en');
  await expect(page.locator('#hoopRing')).toBeVisible();
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await page.locator('.object-row[data-id="leaf"]').click();
  await page.locator('#layersSheet [data-close-control]:visible').first().click();
  await page.locator('#barProperties').click();

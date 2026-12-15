@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone and a tablet the 3D overlay's pull control is a word button in the camera presets' segmented style. Its word
 // shows in full, its on state is read from aria-pressed and drawn differently from the off state, and its full sentence
@@ -17,7 +18,7 @@ async function openPreview(page,lang){
  if(await switchView.isVisible())await switchView.click();
  else for(let attempt=0;attempt<2&&!(await page.locator('#preview3d').isVisible());attempt++){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuView-preview').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).click();
  }
  await expect(page.locator('#preview3d')).toBeVisible();
  await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});

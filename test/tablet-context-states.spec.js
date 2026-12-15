@@ -69,7 +69,7 @@ for(const c of CAPTURES){
    await captureStates(page,sel,`${c.name}-${sel.slice(1)}`,bar);
   }
   // The view switch has its own strip above the canvas.
-  const strip=page.locator('.segmented').first();
+  const strip=page.locator('[role="group"]:has(> button[data-view])').first();
   for(const view of ['design','stitches','preview']){
    await captureStates(page,`[data-view=${view}]`,`${c.name}-view-${view}`,strip);
   }

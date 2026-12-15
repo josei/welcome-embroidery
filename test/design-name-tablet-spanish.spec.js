@@ -13,7 +13,7 @@ for(const [width,height] of SIZES){
   await page.setViewportSize({width,height});
   await page.goto('/?lang=es');
   await page.locator('#rect').click();
-  await expect(page.locator('#remove')).toBeEnabled();
+  await expect(page.locator('.object-row.selected').first()).toBeAttached();
 
   const m=await page.evaluate(()=>{
    const bar=document.querySelector('header.top');

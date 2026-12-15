@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone and a tablet each Stitches readout shows a short word beside its glyph, so a first-time reader knows what the
 // number counts. The full sentence stays the readout's accessible name and tooltip.
@@ -22,7 +23,7 @@ for(const [lang,words] of [['es',['Cambios','Cortes','Hilo']],['en',['Changes','
   await page.locator('#restoreYes').click();
   await expect(page.locator('.object-row')).toHaveCount(2);
   if(await page.locator('[data-view=stitches]').isVisible()) await page.locator('[data-view=stitches]').click();
-  else {await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+  else {await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
   await expect(page.locator('#playbackSummary .figure')).toHaveCount(3);
   const figures=page.locator('#playbackSummary .figure');
   for(let i=0;i<3;i++){

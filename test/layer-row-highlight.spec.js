@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At every size, a layer row's selected highlight covers the whole row, including its Hide and Lock buttons. The type and
 // stitch count are separated by the same " · " everywhere, and on a landscape tablet at 1024 by 768 they wrap to two lines at most.
@@ -24,11 +25,11 @@ async function drawRect(page,lang){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.6,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
  // A portrait tablet keeps the Layers panel on screen, so only a layout that hides it opens the Menu.
  if(!(await page.locator('.object-row').first().isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await expect(page.locator('.object-row').first()).toBeVisible();
  await expect(page.locator('.row-count').first()).toBeVisible();

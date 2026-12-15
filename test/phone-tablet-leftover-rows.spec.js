@@ -27,7 +27,7 @@ async function draw(page,tool,fx=0.3,fy=0.3){
  await page.mouse.up();
 }
 
-const phoneView=async(page,id)=>{await page.locator('#phoneMenu').click();await page.locator(`#menuView-${id}`).click();};
+const phoneView=async(page,id)=>{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${id}`)).click();};
 const box=(page,selector)=>page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};});
 
 test('phone Stitches and 3D have no empty status row under the dock',async({page})=>{

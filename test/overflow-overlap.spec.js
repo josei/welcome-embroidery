@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The standing overflow and overlap check. At each width and locale the page never scrolls sideways,
 // and the visible boxes in the top bar do not overlap. Checked on the first screen, and again with Layers and Properties open.
@@ -79,7 +80,7 @@ for(const [w,h] of viewports){
    // Layers is the object list, always open at this width. On a phone it is a sheet, opened from the Menu at either orientation.
    const openSheet=async sheet=>{
     await page.locator('#phoneMenu').click();
-    await page.locator(sheet==='layers'?'#menuLayers':'#menuProperties').click();
+    await (await revealMenuRow(page.locator('#phoneMenuList'),sheet==='layers'?'menuLayers':'menuProperties')).click();
    };
    // The Add rectangle button is in the dock, under an open sheet, so it is pressed first.
    await page.locator('#rect').click();

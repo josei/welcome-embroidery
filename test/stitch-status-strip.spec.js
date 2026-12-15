@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The stitch playback controls and the status text never overlap, and the status text stays inside the viewport, at the
 // landscape phone size and the portrait sizes. The playback controls keep 44 px touch targets.
@@ -22,7 +23,7 @@ async function openStitches(page,width,height,lang,{overrun=false}={}){
  if(await page.locator('[data-view=stitches]').isVisible()){
   await page.locator('[data-view=stitches]').click();
  }else{
-  await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
  }
  await expect(page.locator('#play')).toBeVisible();
  await expect(page.locator('#playbackStitches')).not.toHaveText('');

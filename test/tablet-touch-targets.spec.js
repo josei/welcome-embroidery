@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // No button, input, select or tab in the inspector or the status line is smaller than
 // 44x44 CSS px. Measured at 768x1024 (tablet portrait), in English and Spanish, and at the phone sizes 390x844 and 844x390 so the phone
@@ -66,7 +67,7 @@ for(const [w,h] of SIZES){
      await pg.goto(`/?lang=${lang}`);
      await expect(pg.locator('.canvas')).toBeVisible();
      await pg.locator('#rect').click({timeout:5000}).catch(()=>{});
-     if(sheet==='layers'){await pg.locator('#phoneMenu').click({timeout:5000});await pg.locator('#menuLayers').click({timeout:5000});}
+     if(sheet==='layers'){await pg.locator('#phoneMenu').click({timeout:5000});await (await revealMenuRow(pg.locator('#phoneMenuList'),'menuLayers')).click({timeout:5000});}
      else await pg.locator('#barProperties').click({timeout:5000});
      await expect(pg.locator('.layout>aside.panel.sheet-open')).toBeVisible();
      const list=await measure(pg);

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone, opening Layers pans the view so the selection sits clear of the sheet, as Properties does. Closing the sheet puts
 // back the zoom and centre the view had before.
@@ -24,7 +25,7 @@ async function visiblePart(page){
 
 async function openLayers(page){
  await page.locator('#phoneMenu').click();
- await page.locator('#menuLayers').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  await expect(page.locator('#layersSheet')).toHaveClass(/sheet-open/);
 }
 

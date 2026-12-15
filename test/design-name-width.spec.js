@@ -8,7 +8,7 @@ for(const lang of ['en','es']) for(const width of [1024,1100,1180,1280]){
   await page.setViewportSize({width,height:800});
   await page.goto(`/?lang=${lang}`);
   await page.locator('#rect').click();
-  await expect(page.locator('#remove')).toBeEnabled();
+  await expect(page.locator('.object-row.selected').first()).toBeAttached();
   const m=await page.evaluate(()=>{
     const field=document.querySelector('.top .name-field');
     const shown=field.dataset.shown;

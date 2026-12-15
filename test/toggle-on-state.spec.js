@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Every on state in the chrome is the same treatment: the pale teal fill and a 1 px teal border drawn inside the tile.
 // The Pull tile is a shared chrome tile, so its on state uses the same fill and border as every other tile.
@@ -48,7 +49,7 @@ for(const [w,h] of SIZES){
   await expect(page.locator('header.top')).toBeVisible();
   const view=page.locator('[data-view=preview]');
   if(await view.isVisible()) await view.click();
-  else {await page.locator('#phoneMenu').click();await page.locator('#menuView-preview').click();}
+  else {await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).click();}
   await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
   const pull=page.locator('#showPull');
   await expect(pull).toHaveClass(/chrome-tile/);

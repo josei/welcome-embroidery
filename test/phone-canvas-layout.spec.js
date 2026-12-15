@@ -66,7 +66,7 @@ for(const [width,height] of PORTRAIT) for(const lang of ['en','es']){
   expect(small,'controls under 44 px').toEqual([]);
   await page.locator('#phoneMenu').click();
   for(const v of ['design','stitches','preview']){
-   const item=page.locator(`#menuView-${v}`);
+   const item=(await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${v}`));
    await expect(item).toBeVisible();
    expect((await item.boundingBox()).height,`menu view ${v} height`).toBeGreaterThanOrEqual(44);
   }

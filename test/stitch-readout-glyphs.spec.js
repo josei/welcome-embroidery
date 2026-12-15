@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone and a tablet the Stitches view's readouts are icons and numbers. Each readout has its own glyph, so colours used,
 // colour changes, trims, thread length and stitch count never read as one another, and none borrows the glyph of a control.
@@ -26,7 +27,7 @@ const iconsIn=(page,sel)=>page.locator(`${sel} .figure use`).evaluateAll(us=>us.
 for(const [width,height] of [[390,844],[768,1024]]) test(`${width}x${height} es: each Stitches readout has its own glyph`,async({page})=>{
  await page.setViewportSize({width,height});
  await seedTwoColours(page,'es');
- if(width<600){await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+ if(width<600){await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
  else await page.locator('[data-view=stitches]').click();
  await expect(page.locator('#play')).toBeVisible();
  await expect(page.locator('#playbackSummary')).not.toBeEmpty();
@@ -61,7 +62,7 @@ async function seedDesign(page,{outside,overlap}){
 }
 
 async function openStitches(page,width){
- if(width<600){await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+ if(width<600){await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
  else await page.locator('[data-view=stitches]').click();
 }
 

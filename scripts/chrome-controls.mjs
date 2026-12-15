@@ -29,7 +29,7 @@ const MAX_LABEL_WORDS = 2;
 // Forced states: the DevTools pseudo-class to force, or a class that stands for the selected state.
 export const STATES = {
   hover: {pseudo: ['hover']},
-  selected: {className: 'active-tool'},
+  selected: {className: 'is-selected'},
   'focus-visible': {pseudo: ['focus-visible']},
   pressed: {pseudo: ['active']},
 };
@@ -149,7 +149,7 @@ export function discoverChromeControls(page) {
         // A command button has no selected state; a tool or toggle on the shared chrome style does.
         // A segment's selected state is its aria-pressed style, which the class-forcing check cannot draw, so segments are not forced.
         selectable: el.classList.contains('chrome-state') || (el.hasAttribute('aria-pressed') && !el.closest('.segmented')),
-        selectedAtRest: el.classList.contains('active-tool') || el.getAttribute('aria-pressed') === 'true',
+        selectedAtRest: el.classList.contains('is-selected') || el.getAttribute('aria-pressed') === 'true',
         box: {left: box.left, top: box.top, right: box.right, bottom: box.bottom},
         glyph: {left: (glyph || group).left, top: (glyph || group).top, right: (glyph || group).right, bottom: (glyph || group).bottom},
         offsetX: gx - cx,

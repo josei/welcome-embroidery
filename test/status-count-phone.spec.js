@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone or tablet an object past the hoop turns the design count red and keeps the sentence out of the bar: the
 // count is an icon and its number, the issues chip beside it shows the warning count, and no status text wraps or clips.
@@ -21,7 +22,7 @@ async function showStitchView(page){
  const tab=page.locator('button[data-view="stitches"]');
  if(await tab.isVisible()) return tab.click();
  await page.locator('#phoneMenu').click();
- await page.locator('#menuView-stitches').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
 }
 
 // maxHeight is the most a status control may be tall: the count sits on one 34 px line, and the issues chip is a 44 px target.

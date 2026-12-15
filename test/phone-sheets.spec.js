@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At phone size Layers and Properties open as plain panels from the Menu, in either orientation. Each has a Close button in its
 // heading row. There is no grab handle, no drag, and no dimmed backdrop. Escape and the system back action also close a panel.
@@ -12,7 +13,7 @@ const LAYOUTS=[
 
 const openSheet=async(page,sheet)=>{
  await page.locator('#phoneMenu').click();
- await page.locator(sheet==='layers'?'#menuLayers':'#menuProperties').click();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),sheet==='layers'?'menuLayers':'menuProperties')).click();
 };
 
 const sheetOf=(page,sheet)=>page.locator(sheet==='layers'?'.layout>#layersSheet.sheet-open':'.layout>#inspector.sheet-open');

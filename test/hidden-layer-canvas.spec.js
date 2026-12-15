@@ -27,7 +27,7 @@ async function drawRect(page){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.6,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
  if(!(await page.locator('.object-row').first().isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At the tablet portrait size, every open, hover and selected state on the chrome is drawn as a change to the control's own
 // pixels, checked against the rest state. Each state is read from the screenshot of the control's box, not from its CSS, so a
@@ -59,14 +60,14 @@ async function drawRect(page){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.6,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
 }
 
 // Lists the Layers rows, opening the Menu's Layers entry when the portrait tablet keeps Layers out of sight.
 async function showLayers(page){
  if(!(await page.locator('.object-row').first().isVisible())&&await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await expect(page.locator('.object-row').first()).toBeVisible();
 }
@@ -205,7 +206,7 @@ for(const lang of LANGS) test.describe(`tablet chrome open, hover and selected s
 
  test(`a selected 2D segment and a selected camera preset keep their white pill and border on hover`,async({page})=>{
   await openPage(page,lang);
-  const seg2d=page.locator('.segmented:has(> button[data-view]) button[data-view="design"]');
+  const seg2d=page.locator('[role="group"]:has(> button[data-view]) button[data-view="design"]');
   await expect(seg2d).toHaveAttribute('aria-pressed','true');
   const shadowRest=await seg2d.evaluate(el=>getComputedStyle(el).boxShadow);
   await seg2d.hover();
@@ -217,7 +218,7 @@ for(const lang of LANGS) test.describe(`tablet chrome open, hover and selected s
   expect(Math.min(...px),'2D segment still reads as a white pill on hover').toBeGreaterThanOrEqual(250);
   await away(page);
 
-  await page.locator('.segmented:has(> button[data-view]) button[data-view="preview"]').click();
+  await page.locator('[role="group"]:has(> button[data-view]) button[data-view="preview"]').click();
   await page.waitForTimeout(300);
   const preset=page.locator('.segmented button',{hasText:PRESETS[lang]}).first();
   await preset.click();

@@ -49,16 +49,18 @@ for(const lang of ['en','es']){
    expect(errors).toEqual([]);
   });
 
-  test('R, O and T insert one object each and leave the tool on Select',async({page})=>{
+  test('R and O insert one object each and leave the tool on Select; T leaves the Text tool pressed',async({page})=>{
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('/');await newDesign(page);
    let count=0;
-   for(const key of ['r','o','t']){
+   for(const key of ['r','o']){
     await page.keyboard.press(key);
     count++;
     await expect(page.locator('.object-row'),`${key} adds one object`).toHaveCount(count);
     await expect(page.locator('#select'),`${key} leaves Select armed`).toHaveAttribute('aria-pressed','true');
    }
+   await page.keyboard.press('t');
+   await expect(page.locator('#letter'),'T leaves the Text tool pressed').toHaveAttribute('aria-pressed','true');
    expect(errors).toEqual([]);
   });
 

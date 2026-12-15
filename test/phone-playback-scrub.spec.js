@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a phone held upright the playback bar is two 44 px lanes: Play, the time and stitch readout and the counts on the first,
 // Reset and the timeline across the bar's whole width on the second. A timeline that was a narrow column beside the readout
@@ -32,7 +33,7 @@ async function openView(page,width,height,lang,view){
  await page.locator('#restoreYes').click();
  await expect(page.locator('.object-row')).toHaveCount(3);
  const menu=page.locator('#phoneMenu');
- if(await menu.isVisible()){await menu.click();await page.locator(`#menuView-${view}`).click();}
+ if(await menu.isVisible()){await menu.click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();}
  else await page.locator(`[data-view=${view}]`).click();
  await expect(page.locator('#play')).toBeVisible();
  // The plan compiles a moment after the view opens; until it lands the bar has nothing to scrub.

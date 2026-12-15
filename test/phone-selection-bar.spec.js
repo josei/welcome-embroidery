@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // A phone shows a selection bar with Duplicate, Delete and Properties while something is selected, so each is one tap away.
 // The bar is hidden with nothing selected. The Menu lists Layers, Properties and the view switch first; with an object selected
@@ -83,7 +84,7 @@ for(const [width,height] of PHONES){
     // The search field is the first item; the first section follows it.
     const order=await list.locator('[role="menuitem"]').evaluateAll(els=>els.map(e=>e.id).filter(id=>!id.startsWith('menuSection-')).slice(1,5));
     expect(order).toEqual(['menuLayers','menuView-design','menuView-stitches','menuView-preview']);
-    await expect(page.locator('#menuProperties'),'no Properties row while an object is selected').toHaveCount(0);
+    await expect((await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')),'no Properties row while an object is selected').toHaveCount(0);
     expect(errors).toEqual([]);
    });
 
@@ -95,7 +96,7 @@ for(const [width,height] of PHONES){
     // Nothing selected, the Menu opens with File unfolded; View, which holds Properties, is opened by its heading.
     await page.locator('#menuSection-View').tap();
     const listBox=await list.boundingBox();
-    const row=page.locator('#menuProperties');
+    const row=(await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties'));
     await expect(row,'menuProperties is a Menu row').toHaveCount(1);
     const box=await row.boundingBox();
     expect(box.y>=listBox.y && box.y+box.height<=listBox.y+listBox.height,'menuProperties needs no scrolling').toBe(true);

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // At a phone (390x844, touch) with the stitch preview open at 466 stitches, the status and playback readouts are not
 // clipped in English or Spanish. Each readout's text fits its box (no sideways overflow), the thread length stays visible in Spanish,
@@ -22,7 +23,7 @@ test('phone readouts are not clipped at 390x844 with 466 stitches, in English an
   await page.goto(lang==='en'?'/':`/?lang=${lang}`);
   await page.locator('#restoreYes').click();await expect(page.locator('.object-row')).toHaveCount(1);
   // At phone portrait the 2D, Stitches and 3D tabs leave the canvas, so the view is chosen from the Menu's View section.
-  await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();await expect(page.locator('#play')).toBeVisible();
+  await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#playbackStitches')).toContainText('466');
   await page.waitForTimeout(300);
 

@@ -45,7 +45,7 @@ async function focusedStop(page){
    :el.closest('main')?(el.closest('.canvas, .canvas-top, .tool-row')?'canvas':'main')
    :'other';
   const name=el.getAttribute('aria-label')||el.id||el.textContent.trim().slice(0,30)||el.tagName.toLowerCase();
-  const view=el.closest('.segmented')!==null;
+  const view=el.closest('[role="group"]:has(> button[data-view])')!==null;
   return {region,view,id:el.id||'',name:name.replace(/\s+/g,' ').trim(),tag:el.tagName.toLowerCase()};
  });
 }

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The phone editor's chrome is two bars under the canvas (beside it in landscape), built from one tile. With nothing selected the
 // context bar holds Hand, Hoop and All with the zoom stepper; with an object selected it holds Several, Duplicate, Delete and
@@ -28,7 +29,7 @@ async function arrange(page,name,width,height){
  const tablet=isTabletPortrait(width,height);
  if(name==='object selected'||name==='typing lettering'){ await page.locator('#rect').tap(); await expect(page.locator('#barDuplicate')).toBeVisible(); }
  if(name==='stitches'&&tablet){ await page.locator('[data-view=stitches]').tap(); await expect(page.locator('#play')).toBeVisible(); }
- else if(name==='stitches'){ await page.locator('#phoneMenu').tap(); await page.locator('#menuView-stitches').tap(); await expect(page.locator('.phone-playback')).toBeVisible(); }
+ else if(name==='stitches'){ await page.locator('#phoneMenu').tap(); await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).tap(); await expect(page.locator('.phone-playback')).toBeVisible(); }
  if(name==='typing lettering'){ await page.locator('#letter').tap(); await page.keyboard.type('HI'); }
  // A tap leaves the pointer over the tile it hit, which would show its hover fill; the rest state is measured with the pointer away.
  await page.mouse.move(0,0);

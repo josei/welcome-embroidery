@@ -17,7 +17,7 @@ for(const [lang,name] of cases){
   if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
   if(name){await page.locator('header.top #name').fill(name);await page.locator('header.top #name').press('Enter');}
   await page.locator('#rect').click();
-  await expect(page.locator('#remove')).toBeEnabled();
+  await expect(page.locator('.object-row.selected').first()).toBeAttached();
   const box=async id=>page.locator(id).evaluate(e=>{const r=e.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom)};});
   const boxes={duplicate:await box('#duplicate'),remove:await box('#remove'),export:await box('#export')};
   const bar=await page.locator('header.top').evaluate(e=>({scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}));
@@ -49,7 +49,7 @@ for(const lang of ['en','es']) for(const width of [1280,1024]){
   await page.setViewportSize({width,height:800});
   await page.goto(`/?lang=${lang}`);
   await page.locator('#rect').click();
-  await expect(page.locator('#remove')).toBeEnabled();
+  await expect(page.locator('.object-row.selected').first()).toBeAttached();
   const mark=await page.locator('#unsavedMark').evaluate(e=>({scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}));
   expect(mark.scrollWidth,'save status not clipped').toBeLessThanOrEqual(mark.clientWidth);
  });

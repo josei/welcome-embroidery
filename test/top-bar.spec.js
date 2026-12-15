@@ -30,7 +30,7 @@ for(const width of WIDTHS){
    await page.locator('#new').click();
    if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
    await page.locator('#rect').click();
-   await expect(page.locator('#remove')).toBeEnabled();
+   await expect(page.locator('.object-row.selected').first()).toBeAttached();
 
    const measured=await page.evaluate(GROUP_OF=>{
     const group=eval(GROUP_OF);

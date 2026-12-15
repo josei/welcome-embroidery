@@ -12,7 +12,7 @@ const rect=(page,sel)=>page.locator(sel).first().evaluate(e=>{const r=e.getBound
 const intersects=(a,b)=>a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5;
 
 // The view-mode switch's buttons: their sprite symbol (when one is drawn), their accessible name and their label.
-const viewButtons=page=>page.locator('.segmented:has(> button[data-view]) button[data-view]').evaluateAll(btns=>btns.map(b=>({
+const viewButtons=page=>page.locator('[role="group"]:has(> button[data-view]) button[data-view]').evaluateAll(btns=>btns.map(b=>({
  symbol:b.querySelector('use')?.getAttribute('href')??null,
  name:b.getAttribute('aria-label')||b.textContent.trim(),
  label:b.textContent.trim(),
@@ -78,7 +78,7 @@ for(const lang of ['en','es']){
  test(`tablet portrait 768x1024 ${lang}: view switch is the desktop's control`,async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto(`/?lang=${lang}`);
-  await page.waitForSelector('.segmented:has(> button[data-view]) button[data-view]');
+  await page.waitForSelector('[role="group"]:has(> button[data-view]) button[data-view]');
   const desktop=await viewButtons(page);
   expect(desktop.length,'desktop view buttons').toBe(3);
   await page.setViewportSize({width:768,height:1024});
@@ -87,13 +87,14 @@ for(const lang of ['en','es']){
   expect(tablet.map(v=>v.name),'same accessible name for every view').toEqual(desktop.map(v=>v.name));
   expect(tablet.map(v=>v.label),'same label for every view').toEqual(desktop.map(v=>v.label));
   // The tablet shows no second segmented control with a different label set.
-  const groups=await page.locator('.segmented').evaluateAll(gs=>gs.filter(g=>{
+  await page.waitForSelector('[role="group"]:has(> button[data-view])',{state:'visible'});
+  const groups=await page.locator('[role="group"]:has(> button[data-view])').evaluateAll(gs=>gs.filter(g=>{
    const r=g.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(g).display!=='none';
   }).map(g=>[...g.querySelectorAll('button')].map(b=>b.textContent.trim())));
   expect(groups.length,'an on-screen view control on the tablet').toBe(1);
   expect(groups[0]).toEqual(desktop.map(v=>v.label));
-  await expect(page.locator('.segmented:has(> button[data-view])'),'the switch is visible in the top bar').toBeVisible();
-  const bar=await rect(page,'header.top'), seg=await rect(page,'.segmented:has(> button[data-view])');
+  await expect(page.locator('[role="group"]:has(> button[data-view])'),'the switch is visible in the top bar').toBeVisible();
+  const bar=await rect(page,'header.top'), seg=await rect(page,'[role="group"]:has(> button[data-view])');
   expect(seg.left).toBeGreaterThanOrEqual(bar.left-0.5);
   expect(seg.right).toBeLessThanOrEqual(bar.right+0.5);
   expect(seg.top).toBeGreaterThanOrEqual(bar.top-0.5);

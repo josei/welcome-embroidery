@@ -13,7 +13,7 @@ async function addRectangle(page,lang){
  if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
  if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
  await page.locator('#rect').click();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
 }
 
 for(const lang of ['en','es']){

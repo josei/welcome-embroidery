@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // On a portrait phone the drawing dock is hidden in Stitches view, as it already is in 3D, and the playback bar keeps its slot.
 // Landscape phones and tablets are not covered here: their Stitches layout is checked by their own specs.
@@ -17,7 +18,7 @@ for(const [width,height] of PHONES){
   await expect(page.locator('.phone-dock')).toBeVisible();
 
   await page.locator('#phoneMenu').tap();
-  await page.locator('#menuView-stitches').tap();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).tap();
   await expect(page.locator('.phone-playback')).toBeVisible();
   await expect(page.locator('#play')).toBeVisible();
 
@@ -27,7 +28,7 @@ for(const [width,height] of PHONES){
 
   // Back in 2D the dock returns.
   await page.locator('#phoneMenu').tap();
-  await page.locator('#menuView-design').tap();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-design')).tap();
   await expect(page.locator('.phone-dock')).toBeVisible();
   expect(errors).toEqual([]);
  });

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The Stitches playback bar at phone and tablet widths is one layout: Play, the time and stitch readout, the thread track and
 // the three counts (colour changes, trims, thread) on the bar's own rows, with no third line. The counts are a number over its
@@ -34,7 +35,7 @@ async function openStitches(page,width,height,lang){
  await expect(page.locator('.object-row')).toHaveCount(14);
  // Where the view switch is on screen it is used; a phone held sideways or upright opens the view from the Menu.
  if(await page.locator('[data-view=stitches]').isVisible())await page.locator('[data-view=stitches]').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
  await expect(page.locator('#play')).toBeVisible();
  return errors;
 }

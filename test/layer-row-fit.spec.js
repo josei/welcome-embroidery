@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Spanish labels are wider than the English ones, so the narrow layouts must still fit them:
 // in the Layers list, the stitch type word stays whole, and a row keeps the height English rows have (no extra wrapped line);
@@ -25,11 +26,11 @@ async function drawAndSelect(page,lang){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.6,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
  // Only a phone keeps Layers in a sheet; a portrait tablet shows its object list already.
  if(!(await page.locator('#objects').isVisible()) && await page.locator('#phoneMenu').isVisible()){
   await page.locator('#phoneMenu').click();
-  await page.locator('#menuLayers').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
  }
  await expect(page.locator('.object-row').first()).toBeVisible();
  // The stitch count appears once the design has compiled; the rows are measured with it shown.

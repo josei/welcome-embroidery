@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // Every visible control at phone widths is at least 44x44 CSS px, the touch target size, in English and
 // Spanish, portrait and landscape, on the first screen, with the Layers and Properties sheets open, and with the Menu open. No
@@ -77,10 +78,10 @@ for(const [w,h] of dims){
    // Layers sheet, then Properties sheet (opened by selecting an object). Both are rows in the Menu at phone sizes.
    await page.locator('#rect').click({timeout:5000});
    await page.locator('#phoneMenu').click({timeout:5000});
-   await page.locator('#menuLayers').click({timeout:5000}).catch(()=>{});
+   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click({timeout:5000}).catch(()=>{});
    if(await page.locator('.layout>aside.sheet-open').count())await check(page,`${where} sheet open`,w);
    await page.locator('#phoneMenu').click({timeout:5000}).catch(()=>{});
-   await page.locator('#menuProperties').click({timeout:5000}).catch(()=>{});
+   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click({timeout:5000}).catch(()=>{});
    if(await page.locator('.layout>aside.sheet-open').count())await check(page,`${where} properties sheet open`,w);
    await check(page,`${where} canvas with a selection`,w);
    expect(errors).toEqual([]);

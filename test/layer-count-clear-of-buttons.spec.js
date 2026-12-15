@@ -23,7 +23,7 @@ async function drawLargeAndRename(page,lang){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.9,c.y+c.height*0.9,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
  await expect(page.locator('.object-row').first()).toBeVisible();
  await page.locator('.object-row').first().locator('.row-name').dblclick();
  await page.locator('.row-rename').fill(LONG_NAME);

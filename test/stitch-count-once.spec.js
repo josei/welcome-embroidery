@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The stitch count is shown once per view: in the Stitches and 3D views, only the playback readout names the count, at every size.
 const SIZES=[[1440,900],[768,1024],[390,844]];
@@ -28,7 +29,7 @@ for(const [w,h] of SIZES) for(const view of ['stitches','preview']) {
   if(await page.locator(`[data-view=${view}]`).isVisible()){
    await page.locator(`[data-view=${view}]`).click();
   }else{
-   await page.locator('#phoneMenu').click();await page.locator(`#menuView-${view}`).click();
+   await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();
   }
   await expect(page.locator('#playbackStitches')).toContainText(/\d/);
   const labels=await countLabels(page);

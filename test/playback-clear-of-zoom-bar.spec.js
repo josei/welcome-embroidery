@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // In Stitches on a tablet or landscape phone, Play and Restart are the bar's first controls and must be reachable: nothing else on
 // the screen may sit over their centres. The status line keeps Messages on one row at the footer's right edge, the same inset from
@@ -24,7 +25,7 @@ async function openStitchesWithDrawing(page,width,height,lang){
  if(width>1000)await expect(page.locator('.object-row').first()).toBeVisible();
  else await page.waitForTimeout(800);
  if(await page.locator('[data-view=stitches]').isVisible())await page.locator('[data-view=stitches]').click();
- else{await page.locator('#phoneMenu').click();await page.locator('#menuView-stitches').click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();}
  await page.waitForFunction(()=>{const s=document.getElementById('playbackSummary');const v=s?.querySelector('.figure-value');return v?v.textContent!=='–':!!s?.textContent;},null,{timeout:30000});
  await page.waitForTimeout(300);
 }

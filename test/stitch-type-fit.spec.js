@@ -20,7 +20,7 @@ async function drawAndSelect(page,lang){
  await page.mouse.down();
  await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.6,{steps:5});
  await page.mouse.up();
- await expect(page.locator('#remove')).toBeEnabled();
+ await expect(page.locator('.object-row.selected').first()).toBeAttached();
  await page.locator('.object-row').first().click();
  await expect(page.locator('#type')).toBeAttached();
  await expect(page.locator('#typeChoice')).toBeVisible();

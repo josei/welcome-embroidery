@@ -41,7 +41,7 @@ for(const width of WIDTHS) for(const lang of LANGS){
   await openDesign(page,width,lang);
   const blank=await measure(page);
   await page.locator('#rect').click();
-  await expect(page.locator('#remove')).toBeEnabled();
+  await expect(page.locator('.object-row.selected').first()).toBeAttached();
   const object=await measure(page);
   await page.locator('#save').click();
   await expect(page.locator('#savedStatus')).toBeVisible();

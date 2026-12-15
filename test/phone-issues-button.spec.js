@@ -22,7 +22,7 @@ async function moveOutOfHoop(page){
 async function openView(page,view){
  const sw=page.locator(`.canvas-views button[data-view="${view}"]`);
  if(await sw.isVisible()) await sw.click();
- else{await page.locator('#phoneMenu').click();await page.locator(`#menuView-${view}`).click();}
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();}
 }
 
 // A 390-wide phone has no status row, so the messages button is not on the screen; Messages is a Menu row there.
@@ -88,9 +88,9 @@ for(const [w,h] of [[390,844],[768,1024]]) test(`${w}x${h} es: one object past t
  await expect(btn).toBeVisible();
  await expect(btn).toHaveText('1');
  if(w<=600||w===768){
-  // On a phone and a portrait tablet the chip is in the top bar and opens Messages; the object is not selected by it.
+  // On a phone and a portrait tablet the chip is in the top bar and opens the issues sheet; the object is not selected by it.
   await btn.click();
-  await expect(page.locator('#messagesDialog[open]')).toHaveCount(1);
+  await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   return;
  }
