@@ -244,6 +244,24 @@ fn start_server(node: &PathBuf, dir: &PathBuf, data: &PathBuf, port: u16, root: 
     None
 }
 
+/// Whether the main window may navigate to `url`. When the bundled server runs, only its own origin
+/// (`http://127.0.0.1:<port>`) is allowed; a link or script in the page cannot take the window elsewhere.
+/// When no server could start, the window shows the bundled editor, so only the app's own asset origin
+/// (`tauri://localhost`, or `http://tauri.localhost` on Windows) is allowed.
+fn navigation_allowed(url: &tauri::Url, served_port: Option<u16>) -> bool {
+    match served_port {
+        Some(port) => {
+            url.scheme() == "http"
+                && url.host_str() == Some("127.0.0.1")
+                && url.port_or_known_default() == Some(port)
+        }
+        None => {
+            (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
+                || (url.scheme() == "http" && url.host_str() == Some("tauri.localhost"))
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(LocalServer(Mutex::new(None)))
@@ -273,6 +291,7 @@ fn main() {
                 }
                 _ => None,
             };
+            let served_port = started.as_ref().map(|(_, port, _)| *port);
             let url = match started {
                 Some((child, port, _root)) => {
                     *app.state::<LocalServer>().0.lock().unwrap() = Some(child);
@@ -281,6 +300,7 @@ fn main() {
                 None => WebviewUrl::App("index.html".into()),
             };
             WebviewWindowBuilder::new(app, "main", url)
+                .on_navigation(move |target| navigation_allowed(target, served_port))
                 .title("Welcome")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(390.0, 640.0)
@@ -309,8 +329,37 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{close_outcome, needs_prompt, serve_first_started, CloseOutcome};
+    use super::{close_outcome, navigation_allowed, needs_prompt, serve_first_started, CloseOutcome};
     use std::path::PathBuf;
+
+    fn url(text: &str) -> tauri::Url {
+        text.parse().unwrap()
+    }
+
+    #[test]
+    fn window_stays_on_the_served_editor_origin() {
+        assert!(navigation_allowed(&url("http://127.0.0.1:8787/"), Some(8787)));
+        assert!(navigation_allowed(&url("http://127.0.0.1:8787/?doc=1#top"), Some(8787)));
+    }
+
+    #[test]
+    fn window_blocks_other_hosts_ports_and_schemes_when_served() {
+        assert!(!navigation_allowed(&url("https://example.com/"), Some(8787)));
+        assert!(!navigation_allowed(&url("http://localhost:8787/"), Some(8787)));
+        assert!(!navigation_allowed(&url("http://127.0.0.1:9999/"), Some(8787)));
+        assert!(!navigation_allowed(&url("https://127.0.0.1:8787/"), Some(8787)));
+        assert!(!navigation_allowed(&url("http://127.0.0.1.evil.test:8787/"), Some(8787)));
+        assert!(!navigation_allowed(&url("file:///etc/passwd"), Some(8787)));
+        assert!(!navigation_allowed(&url("tauri://localhost/"), Some(8787)));
+    }
+
+    #[test]
+    fn fallback_window_stays_on_the_app_origin() {
+        assert!(navigation_allowed(&url("tauri://localhost/index.html"), None));
+        assert!(navigation_allowed(&url("http://tauri.localhost/index.html"), None));
+        assert!(!navigation_allowed(&url("https://example.com/"), None));
+        assert!(!navigation_allowed(&url("http://127.0.0.1:8787/"), None));
+    }
 
     fn bundle(name: &str) -> PathBuf {
         PathBuf::from(format!("/data/editor-updates/{name}"))
