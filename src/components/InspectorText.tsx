@@ -16,6 +16,8 @@ export function DesignSummary() {
  const {summary, facts} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
  const stacked = useHoopInProperties();
  if (stacked && facts) return <FormFacts id="stats" facts={facts} />;
+ // While compiling, the phone form shows no status row; the top bar's stitch count carries the state.
+ if (stacked && summary === 'Compiling…') return <p id="stats" hidden />;
  return <p id="stats">{summary}</p>;
 }
 

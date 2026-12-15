@@ -149,7 +149,7 @@ export const ES_ADDITIONS={
 'Measures in mm':'Medidas en mm','Edit the path':'Editar la trayectoria','Build stitches':'Crear puntadas','Default stitches':'Puntadas por defecto','For objects without their own value':'Para objetos sin valor propio',
 'Thread needed':'Hilo necesario','Sewing time':'Tiempo de bordado',
 'No object sews in {thread}: stitch layers keep their own colours.':'Ningún objeto cose {thread}: las capas de puntada conservan sus colores',
-'Tap a thread to change it everywhere':'Toca para cambiarlo en todo el diseño',
+'Change everywhere':'Cambiar en todo el diseño',
 'Angle applies to row-fill objects; {count} {kind}':'El ángulo se aplica a los objetos de relleno por filas; {count} {kind}','contours':'contornos','other fill methods':'otros métodos de relleno','all {n} use':'todos los {n} usan','{a} of {b} uses':'{a} de {b} usa','{a} of {b} use':'{a} de {b} usan','Corner radius':'Radio de esquina','Top-left corner':'Esquina superior izquierda','Top-right corner':'Esquina superior derecha',
 'Bottom-right corner':'Abajo derecha','Bottom-left corner':'Abajo izquierda',
 'Satin width, 0.5 to 12 mm':'Ancho de satén, 0,5 a 12 mm',

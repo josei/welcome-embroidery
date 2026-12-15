@@ -268,7 +268,7 @@ export const ES={...ES_ADDITIONS,
   'Selecciona un objeto del que copiar el estilo.','Style copied. Paste it onto other objects with {shortcut}.':
   'Estilo copiado. Pégalo en otros objetos con {shortcut}.','Copy a style first ({shortcut}).':'Copia primero un estilo ({shortcut}).','Keyboard shortcuts (?)':
   'Atajos de teclado (?)','Keyboard shortcuts':'Atajos de teclado','File':'Archivo','Save':'Guardar','Open':'Abrir','New':'Nuevo','Thread plan':'Plan de hilos',
-  'Compile the design to see the thread colors in sewing order.':'Compila el diseño para ver los colores de hilo en orden de bordado.',
+  'Compile first':'Compila primero',
   'Download sewing worksheet':'Descargar hoja de bordado','Text (.txt)':'Texto (.txt)','SVG (printable)':'SVG (imprimible)','Sewing worksheet downloaded.':
   'Hoja de bordado descargada.','Compile the design first.':'Compila el diseño primero.','Edit':'Editar','Select':'Seleccionar','Pen with curves':
   'Pluma con curvas','Line':'Línea','Polygon':'Polígono','Star':'Estrella','Edit nodes / finish a path':'Editar nodos / terminar un trazado',

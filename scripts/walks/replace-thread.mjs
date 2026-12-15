@@ -34,7 +34,7 @@ export default {
       const plan = page.locator('#secPlan');
       if (!(await plan.evaluate(el => el.open))) await plan.locator('> summary').click();
       await page.locator('#planList .form-row').first().waitFor();
-      await page.locator('#secPlan').evaluate(el => el.scrollIntoView({block: 'start'}));
+      await page.locator('#planList .form-row').first().evaluate(el => el.scrollIntoView({block: 'center'}));
       const buttons = await boxes(page.locator('#planList .plan-thread-btn'));
       if (!buttons.length) throw new Error('the thread plan has no thread buttons');
       expectClose('thread buttons\' left edges', buttons.map(b => b.x));
