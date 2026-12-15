@@ -71,6 +71,8 @@ body{background:#f6f7f5;min-height:580px}
 .top button{border-color:transparent;color:var(--mute-text)}.top button:hover{background:#eef1ec;border-color:transparent}
 
 .layout{height:calc(100vh - var(--top-bar-h));grid-template-columns:256px minmax(0,1fr) 310px}
+/* The desktop inspector is 380 px: its even label and control split keeps the longest Spanish labels ("Esquina superior izquierda", "Ajustes propios del relleno") on one line. */
+@media (min-width:1101px){.layout{grid-template-columns:256px minmax(0,1fr) 380px}}
 /* Desktop: the Properties button folds the inspector away and its column goes to the canvas. */
 @media (min-width:1101px){.layout>.panel.inspector-collapsed:nth-child(2){display:none}.layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}}
 /* Properties takes an even split of label and control at every size, so a row's label starts on one edge at every width. */

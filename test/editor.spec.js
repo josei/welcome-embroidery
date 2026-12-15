@@ -75,7 +75,7 @@ test('bundled embroidery font and bounded SVG import are editable',async({page})
 
 test('row spacing default is labelled as a default, inherited objects show it, own values stay put',async({page})=>{page.on('dialog',d=>d.accept());await page.goto('/');await newDesign(page);
  await page.locator('#rect').click();await page.keyboard.press('Escape');await expect(page.locator('.object-row.selected')).toHaveCount(0);
- await expect(page.getByText('For objects without their own value')).toBeVisible();
+ await expect(page.locator('.stitch-defaults-form')).toHaveAttribute('title','For objects without their own value');
  await page.locator('#spacing').fill('0.8');await page.locator('#spacing').press('Tab');
  await page.locator('.object-row').first().click();await expect(page.locator('#spacing')).toHaveAttribute('title',/Inherits 0\.8 mm from document/);
  await page.locator('#spacing').fill('0.5');await page.locator('#spacing').press('Tab');await expect(page.locator('#spacing')).toHaveAttribute('title',/Set on this object/);

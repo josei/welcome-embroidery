@@ -24,9 +24,9 @@ export function DocumentStitchDefaults() {
  const angle = useDecimalNumber(fill.angle, text => fillValuesActions.commit('angle', text), ANGLE_RANGE, {unit: '°'});
  const stitchLength = useDecimalNumber(panel.stitchLength, text => stitchPanelActions.commitValue('stitchLength', text), STITCH_LENGTH_RANGE);
  return (
-  <div className="form-group stitch-defaults-form">
+  <div className="form-group stitch-defaults-form" title={t('For objects without their own value')}>
    <h4 id="stitchTitle" className="section-heading">{t('Default stitches')}</h4>
-   <FormSection caption={t('For objects without their own value')}>
+   <FormSection>
    {layout.spacingHidden ? null : (
     <FormRow label={t(layout.spacingLabel)} htmlFor="spacing"
      note={<>

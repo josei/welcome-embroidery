@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {revealMenuRow} from './menu-reveal.js';
 
 // The Document section on phones and tablets, with nothing selected: its hoop rows sit under one caption, the design's figures are
-// rows, and the default stitch rows carry one caption with no row-spacing slider beside the field.
+// rows, and the default stitch rows carry no sentence (it is their title) and no row-spacing slider beside the field.
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 
 async function clearDialogs(page){
@@ -21,7 +21,7 @@ async function openPropertiesOnPhone(page,width,height){
 }
 
 for(const [width,height] of SIZES){
- test(`Document form has one hoop caption and no stitch slider at ${width}x${height} es`,async({page})=>{
+ test(`Document form has one hoop caption, no stitch sentence and no slider at ${width}x${height} es`,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.setViewportSize({width,height});
   await page.goto('/?lang=es');
@@ -40,7 +40,10 @@ for(const [width,height] of SIZES){
   await expect(doc.locator('.fabric-section')).toBeVisible();
 
   // The default stitch rows carry their caption once and no row-spacing slider; the number field stays.
-  await expect(page.locator('.stitch-defaults-form .form-caption',{hasText:'Para objetos sin valor propio'})).toHaveCount(1);
+  // The sentence says which objects the defaults reach; it is the form's title, not a line in the panel body.
+  await expect(page.locator('.stitch-defaults-form')).toHaveAttribute('title','Para objetos sin valor propio');
+  await expect(page.locator('.stitch-defaults-form .form-caption')).toHaveCount(0);
+  await expect(page.getByText('Para objetos sin valor propio', {exact: true})).toHaveCount(0);
   await expect(page.locator('#spacingSlider')).toHaveCount(0);
   await expect(page.locator('#spacing')).toHaveCount(1);
   expect(errors).toEqual([]);
