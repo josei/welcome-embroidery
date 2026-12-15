@@ -257,6 +257,9 @@ test.describe('pointer cancel and Safari gestures',()=>{
    const fire=(type,scale)=>{const e=new Event(type,{bubbles:true,cancelable:true});e.scale=scale;c.dispatchEvent(e);return e.defaultPrevented;};
    return [fire('gesturestart',1),fire('gesturechange',1.3),fire('gesturechange',1.8),fire('gesturechange',2.2),fire('gestureend',2.2)];
   });
+  // The gesture changes the zoom now, but the canvas reports it only when the next frame draws. Wait for that frame
+  // rather than reading the attribute at once, which fails when frames are slow.
+  await expect.poll(async()=>(await camera(canvas)).zoom,'the frame applies the pinch').toBeGreaterThan(before.zoom*2);
   const after=await camera(canvas);
   expect(prevented.every(Boolean),'the page does not take the pinch for its own zoom').toBe(true);
   expect(after.zoom,'the pinch zooms the 3D camera').toBeGreaterThan(before.zoom*2);
