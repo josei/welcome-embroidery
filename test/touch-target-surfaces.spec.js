@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {revealMenuRow} from './menu-reveal.js';
+import {open3d} from './open3d.js';
 
 // The font picker, the Settings dialog and the 3D overlay keep 44 px touch targets on phones and tablets, like the
 // dock, the sheet fields and the inspector rows around them. Measured at 390x844 and 768x1024 in English and Spanish.
@@ -140,16 +141,7 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
 async function openPreview(page,lang){
  await page.goto(`/?lang=${lang}`);
  await expect(page.locator('.canvas')).toBeVisible();
- const switchView=page.locator('.canvas-views [data-view="preview"]');
- if(await switchView.isVisible())await switchView.click();
- // A phone hides the 2D / Stitches / 3D switch, so the view comes from Menu > View. A tap on the row can land while the
- // menu is still opening; the row is tapped again if the canvas has not taken over by then.
- else for(let attempt=0;attempt<2&&!(await page.locator('#preview3d').isVisible());attempt++){
-  await page.locator('#phoneMenu').click();
-  await page.locator('#menuView-preview').click();
- }
- await expect(page.locator('#preview3d')).toBeVisible();
- await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d+$/,{timeout:8000});
+ await open3d(page);
 }
 
 for(const [w,h] of SIZES) for(const lang of ['en','es']){
@@ -160,7 +152,7 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
   const where=`${w}x${h} ${lang} 3D overlay`;
   await openPreview(page,lang);
   const controls=await expectTouchTargets(page,'#previewView button, #previewTiles .chrome-tile',where);
-  expect(controls.length,`${where}: four presets and the pull row`).toBe(5);
+  expect(controls.length,`${where}: three presets and four tiles (Loupe is hover-only)`).toBe(7);
 
   // The presets still change the camera.
   const canvas=page.locator('#preview3d'),presets=page.locator('#previewView button');
