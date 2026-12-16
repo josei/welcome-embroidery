@@ -212,6 +212,11 @@ export default {
       await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.drape === 'suelta');
       await page.waitForTimeout(1500);
     }},
-    {name: 'back-to-2d', run: page => viewStep(page, 'design')},
+    {name: 'back-to-2d', run: async page => {
+      // Back to 2D leaves no Menu open over the design: the walk fails here if the Menu is still drawn after the view changes.
+      await viewStep(page, 'design');
+      await page.waitForFunction(() => document.querySelector('#phoneMenu')?.getAttribute('aria-expanded') !== 'true');
+      if (await page.locator('#phoneMenuList').count()) throw new Error('the phone Menu is still open after Back to 2D');
+    }},
   ],
 };

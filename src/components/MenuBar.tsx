@@ -77,6 +77,10 @@ type Row = Entry | Heading | '-';
 const TITLE_SWIPE_PX = 60;
 function Dropdown({id, label, rows, iconOnly, onOpen, sharedReasons}: {id: string; label: string; rows: Row[]; iconOnly?: boolean; onOpen?: () => void; sharedReasons?: boolean}) {
  const [open, setOpen] = useState(false);
+ // A change of view closes an open menu, whichever way the view changed (the switch, a Menu row, or a key), so no menu is left
+ // drawn over the screen it was opened on.
+ const view = useSyncExternalStore(viewMode.subscribe, viewMode.get);
+ useEffect(() => { setOpen(false); }, [view]);
  // The row the pointer or focus is on, when it is disabled. Shared-reason menus show its reason in one line under the list.
  const [notedId, setNotedId] = useState<string | null>(null);
  const wrap = useRef<HTMLDivElement>(null);
