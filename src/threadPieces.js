@@ -19,6 +19,8 @@ export const SATIN_MAX_MM = 2 * THREAD_MM;
  * Appends the pieces of one stitch. Each piece adds 8 numbers to `out` (x0, y0, x1, y1, r, g, b, sequence) and
  * 2 to `caps` (1 if the piece's start is a stitch's real start, 1 if its end is a stitch's real end, else 0).
  * When `widths` is given, each piece also adds its ribbon width in millimetres to it.
+ * When `grooves` is given, each piece adds how far it starts along its segment, in millimetres, so the thread's twist
+ * keeps its phase across the joints between pieces.
  * @param {number[]} out
  * @param {number[]} caps
  * @param {number} x0
@@ -31,14 +33,17 @@ export const SATIN_MAX_MM = 2 * THREAD_MM;
  * @param {number} seq
  * @param {number} [width]
  * @param {number[]|null} [widths]
+ * @param {number[]|null} [grooves]
  */
-export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = THREAD_MM, widths = null) {
-  const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / PIECE_MM));
+export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = THREAD_MM, widths = null, grooves = null) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const parts = Math.max(1, Math.ceil(len / PIECE_MM));
   for (let k = 0; k < parts; k++) {
     const a = k / parts, c = (k + 1) / parts;
     out.push(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * c, y0 + (y1 - y0) * c, r, g, b, seq);
     caps.push(k === 0 ? 1 : 0, k === parts - 1 ? 1 : 0);
     if (widths) widths.push(width);
+    if (grooves) grooves.push(a * len);
   }
 }
 

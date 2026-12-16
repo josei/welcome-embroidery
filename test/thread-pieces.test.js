@@ -140,3 +140,27 @@ test('the fabric pull patch is lowest at the point and its wall leans toward the
     assert.ok(v[i + 5] > 0);
   }
 });
+
+test('the twist phase runs on across the joints between pieces of one stitch', () => {
+  // A 3.4 mm stitch is cut into three pieces. Each piece starts where the last one ended along the stitch,
+  // so the groove keeps its phase across every joint.
+  const out = [], caps = [], grooves = [];
+  splitSegment(out, caps, 0, 0, 3.4, 0, 0, 0, 0, 0.5, THREAD_MM, null, grooves);
+  const pieces = out.length / 8;
+  assert.equal(grooves.length, pieces);
+  for (let k = 0; k < pieces; k++) {
+    const start = out[k * 8], end = out[k * 8 + 2];
+    const length = end - start;
+    assert.ok(Math.abs(grooves[k] - start) < 1e-9, 'a piece starts at its distance along the stitch');
+    if (k + 1 < pieces) {
+      const step = grooves[k + 1] - grooves[k];
+      assert.ok(Math.abs(step - length) < 1e-9, 'the next piece starts where this one ends');
+    }
+  }
+});
+
+test('a stitch that is not split keeps a zero twist offset', () => {
+  const grooves = [];
+  splitSegment([], [], 0, 0, 1, 0, 0, 0, 0, 0.5, THREAD_MM, null, grooves);
+  assert.deepEqual(grooves, [0]);
+});
