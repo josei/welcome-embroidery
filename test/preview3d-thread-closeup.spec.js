@@ -154,7 +154,7 @@ for(const viewport of [{width:390,height:640,deviceScaleFactor:3},{width:1440,he
 // lower than them would show the rest of the design as a featureless fabric gradient. Heights are read from the camera
 // and the thread's top the view reports, not from pixels.
 for(const viewport of [{width:1440,height:900,deviceScaleFactor:2}]){
- test(`at the zoom limit the camera is above the highest thread at ${viewport.width}x${viewport.height}`,async({browser})=>{
+ test(`at the zoom limit the eye is above the reported thread top at ${viewport.width}x${viewport.height}`,async({browser})=>{
   test.setTimeout(120000);
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.deviceScaleFactor});
   const page=await context.newPage();
@@ -168,8 +168,7 @@ for(const viewport of [{width:1440,height:900,deviceScaleFactor:2}]){
    await expect.poll(async()=>Math.abs(Number(await canvas.getAttribute('data-zoom'))-Number(await canvas.getAttribute('data-zoom-limit')))).toBeLessThan(0.01);
    const top=Number(await canvas.getAttribute('data-thread-top'));
    const eye=Number(await canvas.getAttribute('data-camera-height'));
-   // The last-sewn thread is lifted 0.9 mm, so the highest thread is at least that high.
-   expect(top).toBeGreaterThanOrEqual(0.9);
+   // The eye is read against the thread top the view reports: a thread rises only over the threads it crosses.
    expect(eye).toBeGreaterThan(top);
   }finally{
    await context.close();

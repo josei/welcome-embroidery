@@ -42,6 +42,80 @@ export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = TH
   }
 }
 
+// A thread lies this far above the cloth for each other thread it crosses, and never higher than the most a thread rises.
+export const RISE_PER_CROSSING_MM = 0.12;
+export const RISE_MAX_MM = 0.48;
+
+// Side of a grid cell, in millimetres, used to find the segments that might cross one another.
+const CROSS_CELL_MM = 1;
+
+/**
+ * Whether segments i and j of a flat list (four numbers each: x0, y0, x1, y1) properly cross. Segments that share an end,
+ * as a stitch does with its neighbour, do not count.
+ * @param {ArrayLike<number>} segs
+ * @param {number} i
+ * @param {number} j
+ */
+function segmentsCross(segs, i, j) {
+  const ax = segs[4 * i], ay = segs[4 * i + 1], bx = segs[4 * i + 2], by = segs[4 * i + 3];
+  const cx = segs[4 * j], cy = segs[4 * j + 1], dx = segs[4 * j + 2], dy = segs[4 * j + 3];
+  const same = (/** @type {number} */ p, /** @type {number} */ q, /** @type {number} */ r, /** @type {number} */ t) =>
+    Math.abs(p - r) + Math.abs(q - t) < 1e-9;
+  if (same(ax, ay, cx, cy) || same(ax, ay, dx, dy) || same(bx, by, cx, cy) || same(bx, by, dx, dy)) return false;
+  const orient = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ qx, /** @type {number} */ qy, /** @type {number} */ rx, /** @type {number} */ ry) =>
+    (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const o1 = orient(ax, ay, bx, by, cx, cy), o2 = orient(ax, ay, bx, by, dx, dy);
+  const o3 = orient(cx, cy, dx, dy, ax, ay), o4 = orient(cx, cy, dx, dy, bx, by);
+  return o1 * o2 < 0 && o3 * o4 < 0;
+}
+
+/**
+ * How far each segment rises above the cloth, in millimetres: RISE_PER_CROSSING_MM for each other segment it crosses,
+ * up to RISE_MAX_MM. Overlap alone sets the stacking, so a thread's height does not depend on the order it was sewn in.
+ * @param {ArrayLike<number>} segs four numbers per segment: x0, y0, x1, y1 (mm)
+ * @returns {Float32Array}
+ */
+export function crossingRise(segs) {
+  const n = Math.floor(segs.length / 4);
+  const rise = new Float32Array(n);
+  // A grid of cells, each listing the segments whose bounds touch it: only segments in the same cell are tested.
+  /** @type {Map<number, number[]>} */
+  const grid = new Map();
+  const cellKey = (/** @type {number} */ ix, /** @type {number} */ iy) => (ix + 1e6) * 2e6 + (iy + 1e6);
+  /** @param {number} k */
+  const cellsOf = (k) => {
+    const x0 = Math.floor(Math.min(segs[4 * k], segs[4 * k + 2]) / CROSS_CELL_MM), x1 = Math.floor(Math.max(segs[4 * k], segs[4 * k + 2]) / CROSS_CELL_MM);
+    const y0 = Math.floor(Math.min(segs[4 * k + 1], segs[4 * k + 3]) / CROSS_CELL_MM), y1 = Math.floor(Math.max(segs[4 * k + 1], segs[4 * k + 3]) / CROSS_CELL_MM);
+    return {x0, x1, y0, y1};
+  };
+  for (let k = 0; k < n; k++) {
+    const c = cellsOf(k);
+    for (let ix = c.x0; ix <= c.x1; ix++) for (let iy = c.y0; iy <= c.y1; iy++) {
+      const key = cellKey(ix, iy);
+      let list = grid.get(key);
+      if (!list) grid.set(key, (list = []));
+      list.push(k);
+    }
+  }
+  // seen[j] is the segment whose crossings were last counted with j, so a segment in several shared cells counts once.
+  const seen = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    const c = cellsOf(i);
+    let count = 0;
+    for (let ix = c.x0; ix <= c.x1; ix++) for (let iy = c.y0; iy <= c.y1; iy++) {
+      const list = grid.get(cellKey(ix, iy));
+      if (!list) continue;
+      for (const j of list) {
+        if (j === i || seen[j] === i) continue;
+        seen[j] = i;
+        if (segmentsCross(segs, i, j)) count++;
+      }
+    }
+    rise[i] = Math.min(RISE_MAX_MM, RISE_PER_CROSSING_MM * count);
+  }
+  return rise;
+}
+
 /**
  * The ribbon width of each segment, in millimetres. A plain segment is THREAD_MM wide. A satin segment is at least
  * its stitch spacing times SATIN_OVERLAP, where the spacing is the distance between it and the next satin segment,

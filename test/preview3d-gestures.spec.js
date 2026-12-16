@@ -21,15 +21,15 @@ async function openPreview(page){
 async function camera(canvas){
  return canvas.evaluate(c=>({
   yaw:Number(c.dataset.yaw),tilt:Number(c.dataset.tilt),zoom:Number(c.dataset.zoom),
-  tx:Number(c.dataset.targetX),ty:Number(c.dataset.targetY),distance:Number(c.dataset.distance),
+  tx:Number(c.dataset.targetX),ty:Number(c.dataset.targetY),distance:Number(c.dataset.distance),lens:Number(c.dataset.lens),
  }));
 }
 
 // Where a design point (mm, on the fabric plane) is drawn on the page, in client pixels, for the camera the canvas reports. It
-// follows the view's geometry independently of the gesture code: orbit by yaw, tilt by the pitch, the front view's 34 degree
-// lens at the reported distance, and the canvas's box on the page. Gestures are checked against what this says is on screen.
+// follows the view's geometry independently of the gesture code: orbit by yaw, tilt by the pitch, the lens the view
+// reports at the reported distance, and the canvas's box on the page. Gestures are checked against what this says is on screen.
 function project(cam,box,x,y){
- const f=1/Math.tan(17*Math.PI/180),aspect=box.width/box.height;
+ const f=cam.lens||1/Math.tan(17*Math.PI/180),aspect=box.width/box.height;
  const dx=x-cam.tx,dy=y-cam.ty;
  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),ct=Math.cos(cam.tilt),st=Math.sin(cam.tilt);
  const X=cy*dx-sy*dy,Y=sy*dx+cy*dy;
@@ -234,6 +234,30 @@ test.describe('the point under the finger stays under it',()=>{
   }
  });
 });
+
+// Each pinch step from 11x to the zoom limit keeps the touched point under the fingers within 3 px.
+test('a pinch from 11x to the zoom limit keeps the touched point under the fingers',async({page})=>{
+  test.setTimeout(120000);
+  const canvas=await openPreview(page);const cdp=await touchSession(page);
+  const box=await canvas.boundingBox();
+  let cam=await camera(canvas);
+  const P=offTarget(cam,20,0);
+  let worst=0,steps=0;
+  while(steps<40){
+   cam=await camera(canvas);
+   const limit=Number(await canvas.getAttribute('data-zoom-limit'));
+   if(cam.zoom>=11&&Math.abs(cam.zoom-limit)<0.01)break;
+   const M=project(cam,box,P.x,P.y),fromZoom=cam.zoom;
+   await touch(cdp,'touchStart',[{x:M.x-30,y:M.y},{x:M.x+30,y:M.y}]);
+   for(let i=1;i<=6;i++)await touch(cdp,'touchMove',[{x:M.x-30-8*i,y:M.y},{x:M.x+30+8*i,y:M.y}]);
+   await touch(cdp,'touchEnd',[]);
+   const after=await camera(canvas),inS=project(after,box,P.x,P.y);
+   if(fromZoom>=11)worst=Math.max(worst,Math.hypot(inS.x-M.x,inS.y-M.y));
+   steps++;
+  }
+  expect(cam.zoom,'the pinch reaches 11x').toBeGreaterThanOrEqual(11);
+  expect(worst,'worst drift of the touched point from 11x to the limit (px)').toBeLessThanOrEqual(3);
+ });
 
 test.describe('pointer cancel and Safari gestures',()=>{
  test('a pointer the browser cancels mid-pinch leaves no finger stuck on the canvas',async({page})=>{
