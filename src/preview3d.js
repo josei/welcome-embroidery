@@ -18,7 +18,7 @@ layout(location=6) in vec3 a_ride1;        // 3D point of the sheet under the se
 layout(location=4) in vec2 a_cap;          // 1 where the piece's start / end is a stitch's real end, 0 at a joint
 layout(location=5) in float a_width;       // ribbon width across the piece (mm); a satin stitch is as wide as its spacing
 uniform mat4 u_vp;uniform float u_lift;uniform vec2 u_shadow;
-out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;
+out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;
 void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
   float w=a_width*(u_shadow.x>0.?1.5:1.);
@@ -31,17 +31,19 @@ void main(){
   // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js).
   float dip=max(a_cap.x*needleDip(along),a_cap.y*needleDip(len-along));
   float z=(u_shadow.x>0.?0.:u_lift*a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+pe.z-dip;
+  // Distance in mm from each end of the quad, in units of the shadow's fade length (.84 of its width), so the shadow fades out at both ends.
+  float quadLen=len+2.*w*.42;v_tip=vec2(a_corner.x*quadLen,(1.-a_corner.x)*quadLen)/max(.84*w,1e-4);
   v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_cap=a_cap;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;
 const FRAG=`#version 300 es
 precision highp float;
-in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;
+in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;
 uniform float u_shadowPass;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;
 out vec4 o;
 void main(){
   float s=v_across.x;float edge=1.-smoothstep(.9,1.,abs(s));
-  if(u_shadowPass>.5){o=vec4(0.,0.,0.,.22*edge);return;}
+  if(u_shadowPass>.5){o=vec4(0.,0.,0.,.22*edge*clamp(min(v_tip.x,v_tip.y),0.,1.));return;}
   float h=sqrt(max(1.-s*s,0.));
   vec2 nn=vec2(-v_dir.y,v_dir.x);vec3 N=normalize(vec3(nn*s*.9,h+.15));
   float twist=sin(v_pos*7.5+s*2.2)*.5+.5;N=normalize(N+vec3(v_dir*(twist-.5)*.18,0.));
@@ -634,6 +636,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';if(cloth.hang){const h=cloth.hang();canvas.dataset.drop=h.drop.toFixed(2);canvas.dataset.sag=h.sag.toFixed(2);canvas.dataset.clothCover=clothCover(lastVp).toFixed(3);canvas.dataset.clothClip=clothClipped(lastVp)?'on':'off';}canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
+  // Set while a test reads the thread shadows alone: the fabric and the shadows are drawn, the thread itself is not.
+  let shadowOnly=false;
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h,withThreads=true,withShadows=true){
     gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -648,7 +652,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
       if(withShadows)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
+      if(!shadowOnly)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
   }
   // Each sewn stitch end's dip, as a texture over the hoop (one byte per texel: 0 is flat cloth, 255 the full 0.2 mm dip). Rebuilt when the sewn stitches, the hoop or the cloth's ends change.
   const DIP_RES=1024,DIP_MM=.3,DIP_DEPTH=.2;
@@ -880,6 +884,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
         const lum=j=>.299*on[j]+.587*on[j+1]+.114*on[j+2]-(.299*off[j]+.587*off[j+1]+.114*off[j+2]);if(Math.abs(lum(i))>=3)shown++;}
       drawScene(lastVp,w,h,true);
       return {thread:thread/n,fabric:1-thread/n,weave:fabric?shown/fabric:0,mask};
+    },
+    /** The cloth with only the thread shadows on it (or, with shadows false, the bare cloth), as RGBA pixels, bottom row first. */
+    shadowAlone(shadows=true){
+      if(!lastVp||!canvas)return null;const w=canvas.width,h=canvas.height;shadowOnly=true;try{drawScene(lastVp,w,h,true,shadows);}finally{shadowOnly=false;}
+      const b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);drawScene(lastVp,w,h);return {w,h,pixels:b};
     },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
