@@ -69,7 +69,7 @@ for(const lang of ['en','es']){
  test(`Export at 844x390: the Download button is in view with the other controls (${lang})`,async({page})=>{
   await openEditor(page,LANDSCAPE,lang);
   await page.locator('#export').click();
-  const download=page.locator('#download'),cancel=page.locator('#exportDialog .dialog-actions button').last();
+  const download=page.locator('#download'),cancel=page.locator('#exportDialog .export-foot button').last();
   await expect(download).toBeVisible();
   const d=await box(page,'#download');
   expect(d.t).toBeGreaterThanOrEqual(0);

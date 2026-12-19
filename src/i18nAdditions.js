@@ -167,5 +167,10 @@ export const ES_ADDITIONS={
 // The stitch type menu's refusal for a fill on an open path, shown as a toast.
 'Open paths can only be filled once they are closed.':'Los trazados abiertos solo se pueden rellenar una vez cerrados.',
 'Not compiled yet':'Aún sin compilar',
+// The export dialog's form: its two sections, its labels and its one status line.
+'Machine':'Máquina','Name':'Nombre',
+'Include the sheet':'Incluir la hoja','More formats…':'Más formatos…',
+'{n} stitches (the preview shows {p})':'{n} puntadas (la vista previa muestra {p})',
+'Not yet sewn on a real machine. Exporting does not save the project.':'Aún sin probar en una máquina real. Exportar no guarda el proyecto.',
 };
 

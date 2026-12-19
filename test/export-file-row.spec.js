@@ -1,7 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-// The Export dialog's file-name row at phone and tablet widths: the label sits in the label column, beside the field and centred on
-// it, and the file name under the field is set in the form's body family at its caption size.
+// The Export dialog's name row at phone and tablet widths: the label sits in the label column, beside the field and centred on it.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -34,19 +33,4 @@ for(const lang of ['es','en']) for(const size of SIZES){
   await page.keyboard.press('Escape');
  });
 
- test(`the file-name caption uses the body family, not monospace, at ${size.width}x${size.height} (${lang})`,async({page})=>{
-  await page.setViewportSize({width:size.width,height:size.height});
-  await page.goto(`/?lang=${lang}`);
-  await expect(page.locator('.canvas')).toBeVisible();
-  await page.locator('#export').click();
-  await expect(page.locator('#exportDialog')).toBeVisible();
-  const m=await page.evaluate(()=>{
-   const body=getComputedStyle(document.querySelector('.form-label')).fontFamily;
-   const name=getComputedStyle(document.querySelector('#exportFileName')).fontFamily;
-   return {body,name};
-  });
-  expect(m.name).toBe(m.body);
-  expect(m.name).not.toMatch(/mono/i);
-  await page.keyboard.press('Escape');
- });
 }

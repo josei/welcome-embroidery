@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-// The Export dialog at phone and tablet widths: a 340 px card whose select and file-name field keep the desktop's width, with the
-// desktop's stacked footer; no label wraps.
+// The Export dialog at phone and tablet widths: a 340 px card whose select and file-name field keep the desktop's width, with a
+// footer of one status line and the Download button; no label wraps.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -33,8 +33,8 @@ async function measureDialog(page,width,height,lang){
 for(const lang of ['en','es']) for(const size of [{width:390,height:844},{width:768,height:1024}]){
  test(`Download is the one footer button, full width and 44 px tall, at ${size.width}x${size.height} (${lang})`,async({page})=>{
   const m=await measureDialog(page,size.width,size.height,lang);
-  expect(Math.abs(m.download.x-m.fileStem.x),'same left edge as the fields').toBeLessThan(1);
-  expect(m.download.w,'Download as wide as the fields').toBeCloseTo(m.fileStem.w,0);
+  // The footer is one row: the status line on the left, Download at the right edge of the card's 24 px margin.
+  expect(Math.abs((m.download.x+m.download.w)-(m.dialog.x+m.dialog.w-24)),"Download at the footer's right edge").toBeLessThan(2);
   expect(m.download.h,'Download is a 44 px touch target').toBeGreaterThanOrEqual(44);
  });
 
@@ -43,7 +43,7 @@ for(const lang of ['en','es']) for(const size of [{width:390,height:844},{width:
   await page.goto(`/?lang=${lang}`);
   await page.locator('#export').click();
   await expect(page.locator('#exportDialog')).toBeVisible();
-  await page.locator('#allFormats').check();
+  await page.locator('#format').selectOption('__more_formats__');
   const formats=await page.locator('#format option').evaluateAll(os=>os.map(o=>o.value));
   expect(formats.length).toBeGreaterThan(1);
   for(const format of formats){
@@ -73,5 +73,4 @@ test('the desktop Export dialog is a 460 px card: the controls fill the 412 px c
  // 460 px card, 24 px margins, a 160 px label column and an 8 px gap leave 244 px for every control.
  expect(d.select.w,'select width').toBeCloseTo(244,0);
  expect(d.fileStem.w,'file-name width').toBeCloseTo(244,0);
- expect(d.download.w,'Download width').toBeCloseTo(244,0);
 });

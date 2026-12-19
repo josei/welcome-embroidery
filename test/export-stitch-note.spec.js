@@ -41,7 +41,7 @@ async function expectNote(note, unit, written, preview, previewWord = 'the previ
  await expect(note).toBeVisible();
  await expect.poll(async () => {
   const text = (await note.textContent()) || '';
-  const match = text.match(new RegExp(`JEF: ([\\d.,]+) ${unit} \\(${previewWord} ([\\d.,]+)\\)`));
+  const match = text.match(new RegExp(`([\\d.,]+) ${unit} \\(${previewWord} ([\\d.,]+)\\)`));
   return match ? [match[1].replace(/\D/g, ''), match[2].replace(/\D/g, '')] : null;
  }).toEqual([String(written), String(preview)]);
 }
@@ -56,7 +56,7 @@ async function openExportWithStub(page, lang, offset) {
  await page.locator('#rect').click();
  await page.locator('#export').click();
  await expect(page.locator('#exportDialog')).toBeVisible();
- if (!(await page.locator('#format option[value="jef"]').count())) await page.locator('#allFormats').check();
+ if (!(await page.locator('#format option[value="jef"]').count())) await page.locator('#format').selectOption('__more_formats__');
  await page.locator('#format').selectOption('jef');
 }
 
@@ -100,16 +100,19 @@ for (const layout of LAYOUTS) for (const lang of ['en', 'es']) {
   await page.locator('#rect').click();
   await page.locator('#export').click();
   await expect(page.locator('#exportDialog')).toBeVisible();
-  if (!(await page.locator('#format option[value="jef"]').count())) await page.locator('#allFormats').check();
+  if (!(await page.locator('#format option[value="jef"]').count())) await page.locator('#format').selectOption('__more_formats__');
   await page.locator('#format').selectOption('jef');
   const note = page.locator('#exportStitchNote');
   await expect(note).toBeVisible();
+  // The value is measured, not the row, which keeps the form's minimum height whatever the text.
   const metrics = await note.evaluate(el => {
-   const style = getComputedStyle(el);
+   const value = el.querySelector('.form-control > span') || el;
+   const style = getComputedStyle(value);
    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
-   return {height: el.getBoundingClientRect().height, lineHeight, overflowWide: el.scrollWidth > el.clientWidth + 1};
+   return {height: value.getBoundingClientRect().height, lineHeight, overflowWide: value.scrollWidth > value.clientWidth + 1};
   });
-  expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight * 1.5);
+  // The note is a row of label and value; in the phone's value column the value may take two lines, never more.
+  expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight * 2.5);
   expect(metrics.overflowWide).toBe(false);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(sideways).toBe(false);

@@ -14,8 +14,8 @@ async function footerOf(page,open,dialogSel){
  const dialog=page.locator(`${dialogSel}[open]`);
  await expect(dialog).toHaveCount(1);
  const m=await dialog.evaluate(d=>{
-  const buttons=[...d.querySelectorAll('.dialog-actions button')];
-  const primary=d.querySelector('.dialog-actions .dialog-primary');
+  const buttons=[...d.querySelectorAll('.dialog-actions button, .export-foot button')];
+  const primary=d.querySelector('.dialog-actions .dialog-primary, .export-foot .dialog-primary');
   return {
    primaryW:Math.round(primary.getBoundingClientRect().width),
    buttons:buttons.map(b=>{const cs=getComputedStyle(b);return {h:Math.round(b.getBoundingClientRect().height),radius:cs.borderRadius,font:cs.fontSize};}),

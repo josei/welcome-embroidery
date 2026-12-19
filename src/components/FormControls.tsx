@@ -9,7 +9,7 @@ import {decimalText} from '../decimalText.js';
 // Every row sets its own height, border and radius here, so a panel body needs no size rules of its own.
 
 /** One form row: the label starts at the heading's edge, the control fills the control column, and an action sits beside it. */
-export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
+export function FormRow({label, htmlFor, control, action, note, id, hidden, variant}: {
   label: string;
   htmlFor?: string;
   control: ReactNode;
@@ -18,11 +18,13 @@ export function FormRow({label, htmlFor, control, action, note, id, hidden}: {
   /** The row's own id: app.js shows and hides rows by id, so the converted rows keep theirs. */
   id?: string;
   hidden?: boolean;
+  /** A shared row shape: a switch row puts its control at the row's end, so its label keeps the full width. */
+  variant?: 'switch';
 }) {
   // The control column is always the row's second grid cell. An action lives inside that column, beside the field, so the
   // field shrinks to make room and the action sits at the column's right edge. A row without an action has no placeholder.
   return (
-    <div className="form-row" id={id} hidden={hidden}>
+    <div className={variant === 'switch' ? 'form-row form-row-switch' : 'form-row'} id={id} hidden={hidden}>
       <label className="form-label" htmlFor={htmlFor}>{label}</label>
       {action ? (
         <div className="form-control form-control-action">
@@ -285,6 +287,7 @@ export function FormToggle({id, rowId, hidden, label, checked, onChange, title, 
       hidden={hidden}
       label={label}
       htmlFor={id}
+      variant="switch"
       control={<input id={id} type="checkbox" role="switch" className="form-switch" checked={checked} disabled={disabled} title={title} onChange={e => onChange(e.target.checked)} />}
     />
   );

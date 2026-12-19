@@ -21,7 +21,7 @@ test('landing page Spanish copy carries the sentence', () => {
 
 test('export dialog shows its one-line notice and translates it to Spanish', () => {
   const tsx = read('src/components/EditorOverlays.tsx');
-  assert.ok(tsx.includes(`{"Export does not save your project. Not yet sewn."}`), 'export dialog renders the notice');
-  const i18n = read('src/i18n.js');
-  assert.ok(i18n.includes(`'Export does not save your project. Not yet sewn.':'Exportar no guarda tu proyecto. Aún sin bordar.'`), 'es-ES dialog translation in src/i18n.js');
+  assert.ok(tsx.includes(`{t("Not yet sewn on a real machine. Exporting does not save the project.")}`), 'export footer renders the notice');
+  const additions = read('src/i18nAdditions.js');
+  assert.ok(additions.includes(`'Not yet sewn on a real machine. Exporting does not save the project.':'Aún sin probar en una máquina real. Exportar no guarda el proyecto.'`), 'es-ES footer translation in src/i18nAdditions.js');
 });

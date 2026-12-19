@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 // Every dialog that is built from form rows lays them out as one form: the labels start on one edge, the controls start and
-// end on one edge, each switch ends at the control column's edge, every label names its row's control, and a hint sits
+// end on one edge (a switch row puts its switch at the row's end instead), each switch ends at the control column's edge, every label names its row's control, and a hint sits
 // inside a row. Checked at phone, tablet and desktop sizes in both languages.
 
 const SIZES=[{width:360,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1440,height:900}];
@@ -32,7 +32,8 @@ async function geometry(page,id){
   const rows=[...d.querySelectorAll('.form-row')].filter(visible);
   // Label boxes: a row's label in the label column, including the footer's note, which sits in that column too.
   const labels=rows.flatMap(r=>[...r.children].filter(c=>(c.matches('.form-label')||c.matches('.form-action-note'))&&visible(c)));
-  const controls=rows.flatMap(r=>[...r.children].filter(c=>c.matches('.form-control')&&visible(c)));
+  // A switch row puts its switch at the row's end and its label across the row, so it has no control column to line up.
+  const controls=rows.filter(r=>!r.matches('.form-row-switch')).flatMap(r=>[...r.children].filter(c=>c.matches('.form-control')&&visible(c)));
   const switches=[...d.querySelectorAll('.form-switch')].filter(visible);
   const emptyLabels=rows.filter(r=>{
    const label=r.querySelector(':scope > .form-label');
@@ -46,8 +47,8 @@ async function geometry(page,id){
    labelNames:labels.map(l=>l.textContent.trim()),
    controlLefts:controls.map(c=>box(c).left),
    controlRights:controls.map(c=>box(c).right),
-   switchGaps:switches.map(s=>{const c=s.closest('.form-control');return c?Math.abs(box(s).right-box(c).right):null;}),
-   switchInControl:switches.map(s=>!!s.closest('.form-control')),
+   switchGaps:switches.map(s=>{const c=s.closest('.form-control')||s.closest('.form-row-switch');return c?Math.abs(box(s).right-box(c).right):null;}),
+   switchInControl:switches.map(s=>!!s.closest('.form-control, .form-row-switch')),
    emptyLabels,
    hintsOutside,
   };

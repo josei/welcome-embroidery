@@ -1,7 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-// The footer of Export is one style at every size: the same computed button style, and the same stacked full-width buttons as
-// on desktop. Settings and the keyboard shortcut sheet have no footer: their Close is the × in the heading row. Every dialog's
+// The footer of Export is one style at every size: the same computed button style, and one row of a status line and Download. Settings and the keyboard shortcut sheet have no footer: their Close is the × in the heading row. Every dialog's
 // body keeps a 24 px side margin at every size.
 
 const SIZES=[{width:390,height:844},{width:768,height:1024},{width:1440,height:900}];
@@ -24,7 +23,7 @@ async function footerAt(page,size,dialog){
  const m=await page.evaluate(({sel,body})=>{
   const d=document.querySelector(sel);
   const dr=d.getBoundingClientRect();
-  const buttons=[...d.querySelectorAll('.dialog-actions button')];
+  const buttons=[...d.querySelectorAll('.dialog-actions button, .export-foot button')];
   const last=buttons[buttons.length-1];
   const cs=last?getComputedStyle(last):null;
   const style={};
@@ -33,7 +32,7 @@ async function footerAt(page,size,dialog){
   const bodyLeft=bodyEl.getBoundingClientRect().left-dr.left;
   const stacked=buttons.length<2||buttons[0].getBoundingClientRect().bottom<=buttons[1].getBoundingClientRect().top;
   const widths=buttons.map(b=>Math.round(b.getBoundingClientRect().width));
-  const footer=d.querySelector('.dialog-actions');
+  const footer=d.querySelector('.dialog-actions, .export-foot');
   const footerW=footer?Math.round(footer.getBoundingClientRect().width):0;
   const field=d.querySelector('#exportFileStem');
   const fieldW=field?Math.round(field.getBoundingClientRect().width):0;
@@ -55,15 +54,25 @@ test('the Export footer button style is the same at every size',async({page})=>{
  for(const [key,style] of Object.entries(styles)) expect(style,key).toEqual(reference);
 });
 
-test('the Export footer buttons stack full width at every size, as on desktop',async({page})=>{
- // Desktop keeps Export's 292 px Download button (see styles.css, min-width:1025px), so only phone and tablet widths stack full width.
+test('the Export footer is one row at every size: the status line beside Download, Download at the right edge',async({page})=>{
  for(const size of SIZES) {
-  if(size.width>1024) continue;
-  const m=await footerAt(page,size,FOOTER_DIALOG);
-  expect(m.stacked,`${FOOTER_DIALOG.name} at ${size.width}`).toBe(true);
-  // Download fills the form's control column, the same width as the file-name field above it.
-  expect(m.widths[m.widths.length-1],`${FOOTER_DIALOG.name} at ${size.width} full width`).toBeCloseTo(m.fieldW,0);
-  expect(m.height,`${FOOTER_DIALOG.name} at ${size.width} touch height`).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({width:size.width,height:size.height});
+  await page.goto('/?lang=en');
+  await expect(page.locator('.canvas')).toBeVisible();
+  await page.locator('#export').click();
+  await expect(page.locator('#exportDialog[open]')).toHaveCount(1);
+  const m=await page.evaluate(()=>{
+   const foot=document.querySelector('#exportDialog .export-foot');
+   const status=foot.querySelector('.export-status').getBoundingClientRect();
+   const download=document.querySelector('#download').getBoundingClientRect();
+   const f=foot.getBoundingClientRect();
+   return {rowCentres:Math.abs((status.top+status.bottom)/2-(download.top+download.bottom)/2),
+    rightGap:Math.abs(f.right-download.right),height:download.height};
+  });
+  expect(m.rowCentres,`Export footer row at ${size.width}`).toBeLessThan(8);
+  expect(m.rightGap,`Download at the right edge at ${size.width}`).toBeLessThan(2);
+  expect(m.height,`Download touch height at ${size.width}`).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Escape');
  }
 });
 

@@ -37,7 +37,7 @@ test('checkboxes draw a 24px box at 1280 and 1024 px wide',async({page})=>{
   for(let i=0;i<n;i++){const b=await boxes.nth(i).boundingBox();const id=await boxes.nth(i).evaluate(e=>e.id||e.parentElement?.textContent?.trim().slice(0,40));expect(b.width,`${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`${id} ${width} height`).toBeGreaterThanOrEqual(24);}
  // The five named boxes: export dialog and Document stitch settings
   await page.locator('#export').click();
-  for(const id of ['allFormats','withWorksheet']){const b=await page.locator(`#${id}`).boundingBox();expect(b.width,`#${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`#${id} ${width} height`).toBeGreaterThanOrEqual(24);}
+  for(const id of ['withWorksheet']){const b=await page.locator(`#${id}`).boundingBox();expect(b.width,`#${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`#${id} ${width} height`).toBeGreaterThanOrEqual(24);}
   await page.keyboard.press('Escape');
   await page.locator('#secDoc summary').click();
   for(const id of ['ties','trims','underlayType']){const b=await page.locator(`#${id}`).boundingBox();expect(b.width,`#${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`#${id} ${width} height`).toBeGreaterThanOrEqual(24);}

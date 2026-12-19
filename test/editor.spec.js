@@ -8,8 +8,7 @@ import {withPesMetadata} from './pes-with-metadata.js';
 async function openPerNameExport(page, format) {
  await page.locator('#export').click();
  await expect(page.locator('#exportDialog')).toBeVisible();
- await page.locator('#allFormats').check();
- await page.locator('#format').selectOption(format);
+ await pickFormat(page,format);
  await page.locator('#perName').check();
 }
 import {initialDocument,importStitchLayer,applyOperations,compile,geometry} from '../src/engine.js';
@@ -19,7 +18,7 @@ import {startServer} from './server-process.js';
 // New over a design with unsaved objects opens the in-app discard dialog. Scenarios that start over discard it; the tests that
 // check the dialog itself click #new directly.
 const EXPORT_FORMAT_COUNT=17;
-const pickFormat=async(page,fmt)=>{if(!(await page.locator(`#format option[value="${fmt}"]`).count()))await page.locator('#allFormats').check();await page.locator('#format').selectOption(fmt);};
+const pickFormat=async(page,fmt)=>{if(!(await page.locator(`#format option[value="${fmt}"]`).count()))await page.locator('#format').selectOption('__more_formats__');await page.locator('#format').selectOption(fmt);};
 // The stitch type and fill pattern are buttons that open a grid of tiles: this opens the grid and picks one tile.
 const pickTile=async(page,choice,value,{force=false}={})=>{await page.locator(choice).click();await page.locator(`.form-choice-pop [data-value="${value}"]`).click({force});};
 // A fold that is closed by default: opened for a test that reads the rows inside it.
@@ -344,20 +343,19 @@ test('export dialog offers the chosen machine\'s formats first',async({page})=>{
  // Not sure is the default: DST, plus the print and vector outputs.
  await expect(page.locator('#machine')).toHaveValue('unsure');
  await expect(page.locator('#format')).toHaveValue('dst');
- expect(await formats()).toEqual(['dst','svg','print','applique-print','dxf']);
+ expect(await formats()).toEqual(['dst','svg','print','applique-print','dxf','__more_formats__']);
  // Choosing a brand offers its formats and selects its usual one.
  await page.locator('#machine').selectOption('brother');
  await expect(page.locator('#format')).toHaveValue('pes6');
- expect(await formats()).toEqual(['pec','pes','pes6','svg','print','applique-print','dxf']);
+ expect(await formats()).toEqual(['pec','pes','pes6','svg','print','applique-print','dxf','__more_formats__']);
  await page.locator('#machine').selectOption('janome');
  await expect(page.locator('#format')).toHaveValue('jef');
- expect(await formats()).toEqual(['jef','sew','svg','print','applique-print','dxf']);
+ expect(await formats()).toEqual(['jef','sew','svg','print','applique-print','dxf','__more_formats__']);
  // Advanced users can still reach every format.
- await page.locator('#allFormats').check();
+ await page.locator('#format').selectOption('__more_formats__');
  expect((await formats()).length).toBe(EXPORT_FORMAT_COUNT);
  await expect(page.locator('#format option[value="col"]')).toHaveCount(1);
- await page.locator('#allFormats').uncheck();
- expect(errors).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test('DST can be exported from the dialog',async({page})=>{
@@ -3022,7 +3020,8 @@ test('the export file name is editable in the export dialog and is used for the 
  await expect(page.locator('#exportFileStem')).toHaveAttribute('placeholder','Bloom');
  await pickFormat(page,'jef');
  await page.locator('#exportFileStem').fill('Dad birthday');
- await expect(page.locator('#exportFileName')).toHaveText('Dad birthday.jef');
+ await expect(page.locator('#exportFileStem')).toHaveValue('Dad birthday');
+ await expect(page.locator('#exportDialog .form-suffix')).toHaveText('.jef');
  const download=page.waitForEvent('download');await page.locator('#download').click();
  expect((await download).suggestedFilename()).toBe('Dad birthday.jef');
  expect(errors).toEqual([]);
@@ -3038,14 +3037,14 @@ test('export is labelled as a machine file, shows its file name, says it does no
  expect(await page.locator('#importMachine use').getAttribute('href')).not.toBe(await page.locator('#save use').getAttribute('href'));
  await page.locator('#export').click();
  await expect(page.locator('#exportDialog h2')).toHaveText('Export');
- await expect(page.locator('#exportDialog label[for="format"]')).toHaveText('File format');
- await expect(page.locator('#exportDialog .form-row .form-caption')).toHaveCount(1);
- await expect(page.locator('#exportDialog .dialog-actions button#download')).toHaveText('Download DST file');
+ await expect(page.locator('#exportDialog label[for="format"]')).toHaveText('Format');
+ await expect(page.locator('#exportDialog .form-row .form-caption')).toHaveCount(0);
+ await expect(page.locator('#exportDialog .export-foot #download')).toHaveText('Download DST file');
  await pickFormat(page,'vp3');
  await expect(page.locator('#exportDialog h2')).toHaveText('Export');
  await expect(page.locator('#download')).toHaveText('Download VP3 file');
- await expect(page.locator('#exportFileName')).toHaveText(/\.vp3$/);
- await expect(page.locator('#exportDialog .form-action-note')).toHaveText('Export does not save your project. Not yet sewn.');
+ await expect(page.locator('#exportDialog .form-suffix')).toHaveText('.vp3');
+ await expect(page.locator('#exportDialog .export-status')).toHaveText('Not yet sewn on a real machine. Exporting does not save the project.');
  expect(errors).toEqual([]);
 });
 
@@ -3056,9 +3055,9 @@ test('export has one name: the header button and dialog heading read Export, and
  await page.locator('#export').click();
  await expect(page.locator('#exportDialog')).toBeVisible();
  await expect(page.locator('#exportDialog h2')).toHaveAccessibleName('Export');
- const format=page.getByRole('combobox',{name:'File format'});
+ const format=page.locator('#format');
  await expect(format).toHaveValue('dst');
- await page.locator('#allFormats').check();
+ await page.locator('#format').selectOption('__more_formats__');
  await format.selectOption('vp3');
  await expect(format).toHaveValue('vp3');
  await expect(page.locator('#exportDialog h2')).toHaveAccessibleName('Export');
@@ -4045,7 +4044,7 @@ test('export dialog groups machine formats apart from print and vector outputs',
  await expect(groups).toHaveCount(2);
  await expect(groups.nth(0)).toHaveAttribute('label','Machine embroidery formats');
  await expect(groups.nth(1)).toHaveAttribute('label','Print and vector');
- await page.locator('#allFormats').check();
+ await page.locator('#format').selectOption('__more_formats__');
  await expect(groups.nth(0).locator('option')).toHaveCount(13);
  await expect(groups.nth(1).locator('option')).toHaveText(['SVG · vector design (Inkscape)','Print template · 1:1 SVG (placement sheet)','Appliqué templates · 1:1 SVG','DXF · paths (CAD)']);
 });
@@ -4346,7 +4345,7 @@ test('export clicked right after committing lettering waits for the pending comp
 test('lettering placed by a canvas click starts with its placeholder selected, so typing WE gives WE, not TextWE',async({page})=>{page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await newDesign(page);await page.locator('#letter').click();const a=await page.locator('#art').boundingBox();await page.mouse.click(a.x+a.width/2,a.y+a.height/2);await expect(page.locator('#canvasText')).toBeFocused();await expect(page.locator('#canvasText')).toHaveValue('Text');await expect.poll(()=>page.locator('#canvasText').evaluate(t=>[t.selectionStart,t.selectionEnd])).toEqual([0,4]);await page.keyboard.type('WE');await expect(page.locator('#canvasText')).toHaveValue('WE');await page.keyboard.press('Enter');await expect(page.locator('#canvasText')).toHaveCount(0);await expect(page.locator('.object-row').first()).toContainText('Text "WE"');await expect(page.locator('.object-row').first()).not.toContainText('TextWE');expect(errors).toEqual([]);});
 test('lettering typed over the placeholder lands at the same X in Spanish as in English',async({browser})=>{const xs={};for(const lang of ['en','es']){const context=await browser.newContext();const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());await page.goto(`/?lang=${lang}`);await newDesign(page);await page.locator('#letter').click();const a=await page.locator('#art').boundingBox();await page.mouse.click(a.x+a.width/2,a.y+a.height/2);await expect(page.locator('#canvasText')).toBeFocused();await page.keyboard.type('WE');await page.keyboard.press('Enter');await expect(page.locator('#canvasText')).toHaveCount(0);await expect(page.locator('.object-row').first()).toContainText('WE');xs[lang]=Number((await page.locator('#posX').inputValue()).replace(',','.'));expect(errors).toEqual([]);await context.close();}expect(Math.abs(xs.es-xs.en)).toBeLessThan(0.1);});
 test('a lettering box placed then left blank or cancelled leaves no stray Text object',async({page})=>{page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await newDesign(page);const before=await page.locator('.object-row').count();await page.locator('#letter').click();await expect.poll(()=>page.locator('#canvasText').evaluate(t=>[t.selectionStart,t.selectionEnd])).toEqual([0,4]);await page.keyboard.press('Backspace');await page.keyboard.press('Enter');await expect(page.locator('#canvasText')).toHaveCount(0);await expect(page.locator('.object-row')).toHaveCount(before);await page.locator('#letter').click();await page.keyboard.press('Escape');await expect(page.locator('#canvasText')).toHaveCount(0);await expect(page.locator('.object-row')).toHaveCount(before);expect(errors).toEqual([]);});
-test('export dialog Tab order follows the layout: Close first, then Your machine before File format, the file-name options before the sewing sheet, Download last, Shift+Tab reverses',async({page})=>{page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));const name=()=>page.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('aria-label')||a.textContent.trim()||a.tagName;});for(const width of [1280,1024]){await page.setViewportSize({width,height:800});await page.goto('/');await page.locator('#export').click();await expect(page.locator('#exportDialog')).toBeVisible();const forward=[await name()];for(let i=0;i<9;i++){await page.keyboard.press('Tab');forward.push(await name());}expect(forward.slice(0,9),`${width}px forward`).toEqual(['Close','machine','format','allFormats','exportFileStem','perName','perHoop','withWorksheet','download']);expect(forward[9],`${width}px wraps to first stop`).toBe('Close');const back=[];for(let i=0;i<2;i++){await page.keyboard.press('Shift+Tab');back.push(await name());}expect(back,`${width}px reverse`).toEqual(['download','withWorksheet']);await page.keyboard.press('Escape');}expect(errors).toEqual([]);});
+test('export dialog Tab order follows the layout: Close first, then Machine before Format, the file-name options before the sewing sheet, Download last, Shift+Tab reverses',async({page})=>{page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));const name=()=>page.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('aria-label')||a.textContent.trim()||a.tagName;});for(const width of [1280,1024]){await page.setViewportSize({width,height:800});await page.goto('/');await page.locator('#export').click();await expect(page.locator('#exportDialog')).toBeVisible();const forward=[await name()];for(let i=0;i<8;i++){await page.keyboard.press('Tab');forward.push(await name());}expect(forward.slice(0,8),`${width}px forward`).toEqual(['Close','machine','format','exportFileStem','perName','perHoop','withWorksheet','download']);expect(forward[8],`${width}px wraps to first stop`).toBe('Close');const back=[];for(let i=0;i<2;i++){await page.keyboard.press('Shift+Tab');back.push(await name());}expect(back,`${width}px reverse`).toEqual(['download','withWorksheet']);await page.keyboard.press('Escape');}expect(errors).toEqual([]);});
 
 test('imported PES status count follows the export format picked in the dialog, without an edit',async({page})=>{
  page.on('dialog',d=>d.accept());const [[,bytes]]=[...readMachineFixtures(/random1-ew\.pes$/i)];

@@ -1043,13 +1043,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 @media (max-width:1100px){
 #exportDialog{width:340px;max-width:calc(100vw - 24px)}
 #exportDialog select,#exportDialog input:not([type=checkbox]){min-height:44px}
-/* On a short window (a landscape phone at 390 px) the Export card is taller than the screen. The fields scroll inside it and the
-   Download button stays pinned at the foot, so the main action is always in view. The sides keep the desktop's 24 px margin. */
-@media (max-height:500px){
-#exportDialog{box-sizing:border-box;max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
-#exportDialog form{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:28px 24px 0}
-#exportDialog .dialog-actions{position:sticky;bottom:0;z-index:1;margin:0 -24px;padding:12px 24px 28px;background:#fff}
-}
 }
 
 /* Phone and tablet: the font picker is a sheet with the Properties sheet's box (set from the sheet in fontui.js), so its own
@@ -1668,6 +1661,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Phone and tablet form switches: a 44 by 26 track at the control column's right edge, the knob at the left when off and the right when on. */
 
 .form-row>.form-control:has(>.form-switch){flex-direction:row;justify-content:flex-end}
+/* A switch row is one line: the label takes all the room left of the switch, so a long label never wraps in the narrow control column. */
+.form-row.form-row-switch{grid-template-columns:minmax(0,1fr) auto}
 /* A slider stays inside its control column on the desktop panel, whatever the panel's width. */
 .layout>#inspector .form-control>input[type=range]{min-width:0;max-width:100%;width:100%;margin:0;box-sizing:border-box}
 :is(.layout>#inspector,dialog) .form-switch{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;margin:0;padding:0;flex:none;border:1px solid var(--field-line);border-radius:13px;background:#f6f7f5;cursor:pointer;transition:background .15s}
@@ -1781,22 +1776,32 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* The three form dialogs share one layout: a narrower label column so a select's value fits, form-field controls at the
    full column width, and one primary button in the footer. */
-#exportDialog,#traceDialog,#saveAsDialog{--label-share:42%;--form-control-w:54%}
+#traceDialog,#saveAsDialog{--label-share:42%;--form-control-w:54%}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
-#exportDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
+#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
 /* The Save As footer is a form row with an empty label column, so its button sits in the control column with the fields. */
 #saveAsDialog .dialog-actions.form-row{display:flex;flex-wrap:wrap;gap:4px 8px}
 #saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
-#exportDialog .dialog-actions button,#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
-/* The Export footer's note: a caption in the label column, level with the Download button. It is a note, not a field's label. */
-#exportDialog .form-row>.form-action-note{min-width:0;font-size:var(--fs-caption);color:var(--mute-text)}
+#traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
 /* Desktop Export is the same form in a 460 px card: a 160 px label column, and every control fills the rest of the content width.
    The action note sits in the same column as the labels. */
 @media (min-width:1025px){
  #exportDialog{width:460px}
  #exportDialog .form-row{grid-template-columns:160px minmax(0,1fr)}
 }
+/* Export is one form: the header and footer stay in view, and only the body between them scrolls. The card is never taller
+   than the screen, so on a short window (a landscape phone) the Download button and its status line are always in view. */
+#exportDialog{box-sizing:border-box;max-height:calc(100dvh - 24px);padding:0;overflow:hidden}
+#exportDialog form{display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100dvh - 24px);padding:0 24px}
+#exportDialog .dialog-head{flex:none;padding:24px 0 12px}
+#exportDialog .export-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* The status line sits beside the button while both fit. When the text is too long for that, it takes a row of its own and the
+   button drops to the row below, kept at the right edge, rather than squeezing the text into a tall narrow column. */
+#exportDialog .export-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0 24px;border-top:1px solid var(--line,#e2e6e3)}
+#exportDialog .export-status{flex:1 1 12em;min-width:0;margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
+#exportDialog .export-status.export-error{color:#9b2c1f}
+#exportDialog #download{flex:none;min-height:44px;margin-left:auto}
 /* The discard dialog's pair: Descartar is a red outline, Guardar the primary fill. Both are form commands, so height, radius and type are the form's. */
 #discardDialog #discardDiscard{color:#b42318;border-color:#b42318}
 #discardDialog #discardSave{background:var(--primary-fill);color:#fff;border-color:var(--primary-fill)}

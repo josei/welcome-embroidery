@@ -39,7 +39,8 @@ async function measure(page,id){
   const nativeChecks=[...d.querySelectorAll('input[type=checkbox]')].filter(el=>visible(el)&&!el.classList.contains('form-switch')).length;
   const labels=[...d.querySelectorAll('button')].filter(visible).map(b=>(b.textContent||'').trim());
   const values=[...d.querySelectorAll('input[type=text],input:not([type])')].filter(visible).map(i=>i.value);
-  const paragraphs=[...d.querySelectorAll('p')].filter(visible).map(p=>{const cs=getComputedStyle(p);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return {text:p.textContent.trim(),lines:Math.round(p.getBoundingClientRect().height/lh)};});
+  // The Export footer's status line is a sentence beside the button, so it may wrap; it is not a help paragraph.
+  const paragraphs=[...d.querySelectorAll('p')].filter(p=>visible(p)&&p.id!=='exportStatus').map(p=>{const cs=getComputedStyle(p);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return {text:p.textContent.trim(),lines:Math.round(p.getBoundingClientRect().height/lh)};});
   // Clipped text: a select's selected value wider than its box, or a text run that overflows its own box with an ellipsis.
   const ctx=document.createElement('canvas').getContext('2d');
   const clipped=[];
