@@ -18,6 +18,7 @@ layout(location=6) in vec3 a_ride1;        // 3D point of the sheet under the se
 layout(location=4) in vec2 a_cap;          // 1 where the piece's start / end is a stitch's real end, 0 at a joint
 layout(location=5) in float a_width;       // ribbon width across the piece (mm); a satin stitch is as wide as its spacing
 layout(location=7) in float a_groove;      // how far the piece starts along its segment (mm), so the twist runs on across joints
+layout(location=8) in float a_seq;         // the piece's sewing index: its segment's place in the order the machine sews them
 uniform mat4 u_vp;uniform vec2 u_shadow;uniform float u_joint;
 out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;
 void main(){
@@ -278,6 +279,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** @type {any} */ let grooveBuf=null;
   /** @type {Float32Array|null} */ let lastGrooves=null;
   /** @type {Float32Array|null} */ let lastWidths=null;
+  /** @type {any} */ let seqBuf=null;
+  /** @type {Float32Array|null} */ let lastSeqs=null;
   /** Cloth height under each segment's two ends, rebuilt whenever the cloth moves. */
   /** @type {Float32Array} */
   let rideVals=new Float32Array(0);
@@ -316,7 +319,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
     fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
     const quad=new Float32Array([0,-1,1,-1,0,1,1,1]);
-    quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();widthBuf=gl.createBuffer();grooveBuf=gl.createBuffer();fabBuf=gl.createBuffer();dipTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fabIdx=gl.createBuffer();
+    quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();widthBuf=gl.createBuffer();grooveBuf=gl.createBuffer();seqBuf=gl.createBuffer();fabBuf=gl.createBuffer();dipTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fabIdx=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
     vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -328,6 +331,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     gl.bindBuffer(gl.ARRAY_BUFFER,capBuf);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(4,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,widthBuf);gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,1,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(5,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,grooveBuf);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(7,1);
+    gl.bindBuffer(gl.ARRAY_BUFFER,seqBuf);gl.enableVertexAttribArray(8);gl.vertexAttribPointer(8,1,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(8,1);
     // Each fabric vertex is x, y, z, then its normal's x, y, z: six floats, 24 bytes.
     fabVao=gl.createVertexArray();gl.bindVertexArray(fabVao);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
       gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
@@ -358,6 +362,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function uploadGrooves(){
     if(!lastGrooves)return;
     gl.bindBuffer(gl.ARRAY_BUFFER,grooveBuf);gl.bufferData(gl.ARRAY_BUFFER,lastGrooves,gl.STATIC_DRAW);
+  }
+  function uploadSeqs(){
+    if(!lastSeqs)return;
+    gl.bindBuffer(gl.ARRAY_BUFFER,seqBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSeqs,gl.STATIC_DRAW);
   }
   function uploadCaps(){
     if(!lastCaps)return;
@@ -743,7 +751,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   canvas.addEventListener('webglcontextlost',(/** @type {any} */ e)=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;hideLoupe();});
   canvas.addEventListener('webglcontextrestored',()=>{
     lost=false;initGl();dipKey='';pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
-    if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadGrooves();uploadRide();}
+    if(lastSegs){gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadGrooves();uploadSeqs();uploadRide();}
     schedule();
   });
   // Every pointer pressed on the canvas, by id, with its latest client position. One pointer orbits (or pans, with the right
@@ -860,12 +868,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       }
       design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       // Split every segment now that its ribbon width is known, then map each stitch's first segment to its first piece.
-      const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),pieceStart=[0],pieceWidths=/** @type {number[]} */ ([]),pieceGrooves=/** @type {number[]} */ ([]);
+      const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),pieceStart=[0],pieceWidths=/** @type {number[]} */ ([]),pieceGrooves=/** @type {number[]} */ ([]),pieceSeqs=/** @type {number[]} */ ([]);
       // Each thread rises over the threads it crosses. The rise is written where the sequence was, and the shader reads it as the piece's height.
       const rises=crossingRise(segs.filter((_,k)=>k%8<4));for(let k=0;k<rises.length;k++)segs[k*8+7]=rises[k];
       riseTopMm=rises.reduce((m,r)=>Math.max(m,r),0);
-      for(let k=0;k<segs.length/8;k++){const o=k*8;splitSegment(pieces,caps,segs[o],segs[o+1],segs[o+2],segs[o+3],segs[o+4],segs[o+5],segs[o+6],segs[o+7],widths[k],pieceWidths,pieceGrooves);
-        pieceStart.push(pieces.length/8);}
+      for(let k=0;k<segs.length/8;k++){const o=k*8,first=pieces.length/8;splitSegment(pieces,caps,segs[o],segs[o+1],segs[o+2],segs[o+3],segs[o+4],segs[o+5],segs[o+6],segs[o+7],widths[k],pieceWidths,pieceGrooves);
+        for(let p=first;p<pieces.length/8;p++)pieceSeqs.push(k);pieceStart.push(pieces.length/8);}
       widestRibbonMm=widths.reduce((m,w)=>Math.max(m,w),THREAD_MM);
       segEnd=segEnd.map(k=>pieceStart[k]);segEnd.push(pieces.length/8);count=pieces.length/8;
       // Every real stitch end, and each stitch's start, is where the cloth dips.
@@ -888,7 +896,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       threadSegs=segs;cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
-        lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadGrooves();uploadRide();schedule();
+        lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastSeqs=new Float32Array(pieceSeqs);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,lastSegs,gl.STATIC_DRAW);uploadCaps();uploadWidths();uploadGrooves();uploadSeqs();uploadRide();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
