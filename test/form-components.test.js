@@ -61,10 +61,9 @@ test('a text box sits in the form row, its label in the label column and the fie
   assert.match(html, /<div class="form-control"><input id="docName" type="text" class="form-field" value="Hoop"/);
 });
 
-test('a section names its unit once, in a caption before its rows', () => {
-  const html = render(createElement(components.FormSection, {caption: 'Size in mm'}, createElement('div', null, 'row')));
-  assert.equal((html.match(/class="form-caption"/g) ?? []).length, 1);
-  assert.match(html, /^<div class="form-section"><p class="form-caption">Size in mm<\/p><div>row<\/div><\/div>$/);
+test('a group names its block in a sentence-case title before its rows', () => {
+  const html = render(createElement(components.FormGroup, {title: 'Size'}, createElement('div', null, 'row')));
+  assert.match(html, /^<div class="form-group-block"><p class="form-group-title">Size<\/p><div>row<\/div><\/div>$/);
 });
 
 test('a fact list pairs each name with its value and shows the tick only where asked', () => {

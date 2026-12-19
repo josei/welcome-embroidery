@@ -1,6 +1,6 @@
 import {stitchRowsState} from '../stitchRowsState.js';
 import {useState, useSyncExternalStore} from 'react';
-import {FormButton, FormSection, FormSelect} from './FormControls';
+import {FormButton, FormGroup, FormSection, FormSelect} from './FormControls';
 import {Fold} from './Fold';
 import {t} from '../i18n.js';
 // The thread plan panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
@@ -11,9 +11,11 @@ export function ThreadPlan() {
  // format and its two commands follow them.
  return (
   <Fold id="secPlan" className="sec-fold" summary="Thread plan">
-   <FormSection caption="Change everywhere">
-    <p id="planEmpty" className="sel-hint" hidden={rows.planEmpty} title="Compile the design to see the thread colors in sewing order.">Compile first</p>
+   <FormSection>
+    <FormGroup title="Change everywhere" hidden={!rows.planEmpty}>
     <div id="planList" className="plan-list" title={t('Tap a thread to change it everywhere')}></div>
+    </FormGroup>
+    <p id="planEmpty" className="sel-hint" hidden={rows.planEmpty} title="Compile the design to see the thread colors in sewing order.">Compile first</p>
    </FormSection>
    <div className="form-group">
     <FormSelect id="worksheetFormat" label="Worksheet format" ariaLabel="Worksheet format" value={worksheetFormat} onChange={setWorksheetFormat}><option value="text">Text (.txt)</option><option value="svg">{"SVG (printable)"}</option></FormSelect>

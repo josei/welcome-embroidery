@@ -101,6 +101,15 @@ export default {
       await page.locator('#underlayType').first().scrollIntoViewIfNeeded();
     }},
     {name: 'close-long-underlay', run: page => closePanel(page, '#inspector')},
+    // The colour gradient fold, opened, with a blend thread picked: the colour rows appear under it, as they do for a user.
+    {name: 'choose-blend-thread', run: async page => {
+      await openPanel(page, 'properties');
+      await openFold(page, '#blendRow');
+      await page.locator('#blendThread').selectOption({index: 1});
+      await page.locator('#blendPaletteRow').waitFor();
+      await page.locator('#blendPaletteRow').scrollIntoViewIfNeeded();
+    }},
+    {name: 'close-blend-thread', run: page => closePanel(page, '#inspector')},
     // The stem is a satin column, so its Stitch section has the switches and choices: the walk goes to the section's end.
     {name: 'stitch-section-end', run: async page => {
       await openPanel(page, 'layers');

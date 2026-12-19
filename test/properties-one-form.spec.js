@@ -158,6 +158,61 @@ function audit({desktop,spanish}){
   if(!HEADING.test(text))findings.push(`heading "${text}" is not capitals with an optional unit`);
  }
 
+ // Three levels and no more. A section heading is the only uppercase text in the panel: any other capitals are a finding.
+ for(const el of inspector.querySelectorAll('*')){
+  if(el.closest('.section-heading')||el.children.length||!visible(el))continue;
+  const text=el.textContent.trim();
+  if(/[A-ZÁÉÍÓÚÑ]{2}/.test(text)&&text===text.toLocaleUpperCase()&&!/^[\d\s·.,%°#×-]+$/.test(text))findings.push(`"${text.slice(0,40)}" is uppercase but not a section heading`);
+ }
+
+ // A group title is followed by at least two commands or facts, never by a single row.
+ for(const title of inspector.querySelectorAll('.form-group-title')){
+  if(!visible(title))continue;
+  let count=0;
+  for(let next=title.nextElementSibling;next;next=next.nextElementSibling){
+   if(next.hidden||!visible(next))continue;
+   if(next.matches('.form-row, .form-commands, .form-command, .form-facts, .plan-list, .form-group, .form-button-pair'))count++;
+  }
+  if(count<2)findings.push(`group "${title.textContent.trim()}" is followed by ${count} row(s), not two`);
+ }
+
+ // Text fields are one line at the form height, unless the text has a line break. No field has a resize grip.
+ const formH=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--form-h'));
+ for(const area of inspector.querySelectorAll('textarea')){
+  if(!visible(area))continue;
+  if(getComputedStyle(area).resize!=='none')findings.push(`"${describe(area)}" has a resize grip (${getComputedStyle(area).resize})`);
+  if(!area.value.includes('\n')&&Math.abs(area.getBoundingClientRect().height-formH)>1)findings.push(`"${describe(area)}" is ${Math.round(area.getBoundingClientRect().height)} px, not the ${formH} px form height`);
+ }
+
+ // A fold is the last block of its section: no row of the same section follows it outside the fold.
+ for(const fold of inspector.querySelectorAll('details')){
+  if(!visible(fold))continue;
+  // A fold inside a section must be the section's last block: no row that sits outside any fold follows it.
+  const section=fold.closest('section');
+  if(!section)continue;
+  for(const row of section.querySelectorAll('.form-row')){
+   // A row inside any fold belongs to that fold, so only rows that sit directly in the section count.
+   if(row.closest('details')||!visible(row))continue;
+   if(fold.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING)findings.push(`"${row.querySelector(':scope > .form-label')?.textContent.trim()}" follows the fold "${fold.querySelector('summary')?.textContent.trim()}"`);
+  }
+ }
+
+ // A row that depends on a choice is hidden while the choice is "None": no visible row waits under an empty choice.
+ for(const row of inspector.querySelectorAll('[data-depends-on]')){
+  if(!visible(row))continue;
+  const source=document.getElementById(row.dataset.dependsOn);
+  if(!source)continue;
+  const value=source.value;
+  const option=source.options?.[source.selectedIndex]?.text.trim();
+  if(!value||option==='None'||option==='Ninguna')findings.push(`"${row.id||describe(row)}" shows under the empty choice "${row.dataset.dependsOn}"`);
+ }
+
+ // A number placeholder is written in the UI language's separator: "1,2" in Spanish, never "1.2".
+ if(spanish)for(const el of inspector.querySelectorAll('[placeholder]')){
+  if(!visible(el))continue;
+  if(/\d\.\d/.test(el.placeholder))findings.push(`placeholder "${el.placeholder}" uses a point, not a comma`);
+ }
+
  // Nothing scrolls sideways, in the panel or the page.
  if(inspector.scrollWidth>inspector.clientWidth+1)findings.push(`Properties scrolls sideways (${inspector.scrollWidth} > ${inspector.clientWidth})`);
  if(document.documentElement.scrollWidth>window.innerWidth+1)findings.push(`the page scrolls sideways (${document.documentElement.scrollWidth} > ${window.innerWidth})`);
@@ -191,3 +246,60 @@ for(const [lang,query] of LANGS){
   expect(errors).toEqual([]);
  });
 }
+
+// A touch tap leaves no hover behind. Hover is gated to pointer devices, so a control that was tapped and then shown again
+// is drawn the way it was at rest.
+test.describe('touch taps leave no sticky hover',()=>{
+ test.use({hasTouch:true});
+ test('a tapped form control is drawn at rest once the sheet is shown again',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.setViewportSize({width:390,height:844});
+  await loadCase(page,'/?lang=es','leaf');
+  await openProperties(page,390,844);
+  await page.locator('#inspector details').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
+  // Controls that open a popup or toggle a pressed state change on purpose, so only plain controls are tapped.
+  const targets=page.locator('#inspector button.form-command:not([aria-haspopup]):not([aria-pressed]), #inspector .form-choice-button:not([aria-haspopup]):not([aria-pressed]), #inspector .thread-btn:not([aria-pressed])');
+  const count=Math.min(await targets.count(),4);
+  expect(count,'the Properties form has plain controls to tap').toBeGreaterThan(0);
+  const background=loc=>loc.evaluate(el=>getComputedStyle(el).backgroundColor);
+  const findings=[];
+  let compared=0;
+  for(let i=0;i<count;i++){
+   await openProperties(page,390,844);
+   const target=targets.nth(i);
+   if(!(await target.isVisible()))continue;
+   const name=(await target.textContent()).trim()||(await target.getAttribute('aria-label'))||`control ${i}`;
+   const rest=await background(target);
+   await target.tap();
+   await page.keyboard.press('Escape');
+   await clearDialogs(page);
+   const close=page.locator('#inspector [data-close-control]');
+   if(await close.isVisible())await close.tap();
+   await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
+   await openProperties(page,390,844);
+   const after=await background(target);
+   compared++;
+   if(after!==rest)findings.push(`"${name}" is drawn ${after} after a tap, not its rest ${rest}`);
+  }
+  expect(compared,'tapped controls that were checked after their tap').toBeGreaterThan(0);
+  expect(findings,'sticky hover after touch taps').toEqual([]);
+  expect(errors).toEqual([]);
+ });
+});
+
+// The colour rows under a blend thread are the dependent rows the form audit checks: they are hidden while the thread is
+// "None" and shown once a thread is chosen, so the audit has something to look at.
+test('the colour rows show under a chosen blend thread and are hidden under None',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.setViewportSize({width:1440,height:900});
+ await loadCase(page,'/','leaf');
+ await page.locator('#inspector details').evaluateAll(els=>els.forEach(el=>{el.open=true;}));
+ const rows=page.locator('#blendPaletteRow[data-depends-on="blendThread"]');
+ await expect(rows).toHaveCount(1);
+ await expect(rows).toBeHidden();
+ const thread=page.locator('#blendThread');
+ const value=await thread.locator('option').nth(1).getAttribute('value');
+ await thread.selectOption(value);
+ await expect(rows).toBeVisible();
+ expect(errors).toEqual([]);
+});

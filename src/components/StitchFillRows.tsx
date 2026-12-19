@@ -6,7 +6,7 @@ import {raisedRowsActions, raisedRowsState} from '../raisedRowsState.js';
 import {fillValuesActions, fillValuesState} from '../fillValuesState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {PressToggle} from './PressToggle';
-import {FormNumberRow, FormToggle} from './FormControls';
+import {FormNumberRow, FormToggle, numberPlaceholder} from './FormControls';
 import {t} from '../i18n.js';
 import {ANGLE_RANGE, ROW_SPACING_RANGE, SATIN_WIDTH_RANGE, rangeText} from '../fieldRanges.js';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
@@ -33,14 +33,14 @@ export function StitchFillRows() {
     onChange={v => raisedRowsActions.choose('fillRaised', v)}
     title="Raised fill: adds a second tatami underlay so the fill stands up" />
    <FormNumberRow id="raisedSpacing" rowId="raisedSpacingRow" hidden={rows.raisedSpacingRow} label="Raised spacing" ariaLabel="Raised spacing"
-    field={raisedSpacing} placeholder="2" title="Row spacing of the raised underlay (1-4 mm); empty uses 2 mm" />
+    field={raisedSpacing} placeholder={numberPlaceholder('2.0')} title="Row spacing of the raised underlay (1-4 mm); empty uses 2 mm" />
    <FormNumberRow id="raisedAngle" rowId="raisedAngleRow" hidden={rows.raisedAngleRow} label="Raised turn" ariaLabel="Raised turn"
-    field={raisedAngle} placeholder="90" title="Angle of the raised underlay from the fill angle; 90 is across the fill, the default" />
+    field={raisedAngle} placeholder={numberPlaceholder('90')} title="Angle of the raised underlay from the fill angle; 90 is across the fill, the default" />
    <FormToggle id="satinRaised" rowId="satinRaisedRow" hidden={rows.satinRaisedRow} label="Raised satin" checked={raised.satinRaised}
     onChange={v => raisedRowsActions.choose('satinRaised', v)}
     title="Raised satin: adds a center run and a zigzag underlay under the satin so the column stands up" />
    <FormNumberRow id="satinWidthEnd" rowId="satinEndRow" hidden={rows.satinEndRow} label="End width" ariaLabel="End width"
-    field={satinWidthEnd} placeholder="same" title="Leave empty for a constant width; a different value tapers the column from the start width to this one" />
+    field={satinWidthEnd} placeholder="—" title="Leave empty for a constant width; a different value tapers the column from the start width to this one" />
    <FormNumberRow id="spacing" hidden={layout.spacingHidden} label={t(layout.spacingLabel)} ariaLabel={t(layout.spacingLabel)} field={spacing}
     title={[rangeText(ROW_SPACING_RANGE), fillValues.spacingNote, layout.spacingLabel === 'Stitch spacing' ? t('Lower = denser') : ''].filter(Boolean).join('. ')} />
    <FormNumberRow id="angle" hidden={layout.angleHidden} label="Angle" ariaLabel="Angle" field={angle} disabled={layout.angleDisabled} suffix="°"

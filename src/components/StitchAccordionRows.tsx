@@ -17,9 +17,9 @@ export function StitchAccordionRows() {
  return (
 <>
    <FormNumberRow id="accordionStart" rowId="accordionStartRow" hidden={rows.accordionStartRow} label="Accordion start" ariaLabel="Accordion start"
-    field={accordionStart} placeholder="off" title="Row spacing at the top of the fill, changing linearly to the end spacing. Set both or neither." />
+    field={accordionStart} placeholder="—" title="Row spacing at the top of the fill, changing linearly to the end spacing. Set both or neither." />
    <FormNumberRow id="accordionEnd" rowId="accordionEndRow" hidden={rows.accordionEndRow} label="Accordion end" ariaLabel="Accordion end"
-    field={accordionEnd} placeholder="off" title="Row spacing at the bottom of the fill (rows pattern only)." />
+    field={accordionEnd} placeholder="—" title="Row spacing at the bottom of the fill (rows pattern only)." />
    <FormSelect id="accordionEase" rowId="accordionEaseRow" hidden={rows.accordionEaseRow} label="Accordion curve" ariaLabel="Accordion curve"
     value={acc.accordionEase} onChange={v => accordionRowsActions.choose('accordionEase', v)}
     title="Linear changes the row spacing evenly; ease in and out is slowest at both ends; ease in is slowest at the top, ease out at the bottom">

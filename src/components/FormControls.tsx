@@ -2,7 +2,8 @@ import {useEffect, useRef, useState} from 'react';
 import type {FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref} from 'react';
 import {useDecimalNumber} from './useDecimalInput';
 import type {FieldRange} from '../numberField.js';
-import {t} from '../i18n.js';
+import {lang, t} from '../i18n.js';
+import {decimalText} from '../decimalText.js';
 
 // The Properties form on phones and tablets: one row is a label column, a control column and an optional action column.
 // Every row sets its own height, border and radius here, so a panel body needs no size rules of its own.
@@ -423,21 +424,27 @@ interface PairHalf {
  * Two equal command halves in one row. The label column is left empty, so the pair starts on the control column's edge
  * like a field does, and each half keeps FormCommand's height, border and radius.
  */
-export function FormButtonPair({id, rowId, hidden, first, second, note}: {
+export function FormButtonPair({id, rowId, hidden, label, first, second, note}: {
   id?: string;
   rowId?: string;
   hidden?: boolean;
+  /** Set for a pair that is one row's control: the label names the row, and the pair fills the control column. */
+  label?: string;
   first: PairHalf;
   second: PairHalf;
   /** A line under the pair, such as why the pair is off. */
   note?: ReactNode;
 }) {
+  const pair = (
+    <div className="form-button-pair" id={id} role="group" aria-label={label}>
+      <FormCommand {...first} width="full" />
+      <FormCommand {...second} width="full" />
+    </div>
+  );
+  if (label) return <FormRow id={rowId} hidden={hidden} label={label} control={pair} note={note} />;
   return (
     <FormCommandRow id={rowId} hidden={hidden} note={note}>
-      <div className="form-button-pair" id={id} role="group">
-        <FormCommand {...first} width="full" />
-        <FormCommand {...second} width="full" />
-      </div>
+      {pair}
     </FormCommandRow>
   );
 }
@@ -498,15 +505,29 @@ export function unitCaption(name: string, unit = 'mm'): string {
 }
 
 /**
- * A panel body's section: an optional caption under the heading, then the form rows that follow it.
+ * A panel body's section: the form rows and groups that follow its heading. A section holds no caption of its own; a group
+ * inside it has a FormGroup title.
  */
-export function FormSection({caption, children}: {caption?: ReactNode; children: ReactNode}) {
+export function FormSection({children}: {children: ReactNode}) {
+  return <div className="form-section">{children}</div>;
+}
+
+/**
+ * A group of two or more commands, or a block of facts, under a sentence-case title. It is the middle level of a panel body:
+ * the section heading above it, and its rows below.
+ */
+export function FormGroup({title, hidden, children}: {title: string; hidden?: boolean; children: ReactNode}) {
   return (
-    <div className="form-section">
-      {caption && <p className="form-caption">{caption}</p>}
+    <div className="form-group-block">
+      <p className="form-group-title" hidden={hidden}>{title}</p>
       {children}
     </div>
   );
+}
+
+/** A number placeholder in the UI language's separator, so "1.2" reads "1,2" in Spanish like every value does. */
+export function numberPlaceholder(stored: string): string {
+  return decimalText(stored, lang);
 }
 
 /** One read-only fact: a name in the label column and its value at the right. */

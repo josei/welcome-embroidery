@@ -5,7 +5,7 @@ import {capRowsActions, capRowsState} from '../capRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {IconSelect} from './IconSelect';
 import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js';
-import {FormButton, FormChoice, FormNumberRow, FormToggle} from './FormControls';
+import {FormButton, FormChoice, FormNumberRow, FormToggle, numberPlaceholder} from './FormControls';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const CAP_ENDS = [
  {value: 'butt', label: 'Flat ends', short: 'Flat', icon: 'i-cap-butt'},
@@ -44,7 +44,7 @@ export function StitchCapRows() {
     onChange={v => capRowsActions.choose('applique', v)} title="Appliqué: sews a placement line, stops for the fabric, tacks it down, stops to trim, then covers the edge with satin (the area is not filled)" />
    <FormNumberRow id="appliqueWidth" rowId="appliqueWidthRow" hidden={rows.appliqueWidthRow} label="Cover width" ariaLabel="Cover width" field={appliqueWidth} />
    <div id="compRow" hidden={rows.compRow}>
-    <FormNumberRow id="compensation" label="Pull compensation" ariaLabel="Pull compensation" field={compensation} placeholder={docCompensation}
+    <FormNumberRow id="compensation" label="Pull compensation" ariaLabel="Pull compensation" field={compensation} placeholder={numberPlaceholder(docCompensation)}
      title="Overrides the document pull compensation for this object; leave empty to use the document value" />
     <FormButton id="compUseDoc" hidden={cap.compensation === ''} onClick={() => capRowsActions.commit('compensation', '')}>Use document value</FormButton>
    </div>

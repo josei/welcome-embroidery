@@ -8,7 +8,7 @@ import {shortcutFor} from '../shortcutTable.js';
 import {t} from '../i18n.js';
 import {stitchRowsState} from '../stitchRowsState.js';
 import {Fold} from './Fold';
-import {FormAction, FormButtonPair, FormCommand, FormNumberRow, FormSection} from './FormControls';
+import {FormAction, FormButtonPair, FormCommand, FormGroup, FormNumberRow, FormSection} from './FormControls';
 // The shape and path tools panel, rendered by React. Ids match the markup it replaced, because tests and layout address them.
 export function PathPanel() {
  // The knife's tooltip names the key from the shortcut table.
@@ -53,7 +53,8 @@ export function PathPanel() {
      </FormSection>
     </div>
     <div className="form-group">
-     <FormSection caption={t('Edit the path')}>
+     <FormSection>
+      <FormGroup title={t('Edit the path')}>
       <div hidden={rows.pathProps}>
        <FormCommand id="continueDig" label={t('Continue digitizing')} title={t('Continue digitizing this path')} />
       </div>
@@ -65,10 +66,12 @@ export function PathPanel() {
        first={{id: 'joinBtn', label: t('Join'), disabled: panel.pathJoin, title: t('Join the selected open paths end to end'), onClick: () => shapePathActions.join()}}
        second={{id: 'reverseBtn', label: t('Reverse'), disabled: panel.pathReverse, title: t('Reverse the path direction'), onClick: () => shapePathActions.reverse()}}
       />
+      </FormGroup>
      </FormSection>
     </div>
     <div className="form-group">
-     <FormSection caption={t('Build stitches')}>
+     <FormSection>
+      <FormGroup title={t('Build stitches')}>
       <FormCommand id="redworkOutline" label={t('Redwork outline')} title={t('Adds a redwork run that follows the outline of the selected closed shape, out and back')}
        onClick={() => shapePathActions.redworkOutline()} />
       <FormCommand id="redworkGroup" label={t('Redwork by color')} title={t('Makes each selected path a redwork run, out and back, and groups them by thread so each thread sews as one block')}
@@ -76,6 +79,7 @@ export function PathPanel() {
       <FormCommand id="appliqueGroup" label={t('Appliqué from selection')} title={t('With two or more closed shapes selected: the bottom-most stays the fabric, and each other shape becomes an appliqué on it')}
        onClick={() => shapePathActions.appliqueFromSelection()} />
       <FormCommand id="selectSame" label={t('Select same thread')} title={t('Select every object with this thread color')} onClick={() => shapePathActions.selectSameThread()} />
+      </FormGroup>
      </FormSection>
     </div>
    </Fold>

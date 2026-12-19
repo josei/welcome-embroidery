@@ -8,7 +8,7 @@ import {useDecimalNumber} from './useDecimalInput';
 import {selectAllInField} from './selectAllKey';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
-import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle, SectionHeading, type TileOption} from './FormControls';
+import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle, SectionHeading, numberPlaceholder, type TileOption} from './FormControls';
 // The lettering panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // The Fill and Outline choices for outline fonts: the value, its label and its icon.
 const STITCH_CHOICES: TileOption[] = [
@@ -53,21 +53,21 @@ useLayoutEffect(() => {
   {panel.followPathOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
 </FormSelect>
 <FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
-<FormRow label={t('Font')} htmlFor="fontButton" control={<>
-  <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
-    aria-expanded="false" aria-controls="fontPanel" title={[t('Font'), l.fontInfoHidden ? '' : l.fontInfoText].filter(Boolean).join('. ')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
-    <span id="fontButtonName" className="sr-only">Welcome Mono</span></button>
-  <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
-    letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-</>} />
 <FormSection>
   <FormText id="letteringText" label={t('Text')} ariaLabel={t('Text content')} rows={2} maxLength={120} textRef={textRef} value={text.value}
     onChange={v => text.onChange({target: {value: v}} as ChangeEvent<HTMLTextAreaElement>)} onFocus={text.onFocus} onKeyDown={text.onKeyDown} onBlur={text.onBlur} disabled={l.textOff} />
+  <FormRow label={t('Font')} htmlFor="fontButton" control={<>
+    <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
+      aria-expanded="false" aria-controls="fontPanel" title={[t('Font'), l.fontInfoHidden ? '' : l.fontInfoText].filter(Boolean).join('. ')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>
+      <span id="fontButtonName" className="sr-only">Welcome Mono</span></button>
+    <select id="font" className="sr-only" tabIndex={-1} aria-label="Embroidery font" value={l.fontValue} onChange={e =>
+      letteringActions.choose('font', e.target.value)}>{l.fontOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+  </>} />
   <FormNumberRow id="letteringHeight" label={t('Size')} ariaLabel={t('Size')} field={height} min={l.heightMin} max={l.heightMax} step="0.5"
     title={l.heightTitle || undefined} disabled={l.textOff} />
 </FormSection>
-<FormSection caption={t('Style')}>
-  <FormButtonPair first={{id: 'textBold', label: t('Bold'), pressed: l.bold, disabled: l.styleOff, onClick: () => letteringActions.press('bold'), title: styleTitle(t('Bold (adds weight to fills and satin columns)'))}}
+<FormSection>
+  <FormButtonPair label={t('Style')} first={{id: 'textBold', label: t('Bold'), pressed: l.bold, disabled: l.styleOff, onClick: () => letteringActions.press('bold'), title: styleTitle(t('Bold (adds weight to fills and satin columns)'))}}
     second={{id: 'textItalic', label: t('Italic'), pressed: l.italic, disabled: l.styleOff, onClick: () => letteringActions.press('italic'), title: styleTitle(t('Italic (slant)'))}} />
   <FormGlyphSet label={t('Align')} name={t('Align')} options={[
     {id: 'alignLeft', name: t('Align left'), glyph: 'i-al-left', pressed: l.align === 'left', disabled: l.styleOff, onClick: () => letteringActions.press('align', 'left')},
@@ -79,9 +79,9 @@ useLayoutEffect(() => {
   <FormNumberRow id="italicDeg" label={t('Italic slant')} ariaLabel={t('Italic slant')} suffix="°" field={italicDeg} step="1" min="0" max="35" disabled={l.styleOff}
     title="Slant of the letters, in degrees. The I button turns italic on or off at a default amount." />
 </FormSection>
-<FormSection caption={t('Text spacing')}>
-  <FormNumberRow id="tracking" label={t('Letters')} ariaLabel={t('Letters')} field={tracking} step="0.1" min="-10" max="30" disabled={l.styleOff} />
-  <FormNumberRow id="wordSpacing" label={t('Words')} ariaLabel={t('Words')} field={wordSpacing} step="0.5" min="-10" max="50" disabled={l.styleOff} />
+<FormSection>
+  <FormNumberRow id="tracking" label={t('Between letters')} ariaLabel={t('Between letters')} field={tracking} step="0.1" min="-10" max="30" disabled={l.styleOff} />
+  <FormNumberRow id="wordSpacing" label={t('Between words')} ariaLabel={t('Between words')} field={wordSpacing} step="0.5" min="-10" max="50" disabled={l.styleOff} />
   <FormNumberRow id="lineHeight" label={t('Line height')} ariaLabel={t('Line height')} field={lineHeight} step="0.05" min="0.5" max="3" disabled={l.styleOff} />
   <FormToggle id="textVertical" label={t('Vertical')} checked={l.vertical} disabled={l.styleOff} title="Stack the letters one under another, top to bottom"
     onChange={checked => letteringActions.choose('vertical', checked)} />

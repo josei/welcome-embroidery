@@ -22,7 +22,7 @@ import {fontsDialogState, setFontsDialogOpen} from '../fontsDialogState.js';
 import {removeUnusedFonts} from '../fontsDialogCommands.js';
 import {SettingsDialog} from './SettingsDialog';
 import {CloseButton} from './CloseButton';
-import {FormRow, FormSection, FormToggle} from './FormControls';
+import {FormGroup, FormRow, FormSection, FormToggle} from './FormControls';
 import {ThreadPopover} from './ThreadPopover';
 import {agentReachNote, pageBindScope} from '../agentReach.js';
 // The stitch count the chosen format's file holds, when it differs from the preview's. Shown only while the export dialog is open.
@@ -225,17 +225,20 @@ export function EditorOverlays() {
           />
         } />
         <div id={"perFileSection"} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}>
-          <FormSection caption={t("One file")}>
+          <FormSection>
+            <FormGroup title={t("One file")}>
             <FormToggle id={"perName"} label={t("By name")} checked={exportDialog.perName}
               title={t("Writes one file for each name in the Array sheet's names box, or one per copy when that box is empty")}
               onChange={checked => setExportDialog({perName: checked})} />
             <FormToggle id={"perHoop"} label={t("By hoop")} checked={exportDialog.perHoop}
               title={t("Writes one file for each hoop the batch needs")}
               onChange={checked => setExportDialog({perHoop: checked})} />
+            </FormGroup>
           </FormSection>
         </div>
         <div id={"worksheetRow"} hidden={!MACHINE_FORMATS.includes(exportFormat.format)}>
-          <FormSection caption={t("Sewing sheet")}>
+          <FormSection>
+            <FormGroup title={t("Sewing sheet")}>
             <FormToggle id={"withWorksheet"} label={t("Include")} checked={exportDialog.withWorksheet}
               onChange={checked => setExportDialog({withWorksheet: checked})} />
             <FormRow htmlFor={"withWorksheetFormat"} label={t("Format")} control={
@@ -252,6 +255,7 @@ export function EditorOverlays() {
                 </option>
               </select>
             } />
+            </FormGroup>
           </FormSection>
         </div>
         {exportProblem ? (

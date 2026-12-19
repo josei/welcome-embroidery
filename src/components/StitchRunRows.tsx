@@ -11,7 +11,7 @@ import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {STITCH_LENGTH_RANGE, rangeText} from '../fieldRanges.js';
 import {PressToggle} from './PressToggle';
 import {selectionLabelsState} from '../selectionLabelsState.js';
-import {FormChoice, FormNumberRow, FormSelect, FormToggle} from './FormControls';
+import {FormChoice, FormNumberRow, FormSelect, FormToggle, numberPlaceholder} from './FormControls';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const RUN_STYLES = [
  {value: 'single', label: 'Single run', short: 'Single', icon: 'i-run'},
@@ -46,7 +46,7 @@ export function StitchRunRows() {
    <FormChoice id="runStyle" rowId="runStyleRow" hidden={rows.runStyleRow} label="Run style" options={RUN_STYLE_TILES} value={choices.runStyle}
     onChange={v => stitchChoiceActions.choose('runStyle', v)} />
    <FormNumberRow id="stemWidth" rowId="stemWidthRow" hidden={rows.stemWidthRow} label="Stem width" ariaLabel="Stem width" field={stemWidth}
-    placeholder="1.2" title="Full width of the stem stitch braid (0.4-4 mm); empty uses 1.2 mm" />
+    placeholder={numberPlaceholder('1.2')} title="Full width of the stem stitch braid (0.4-4 mm); empty uses 1.2 mm" />
    <FormToggle id="underpath" rowId="underpathRow" hidden={rows.underpathRow} label="Underpath travel" checked={run.underpath}
     onChange={v => runRowsActions.choose('underpath', v)} title="Hide longer travel stitches under rows that are sewn later instead of jumping" />
    <FormNumberRow id="lengthVariance" rowId="varianceRow" hidden={rows.varianceRow} label="Length variation" ariaLabel="Length variation"
@@ -66,7 +66,7 @@ export function StitchRunRows() {
     <FormNumberRow id="underlayInset" label="Inset" ariaLabel="Inset" field={underlayInset} />
     <FormNumberRow id="underlaySpacing" label="Spacing" ariaLabel="Spacing" field={underlaySpacing} />
     <FormNumberRow id="laydownSpacing" rowId="laydownSpacingRow" hidden={rows.laydownSpacingRow} label="Laydown rows" ariaLabel="Laydown rows"
-     field={laydownSpacing} placeholder="4" title="Row spacing of the laydown underlay (2-8 mm); empty uses 4 mm" />
+     field={laydownSpacing} placeholder={numberPlaceholder('4.0')} title="Row spacing of the laydown underlay (2-8 mm); empty uses 4 mm" />
    </div>
    <FormToggle id="border" rowId="borderRow" hidden={layout.borderHidden} label="Border" checked={run.border} disabled={run.borderDisabled}
     onChange={v => runRowsActions.choose('border', v)} title="Border: sew an outline around the fill" />

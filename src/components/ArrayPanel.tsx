@@ -8,7 +8,7 @@ import {syncBatchInfo} from '../batchExport.js';
 import {useNumberInput} from './useNumberInput';
 import {useDecimalNumber} from './useDecimalInput';
 import {Fold} from './Fold';
-import {FormCommand, FormFacts, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
+import {FormCommand, FormFacts, FormGroup, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
 import {t} from '../i18n.js';
 // The array panel, rendered by React. Ids match the markup it replaced, because tests and the editor look them up by id.
 // The mode, the copies and the steps come from arrayState, and the batch from batchState. The batch files are written from the Export dialog.
@@ -40,7 +40,7 @@ export function ArrayPanel() {
        note={count.note && <span className="clamp-note" role="status">{count.note}</span>}
        control={<input id="arrCount" type="text" inputMode="numeric" className="form-field" aria-label={t('Copies')} {...count.inputProps} />} />
      </FormSection>
-     <FormSection caption={t('Spacing')}>
+     <FormSection>
       <FormNumberRow id="arrA" rowId="arrALabel" hidden={along} label={radial ? t('Center X') : t('Step X')} ariaLabel={radial ? t('Center X') : t('Step X')} field={stepX} step="1" />
       <FormNumberRow id="arrB" rowId="arrBLabel" hidden={along} label={radial ? t('Center Y') : t('Step Y')} ariaLabel={radial ? t('Center Y') : t('Step Y')} field={stepY} step="1" />
      </FormSection>
@@ -52,14 +52,16 @@ export function ArrayPanel() {
      <FormCommand id="arrBtn" label={t('Create array')} title={t('Linear and radial use the selected object; along-path needs the motif and the path selected')} onClick={() => createArray()} />
     </div>
     <div className="form-group">
-     <FormSection caption={t('Batch').toLocaleUpperCase()}>
+     <FormSection>
+      <FormGroup title={t('Batch')}>
       <FormFacts id="batchInfo" facts={[
        {name: t('Copies per hoop'), value: batch.hoops ? batch.perHoop : '—'},
        {name: t('Hoops'), value: batch.hoops ? batch.hoops : '—'},
       ]} />
       {!batch.hoops && <p className="form-hint" role="status">{t('The design does not fit in one hoop.')}</p>}
-      <FormText id="batchNames" rowId="batchNamesRow" rows={3} label={t('One name per copy')} placeholder={t('Empty: copies')} value={batch.names}
+      <FormText id="batchNames" rowId="batchNamesRow" rows={3} label={t('One name per copy')} value={batch.names}
        onChange={text => {setBatchFields({names: text}); syncBatchInfo();}} />
+      </FormGroup>
      </FormSection>
     </div>
    </Fold>

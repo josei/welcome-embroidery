@@ -36,7 +36,7 @@ import {StatusRun} from './StatusRun';
 import {ToastStack} from './ToastStack';
 import {CloseButton} from './CloseButton';
 import {StitchAccordionRows} from './StitchAccordionRows';
-import {StitchBlendRows} from './StitchBlendRows';
+import {StitchBlendColours, StitchBlendRows} from './StitchBlendRows';
 import {StitchBlingRows} from './StitchBlingRows';
 import {StitchCapRows} from './StitchCapRows';
 import {StitchFillRows} from './StitchFillRows';
@@ -318,6 +318,7 @@ export function EditorLayout() {
       <StitchCapRows />
       <StitchSatinEndRows />
       <StitchPathRows />
+      <StitchBlendColours />
       {" "}
     </section>
   );
@@ -359,8 +360,8 @@ export function EditorLayout() {
             <FabricSection />
             <DesignSummary />
             <DocumentStitchDefaults />
-            <DocumentSettings />
             {designFolds}
+            <DocumentSettings />
           </section>
         )}
         {/* Properties shows the selection or the document, never both: the object panels leave when nothing is selected. */}

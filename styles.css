@@ -1577,7 +1577,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    control gets a size rule of its own. Labels take the heading's left edge; controls share one column. */
 
 .form-group{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
-.form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}h3.form-caption{font-weight:inherit}
+.form-caption{margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
 /* A form row is a grid of two columns: the label takes the rest of the row, and the control column is one fixed width per panel,
    so every control in a panel starts and ends on the same edges. The grid cannot wrap, so a long choice name never drops a
    label above its control. An action sits inside the control column, at the column's right edge. */
@@ -1605,7 +1605,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Numbers read against the field's right edge, so digits of different widths line up down a Properties form. */
 .layout>#inspector .form-field[inputmode=numeric],.layout>#inspector .form-field[inputmode=decimal]{text-align:right}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
-.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:vertical;field-sizing:content}
+/* A multi-line form field grows with its lines; it has no resize grip, so it is never taller than its lines. */
+.form-field.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:none}
 /* Panel-body components. A command and a text box share the field's 44 px height, 1 px field line and 6 px radius. A command
    takes the desktop button's white fill and hover edge; a text box keeps the field fill. */
 /* A unit drawn inside its field: a muted suffix at the field's right edge, never a row of its own. */
@@ -1619,10 +1620,11 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-range{width:100%;min-width:0;margin:0;accent-color:var(--teal)}
 .form-command.form-command-half{width:calc(50% - 4px)}
 .form-button-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}
-.form-button-pair>.form-command{width:100%;margin:0}
-/* A section narrower than a pair's two labels at the form's label size stacks the pair into full rows, so no label wraps. */
+.form-button-pair>.form-command,.form-section .form-button-pair>.form-command{width:100%;margin:0}
 .form-section{container-type:inline-size}
-@container (max-width:340px){.form-button-pair{grid-template-columns:1fr}}
+/* A group of commands or facts: a sentence-case title at the caption size, set off from the rows above and below it. */
+.form-group-block{margin:16px 0 0}
+.form-group-block>.form-group-title{margin:0 0 8px;font-size:var(--fs-caption);font-weight:600;color:var(--mute-text)}
 /* A command in a section takes the row's 8 px gap below it, so commands and rows stack at one rhythm. */
 .form-section .form-command{margin:0 0 8px}
 /* The inspector's own font rule sets font:inherit on its controls, which would change a command's size; this rule keeps a command at
@@ -1672,7 +1674,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 :is(.layout>#inspector,dialog) .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
 :is(.layout>#inspector,dialog) .form-switch:checked{background:var(--teal);border-color:var(--teal)}
 :is(.layout>#inspector,dialog) .form-switch:checked::before{transform:translateX(18px)}
-:is(.layout>#inspector,dialog) .form-switch:hover{border-color:#7b9a89}
+@media (hover:hover){:is(.layout>#inspector,dialog) .form-switch:hover{border-color:#7b9a89}}
 :is(.layout>#inspector,dialog) .form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 :is(.layout>#inspector,dialog) .form-switch:disabled{opacity:.45;cursor:default}
 :is(.layout>#inspector,dialog) .form-switch:active{background:#e3e9e5;border-color:#5f7d6d}
@@ -1811,8 +1813,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    Hover turns the text teal and darkens the edge of a button, tile or Thread button; a field or select only darkens its edge.
    Pressed fills a button, command, action, tile or Thread button with the soft teal and a teal edge. Fields and selects have no
    pressed look. Focus draws the teal ring inside the edge on every kind. */
+@media (hover:hover){
 .form-field:not(:disabled):hover{border-color:#4d5a54}
 .form-button:not(:disabled):hover,.form-choice-button:not(:disabled):hover,.form-command:not(:disabled):hover,.form-action-button:not(:disabled):hover,.tile-grid .tile:not([aria-checked=true]):not(:disabled):hover,.thread-btn:not(:disabled):hover{border-color:#4d5a54;color:var(--teal)}
 .form-switch:not(:disabled):hover{border-color:#4d5a54}
+}
 .form-button:not(:disabled):active,.form-command:not(:disabled):active,.form-action-button:not(:disabled):active,.tile-grid .tile:not([aria-checked=true]):not(:disabled):active,.thread-btn:not(:disabled):active{background:#cde7de;border-color:var(--teal)}
 .form-field:focus-visible,.form-button:focus-visible,.form-choice-button:focus-visible,.form-command:focus-visible,.form-action-button:focus-visible,.tile-grid .tile:focus-visible,.thread-btn:focus-visible,.form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
