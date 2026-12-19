@@ -76,7 +76,7 @@ function stateColours(rule) {
 
 // The kinds of control the shared form components draw, with the selector of their rest rule.
 const KINDS = [
- {name: 'select', needle: '.form-field', takesPressed: false},
+ {name: 'select', needle: '.form-field', takesPressed: true},
  {name: 'input field', needle: '.form-field', takesPressed: false},
  {name: 'textarea', needle: '.form-field', takesPressed: false},
  {name: 'plain form button', needle: '.form-button', takesPressed: true},
@@ -130,8 +130,10 @@ for (const kind of KINDS) {
  });
 }
 
-test('selects and fields have no pressed look', () => {
- assert.equal(declsFor('.form-field', 'active').length, 0);
+test('text fields and textareas have no pressed look; only selects take one', () => {
+ const active = declsFor('.form-field', 'active');
+ assert.ok(active.length > 0, 'select has a :active rule');
+ for (const {selector} of active) assert.match(selector, /select/, `${selector} is a select rule`);
 });
 
 // The desktop Properties panel gives its selects an ID-scoped border shorthand. A select's hover edge must be scoped at least as

@@ -7,7 +7,7 @@ import {revealMenuRow} from './menu-reveal.js';
 const SIZES=[[390,844],[1440,900]];
 // The kinds of control the shared form components draw. The first visible one of each kind is measured.
 const KINDS={
- select:{selector:'#inspector select.form-field:enabled',pressed:false},
+ select:{selector:'#inspector select.form-field:enabled',pressed:true},
  field:{selector:'#inspector input.form-field:not([type=checkbox]):not([type=range]):enabled',pressed:false},
  textarea:{selector:'#inspector textarea.form-field:enabled',pressed:false},
  button:{selector:'#inspector button.form-button:enabled',pressed:true},

@@ -1798,8 +1798,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* Form controls show their states inside their own box, and only colours change, so a state never moves or resizes a control.
    Hover turns the text teal and darkens the edge of a button, tile or Thread button; a field or select only darkens its edge.
-   Pressed fills a button, command, action, tile or Thread button with the soft teal and a teal edge. Fields and selects have no
-   pressed look. Focus draws the teal ring inside the edge on every kind. */
+   Pressed fills a button, command, action, tile, Thread button or select with the soft teal and a teal edge. Text fields have no
+   pressed look. Focus draws the teal ring inside the edge on every kind, so a focused select and a pressed one differ. */
 @media (hover:hover){
 .form-field:not(:disabled):hover{border-color:#4d5a54}
 .form-button:not(:disabled):hover,.form-choice-button:not(:disabled):hover,.form-command:not(:disabled):hover,.form-action-button:not(:disabled):hover,.tile-grid .tile:not([aria-checked=true]):not(:disabled):hover,.thread-btn:not(:disabled):hover{border-color:#4d5a54;color:var(--teal)}
@@ -1808,5 +1808,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    rule above and kept a select's hover edge the same as its rest edge. This rule carries the hover edge at that specificity. */
 :is(.layout>#inspector,dialog) select.form-field:not(:disabled):hover{border-color:#4d5a54}
 }
-.form-button:not(:disabled):active,.form-command:not(:disabled):active,.form-action-button:not(:disabled):active,.tile-grid .tile:not([aria-checked=true]):not(:disabled):active,.thread-btn:not(:disabled):active{background:#cde7de;border-color:var(--teal)}
+.form-button:not(:disabled):active,.form-command:not(:disabled):active,.form-action-button:not(:disabled):active,.tile-grid .tile:not([aria-checked=true]):not(:disabled):active,.thread-btn:not(:disabled):active,select.form-field:not(:disabled):active{background:#cde7de;border-color:var(--teal)}
+/* The Messages icon in the desktop top bar: its pressed fill is the soft teal of the other pressed controls, not the faint grey
+   of the shared chrome press, so a press reads on the bar's own white. */
+.top #messagesBtn:not(:disabled):active{background:#cde7de;border-color:var(--field-line);color:var(--teal-deep)}
 .form-field:focus-visible,.form-button:focus-visible,.form-choice-button:focus-visible,.form-command:focus-visible,.form-action-button:focus-visible,.tile-grid .tile:focus-visible,.thread-btn:focus-visible,.form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
