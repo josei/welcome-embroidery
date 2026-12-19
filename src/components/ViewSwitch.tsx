@@ -1,4 +1,5 @@
 import {useRef, useSyncExternalStore} from 'react';
+import {t} from '../i18n.js';
 import {viewActions, viewMode} from '../viewMode.js';
 
 const VIEWS = [
@@ -8,7 +9,7 @@ const VIEWS = [
  {id: 'studio', label: 'Studio'},
 ] as const;
 
-// The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
+// The labels go through t(), so Stitches and Studio read in Spanish. The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
 // Choosing a view runs app.js's view change, which also stops playback and redraws the canvas.
 export function ViewSwitch({inBar = false}: {inBar?: boolean}) {
  const current = useSyncExternalStore(viewMode.subscribe, viewMode.get);
@@ -36,7 +37,7 @@ export function ViewSwitch({inBar = false}: {inBar?: boolean}) {
      onKeyDown={e => arrow(e.key, view.id)}
      onClick={() => viewActions.choose(view.id)}
     >
-     {view.label}
+     {t(view.label)}
     </button>
    ))}
   </div>
