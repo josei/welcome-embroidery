@@ -5,8 +5,10 @@ import {test,expect} from '@playwright/test';
 // canvas's central square, so the test checks what a person would see, not the shader source.
 
 // Runs in the page: the canvas's central square, box-filtered to N x N, as luminance, and the mean-tone structure measures.
-function fabricStructure(c,{viewHmm,N}){
- const side=Math.min(c.width,c.height),sx=(c.width-side)/2,sy=(c.height-side)/2;
+// windowHmm, when given, limits the square to a central window of that many mm (never wider than the canvas), so the
+// samples per pitch stay the same at every canvas shape.
+function fabricStructure(c,{viewHmm,N,windowHmm}){
+ const side=Math.min(c.width,c.height,windowHmm?Math.round(windowHmm/viewHmm*c.height):Infinity),sx=(c.width-side)/2,sy=(c.height-side)/2;
  const t=document.createElement('canvas');t.width=t.height=N;const x=t.getContext('2d');x.imageSmoothingQuality='high';
  x.drawImage(c,sx,sy,side,side,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
  const L=new Float32Array(N*N);for(let i=0;i<N*N;i++)L[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
@@ -101,6 +103,8 @@ const PASS={
 // The woven and knit structure must read at each phone and tablet size. The towel check runs at the phone size only.
 // The denim bands are 0.02 either side of the reading at rest on main (mean tone 0.364, contrast 0.078), so a shader change that
 // shifts the blue or the twill fails the test, and a run-to-run difference in the pixels does not.
+// The woven measure reads a fixed 3 mm central window at 256 samples: about 43 samples per 0.5 mm pitch at every size.
+const WOVEN={viewHmm:6,N:256,windowHmm:3};
 const DENIM={mean:[0.344,0.384],contrast:[0.058,0.098]};
 const SIZES=[{width:360,height:640},{width:390,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024}];
 for(const fabric of ['woven','knit']){
@@ -109,7 +113,7 @@ for(const fabric of ['woven','knit']){
    const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
    test.setTimeout(90000);
    const canvas=await topDownPreview(page,fabric,6,size);
-   const m=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+   const m=await canvas.evaluate(fabricStructure,fabric==='woven'?WOVEN:{viewHmm:6,N:256});
    // The numbers are logged so the same measures can be read against main's shader.
    console.log('fabric-structure',fabric,size.width+'x'+size.height,JSON.stringify(m));
    await canvas.screenshot({path:`test-results/fabric-${fabric}-${size.width}x${size.height}-6mm.png`});
@@ -138,12 +142,12 @@ test('a restored WebGL context redraws the fabric with its structure',async({pag
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
  test.setTimeout(90000);
  const canvas=await topDownPreview(page,'woven',6);
- const before=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+ const before=await canvas.evaluate(fabricStructure,WOVEN);
  await canvas.evaluate(c=>{window.loseExt=c.getContext('webgl2').getExtension('WEBGL_lose_context');window.loseExt.loseContext();});
  await page.waitForTimeout(200);
  await canvas.evaluate(()=>window.loseExt.restoreContext());
  await page.waitForTimeout(400);
- const after=await canvas.evaluate(fabricStructure,{viewHmm:6,N:256});
+ const after=await canvas.evaluate(fabricStructure,WOVEN);
  expect(after.wovenSpotsPerCrossing,'dark spots after the context is restored').toBeGreaterThanOrEqual(0.5);
  expect(after.wovenSpotsPerCrossing).toBeLessThanOrEqual(2.0);
  expect(Math.abs(after.wovenChecker-before.wovenChecker),'weave checker before and after the restore').toBeLessThan(0.02);
