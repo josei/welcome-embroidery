@@ -258,10 +258,11 @@ export function renderSimulation() {
   const shapes = /** @type {HTMLElement} */ (document.getElementById('shapes'));
   shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : (viewMode.get() === 'preview' || studioOn) && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
   renderStudio(plan, studioOn);
-  // The selection frame and its handles sit in the overlay layer, under the stitches. While the simulation runs they would show
-  // through the thread, so they are hidden until playback pauses or stops.
+  // The selection frame, its rotate handle and the start marker sit in the overlay layer. They are hidden in every view that
+  // shows the simulation (Stitches, 3D preview, Studio), and while playback runs, so they never draw over the thread or the cloth.
+  // They return in the design view.
   const overlay = /** @type {HTMLElement | null} */ (document.getElementById('overlay'));
-  if (overlay) overlay.style.display = playbackTimer ? 'none' : '';
+  if (overlay) overlay.style.display = playbackTimer || viewMode.get() !== 'design' ? 'none' : '';
   const controls = /** @type {HTMLElement} */ (document.getElementById('controls'));
   controls.style.display = viewMode.get() === 'design' ? '' : 'none';
   syncPlaybackControls();

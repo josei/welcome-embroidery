@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The stitch simulation draws over the design. The selection frame and its handles must not show through the thread while
 // the simulation plays. The check compares the stitch region with a selection against the same region with none, at the same
@@ -23,6 +24,12 @@ async function playedStitchRegion(page,{lang,size,select}){
  const shot=await page.locator('#art').screenshot({animations:'disabled',caret:'hide'});
  if(select){
   await page.locator('#play').click();
+  // Pausing stays in the Stitches view, which keeps the overlay hidden. The design view brings it back.
+  await expect(page.locator('#overlay')).toBeHidden();
+  if(await page.locator('#phoneMenu').isVisible()){
+   await page.locator('#phoneMenu').click();
+   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-design')).click();
+  }else await page.locator('[data-view=design]').click();
   await expect(page.locator('#overlay')).toBeVisible();
   await expect(page.locator('#overlay .sel-box')).toHaveCount(1);
  }
