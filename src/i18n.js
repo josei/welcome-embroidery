@@ -52,6 +52,13 @@ export const ES={...ES_ADDITIONS,
 'Sets density, pull compensation and the stabilizer tip for the design. Objects with their own values keep them.':
   'Ajusta la densidad, la compensación de tirón y la estabilización de la tela del diseño. Los objetos con valores propios los mantienen.',
 'Fix tip':'Corregir','Ignore':'Ignorar',
+'Stabilizer for {label}: {tip}':'Estabilizador para {label}: {tip}',
+'tear-away backing with a water-soluble topping on the loops, so the stitches do not sink into the pile.':
+  'respaldo desgarrable con una capa hidrosoluble sobre los bucles, para que las puntadas no se hundan en el rizo.',
+'cut-away mesh. A knit stretches, so the backing has to stay under the stitches; tear-away lets the stitches pucker.':
+  'malla cut-away. El punto se estira, así que el respaldo debe quedarse bajo las puntadas; el desgarrable deja que las puntadas se frunzan.',
+'cut-away or heavy tear-away backing for a dense, stable woven.':
+  'respaldo cut-away o desgarrable grueso para un tejido denso y estable.',
 'Color change to {n} at {time}':'Cambio de color a {n} en {time}',
 '{n} color changes from {time}':'{n} cambios de color desde los {time}','Thread {n}':'Hilo {n}',
 'Grid spacing: {n} mm. Click to change.':'Separación de la cuadrícula: {n} mm. Haz clic para cambiarla.','Grid spacing: {n} mm':'Cuadrícula: {n} mm',

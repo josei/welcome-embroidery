@@ -7,6 +7,7 @@ import {pathOutline,distP} from './pathGeometry.js';
 import {isRegistryFont,getFont} from './fonts.js';
 import {FABRIC_PROFILES} from './fabrics.js';
 import {objectLabel,hasName} from './objectNames.js';
+import {t} from './i18n.js';
 
 /** @typedef {import('./transforms.js').Obj & {mask?: boolean, photo?: boolean}} Item */
 /** @typedef {{op: string, ids?: string[], id?: string, dx?: number, dy?: number, stitch?: string, satinWidth?: number}} Fix */
@@ -88,7 +89,7 @@ export function designWarnings(doc){
   }
   const fabric=doc.settings?.fabric,profile=fabric&&fabric!=='woven'?FABRIC_PROFILES[fabric]:null,first=profile&&
     doc.objects.find(o=>o.visible!==false&&!o.mask&&o.kind!=='stitch_layer');
-  if(first)out.push({id:first.id,name:first.name||first.kind,message:`Stabilizer for ${profile.label}: ${profile.stabilizer}`,category:'fabric'});
+  if(first)out.push({id:first.id,name:first.name||first.kind,message:t('Stabilizer for {label}: {tip}',{label:t(profile.label),tip:t(profile.stabilizer)}),category:'fabric'});
   return out;
 }
 
