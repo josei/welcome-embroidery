@@ -21,18 +21,31 @@ const MIN_TILT = 0.12;
 const MAX_TILT = 1.45;
 const ORBIT_SPEED = 0.008;
 
+// The materials of the design, generated in code (no texture file). Lengths are millimetres; the shader reads these values as
+// uniforms, so this object is the one place to tune them. The thread is a three-ply twist with a soft sheen that moves with the
+// light and the camera. The fabric is a matte plain weave with no highlight at all, and its weave only shows when the view is
+// close enough for a weave to be more than a few pixels wide.
+export const STUDIO_MATERIALS = Object.freeze({
+  thread: Object.freeze({twistPitch: 0.2, twistStrength: 0.35, sheen: 0.55, shininess: 36}),
+  fabric: Object.freeze({weavePitch: 0.42, weaveStrength: 0.1}),
+});
+
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNormal;
 layout(location=2) in vec3 aColor;
 layout(location=3) in float aMat;
+layout(location=4) in vec2 aUV;
+layout(location=5) in vec2 aAcross;
 uniform mat4 uVP;
 out vec3 vPos;
 out vec3 vNormal;
 out vec3 vColor;
 out float vMat;
+out vec2 vUV;
+out vec2 vAcross;
 void main(){
-  vPos=aPos; vNormal=aNormal; vColor=aColor; vMat=aMat;
+  vPos=aPos; vNormal=aNormal; vColor=aColor; vMat=aMat; vUV=aUV; vAcross=aAcross;
   gl_Position=uVP*vec4(aPos,1.0);
 }`;
 
@@ -42,8 +55,16 @@ in vec3 vPos;
 in vec3 vNormal;
 in vec3 vColor;
 in float vMat;
+in vec2 vUV;
+in vec2 vAcross;
 uniform vec4 uHoop;
+uniform vec3 uEye;
+uniform vec2 uTwist;   // thread: twist pitch (mm), twist strength
+uniform vec2 uSheen;   // thread: sheen strength, shininess
+uniform vec2 uWeave;   // fabric: weave pitch (mm), weave strength
 out vec4 outColor;
+
+const float TAU=6.2831853;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){
@@ -69,10 +90,21 @@ float boxDistance(vec2 p, vec4 r){
   return length(max(q,0.0))+min(max(q.x,q.y),0.0);
 }
 
+// The same light as fromLight, as a highlight: strongest where the half-way vector meets the normal.
+vec3 highlight(vec3 P, vec3 N, vec3 V, vec3 lightPos, vec3 colour, float K, float shin){
+  vec3 L=lightPos-P;
+  float d2=dot(L,L);
+  vec3 H=normalize(L*inversesqrt(d2)+V);
+  return colour*(K*K/(K*K+d2))*pow(max(dot(N,H),0.0),shin);
+}
+
 void main(){
   vec3 N=normalize(vNormal);
   vec3 albedo;
+  vec3 gloss=vec3(0.0);
   float shade=1.0;
+  vec3 P=vPos;
+  vec3 V=normalize(uEye-P);
   if(vMat<0.5){
     // Work-table wood: warm and matte, with grain running along x and a slow variation in tone.
     float grain=0.5+0.5*sin(vPos.y*1.1+fbm(vec2(vPos.x*0.01,vPos.y*0.8))*9.0);
@@ -83,16 +115,38 @@ void main(){
     // The hoop and the design cast a soft contact shadow, offset away from the key light.
     float d=boxDistance(vPos.xy-vec2(3.0,5.0),uHoop);
     shade=1.0-0.5*(1.0-smoothstep(0.0,12.0,d));
-  } else {
+  } else if(vMat<1.5){
     albedo=pow(vColor,vec3(2.2));
+  } else if(vMat<2.5){
+    // Fabric: a plain weave. Warp and weft threads take turns on top, so the cloth shades in a fine check. The weave fades out
+    // where one pixel covers more than a quarter of a weave pitch, so it is seen only up close and never shimmers when far away.
+    albedo=pow(vColor,vec3(2.2));
+    vec2 q=vPos.xy*TAU/uWeave.x;
+    float seen=1.0-smoothstep(0.1,0.3,fwidth(vPos.x)/uWeave.x);
+    float a=sin(q.x), b=sin(q.y);
+    float ridge=mix(0.5+0.5*a,0.5+0.5*b,step(0.0,a*b));
+    shade=1.0+uWeave.y*seen*(2.0*ridge-1.0);
+  } else {
+    // Thread: a three-ply twist along each stitch. vUV.y runs along the stitch in millimetres and vUV.x across the ribbon from -1
+    // to 1. The plies make a diagonal rope pattern, and the normal leans with each ply so the sheen runs along the twist.
+    albedo=pow(vColor,vec3(2.2));
+    float phase=fract(vUV.y/uTwist.x+0.25*vUV.x);
+    float ply=0.5+0.5*cos(TAU*3.0*phase);
+    albedo*=1.0-uTwist.y*(1.0-ply);
+    float lean=-sin(TAU*3.0*phase)*uTwist.y*2.0;
+    N=normalize(N+vec3(vAcross*lean,0.0));
+    gloss+=uSheen.x*highlight(P,N,V,vec3(-320.0,-380.0,420.0),vec3(1.0,0.96,0.90)*4.0,300.0,uSheen.y);
+    gloss+=uSheen.x*highlight(P,N,V,vec3(380.0,-260.0,260.0),vec3(0.85,0.9,1.0)*1.3,300.0,uSheen.y);
+    gloss+=uSheen.x*highlight(P,N,V,vec3(120.0,420.0,320.0),vec3(1.0)*2.0,280.0,uSheen.y);
+    // A thread turns bright at a low angle to the eye, so the sheen moves as the camera orbits.
+    gloss+=uSheen.x*0.2*pow(1.0-max(dot(N,V),0.0),3.0);
   }
-  vec3 P=vPos;
   vec3 light=vec3(0.0);
   light+=fromLight(P,N,vec3(-320.0,-380.0,420.0),vec3(1.0,0.96,0.90)*4.0,300.0);
   light+=fromLight(P,N,vec3(380.0,-260.0,260.0),vec3(0.85,0.9,1.0)*1.3,300.0);
   light+=fromLight(P,N,vec3(120.0,420.0,320.0),vec3(1.0)*2.0,280.0);
   light+=vec3(0.16);
-  vec3 c=albedo*light*shade;
+  vec3 c=albedo*light*shade+gloss;
   c=1.0-exp(-c*1.1);
   outColor=vec4(pow(c,vec3(1.0/2.2)),1.0);
 }`;
@@ -103,17 +157,21 @@ function hexToRgb(/** @type {string} */ hex) {
   return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255];
 }
 
-// Vertex layout: position (3), normal (3), colour (3), material (1). Material 0 is the table, 1 the backdrop, 2 cloth and thread.
-const STRIDE = 10;
-/** @param {number[]} out @param {number[]} p @param {number[]} n @param {number[]} c @param {number} mat */
-const pushVertex = (out, p, n, c, mat) => out.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], mat);
+// Vertex layout: position (3), normal (3), colour (3), material (1), uv (2), across (2). Material 0 is the table, 1 the
+// backdrop, 2 the cloth, 3 the thread. A thread's uv is (across the ribbon, along it in mm); its across is the ribbon's unit
+// direction across the stitch in the cloth plane.
+const STRIDE = 14;
+const ZERO2 = [0, 0];
+/** @param {number[]} out @param {number[]} p @param {number[]} n @param {number[]} c @param {number} mat @param {number[]} uv @param {number[]} across */
+const pushVertex = (out, p, n, c, mat, uv = ZERO2, across = ZERO2) =>
+  out.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], mat, uv[0], uv[1], across[0], across[1]);
 
-// A flat quad from four corners in order, two triangles, with one normal and colour.
-/** @param {number[]} verts @param {number[]} index @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d @param {number[]} n @param {number[]} col @param {number} mat */
-function pushQuad(verts, index, a, b, c, d, n, col, mat) {
+// A flat quad from four corners in order, two triangles, with one normal and colour. uvs and across are optional.
+/** @param {number[]} verts @param {number[]} index @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d @param {number[]} n @param {number[]} col @param {number} mat @param {number[][]} [uvs] @param {number[]} [across] */
+function pushQuad(verts, index, a, b, c, d, n, col, mat, uvs = [ZERO2, ZERO2, ZERO2, ZERO2], across = ZERO2) {
   const base = verts.length / STRIDE;
-  pushVertex(verts, a, n, col, mat); pushVertex(verts, b, n, col, mat);
-  pushVertex(verts, c, n, col, mat); pushVertex(verts, d, n, col, mat);
+  pushVertex(verts, a, n, col, mat, uvs[0], across); pushVertex(verts, b, n, col, mat, uvs[1], across);
+  pushVertex(verts, c, n, col, mat, uvs[2], across); pushVertex(verts, d, n, col, mat, uvs[3], across);
   index.push(base, base + 1, base + 2, base, base + 2, base + 3);
 }
 
@@ -160,9 +218,11 @@ function designMesh(plan, hoop) {
       const len = Math.hypot(bx - ax, by - ay) || 1;
       const nx = -(by - ay) / len * THREAD_MM / 2, ny = (bx - ax) / len * THREAD_MM / 2;
       const col = hexToRgb(s.thread || colour);
+      // The ribbon's uv runs across it from -1 to 1 and along the stitch in millimetres, for the twist pattern.
+      const across = [-(by - ay) / len, (bx - ax) / len];
       pushQuad(verts, index,
         [ax + nx, ay + ny, THREAD_Z], [ax - nx, ay - ny, THREAD_Z], [bx - nx, by - ny, THREAD_Z], [bx + nx, by + ny, THREAD_Z],
-        up, col, 2);
+        up, col, 3, [[1, 0], [-1, 0], [-1, len], [1, len]], across);
       x0 = Math.min(x0, ax, bx); y0 = Math.min(y0, ay, by); x1 = Math.max(x1, ax, bx); y1 = Math.max(y1, ay, by);
     }
     last = [s.x, s.y];
@@ -214,6 +274,13 @@ export function createStudioView(canvas) {
   gl.linkProgram(prog);
   const uVP = gl.getUniformLocation(prog, 'uVP');
   const uHoop = gl.getUniformLocation(prog, 'uHoop');
+  const uEye = gl.getUniformLocation(prog, 'uEye');
+  gl.useProgram(prog);
+  gl.uniform2f(gl.getUniformLocation(prog, 'uTwist'), STUDIO_MATERIALS.thread.twistPitch, STUDIO_MATERIALS.thread.twistStrength);
+  gl.uniform2f(gl.getUniformLocation(prog, 'uSheen'), STUDIO_MATERIALS.thread.sheen, STUDIO_MATERIALS.thread.shininess);
+  gl.uniform2f(gl.getUniformLocation(prog, 'uWeave'), STUDIO_MATERIALS.fabric.weavePitch, STUDIO_MATERIALS.fabric.weaveStrength);
+  // The settings are on the canvas too, so a test can read the values the view is drawing with.
+  canvas.dataset.materials = JSON.stringify(STUDIO_MATERIALS);
 
   // Each mesh has its own buffers and vertex array, so the set is uploaded once and the design only when the plan changes.
   const meshGl = (/** @type {{verts: Float32Array, index: Uint32Array}} */ mesh) => {
@@ -227,6 +294,8 @@ export function createStudioView(canvas) {
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 36);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 40);
+    gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, stride, 48);
     const ibo = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
@@ -274,6 +343,7 @@ export function createStudioView(canvas) {
     const vp = multiply(perspective(FOV, w / h, 5, 4000), lookAt(eye, t));
     gl.useProgram(prog);
     gl.uniformMatrix4fv(uVP, false, vp);
+    gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
     const hw = hoop.w / 2, hh = hoop.h / 2;
     gl.uniform4f(uHoop, -hw, -hh, hw, hh);
     gl.bindVertexArray(setMesh.vao);
@@ -336,6 +406,7 @@ export function createStudioView(canvas) {
 
   return {
     available: true,
+    materials: STUDIO_MATERIALS,
     /**
      * Lays the plan's thread on the hoop's cloth. Only the thread changes; the set is uploaded once.
      * @param {any} plan
