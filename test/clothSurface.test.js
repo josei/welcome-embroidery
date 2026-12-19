@@ -87,9 +87,10 @@ test('the hanging cloth falls: its bottom edge sits more than 15 mm below its to
   surface.setThreadDensity(sheetSegments);
   for (let f = 0; f < SETTLE_FRAMES; f++) surface.step(FRAME);
   const v = surface.vertices(new Float32Array(surface.count * 6));
-  const rowMean = (row) => { let s = 0; for (let k = 0; k < 128; k++) s += v[(row * 128 + k) * 6 + 2]; return s / 128; };
+  // The gathered sheet hangs in design y, so the drop is read on y: the hem lies further along +y than the top grip.
+  const rowMean = (row) => { let s = 0; for (let k = 0; k < 128; k++) s += v[(row * 128 + k) * 6 + 1]; return s / 128; };
   // Rows 126 and 127 are the pinned grip; row 0 is the free hem.
-  assert.ok(rowMean(127) - rowMean(0) > 15, `drop ${rowMean(127) - rowMean(0)}`);
+  assert.ok(rowMean(0) - rowMean(127) > 15, `drop ${rowMean(0) - rowMean(127)}`);
 });
 
 test('a press on the hanging cloth dents it at least 2 mm and springs back within 0.1 mm after 1.5 s', () => {
@@ -113,13 +114,23 @@ test('a press on the hanging cloth dents it at least 2 mm and springs back withi
   assert.ok(back < 0.1, `springback ${back}`);
 });
 
-test('thread ends on the hanging cloth follow the sheet in 3D, and match the flat cloth where it lies flat', () => {
+test('thread ends on the hanging cloth follow the sheet in 3D, and start on the sheet surface itself', () => {
   const surface = createSueltaCloth(hoop);
   surface.setThreadDensity(sheetSegments);
   const points = surface.threadPoints(sheetSegments, 1);
   assert.equal(points.length, 2 * 2 * 3);
-  // Before any fall, the sheet lies flat in the plane of its top edge, so every end sits on that edge: y is the top, -65 mm.
-  for (let q = 1; q < points.length; q += 3) assert.ok(Math.abs(points[q] + 65) < 1e-6);
+  // Before any fall, every end sits on the sheet's own start surface. The gathered start is pleated, so the ends are
+  // not all on the top edge. Each end must lie within half a grid cell's diagonal (130 / 127 mm square) of a start vertex.
+  const start = surface.vertices(new Float32Array(surface.count * 6));
+  const halfDiagonal = (130 / 127) * Math.SQRT2 / 2;
+  for (let q = 0; q < points.length; q += 3) {
+    let nearest = Infinity;
+    for (let i = 0; i < surface.count; i++) {
+      const d = Math.hypot(points[q] - start[i * 6], points[q + 1] - start[i * 6 + 1], points[q + 2] - start[i * 6 + 2]);
+      if (d < nearest) nearest = d;
+    }
+    assert.ok(nearest <= halfDiagonal, `thread end ${q / 3} is ${nearest} mm from the start surface`);
+  }
 });
 
 // The hanging cloth through the preview's own interface: step, then the same vertex upload the preview does each frame.

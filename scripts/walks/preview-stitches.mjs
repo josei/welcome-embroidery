@@ -112,8 +112,10 @@ async function canvasCentre(page) {
 
 export default {
   name: 'preview-stitches',
-  // The walk's phone and tablet sizes, plus a 1280 px desktop, where the 3D tiles sit beside the playback bar.
-  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 800]],
+  // The walk's phone and tablet sizes, plus a 1280 px desktop, where the 3D tiles sit beside the playback bar. The 1440 x 900
+  // desktop is here for the hang step's screenshot. The runner has one browser per size and reaches the hang step only after
+  // every step before it, so the other steps are shot at this size too.
+  sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 900]],
   steps: [
     {name: 'start', run: async () => {}},
     {name: 'open-stitches', run: page => viewStep(page, 'stitches')},

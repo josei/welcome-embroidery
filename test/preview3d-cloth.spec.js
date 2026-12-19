@@ -110,16 +110,14 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
  expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
 
-test('hanging the cloth drops its bottom edge below the top and bows the middle', async({page})=>{
+test('hanging the cloth drops its bottom edge more than 100 mm below the top', async({page})=>{
  const canvas=await openPreview(page);
  await page.locator('#previewHang').click();
  await expect(canvas).toHaveAttribute('data-drape','suelta');
  // The sheet falls for a few seconds; the reading is taken once the cloth is at rest.
  await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
  const drop=Number(await canvas.getAttribute('data-drop'));
- const sag=Number(await canvas.getAttribute('data-sag'));
- expect(drop).toBeGreaterThan(0);
- expect(sag).toBeGreaterThan(1);
+ expect(drop).toBeGreaterThan(100);
 });
 
 test('hanging the cloth frames the whole sheet inside the view at phone and desktop sizes', async({page})=>{

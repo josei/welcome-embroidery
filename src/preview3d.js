@@ -523,7 +523,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       let r=SHEET_HALF_MM/(HANG_FILL*aspect),vp=cameraFor(f,aspect,r,aim);
       for(let i=0;i<8;i++){
         // The sheet must fit between the canvas's top edge and the top of the bar: its half-height is measured against the part above it.
-        const s=clothSpan(vp),worst=Math.max(s.w,s.h/hangHalf);
+        // The band is centred on the shift, so the sheet's projected centre counts against it as well as its half-height.
+        const b=clothBounds(vp),s={w:(b.x1-b.x0)/2},worst=Math.max(s.w,(((b.y1-b.y0)/2)+Math.abs((b.y0+b.y1)/2))/hangHalf);
         if(Math.abs(worst-HANG_FILL)<1e-4)break;
         r*=worst/HANG_FILL;vp=cameraFor(f,aspect,r,aim);
       }
@@ -569,9 +570,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     };
     return {top:span(y=>y<lo+band),bottom:span(y=>y>hi-band)};
   }
-  /** Half the projected bounds' width and height, as shares of the view's half-size. */
-  /** @param {Float32Array} vp */
-  function clothSpan(vp){const b=clothBounds(vp);return {w:(b.x1-b.x0)/2,h:(b.y1-b.y0)/2};}
   // The share of the canvas the hanging cloth's projected bounds cover, by area, clipped to the canvas. Read by the walks and tests.
   /** @param {Float32Array} vp */
   function clothCover(vp){
@@ -1025,6 +1023,35 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       twistShown=0;drawScene(lastVp,w,h,true,true);const off=read();twistShown=1;
       drawScene(lastVp,w,h,true,true);jointShown=1;
       return {w,h,on,off};
+    },
+    /**
+     * Luminance of the hanging cloth's bare fabric across a 9 px band at 90% of the silhouette's height, one value per
+     * client column across its width, smoothed over 1.5% of that width. Thread pixels are skipped. Read by the tests to
+     * see the folds. Null when the cloth is not hanging or not drawn yet.
+     */
+    foldProfile(){
+      if(!lastVp||!canvas||!cloth.hang)return null;
+      const w=canvas.width,h=canvas.height,b=clothBounds(lastVp);
+      const read=()=>{const px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);return px;};
+      keyFabric=true;drawScene(lastVp,w,h,true,false);keyFabric=false;const keyed=read();
+      drawScene(lastVp,w,h,true,true);const on=read();
+      drawScene(lastVp,w,h,true);
+      const yNdc=b.y1-0.9*(b.y1-b.y0), row=Math.round((yNdc+1)/2*h);
+      const c0=Math.max(0,Math.floor((b.x0+1)/2*w)), c1=Math.min(w-1,Math.ceil((b.x1+1)/2*w));
+      /** @type {number[]} */
+      const lum=[];
+      for(let x=c0;x<=c1;x++){
+        let sum=0,count=0;
+        for(let y=row-4;y<=row+4;y++){
+          if(y<0||y>=h)continue;
+          const i=(y*w+x)*4;
+          if(Math.abs(keyed[i]-255)+keyed[i+1]+Math.abs(keyed[i+2]-255)>=24)continue;
+          sum+=.299*on[i]+.587*on[i+1]+.114*on[i+2];count++;
+        }
+        lum.push(count?sum/count:NaN);
+      }
+      const half=Math.max(1,Math.round(0.015*(c1-c0+1)/2));
+      return lum.map((_, /** @type {number} */ k)=>{let s=0,m=0;for(let j=Math.max(0,k-half);j<=Math.min(lum.length-1,k+half);j++){if(!Number.isNaN(lum[j])){s+=lum[j];m++;}}return m?s/m:NaN;});
     },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},

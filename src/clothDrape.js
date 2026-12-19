@@ -23,6 +23,9 @@ const RAMP_MM_PER_FRAME = 1;
 const PINNED_ROWS = 2;
 const COARSE_STRIDES = [16, 4];
 const COARSE_PASSES = 8;
+// Gathered top: the pleat's waves across the sheet, and how much of the pleat is set into the rows' rest shape.
+const GATHER_WAVES = 4;
+const GATHER_HEM_SET = 0.9;
 
 // Tuning. Changing a value here changes how every drop behaves; the tests fix the figures the design was checked against.
 const DEFAULTS = {
@@ -43,7 +46,9 @@ const DEFAULTS = {
 // `tilt` turns gravity sideways in the cloth's plane by this many radians, and `tipSpeed` overrides the tip speed limit
 // (0 removes it). They exist so tests and stress runs can load the sheet in pure shear or move the tip without the
 // limit; the app leaves both at their defaults.
-export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEND_LENGTH, tilt = 0, tipSpeed = DEFAULTS.tipSpeed} = {}) {
+// `gather` (0 to 1) hangs the sheet gathered: its top is shorter than the hem by that fraction, laid out as vertical
+// pleats whose rest shape the bending holds. 0 is the flat start.
+export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEND_LENGTH, tilt = 0, tipSpeed = DEFAULTS.tipSpeed, gather = 0} = {}) {
   const o = {...DEFAULTS, tilt, tipSpeed};
   const n = DRAPE_POINTS, count = n * n, FREE = n - PINNED_ROWS;
   const x = new Float64Array(count), y = new Float64Array(count), z = new Float64Array(count);
@@ -54,17 +59,30 @@ export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEN
   if (stiffness) stiff.set(stiffness);
 
   const bend = makeBending(stiff, () => DRAPE_STEP);
+  const gathered = gather > 0;
+  const pleat = gathered ? gatherPleat(gather) : null;
+  if (gathered) bend.setRest(...gatherRest(pleat));
   const dent = makeBending(stiff, (L) => DRAPE_STEP * o.dentTau * (20 / L) ** o.dentPower);
   const coarse = COARSE_STRIDES.map((s) => buildCoarseLevel(n, s, inv));
   const work = makeWork();
   const state = {target: bendLength, current: -1, dentFor: -1, elapsed: 0, accumulator: 0, tip: null, tipNow: null};
 
   function startDrop() {
-    for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
-      const i = j * n + k;
-      x[i] = px[i] = -SHEET_MM / 2 + k * SPACING;
-      y[i] = py[i] = -SHEET_MM / 2 + j * SPACING;
-      z[i] = pz[i] = 0;
+    if (gathered) {
+      // Vertical heading: row n-1 at z = 0, row n-2 one spacing below, and every free row hangs straight below them.
+      for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
+        const i = j * n + k;
+        x[i] = px[i] = pleat.x[k];
+        y[i] = py[i] = pleat.y[k];
+        z[i] = pz[i] = -SPACING * (n - 1 - j);
+      }
+    } else {
+      for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
+        const i = j * n + k;
+        x[i] = px[i] = -SHEET_MM / 2 + k * SPACING;
+        y[i] = py[i] = -SHEET_MM / 2 + j * SPACING;
+        z[i] = pz[i] = 0;
+      }
     }
     state.elapsed = 0; state.accumulator = 0;
     setCurrent(DRAPE_START_BEND_LENGTH);
@@ -105,11 +123,11 @@ export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEN
       contact(x, y, z, inv, tip);
     }
     for (const level of coarse) correctCoarse(level, x, y, z, inv);
-    if (o.shearLength > 0) rowShear(x, y, z, work, o.shearLength);
+    if (o.shearLength > 0) rowShear(x, y, z, work, o.shearLength, gathered);
     // At least o.rounds rounds; more, up to o.maxRounds, while a row pass still finds a link off by more than o.tolerance.
     // The column pass reports the largest column error the row pass left; the frame stops once that is under tolerance.
     for (let r = 0; r < o.maxRounds; r++) {
-      if (tip) contact(x, y, z, inv, tip);
+      if (tip && (!gathered || r === 0)) contact(x, y, z, inv, tip);
       projectRows(x, y, z, work);
       if (r === 0) { columnsTopDown(x, y, z); continue; }
       const off = columnsNewton(x, y, z, work);
@@ -159,6 +177,53 @@ export function createClothDrape({stiffness = null, bendLength = DRAPE_START_BEN
 
 // ---------------------------------------------------------------- kernels (module level, typed arrays only)
 const N = DRAPE_POINTS, NFREE = N - PINNED_ROWS, NN = N * N;
+
+// The gathered row's in-plane shape: link q turns by A sin(2 pi waves (q + 0.5) / (n - 1)) from the x axis, with A
+// chosen so the row's chord is (1 - gather) times the sheet. Returns the points' x and y, centred on their mean.
+function gatherPleat(gather) {
+  const L = N - 1, target = SHEET_MM * (1 - gather);
+  const angles = (amp) => Float64Array.from({length: L}, (_, q) => amp * Math.sin(2 * Math.PI * GATHER_WAVES * (q + 0.5) / L));
+  const chordOf = (amp) => {
+    let cx = 0, cy = 0;
+    for (const a of angles(amp)) { cx += SPACING * Math.cos(a); cy += SPACING * Math.sin(a); }
+    return Math.hypot(cx, cy);
+  };
+  let lo = 0, hi = Math.PI / 2;
+  for (let it = 0; it < 80; it++) {
+    const mid = (lo + hi) / 2;
+    if (chordOf(mid) > target) lo = mid; else hi = mid;
+  }
+  return pleatPoints(angles((lo + hi) / 2));
+}
+
+function pleatPoints(theta) {
+  const px = new Float64Array(N), py = new Float64Array(N);
+  for (let k = 0; k < N - 1; k++) {
+    px[k + 1] = px[k] + SPACING * Math.cos(theta[k]);
+    py[k + 1] = py[k] + SPACING * Math.sin(theta[k]);
+  }
+  let mx = 0, my = 0;
+  for (let k = 0; k < N; k++) { mx += px[k]; my += py[k]; }
+  mx /= N; my /= N;
+  for (let k = 0; k < N; k++) { px[k] -= mx; py[k] -= my; }
+  return {x: px, y: py};
+}
+
+// Rest shape of the free rows: the pleat with its angles scaled, full at the heading and GATHER_HEM_SET at the hem.
+// Free row j is row j of the grid; the arrays are laid out [row][column] for the free rows only.
+function gatherRest(pleat) {
+  const FREE = N - PINNED_ROWS, rx = new Float64Array(FREE * N), ry = new Float64Array(FREE * N), rz = new Float64Array(FREE * N);
+  // the pleat's angles are recovered from its link directions so each row can be scaled
+  const base = Float64Array.from({length: N - 1}, (_, q) => Math.atan2(pleat.y[q + 1] - pleat.y[q], pleat.x[q + 1] - pleat.x[q]));
+  for (let j = 0; j < FREE; j++) {
+    const f = GATHER_HEM_SET + (1 - GATHER_HEM_SET) * j / (FREE - 1);
+    const p = pleatPoints(base.map((a) => a * f));
+    for (let k = 0; k < N; k++) {
+      rx[j * N + k] = p.x[k]; ry[j * N + k] = p.y[k]; rz[j * N + k] = -SPACING * (N - 1 - j);
+    }
+  }
+  return [rx, ry, rz];
+}
 
 function predict(x, y, z, px, py, pz, inv, tilt) {
   const keep = Math.exp(-DAMPING * DRAPE_STEP), h2 = GRAVITY * DRAPE_STEP * DRAPE_STEP;
@@ -281,12 +346,22 @@ function columnsNewton(x, y, z, w) {
 }
 
 // Bias shear over the chain of rows. sigma_j: mean offset along the row of row j's points from the points above them.
-function rowShear(x, y, z, w, shearLength) {
+function rowShear(x, y, z, w, shearLength, alongChord = false) {
   const {tX, tY, tZ, sig, rcp, rdp, rlam, shift} = w;
   const rEnd = 1 / SPACING, rMid = 0.5 / SPACING;
   for (let j = 0; j < NFREE; j++) {
     const row = j * N;
     let s = 0;
+    if (alongChord) {
+      // a gathered row slides along its end-to-end chord, which is where the fabric's threads run
+      const last = row + N - 1, cl = Math.hypot(x[last] - x[row], y[last] - y[row], z[last] - z[row]), ux = (x[last] - x[row]) / cl, uy = (y[last] - y[row]) / cl, uz = (z[last] - z[row]) / cl;
+      for (let i = row; i < row + N; i++) {
+        tX[i] = ux; tY[i] = uy; tZ[i] = uz;
+        s += (x[i] - x[i + N]) * ux + (y[i] - y[i + N]) * uy + (z[i] - z[i + N]) * uz;
+      }
+      sig[j] = s / N;
+      continue;
+    }
     {
       const i = row, tx = (x[i + 1] - x[i]) * rEnd, ty = (y[i + 1] - y[i]) * rEnd, tz = (z[i + 1] - z[i]) * rEnd;
       tX[i] = tx; tY[i] = ty; tZ[i] = tz;
@@ -371,6 +446,22 @@ function makeBending(stiff, tauOf) {
   const RD = new Float64Array(M * N), RL1 = new Float64Array(M * N), RL2 = new Float64Array(M * N);
   const RID = new Float64Array(M * N), CID = new Float64Array(M * N); // 1 / D
   let scale = 0;
+  // Rest shape of the free rows: S x_rest for each row, S the same stiffness-weighted second difference the row system
+  // uses. Null until set, so the flat path solves exactly as before.
+  let restS = null;
+  function setRest(rx, ry, rz) {
+    const SX = [new Float64Array(M * N), new Float64Array(M * N), new Float64Array(M * N)];
+    const src = [rx, ry, rz];
+    for (let j = 0; j < M; j++) {
+      const o = j * N;
+      for (let c = 0; c < 3; c++) {
+        const v = src[c], out = SX[c], cs = new Float64Array(N);
+        for (let t = 1; t < N - 1; t++) cs[t] = stiff[o + t] * (v[o + t - 1] - 2 * v[o + t] + v[o + t + 1]);
+        for (let m = 0; m < N; m++) out[o + m] = (m + 1 < N ? cs[m + 1] : 0) - 2 * cs[m] + (m >= 1 ? cs[m - 1] : 0);
+      }
+    }
+    restS = SX;
+  }
 
   function refactor(L) {
     const tau = tauOf(L), s = GRAVITY * L ** 3 / SPACING ** 4 * tau * tau;
@@ -432,6 +523,10 @@ function makeBending(stiff, tauOf) {
     // one row at a time; the two previous values of each coordinate stay in locals
     for (let j = 0; j < M; j++) {
       const o = j * N;
+      if (restS) {
+        const [sx, sy, sz] = restS;
+        for (let g = o; g < o + N; g++) { x[g] += scale * sx[g]; y[g] += scale * sy[g]; z[g] += scale * sz[g]; }
+      }
       let x2 = x[o], y2 = y[o], z2 = z[o];
       let x1, y1, z1;
       { const g = o + 1, l1 = RL1[o]; x1 = x[g] - l1 * x2; y1 = y[g] - l1 * y2; z1 = z[g] - l1 * z2; x[g] = x1; y[g] = y1; z[g] = z1; }
@@ -483,7 +578,7 @@ function makeBending(stiff, tauOf) {
     slot.c = c; slot.scale = scale;
     return out;
   }
-  return {refactor, solve, green};
+  return {refactor, setRest, solve, green};
 }
 
 // ---------------------------------------------------------------- coarse correction

@@ -63,6 +63,8 @@ export function clothForMode(mode = 'tensa') {
 // 130 mm square, centred on the hoop, so it covers hoops up to 110 mm; thread outside it lies flat at zero height.
 const SUELTA_SHEET_MM = 130;
 const SUELTA_TIP_RADIUS = 3;
+// The top is gathered 20% shorter than the hem, so the hanging sheet shows vertical folds.
+const SUELTA_GATHER = 0.2;
 const SUELTA_TIP_DEPTH = 3;
 // How long after the last change the hanging sheet keeps being redrawn: the fall, the bending ramp and the springback.
 const SUELTA_SETTLE_SECONDS = 6;
@@ -74,7 +76,7 @@ const SUELTA_SETTLE_SECONDS = 6;
  */
 export function createSueltaCloth(_size) {
   const n = DRAPE_POINTS, count = n * n, spacing = SUELTA_SHEET_MM / (n - 1), half = SUELTA_SHEET_MM / 2;
-  let drape = createClothDrape();
+  let drape = createClothDrape({gather: SUELTA_GATHER});
   let pressed = null;
   let lastChange = 0;
   const nowSeconds = () => drape.elapsed;
@@ -204,7 +206,7 @@ export function createSueltaCloth(_size) {
     heightAt(px, py) { return heightOf(px, py); },
     setThreadDensity(segments) {
       // The solver reads stiffness when it is built, so a new sheet starts its fall with the thread laid on it.
-      drape = createClothDrape({stiffness: stiffnessFrom(segments)});
+      drape = createClothDrape({stiffness: stiffnessFrom(segments), gather: SUELTA_GATHER});
       pressed = null;
       touch();
     },
