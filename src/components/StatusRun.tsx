@@ -1,8 +1,6 @@
 import {useRef, useSyncExternalStore} from 'react';
-import {t} from '../i18n.js';
 import {statusActions, statusState} from '../statusState.js';
 import {viewMode} from '../viewMode.js';
-import {toastActions} from '../toastState.js';
 import {issuesSheetState} from '../issuesSheetState';
 import {useModalDialog} from './useModalDialog';
 import {CloseButton} from './CloseButton';
@@ -42,7 +40,7 @@ export function StatusRun() {
  // stays as the name and tooltip, and the issues button beside it counts the problems.
  const compact = useCompactLayout();
  // On a phone and a portrait tablet the count and the issues button are in the top bar (TopStatusLine, TopIssues), so the footer
- // leaves them out, and so does the Messages button: the Menu holds Messages on both.
+ // leaves them out. Messages is an icon in the desktop top bar, and the Menu holds it on the other sizes.
  const phoneTop = usePhoneMenu();
  const tabletTop = useTabletPortrait();
  const topBar = phoneTop || tabletTop;
@@ -69,9 +67,6 @@ export function StatusRun() {
    ) : (
     <button type="button" id="issuesBtn" className="issues-btn" hidden={s.issuesHidden} title={s.issuesTitle} onClick={() =>
      statusActions.issues()}><svg className="icon" aria-hidden="true" focusable="false"><use href="#i-issues" /></svg>{s.issuesText}</button>
-   )}
-   {topBar ? null : (
-    <button type="button" id="messagesBtn" className="messages-btn" onClick={() => toastActions.setLogOpen(true)}>{t('Messages')}</button>
    )}
    <span id="playbackProgress" aria-live="polite">{s.playback}</span>
    <span id="needlePosition" aria-live="polite">{s.needle}</span>

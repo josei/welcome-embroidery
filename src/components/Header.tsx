@@ -11,7 +11,7 @@ import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor, shortcutForCommand} from '../shortcutTable.js';
 import {importMachineFile, newProject, openProjectFile, projectSave} from '../projectIO.js';
 import {saveState} from '../saveState.js';
-import {toastActions} from '../toastState.js';
+import {toastActions, toastState} from '../toastState.js';
 import {dirtyMark, saveStatusIcon, saveStatusShortWord, saveStatusWords} from '../saveMark.js';
 import {toolbarActions} from '../toolbarCommands.js';
 import {t} from '../i18n.js';
@@ -110,6 +110,16 @@ function settingsButtonClass(agent: AgentLink) {
 function settingsTip(agent: AgentLink) {
  return agent.active ? t('Settings: agent connected') : agent.waiting ? t('Settings: waiting for agent') : t('Settings');
 }
+// Messages: the envelope icon in the desktop top bar, opening the message log. A dot marks messages logged since the log
+// was last opened; it is the only sign, so the icon names the command at every state.
+function MessagesButton() {
+ const {unread} = useSyncExternalStore(toastState.subscribe, toastState.get);
+ const name = t('Messages');
+ return (
+  <button type="button" className={unread ? 'icon-button chrome-state chrome-control chrome-square messages-unread' : 'icon-button chrome-state chrome-control chrome-square'} id="messagesBtn"
+   aria-label={name} title={name} data-tooltip={name} onClick={() => toastActions.setLogOpen(true)}><svg className="icon"><use href="#i-msg" /></svg></button>
+ );
+}
 // A tooltip for a command with a shortcut in the table: the name, then the key in brackets.
 function withKeys(name: string, command: string) {
  const keys = shortcutForCommand(command);
@@ -130,6 +140,9 @@ export function Header() {
  const switchInBar = useViewSwitchInBar();
  // The logo and New, Open and Import sit in the bar only in the wide landscape window; elsewhere on a tablet they are in the Menu.
  const wideLandscape = useWideLandscapeTablet();
+ // The Messages icon sits in the desktop top bar only. A phone, a portrait tablet and a landscape tablet keep the Menu's
+ // Messages entry as their one route to the log.
+ const desktopBar = !phone && !tablet && !tabletBar;
  // Up to 1024 px the save mark follows the name's text (see hugs-name in styles.css).
  const narrowBar = useNarrowBar();
  // The toolbar Save names the action and its shortcut, the same label the File menu and shortcut sheet use.
@@ -184,7 +197,7 @@ export function Header() {
       title={openTip} data-tooltip={openTip} onClick={() => projectFile.current?.click()}><svg className="icon"><use href="#i-open"/></svg></button><button className="icon-button chrome-state chrome-control chrome-square" id="importMachine"
       aria-label="Import JEF / VP3…" title="Import JEF / VP3…" data-tooltip="Import JEF / VP3…" onClick={() => machineFile.current?.click()}><svg className="icon"><use href="#i-import"/></svg></button></>}{tabletBar ? null : saveButton}<span className="sep" aria-hidden="true" /><div className="edit-tools chrome-group"><HistoryButton undo /><HistoryButton />{tabletBar ? null : <ActionButton flag="duplicate" className="icon-button chrome-state chrome-control chrome-square" id="duplicate"
       aria-label="Duplicate selected object" title={duplicateTip} data-tooltip={duplicateTip} onClick={() => toolbarActions.duplicate()}><svg className="icon"><use href="#i-copy"/></svg></ActionButton>}{tabletBar ? null : <ActionButton flag="remove" className="icon-button chrome-state chrome-control chrome-square chrome-apart" id="remove"
-      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton>}</div><span className="sep" aria-hidden="true" />{switchInBar ? <ViewSwitch inBar /> : null}{phone || tablet ? <><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></> : <ProjectName status={<SaveStatus />} hug={narrowBar} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit />{tabletBar ? null : <><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
+      aria-label="Delete selected object" title={deleteTip} data-tooltip={deleteTip} onClick={() => toolbarActions.remove()}><svg className="icon"><use href="#i-delete"/></svg></ActionButton>}</div><span className="sep" aria-hidden="true" />{switchInBar ? <ViewSwitch inBar /> : null}{phone || tablet ? <><ProjectName status={<SaveStatus />} line={<TopStatusLine />} /><TopIssues /></> : <ProjectName status={<SaveStatus />} hug={narrowBar} />}<span className="sep" aria-hidden="true" />{tabletBar ? saveButton : null}<ExportSplit />{desktopBar ? <MessagesButton /> : null}{tabletBar ? null : <><button className="icon-button chrome-state chrome-control chrome-square" id="helpBtn" aria-label="Keyboard shortcuts (?)"
       title="Keyboard shortcuts (?)" data-tooltip="Keyboard shortcuts (?)"><svg className="icon"><use href="#i-keys"/></svg></button><button type="button" className={settingsButtonClass(agent)}
       id="settingsBtn" aria-label="Settings" title={settingsTip(agent)} data-tooltip="Settings" onClick={() => setSettingsOpen(true)}><svg className="icon"><use href="#i-gear"/></svg></button></>}<input id="file" ref={projectFile} type="file"
       accept=".welcome,.welcome,.svg,.dxf,application/json,image/svg+xml" hidden onChange={async e =>

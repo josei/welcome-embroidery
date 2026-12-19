@@ -63,7 +63,6 @@ const measure=()=>{
   readout:'#measureReadout',
   count:'#count',
   playbackProgress:'#playbackProgress',
-  messages:'#messagesBtn',
   hint:'#canvasTextHint',
   toast:'#toast .toast-item',
  };
@@ -79,7 +78,7 @@ const measure=()=>{
  const summary=document.querySelector('#playbackSummary');
  const lineHeight=summary?parseFloat(getComputedStyle(summary).lineHeight)||parseFloat(getComputedStyle(summary).fontSize)*1.2:0;
  const summaryLines=summary&&visible(summary)?Math.round(summary.getBoundingClientRect().height/lineHeight):0;
- const text={};for(const s of ["#playbackSummary","#cursorPosition","#needlePosition","#playbackStitches","#messagesBtn"]){const e=document.querySelector(s);if(e&&visible(e))text[s]=e.textContent;}
+ const text={};for(const s of ["#playbackSummary","#cursorPosition","#needlePosition","#playbackStitches"]){const e=document.querySelector(s);if(e&&visible(e))text[s]=e.textContent;}
  return {w:innerWidth,h:innerHeight,items,summaryLines,text};
 };
 

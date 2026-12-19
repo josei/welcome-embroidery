@@ -40,7 +40,7 @@ export function EditorIcons() {
           <path d={"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M8 8h2v2H8zM14 8h2v2h-2zM8 14h2v2H8zM14 14h2v2h-2z"} />
         </symbol>
         <symbol id={"i-msg"} viewBox={"0 0 24 24"}>
-          <path d={"M4 5h16v11H9l-5 4z"} />
+          <path fillRule={"evenodd"} d={"M3 5.5h18v13H3zM4.5 7v10.5h15V7l-7.5 6z"} />
         </symbol>
         <symbol id={"i-help"} viewBox={"0 0 24 24"}>
           <path d={"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"} />

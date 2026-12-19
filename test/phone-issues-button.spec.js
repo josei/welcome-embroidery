@@ -63,7 +63,9 @@ test('1280x800 en: the issues button and messages button keep their words', asyn
  await expect(page.locator('.canvas')).toBeVisible();
  await moveOutOfHoop(page);
  await expect(page.locator('#issuesBtn')).toContainText('issue');
- await expect(page.locator('#messagesBtn')).toHaveText('Messages');
+ // Messages is an icon in the desktop top bar: its name is the label, and the icon has no words.
+ await expect(page.locator('#messagesBtn')).toHaveAttribute('aria-label','Messages');
+ await expect(page.locator('#messagesBtn')).toHaveText('');
 });
 
 // Restores a design with one square placed past the 400 mm hoop, from the autosave the editor offers back.

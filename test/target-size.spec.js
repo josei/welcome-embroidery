@@ -14,9 +14,9 @@ test('row and header controls meet the 24px target minimum (WCAG 2.5.8)',async({
  // Hide and Lock row buttons
  const row=page.locator('.object-line').first();
  await sized(row.locator('.row-eye'),'Hide row button');await sized(row.locator('.row-lock'),'Lock row button');
- // Rotate hoop (in Document, shown with nothing selected) and Messages
+ // Rotate hoop (in Document, shown with nothing selected)
  await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Escape');
- await sized(page.locator('#hoopRotate'),'Rotate hoop');await sized(page.locator('#messagesBtn'),'Messages');
+ await sized(page.locator('#hoopRotate'),'Rotate hoop');
  // Every visible select (header and panel), sr-only selects excluded
  const selects=page.locator('select:visible:not(.sr-only)');const n=await selects.count();expect(n).toBeGreaterThan(0);
  for(let i=0;i<n;i++){const s=selects.nth(i);await sized(s,`${await s.evaluate(e=>e.id||e.getAttribute('aria-label')||e.className)} select`);}

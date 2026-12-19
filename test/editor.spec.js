@@ -2859,7 +2859,7 @@ test('status bar: every item stays on one line at 1440px and 1280px, in English 
   await page.goto(`/?lang=${lang}`);await expect(page.locator('#count')).toContainText(lang==='es'?ES['Ready to sew']:'Ready to sew');
   await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#play')).toBeVisible();
   const lines=await page.evaluate(()=>{
-   const ids=['cursorPosition','playbackTime','playbackStitches','playbackSummary','playbackProgress','needlePosition','count','issuesBtn','messagesBtn'];
+   const ids=['cursorPosition','playbackTime','playbackStitches','playbackSummary','playbackProgress','needlePosition','count','issuesBtn'];
    return ids.map(id=>{const el=document.getElementById(id);if(!el||el.hidden||getComputedStyle(el).display==='none')return [id,'hidden',1];
     const r=document.createRange();r.selectNodeContents(el);const tops=new Set([...r.getClientRects()].filter(q=>q.height>0).map(q=>Math.round(q.top)));return [id,'shown',tops.size];});
   });

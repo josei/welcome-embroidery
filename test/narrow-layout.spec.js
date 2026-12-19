@@ -105,7 +105,7 @@ test('status bar readouts do not overlap at 1440x900 with 100 objects, in stitch
    await page.waitForTimeout(300);
    // Every readout's box, and the simulation's time, stitch count and summary, must not overlap another visible box.
    const boxes=await page.evaluate(()=>{
-    const ids=['cursorPosition','count','messagesBtn','playbackProgress','needlePosition','playbackTime','playbackSummary'];
+    const ids=['cursorPosition','count','playbackProgress','needlePosition','playbackTime','playbackSummary'];
     return ids.map(id=>document.getElementById(id)).filter(e=>e&&!e.hidden&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0)
      .map(e=>({id:e.id,...e.getBoundingClientRect().toJSON()}));
    });

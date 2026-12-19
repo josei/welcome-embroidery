@@ -46,7 +46,6 @@ const boxes=page=>page.evaluate(()=>{
   // The canvas is the bar's only neighbour above: a tablet has no floating zoom bar, so the play row starts under the canvas.
   zoom:box(document.querySelector('.canvas')),
   stitches:box(document.querySelector('#playbackStitches')),
-  messages:box(document.querySelector('#messagesBtn')),
   viewport:{w:innerWidth,h:innerHeight},
  };
 });
@@ -91,7 +90,7 @@ for(const lang of ['en','es']){
 
  test(`every control in the playback bar is 44 px (${where})`,async({page})=>{
   await openStitches(page,lang);
-  const small=await page.evaluate(()=>[...document.querySelectorAll('#resetPlayback,#play,#messagesBtn')]
+  const small=await page.evaluate(()=>[...document.querySelectorAll('#resetPlayback,#play')]
    .filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&(r.width<43.5||r.height<43.5);})
    .map(e=>`${e.id||e.className} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
   expect(small).toEqual([]);

@@ -36,7 +36,7 @@ const boxes=page=>page.evaluate(()=>{
  const pick=sel=>[...document.querySelectorAll(sel)].map(visible).filter(Boolean);
  return {
   controls:pick('#resetPlayback,#play,#seek,.playback-time,.playback-track,.playback-summary,.playback-bar .playback-control'),
-  status:pick('#count,#playbackProgress,#issuesBtn,#messagesBtn'),
+  status:pick('#count,#playbackProgress,#issuesBtn'),
  };
 });
 

@@ -7,6 +7,8 @@ import {createToastQueue} from './toastQueue.js';
 
 const queue = createToastQueue();
 let logOpen = false;
+// True when a message was logged since the log was last opened. Only the top bar's Messages icon reads it.
+let unread = false;
 /** @type {ReturnType<typeof snapshot>} */
 let current = snapshot();
 /** @type {Set<() => void>} */
@@ -15,7 +17,7 @@ const listeners = new Set();
 let timer = null;
 
 function snapshot() {
-  return {visible: queue.visible(), log: queue.log(), logOpen};
+  return {visible: queue.visible(), log: queue.log(), logOpen, unread};
 }
 
 function emit() {
@@ -55,6 +57,7 @@ export const toastActions = {
    */
   push(text, kind = 'status', action = null, hint = false) {
     const id = queue.push(text, kind, Date.now(), action, hint);
+    if (!logOpen) unread = true;
     emit();
     return id;
   },
@@ -69,5 +72,5 @@ export const toastActions = {
   /** @param {number} id */
   dismiss(id) { queue.dismiss(id); emit(); },
   /** @param {boolean} open */
-  setLogOpen(open) { logOpen = open; emit(); },
+  setLogOpen(open) { logOpen = open; if (open) unread = false; emit(); },
 };

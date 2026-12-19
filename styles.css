@@ -9,7 +9,7 @@ b,strong,th,h1,h2,h3,h4,h5,h6{font-weight:var(--fw-emphasis)}
 /* WCAG 2.5.8: 24px minimum target. Selects (visually hidden ones excluded) and checkbox rows, where the whole label is the target. */
 select:not(.sr-only){min-height:24px}label:has(input[type=checkbox]){min-height:24px}.panel #stats{border-top:1px solid #eee;padding-top:13px;color:#65716b;line-height:1.6}dialog{width:340px;border:0;border-radius:12px;box-shadow:0 10px 50px #0003}dialog::backdrop{background:#202a2580}dialog form{display:grid;gap:12px;padding:12px}
 #exportDialog .export-error{color:#9b2c1f;font-size:var(--fs-body);margin:0}#download:disabled{opacity:.5;cursor:default}dialog h2{margin:0;font-size:var(--fs-large)}dialog p{font-size:var(--fs-body);color:#64706a}#download{background:var(--primary-fill);color:#fff;border:0;padding:10px;border-radius:6px;cursor:pointer}.timeline-block{display:inline-block;height:7px;margin-right:3px;border-radius:5px}/* The stack hangs above the status bar, so it never covers the bar or the sidebars; the footer is its anchor. It keeps
-   60 px of clearance, which lifts it above the zoom bar sitting a little way up from the canvas bottom. */.layout main>footer{position:relative}#toast{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:60px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(400px,calc(100vw - 32px));pointer-events:none}#toast .toast-item{display:flex;align-items:center;gap:10px;max-width:100%;background:#243b32;color:white;padding:10px 15px;border-radius:7px;font-size:var(--fs-body);line-height:1.4;box-shadow:0 5px 20px #1d292522}#toast .toast-item.error{background:#7a2a1f;padding-right:8px}#toast .toast-action{pointer-events:auto;background:none;border:1px solid #ffffff66;color:inherit;font:inherit;font-weight:var(--fw-emphasis);padding:2px 9px;border-radius:5px;cursor:pointer}#toast .toast-action:hover{background:#ffffff22}#toast .toast-action:focus-visible{outline:2px solid #fff;outline-offset:-2px}#toast .toast-item button{pointer-events:auto}#toast .toast-item>span{margin-right:auto}.messages-btn{border:1px solid var(--field-line);background:#f6f7f5;color:#42504a;font-size:var(--fs-caption);padding:3px 9px;min-height:24px;border-radius:99px;cursor:pointer}#messagesDialog .messages-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#messagesDialog .messages-list li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #eef0ec}#messagesDialog .messages-list time{color:#66726c;font-variant-numeric:tabular-nums;white-space:nowrap}#messagesDialog .messages-list li.error span{color:#9b2c1f}#issuesSheet .issues-sheet-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#issuesSheet .issues-sheet-list li{padding:7px 0;border-bottom:1px solid #eef0ec}#openElsewhere{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5a4300;border:1px solid #e0c46b;padding:8px 14px;border-radius:7px;font-size:var(--fs-body);z-index:20;box-shadow:0 4px 14px #5a430022}@media (max-width:600px) and (orientation:landscape){.layout{grid-template-columns:175px 1fr}.layout>.panel:nth-child(2){display:none}.footer{position:static;margin-top:30px}}@media (min-width:601px) and (max-width:900px){.layout{grid-template-columns:175px 1fr}.layout>.panel:nth-child(2){display:none}.footer{position:static;margin-top:30px}}
+   60 px of clearance, which lifts it above the zoom bar sitting a little way up from the canvas bottom. */.layout main>footer{position:relative}#toast{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:60px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(400px,calc(100vw - 32px));pointer-events:none}#toast .toast-item{display:flex;align-items:center;gap:10px;max-width:100%;background:#243b32;color:white;padding:10px 15px;border-radius:7px;font-size:var(--fs-body);line-height:1.4;box-shadow:0 5px 20px #1d292522}#toast .toast-item.error{background:#7a2a1f;padding-right:8px}#toast .toast-action{pointer-events:auto;background:none;border:1px solid #ffffff66;color:inherit;font:inherit;font-weight:var(--fw-emphasis);padding:2px 9px;border-radius:5px;cursor:pointer}#toast .toast-action:hover{background:#ffffff22}#toast .toast-action:focus-visible{outline:2px solid #fff;outline-offset:-2px}#toast .toast-item button{pointer-events:auto}#toast .toast-item>span{margin-right:auto}#messagesDialog .messages-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#messagesDialog .messages-list li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;border-bottom:1px solid #eef0ec}#messagesDialog .messages-list time{color:#66726c;font-variant-numeric:tabular-nums;white-space:nowrap}#messagesDialog .messages-list li.error span{color:#9b2c1f}#issuesSheet .issues-sheet-list{list-style:none;margin:0 0 14px;padding:0;max-height:50vh;overflow-y:auto;font-size:var(--fs-body)}#issuesSheet .issues-sheet-list li{padding:7px 0;border-bottom:1px solid #eef0ec}#openElsewhere{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5a4300;border:1px solid #e0c46b;padding:8px 14px;border-radius:7px;font-size:var(--fs-body);z-index:20;box-shadow:0 4px 14px #5a430022}@media (max-width:600px) and (orientation:landscape){.layout{grid-template-columns:175px 1fr}.layout>.panel:nth-child(2){display:none}.footer{position:static;margin-top:30px}}@media (min-width:601px) and (max-width:900px){.layout{grid-template-columns:175px 1fr}.layout>.panel:nth-child(2){display:none}.footer{position:static;margin-top:30px}}
 .panel h4{font-size:var(--fs-caption);color:#6a746e;letter-spacing:.04em;text-transform:uppercase;margin:19px 0 9px}.panel label:has(input[type=checkbox]){justify-content:flex-start}.panel label:has(input[type=checkbox]) input{margin-left:auto}
 
 /* Refined linen workspace, aligned with design/index2.html's botanical direction. */
@@ -195,7 +195,8 @@ nav .icon-button:first-of-type{margin-left:auto}
  .layout>aside.panel:first-child>#objects{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:0}
 }
 
-.icon-button.agent-on{color:var(--teal)}.icon-button.agent-on::before{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#89a377;border:1.5px solid #fff}.icon-button.agent-active::before{background:var(--teal);animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.35)}}
+.icon-button.agent-on{color:var(--teal)}.icon-button.agent-on::before{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#89a377;border:1.5px solid #fff}.icon-button.messages-unread::before{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--teal);border:1.5px solid #fff}
+.icon-button.agent-active::before{background:var(--teal);animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.35)}}
 #agentDialog{width:480px}.agent-field{display:grid;gap:6px;font-size:var(--fs-body);color:#66726c}#agentUrl{width:100%;border:1px solid var(--field-line);border-radius:6px;padding:8px;font:var(--fs-caption) ui-monospace,monospace;background:#f6f7f5}.agent-actions{display:flex;gap:8px}.agent-help{font-size:var(--fs-caption);line-height:1.5}#agentStatus{margin:0;font-weight:var(--fw-emphasis);color:var(--teal)}@media(prefers-reduced-motion:reduce){.icon-button.agent-active::before{animation:none}}
 #satinRow[hidden]{display:none!important}
 
@@ -554,7 +555,7 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
    does not change as the values change; text that is too long is cut off with an ellipsis, not wrapped. */
 .layout main>footer>*{flex:none}
 .layout main>footer>.view-foot{flex:1 1 100%;min-width:0}
-.layout main>footer>#cursorPosition,.layout main>footer>#count,.layout main>footer>#playbackProgress,.layout main>footer>#needlePosition,.layout main>footer>#messagesBtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.layout main>footer>#cursorPosition,.layout main>footer>#count,.layout main>footer>#playbackProgress,.layout main>footer>#needlePosition{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 #cursorPosition{width:15.5em;max-width:100%}
 /* The count is a 15em slot that grows to its text, so the Spanish status ("N puntadas · listo para bordar") is not cut off on landscape and tablet. */
 #count{width:auto;max-width:100%}
@@ -696,7 +697,7 @@ input[type=checkbox]{accent-color:var(--teal)}
 }
 
 /* At phone widths (600px and narrower) every visible control is at least 44x44 CSS px, the touch target
-   size. The top bar, tool strip, zoom bar, canvas grid row, view switch, Messages button and the Layers and Properties sheets all grow
+   size. The top bar, tool strip, zoom bar, canvas grid row, view switch and the Layers and Properties sheets all grow
    to 44 px; the top bar's design name keeps the free width and takes its full 44 px height. */
 @media (max-width:600px){
 @media (max-width:600px) and (orientation:landscape){
@@ -711,7 +712,7 @@ input[type=checkbox]{accent-color:var(--teal)}
 .canvas .floating #grid{grid-column:span 2;width:100%;height:44px}
 .canvas .floating .grid-chip{width:44px;min-width:44px;height:44px;min-height:44px;grid-column:span 2}
 }
-.messages-btn{min-height:44px;padding:0 12px}
+
 .segmented button{min-height:44px}
 }
 @media (max-width:600px){
@@ -774,14 +775,12 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{left:78px}
 /* The pull estimate sits under the camera presets, which are below the switch, so it never covers a preset. */
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
-   small; the element's box is the hit area. The status line grows from 28 to 44 px so the Messages button fits its height. */
+   small; the element's box is the hit area. The status line grows from 28 to 44 px so its controls fit its height. */
 .layout main>footer{height:44px;min-height:44px}
 /* The design view's count and issues are in the top bar, so the footer keeps no row of its own there; the toasts still anchor to it. */
 .layout main.design-view>footer{height:0;min-height:0;padding:0;border-top:0;box-shadow:none}
-.layout main>footer .messages-btn{height:44px;min-height:44px;min-width:44px;padding:0 12px}
+
 .layout main:not(.design-view)>footer{height:auto;min-height:0;flex-wrap:wrap;align-content:flex-start;row-gap:0}
-/* The Messages button keeps its width on the status row, so a long status can only shrink the text beside it. */
-.layout main:not(.design-view)>footer>#messagesBtn{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;min-height:44px}
 .layout main:not(.design-view)>footer>#count,.layout main:not(.design-view)>footer>#playbackProgress{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .layout>#inspector .icon-check,.layout>#layersSheet .icon-check{width:44px!important;height:44px}
@@ -798,7 +797,7 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
    top: the top bar (52 px), the canvas (the rest; the only pannable and zoomable part), the contextual bar (52 px, shown only with a
    selection in the design view), the tool dock (56 px and the bottom safe area) and the status line (28 px). Outside the design view
    the stitch playback bar takes the contextual bar's row. The zoom buttons are a vertical stack at the canvas's bottom right. The grid,
-   snap, view and sheet commands, and Messages, open from the Menu (MenuBar.tsx PhoneMenu). Landscape phones and tablets keep their own
+   snap, view and sheet commands open from the Menu (MenuBar.tsx PhoneMenu). Landscape phones and tablets keep their own
    layouts. */
 .zoom-fit-icon{display:none}
 /* A landscape phone's layer row keeps its "type · count" summary on one line. */
@@ -1091,7 +1090,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* Phone and tablet: the 3D overlay's four camera presets and the Show pull row are 44 px touch targets. The pull panel
    starts below the taller preset row, so the two never overlap. The tick's visual stays small; its row is the target. */
 /* Short landscape screens (a phone on its side, 390 px tall): the 1 px top rule is drawn as an inset line, so the 44 px status line
-   keeps its full height for the Messages button. A border would take 1 px and centre the 44 px button half a pixel past the
+   keeps its full height for its controls. A border would take 1 px and centre the 44 px button half a pixel past the
    footer, which clips its bottom edge. */
 @media (max-width:1024px) and (orientation:landscape) and (max-height:500px){
 .layout main>footer{border-top:0;box-shadow:inset 0 1px 0 #e3e6e1}
@@ -1168,7 +1167,7 @@ html[data-input="touch"] .tool-row .icon-button:not(.active-tool):not(:disabled)
 label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* Stitches and 3D on a landscape phone and on tablets. The status row keeps one progress state, the compile or issue text,
-   beside the Messages pill: the playback row above already reports how far the simulation has run, so its "Ready to
+   beside the playback row: the playback row above already reports how far the simulation has run, so its "Ready to
    simulate" or percentage is not repeated on the status row (the phone portrait layout already drops it). The status text
    may take two lines inside the 44 px row rather than being cut after a few words. */
 @media (min-width:601px) and (max-width:1024px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){
@@ -1205,7 +1204,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .canvas .tool-rail .icon-button,.layout main>.tool-rail .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
 .canvas .floating .icon-button,.canvas .floating button{min-width:44px;height:44px;min-height:44px}
-.layout main>footer .messages-btn,.layout main:not(.design-view)>footer>#messagesBtn{height:44px;min-height:44px;min-width:44px}
+
 #inspector input:not([type=checkbox]),#inspector select,#inspector button,#layersSheet button{min-height:44px}
 #inspector button{min-width:44px}
 /* Two 44 px row buttons take most of the 208 px column, so Layers widens to keep layer names on whole lines. */
@@ -1230,7 +1229,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:300px minmax(0,1fr)}
 }
 
-/* Phone and tablet: the footer's content is pinned to its bottom edge, so the Messages pill sits in the same place in the 2D,
+/* Phone and tablet: the footer's content is pinned to its bottom edge, so the status row sits in the same place in the 2D,
    Stitches and 3D views. */
 @media (max-width:1024px){.layout main:not(.design-view)>footer{padding-bottom:0;align-content:flex-end}}
 
@@ -1306,10 +1305,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 }
 /* The status row is one line whatever its text. A status item whose width would not fit would break onto a third line, and the footer
    then pushes the playback row up into the zoom bar. Each item therefore starts from zero width and grows only to its own natural
-   width, so it shows in full when there is room and truncates with an ellipsis when there is not. Messages keeps its width. */
+   width, so it shows in full when there is room and truncates with an ellipsis when there is not. */
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
-.layout main:not(.design-view)>footer>*:not(.view-foot):not(#toast):not(#messagesBtn):not(#issuesBtn){flex:1 1 0;width:auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.layout main:not(.design-view)>footer>#messagesBtn,.layout main:not(.design-view)>footer>#issuesBtn{flex:0 0 auto}
+.layout main:not(.design-view)>footer>*:not(.view-foot):not(#toast):not(#issuesBtn){flex:1 1 0;width:auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layout main:not(.design-view)>footer>#issuesBtn{flex:0 0 auto}
 }
 /* Layer rows in the Layers list keep the type word and the stitch count on one line at every width; the count stays whole. */
 .object-row .row-tag{display:flex;min-width:0;white-space:nowrap}
@@ -1363,27 +1362,18 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    status row keeps. The chip stays a short pill, so the glyph sits centred inside the 44 px box. */
 @media (max-width:1100px) and (max-width:600px){.layout main>footer>#issuesBtn{min-width:44px;min-height:44px;height:44px}.layout main>footer>#issuesBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px}.issues-btn .icon{width:16px;height:16px}}@media (max-width:1100px) and (min-width:601px){.layout main>footer>#issuesBtn{min-width:44px;min-height:44px;height:44px}.layout main>footer>#issuesBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px}.issues-btn .icon{width:16px;height:16px}}
 
-/* On a phone or tablet the Messages button is a word in the top bar's button style, not a round outline, and it sits at the right
-   end of the status row in every view. Its order and auto left margin keep it there whether or not the playback row is shown
-   above, so it does not move between the 2D, Stitches and 3D views. */
 @media (max-width:1100px){
-.layout main>footer>#messagesBtn{order:2;margin-left:auto;margin-right:0;background:transparent;border:1px solid transparent;border-radius:6px;color:#66726c;font-size:var(--fs-caption);padding:0 12px;height:44px;min-height:44px;min-width:44px}
-.layout main>footer>#messagesBtn:hover{background:#eef1ec;border-color:transparent}
-/* On a tablet's Stitches status row the count takes what is left after the readouts and the Messages button, so the row stays on one
-   line and the needle readout does not wrap below the window. The needle readout sits before Messages, which stays the row's last item. */
+/* On a tablet's Stitches status row the count takes what is left after the readouts, so the row stays on one line and the
+   needle readout does not wrap below the window. */
 @media (min-width:601px) and (max-width:1100px){
 .layout main:not(.design-view)>footer>#count{flex:1 1 0;min-width:0}
 .layout main>footer>#needlePosition{order:1}
 }
 }
-/* The tablet 2D status row takes the same 8 px right padding as the Stitches and 3D status row, so the Messages button sits at the
-   same x in every view. */
+/* The tablet 2D status row takes the same 8 px right padding as the Stitches and 3D status row, so the status row's right edge is the
+   same in every view. */
 @media (min-width:601px) and (max-width:1024px) and (min-height:501px){
 .layout main.design-view>footer{padding-right:8px}
-}
-/* The Messages pill sits on the status row's bottom edge in every view, so its y matches between 2D and Stitches/3D. */
-@media (min-width:601px) and (max-width:1024px){
-.layout main>footer>#messagesBtn{align-self:flex-end}
 }
 
 /* Shared state for glyph-only chrome controls. Each control carries the chrome-state class and gets hover, selected,
@@ -1725,8 +1715,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    uses the desktop's existing tokens (teal-soft, the neutral hover and press greys, primary-fill) and stays inside the control's own box. */
 #hoopPreset:hover:not(:disabled){border-color:#7b9a89;background-color:#eef1ec}
 #hoopPreset:active:not(:disabled){background-color:#e1e7df}
-#messagesBtn:hover:not(:disabled),.layout main>footer>#messagesBtn:hover:not(:disabled){background:#eef1ec;border-color:var(--field-line);color:var(--teal)}
-#messagesBtn:active:not(:disabled),.layout main>footer>#messagesBtn:active:not(:disabled){background:#e1e7df;color:var(--teal-deep)}
 /* A press on the playback button is the desktop primary button's pressed fill with its inset edge, so it reads as a press. */
 #play:active{background:var(--primary-fill-press);border-color:var(--primary-fill-press);color:#fff;box-shadow:inset 0 1px 3px #0003}
 .reset-default:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-deep)}
