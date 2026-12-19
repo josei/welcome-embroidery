@@ -1,10 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {viewStep} from '../scripts/walk-helpers.mjs';
 
-// The 3D view's chrome: the camera presets in the canvas's top slot, the tile row (Pull, Hang, Loupe where a pointer hovers,
+// The 3D view's chrome: the camera presets in the canvas's top slot, the tile row (Pull, Loupe where a pointer hovers,
 // Wave, Reset) and the playback bar under the canvas. At every size and in both languages each visible control in that chrome
-// is the element on top at its own centre, a click on it changes the view, and each camera preset sets the view. With Hang on,
-// the hanging cloth covers at least 30 % of the canvas within 1.5 s.
+// is the element on top at its own centre, a click on it changes the view, and each camera preset sets the view.
 
 const SIZES=[[1440,900],[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=['en','es'];
@@ -89,21 +88,4 @@ for(const [width,height] of SIZES) for(const lang of LANGS){
   }
  });
 
- test(`3D view at ${width}x${height} ${lang}: with Hang on, the cloth covers 30 % of the canvas within 1.5 s`,async({page})=>{
-  test.setTimeout(90000);
-  await page.setViewportSize({width,height});
-  await page.goto(`/?lang=${lang}`);
-  await open3d(page);
-  await page.locator('#previewHang').click();
-  await expect(page.locator('#preview3d')).toHaveAttribute('data-drape','suelta');
-  // The sheet falls and settles over about a second, so the cover is read once it has had 1.5 s to settle, not the first time it passes 30 %.
-  await page.waitForTimeout(1500);
-  if(width===844&&height===390){
-   // At this landscape size the band between the presets and the playback bar is too short for 30 % cover. The sheet must sit whole inside it instead.
-   // The camera settles about 2 s after the sheet is released here, so the clipping flag is polled rather than read at 1.5 s.
-   await expect(page.locator('#preview3d')).toHaveAttribute('data-cloth-clip','off',{timeout:4000});
-  }else{
-   expect(Number(await page.locator('#preview3d').getAttribute('data-cloth-cover'))).toBeGreaterThanOrEqual(0.3);
-  }
- });
 }

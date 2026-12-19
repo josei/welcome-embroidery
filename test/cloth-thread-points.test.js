@@ -38,7 +38,7 @@ test('flat cloth: z stays equal to threadHeights after the cloth has moved', () 
 
 test('moved sheet: each stitch end maps to the displaced sheet point beneath it, with the shifted y', () => {
   const cloth = createCloth(hoop);
-  // Shift the whole sheet 10 mm in y, as a hanging sheet moves. Rest positions stay where they were.
+  // Shift the whole sheet 10 mm in y, as a displaced cloth moves. Rest positions stay where they were.
   for (let i = 0; i < cloth.count; i++) cloth.y[i] += 10;
   const points = cloth.threadPoints(segments, 1);
   for (let s = 0; s < 2; s++) {

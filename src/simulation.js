@@ -8,7 +8,7 @@ import {setPlayback, playbackActions} from './playbackState.js';
 import {previewState, setPreviewState, previewActions} from './previewState.js';
 import {distortionGrid, hoopSize, threadTotals, threadSpans, sewingSeconds, sewingSecondsUpTo} from './engine.js';
 import {createThreadPreview} from './preview3d.js';
-import {clothForMode} from './clothSurface.js';
+import {createTensaCloth} from './clothSurface.js';
 import {sewnStitchesUpTo} from './fabrics.js';
 import {lang, t} from './i18n.js';
 import {getPlan, getLastPlan, compileNow, getCompileError} from './compileService.js';
@@ -123,7 +123,7 @@ function refreshPull() {
 
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
-  preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart}), clothForMode('tensa'));
+  preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart}), createTensaCloth);
   previewActions.choosePull = checked => { setPreviewState({pull: checked}); refreshPull(); };
   previewActions.chooseView = view => {
     // Choosing the view you are on puts the camera back at its start, so the highlight comes back with it. The turntable keeps its angle.
@@ -132,8 +132,6 @@ export function mountSimulation() {
     setPreviewState({view, orbited: false, turnPaused: view === state.view ? state.turnPaused : false});
   };
   previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
-  // Hang swaps the cloth and the camera frames it; the camera's orbit starts again, as it does for a view change.
-  previewActions.chooseDrape = drape => { setPreviewState({drape, orbited: false}); if (preview3d.available) preview3d.setDrape(drape, clothForMode(drape)); };
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
   previewActions.resetCamera = () => { if (preview3d.available) preview3d.reset(); setPreviewState({orbited: false}); };
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };

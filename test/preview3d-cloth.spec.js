@@ -6,8 +6,7 @@ import {open3d} from './open3d.js';
 // data-dent, in mm, and is drawn at the client size times the device pixel ratio.
 
 // The cloth comes to rest when data-active reads 'off'. The simulation advances at most 1/30 s per frame, so coming to rest
-// takes about 180 frames; software WebGL draws only a few frames a second, which puts a settle at 20 to 45 s of wall clock
-// (the hanging sheet's fall is the slowest). The per-test limit is raised to match, so the settle bound is reachable inside
+// takes about 180 frames; software WebGL draws only a few frames a second, which puts a settle at 20 to 45 s of wall clock. The per-test limit is raised to match, so the settle bound is reachable inside
 // the test: a settle that is still going after SETTLE_MS fails as a timeout of the bound, not of the whole test.
 const SETTLE_MS=120000;
 test.setTimeout(150000);
@@ -109,70 +108,6 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
  await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
  expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
 });
-
-test('hanging the cloth drops its bottom edge more than 100 mm below the top', async({page})=>{
- const canvas=await openPreview(page);
- await page.locator('#previewHang').click();
- await expect(canvas).toHaveAttribute('data-drape','suelta');
- // The sheet falls for a few seconds; the reading is taken once the cloth is at rest.
- await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
- const drop=Number(await canvas.getAttribute('data-drop'));
- expect(drop).toBeGreaterThan(100);
-});
-
-test('hanging the cloth frames the whole sheet inside the view at phone and desktop sizes', async({page})=>{
- const canvas=await openPreview(page);
- await page.locator('#previewHang').click();
- await expect(canvas).toHaveAttribute('data-drape','suelta');
- // Wait until the sheet has fallen most of the way (its drop is about 124 mm); the camera then frames it at rest.
- await expect.poll(async()=>Number(await canvas.getAttribute('data-drop')),{timeout:SETTLE_MS}).toBeGreaterThan(100);
- // The canvas reports whether the sheet's projected bounds reach past the view, the presets or the playback bar.
- for(const size of [{width:390,height:844},{width:1440,height:900}]){
-  await page.setViewportSize(size);
-  await expect.poll(async()=>canvas.getAttribute('data-cloth-clip'),{timeout:5000}).toBe('off');
-  expect(Number(await canvas.getAttribute('data-cloth-cover'))).toBeGreaterThan(0.2);
- }
-});
-
-// Centres of the sample blossom's objects in design mm (the middle of each object's bounds), for the hanging sheet's checks.
-const FLOWER_MM={x:0,y:-16}, TITLE_MM={x:0,y:38.5}, LEAF_MM={x:-17.2,y:-1.4}, STEM_MM={x:-0.5,y:10.5};
-
-// Chooses a fabric the way the Document section does, without opening the panel: the select's value and its change.
-async function chooseFabric(page,key){
- await page.locator('#fabric').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},key);
-}
-
-for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
-for(const fabric of ['towel','denim']){
-test.describe(`hanging ${fabric} at ${viewport.width}x${viewport.height}`,()=>{
-test.use({viewport});
-test('the hanging design is upright: the flower sits above the title, and the leaf is left of the stem', async({page})=>{
- await page.goto('/');page.on('dialog',d=>d.accept());
- await open3d(page);
- await chooseFabric(page,fabric);
- const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
- await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
- await page.locator('#previewHang').click();
- await expect(canvas).toHaveAttribute('data-drape','suelta');
- await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
- const at=await canvas.evaluate((c,o)=>{const t=c.threadPreview;return {f:t.projectMm(o.flower.x,o.flower.y),ti:t.projectMm(o.title.x,o.title.y),l:t.projectMm(o.leaf.x,o.leaf.y),s:t.projectMm(o.stem.x,o.stem.y)};},{flower:FLOWER_MM,title:TITLE_MM,leaf:LEAF_MM,stem:STEM_MM});
- expect(at.f.y).toBeLessThan(at.ti.y);
- expect(at.l.x).toBeLessThan(at.s.x);
-});
-test('the hanging sheet hangs: its bottom edge is at least 85 % as wide as its top edge', async({page})=>{
- await page.goto('/');page.on('dialog',d=>d.accept());
- await open3d(page);
- await chooseFabric(page,fabric);
- const canvas=page.locator('#preview3d');await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
- await page.locator('#previewHang').click();
- await expect(canvas).toHaveAttribute('data-drape','suelta');
- await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
- const e=await canvas.evaluate(c=>c.threadPreview.edgeWidths());
- expect(e.bottom).toBeGreaterThanOrEqual(0.85*e.top);
-});
-});
-}
-}
 
 // Luminance across a fold. The press dents the cloth under the finger, and the shading of that dent is read along the row
 // through the press point: one average per canvas column over a few rows, with the thread's own pixels left out (the coverage

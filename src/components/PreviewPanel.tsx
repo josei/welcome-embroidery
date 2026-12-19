@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {previewActions, previewState, type PreviewDrape, type PreviewView} from '../previewState.js';
+import {previewActions, previewState, type PreviewView} from '../previewState.js';
 import {inputMode} from '../inputMode.js';
 import {ChromeTile} from './ChromeTile';
 
@@ -25,12 +25,10 @@ export function PreviewViews() {
  );
 }
 
-// The 3D tiles: Pull and Hang (toggles; Hang lets the cloth fall from its top edge), Loupe (a toggle for devices with a hovering
-// pointer, since a finger never hovers), Wave and Reset.
+// The 3D tiles: Pull and Loupe (toggles; Loupe is for devices with a hovering pointer, since a finger never hovers), Wave and Reset.
 export function PreviewTiles() {
  const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
  const pullLabel = t('Show pull for the fabric');
- const hanging = preview.drape === 'suelta';
  const loupeLabel = t('Loupe 8×');
  const resetLabel = t('Reset the camera');
  const waveLabel = t('Wave the cloth');
@@ -41,8 +39,6 @@ export function PreviewTiles() {
   <div id="previewTiles" className="context-tiles" hidden={!preview.threeD}>
    <ChromeTile id="showPull" icon="pull" label={t('Pull')} name={pullLabel} title={preview.note || undefined} selected={preview.pull} pressed={preview.pull}
     onClick={() => previewActions.choosePull(!preview.pull)} />
-   <ChromeTile id="previewHang" icon="hang" label={t('Hang')} name={t('Hang the cloth')} selected={hanging} pressed={hanging}
-    onClick={() => previewActions.chooseDrape(hanging ? 'tensa' : 'suelta')} />
    <ChromeTile id="showLoupe" className="hover-only" icon="loupe" label={t('Loupe')} name={loupeLabel} selected={preview.loupe} pressed={preview.loupe}
     onClick={() => previewActions.chooseLoupe(!preview.loupe)} />
    {preview.view === 'turntable' ? (

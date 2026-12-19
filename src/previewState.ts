@@ -8,12 +8,9 @@ import {createStore} from './store.js';
  * turntable's angle; it resets to spinning whenever the view changes.
  */
 export type PreviewView = 'front' | 'close' | 'turntable';
-/** tensa: the cloth is held flat in the hoop. suelta: it hangs from its top edge (the Hang tile). */
-export type PreviewDrape = 'tensa' | 'suelta';
 export interface PreviewState {
   threeD: boolean;
   view: PreviewView;
-  drape: PreviewDrape;
   loupe: boolean;
   pull: boolean;
   orbited: boolean;
@@ -21,7 +18,7 @@ export interface PreviewState {
   note: string;
 }
 
-export const previewState = createStore<PreviewState>({threeD: false, view: 'front', drape: 'tensa', loupe: false, pull: false, orbited: false, turnPaused: false, note: ''});
+export const previewState = createStore<PreviewState>({threeD: false, view: 'front', loupe: false, pull: false, orbited: false, turnPaused: false, note: ''});
 
 /** Changes some of the preview values. */
 export function setPreviewState(patch: Partial<PreviewState>) {
@@ -32,7 +29,6 @@ export function setPreviewState(patch: Partial<PreviewState>) {
 export const previewActions: {
   choosePull: (checked: boolean) => void;
   chooseView: (view: PreviewView) => void;
-  chooseDrape: (drape: PreviewDrape) => void;
   chooseLoupe: (on: boolean) => void;
   chooseTurnPaused: (paused: boolean) => void;
   resetCamera: () => void;
@@ -40,7 +36,6 @@ export const previewActions: {
 } = {
   choosePull() {},
   chooseView() {},
-  chooseDrape() {},
   chooseLoupe() {},
   chooseTurnPaused() {},
   resetCamera() {},

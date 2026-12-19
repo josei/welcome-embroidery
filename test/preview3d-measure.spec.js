@@ -164,18 +164,6 @@ async function closeUp(page,canvas,viewHmm){
  await settle(canvas);
 }
 
-// Reads the whole canvas once a second until two readings a second apart agree within 2 levels, so the hanging sheet is read at rest.
-async function settledReading(page,canvas){
- let prev=await canvas.evaluate(wholeStats);let gap=NaN;
- for(let i=0;i<60;i++){
-  await page.waitForTimeout(1000);
-  const cur=await canvas.evaluate(wholeStats);gap=Math.abs(cur.mean-prev.mean);
-  if(gap<=2)return {reading:cur,settled:true,gap};
-  prev=cur;
- }
- return {reading:prev,settled:false,gap};
-}
-
 for(const size of [PHONE,TABLET]){
  const label=`${size.width}x${size.height}`;
  test.describe(`default 3D view at ${label}`,()=>{
@@ -214,17 +202,6 @@ for(const size of [PHONE,TABLET]){
    await page.mouse.up();
    const change=before>0?Math.abs(after-before)/before:0;
    report(`press ring change ${label}`,`${(change*100).toFixed(2)}% (before ${before.toFixed(1)}, held ${after.toFixed(1)}, dent ${dent.toFixed(2)})`,'at least 4%',change>=0.04);
-  });
-
-  test(`the hanging sheet, once settled, has mean light 200 to 237 and at most 10% at 250 or above at ${label}`,async({page})=>{
-   const canvas=await openDefault(page);
-   await page.locator('#previewHang').click();
-   await expect(canvas).toHaveAttribute('data-drape','suelta');
-   await expect(canvas).toHaveAttribute('data-active','off',{timeout:120000});
-   const {reading,settled,gap}=await settledReading(page,canvas);
-   report(`hanging sheet settled ${label}`,`${settled?'yes':'no'} (gap ${gap.toFixed(2)} levels)`,'two readings a second apart within 2 levels',settled);
-   report(`hanging sheet mean light ${label}`,reading.mean.toFixed(1),'200 to 237',reading.mean>=200&&reading.mean<=237);
-   report(`hanging sheet share at 250 or above ${label}`,`${(reading.bright*100).toFixed(2)}%`,'at most 10%',reading.bright<=0.10);
   });
  });
 }

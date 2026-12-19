@@ -112,9 +112,8 @@ async function canvasCentre(page) {
 
 export default {
   name: 'preview-stitches',
-  // The walk's phone and tablet sizes, plus a 1280 px desktop, where the 3D tiles sit beside the playback bar. The 1440 x 900
-  // desktop is here for the hang step's screenshot. The runner has one browser per size and reaches the hang step only after
-  // every step before it, so the other steps are shot at this size too.
+  // The walk's phone and tablet sizes, plus two desktop sizes, where the 3D tiles sit beside the playback bar. The runner has
+  // one browser per size, and every step is shot at each size.
   sizes: [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 800], [1440, 900]],
   steps: [
     {name: 'start', run: async () => {}},
@@ -213,13 +212,6 @@ export default {
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
     ...fabricSteps('towel'),
-    {name: 'hang', run: async page => {
-      // Hang lets the cloth fall from its top edge and the camera frames the sheet. The wait lets the fall settle, so the
-      // screenshot shows the cloth at rest.
-      await page.locator('#previewHang').click();
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.drape === 'suelta');
-      await page.waitForTimeout(1500);
-    }},
     {name: 'back-to-2d', run: async page => {
       // Back to 2D leaves no Menu open over the design: the walk fails here if the Menu is still drawn after the view changes.
       await viewStep(page, 'design');

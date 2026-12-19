@@ -348,8 +348,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   /** The fabric's height field, through the cloth interface. The editor's default hoop until a design sets its own. */
   /** @type {import('./clothSurface.js').ClothSurface} */
   let cloth=makeCloth({hoopW:110,hoopH:110});
-  /** The thread's stiffness segments, kept so a new cloth (a drape change) starts with the same thread laid on it. */
-  let threadSegs=null;
   /** @type {any} */ let fabIdx=null;
   /** @type {Float32Array} */
   let clothVerts=new Float32Array(cloth.count*6);
@@ -450,24 +448,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   return {available:false};
   }
   let count=0,shown=-1,hoop={w:110,h:110},extent=120,yaw=0,tilt=.95,zoom=1,visible=false,raf=0;
-  // True while the cloth hangs (Colgar): the camera then frames the hanging sheet as well as the design.
-  let hanging=false;
   // The share of the view's tighter axis the design's bounds fill at rest: a 14 % margin to each edge.
   const FRAME_FILL=.72;
-  // Half the hanging sheet's side (clothSurface.js holds the sheet at 130 mm square), in mm.
-  const SHEET_HALF_MM=65;
-  // The share of the view's half-height or half-width the hanging sheet's projected bounds fill (leaving room for the playback bar),
-  // and the camera's tilt when the cloth hangs: the sheet faces the viewer, so the camera looks at it nearly from the front,
-  // with a little tilt from above so the fall of the cloth still reads as depth.
-  const HANG_FILL=.95;
-  const HANG_TILT=.25;
   let viewAspect=1;
-  // The centre of the hanging sheet's bounds in mm, refreshed each frame: the camera aims there, so the sheet is centred wherever it hangs.
-  let hangCx=0,hangCy=0,hangCz=0;
-  // The playback bar and tile row sit over the bottom of the canvas, and the camera presets over its top. While the cloth hangs,
-  // the sheet is centred in the band they leave: hangShift is that band's centre in clip space (0 when nothing covers the canvas),
-  // and hangHalf is the band's half-height in clip space.
-  let hangShift=0,hangHalf=1,hangTopLimit=1,hangBottomLimit=-1;
   /** @type {number[]} */
   let segEnd=[];
   let widestRibbonMm=THREAD_MM,view='front',spin=false,paused=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
@@ -479,11 +462,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // camera itself, so the point stays under the finger at any zoom, orbit or tilt.
   let panX=0,panY=0;
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
-  // The camera's resting tilt: a hanging sheet is seen nearly from the front; the hooped piece from above.
-  const restTilt=()=>hanging?HANG_TILT:.95;
+  // The camera's resting tilt: the hooped piece is seen from above.
+  const REST_TILT=.95;
   // The zoom a view starts at: the close-up opens zoomed in, the other views at the whole design.
   const startZoom=()=>view==='close'?CLOSE_ZOOM:1;
-  const reset=()=>{yaw=0;tilt=restTilt();zoom=startZoom();panX=0;panY=0;};
+  const reset=()=>{yaw=0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the highest rise over crossed threads (riseTopMm), plus 0.18 of its width for a
   // satin ridge, and the cloth may rise under it. It is refreshed whenever the design or the cloth moves.
@@ -522,18 +505,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // The distance at zoom 1 that frames the design's projected bounds for this aspect.
   function framedRadius(/** @type {any} */ aspect){
     const f=lensF(),aim=centreAim();
-    // A hanging sheet is framed by its projected bounds, so its drop and the tilt are both in view on either axis.
-    if(hanging){
-      let r=SHEET_HALF_MM/(HANG_FILL*aspect),vp=cameraFor(f,aspect,r,aim);
-      for(let i=0;i<8;i++){
-        // The sheet must fit between the canvas's top edge and the top of the bar: its half-height is measured against the part above it.
-        // The band is centred on the shift, so the sheet's projected centre counts against it as well as its half-height.
-        const b=clothBounds(vp),s={w:(b.x1-b.x0)/2},worst=Math.max(s.w,(((b.y1-b.y0)/2)+Math.abs((b.y0+b.y1)/2))/hangHalf);
-        if(Math.abs(worst-HANG_FILL)<1e-4)break;
-        r*=worst/HANG_FILL;vp=cameraFor(f,aspect,r,aim);
-      }
-      return r;
-    }
     let r=design.size*.5/FRAME_FILL;
     let vp=cameraFor(f,aspect,r,aim);
     for(let i=0;i<8;i++){
@@ -543,50 +514,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r,aim);
     }
     return r;
-  }
-  // The hanging cloth's projected bounds in clip space, as the bounds' extents about the view's centre (1 = the view's edge).
-  /** @param {Float32Array} vp */
-  function clothBounds(vp){
-    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-    for(let i=0;i<cloth.count;i++){
-      const k=i*6,x=clothVerts[k],y=clothVerts[k+1],z=clothVerts[k+2];
-      const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],nx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w,ny=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w;
-      if(nx<x0)x0=nx;if(nx>x1)x1=nx;if(ny<y0)y0=ny;if(ny>y1)y1=ny;
-    }
-    return {x0,x1,y0,y1};
-  }
-  // The projected width, in client pixels, of the hanging sheet's top edge (the row at the least height) and its bottom edge
-  // (the row at the greatest). Read by the tests: a sheet that hangs keeps its bottom edge at least as wide as its top.
-  /** @param {Float32Array} vp */
-  function edgeWidths(vp){
-    let lo=Infinity,hi=-Infinity;
-    for(let i=0;i<cloth.count;i++){const y=clothVerts[i*6+1];if(y<lo)lo=y;if(y>hi)hi=y;}
-    const r=canvas.getBoundingClientRect(),band=2;
-    const span=pick=>{
-      let x0=Infinity,x1=-Infinity;
-      for(let i=0;i<cloth.count;i++){
-        const k=i*6,y=clothVerts[k+1];if(!pick(y))continue;
-        const x=clothVerts[k],z=clothVerts[k+2];
-        const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],nx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w;
-        if(nx<x0)x0=nx;if(nx>x1)x1=nx;
-      }
-      return (x1-x0)/2*r.width;
-    };
-    return {top:span(y=>y<lo+band),bottom:span(y=>y>hi-band)};
-  }
-  // The share of the canvas the hanging cloth's projected bounds cover, by area, clipped to the canvas. Read by the walks and tests.
-  /** @param {Float32Array} vp */
-  function clothCover(vp){
-    const b=clothBounds(vp);
-    const w=Math.max(0,Math.min(1,b.x1)-Math.max(-1,b.x0))/2,h=Math.max(0,Math.min(1,b.y1)-Math.max(-1,b.y0))/2;
-    return w*h;
-  }
-  // True when the hanging sheet's projected bounds reach past the canvas or under the presets or the playback bar. Read by the tests.
-  /** @param {Float32Array} vp */
-  function clothClipped(vp){
-    // The hang shift moves the whole sheet up by hangShift in NDC, so the bounds are compared after it.
-    const b=clothBounds(vp),e=.005,y0=b.y0+hangShift,y1=b.y1+hangShift;
-    return b.x0<-1-e||b.x1>1+e||y1>hangTopLimit+e||y0<hangBottomLimit-e;
   }
   // The zoom limit is the three-diameter view across the design's widest ribbon, or the zoom where the eye reaches the threads' clearance, whichever is smaller.
   function zoomCap(/** @type {number} */ aspect){
@@ -603,32 +530,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,-D,1]);
     const proj=new Float32Array([f/aspect,0,0,0,0,-f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]),shift=
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-tx,-ty,-tz,1]);
-    // A hanging sheet is shifted up by hangShift in clip space (a term on the eye depth, so the shift is in screen units, not mm).
-    if(hanging)proj[9]=-hangShift;
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
-  function target(){return hanging?[hangCx+panX,hangCy+panY,hangCz]:[design.cx+panX,design.cy+panY,0];}
+  function target(){return [design.cx+panX,design.cy+panY,0];}
   // The design's centre with no pan: the aim that framing uses, so the zoom limit depends on the design and viewport only.
-  function centreAim(){return hanging?[hangCx,hangCy,hangCz]:[design.cx,design.cy,0];}
-  // Aims the hanging camera at the middle of the sheet's bounds, so the sheet is centred as it falls and settles.
-  function updateHangFrame(){
-    if(!hanging){hangShift=0;hangHalf=1;hangTopLimit=1;hangBottomLimit=-1;return;}
-    const foot=document.querySelector('.view-foot'),top=document.querySelector('.canvas-top'),box=canvas.getBoundingClientRect();
-    let bottomCover=0,topCover=0;
-    if(box.height>0){
-      // Each overlay's share of the canvas's height, measured from the canvas edge it sits on.
-      if(foot)bottomCover=Math.max(0,Math.min(box.height,box.bottom-foot.getBoundingClientRect().top))/box.height;
-      if(top)topCover=Math.max(0,Math.min(box.height,top.getBoundingClientRect().bottom-box.top))/box.height;
-    }
-    // Clip space spans -1 to 1, twice a share of the height: so the band's centre is bottomCover - topCover and its half-height is 1 minus both.
-    hangShift=bottomCover-topCover;
-    hangHalf=Math.max(.2,1-bottomCover-topCover);
-    // The band's top and bottom edges in clip space: the sheet must project inside them to read as whole.
-    hangTopLimit=1-2*topCover;hangBottomLimit=-1+2*bottomCover;
-    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity;
-    for(let i=0;i<cloth.count;i++){const k=i*6,x=clothVerts[k],y=clothVerts[k+1],z=clothVerts[k+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
-    hangCx=(x0+x1)/2;hangCy=(y0+y1)/2;hangCz=(z0+z1)/2;
-  }
+  function centreAim(){return [design.cx,design.cy,0];}
   // The design point (mm, on the fabric plane) drawn under a client-space spot, or null when the spot's ray misses the plane.
   // The camera maps the plane to clip space with a 3x3 homography: each clip coordinate is linear in the design x and y, so
   // the spot's NDC gives two linear equations, solved here for x and y.
@@ -752,11 +658,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     viewAspect=w/h;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);updateHangFrame();lastVp=matrix(w/h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);
     canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?(paused?'paused':'on'):'off';canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.lens=camLens.toFixed(4);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';if(cloth.hang){const h=cloth.hang();canvas.dataset.drop=h.drop.toFixed(2);canvas.dataset.sag=h.sag.toFixed(2);canvas.dataset.clothCover=clothCover(lastVp).toFixed(3);canvas.dataset.clothClip=clothClipped(lastVp)?'on':'off';}canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
   // Set while a test reads the thread shadows alone: the fabric and the shadows are drawn, the thread itself is not.
   let shadowOnly=false;
@@ -955,22 +861,16 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
          ends.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l,stitch:segStitch[k],satin:satinFlags[k],object:r<0?null:objs[r].id});}}
        taggedEnds={objects:objs,ends};}
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
-      threadSegs=segs;cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
+      cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
         lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastSeqs=new Float32Array(pieceSeqs);uploadPieces();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
-    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=restTilt();zoom=startZoom();panX=0;panY=0;schedule();},
+    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;schedule();},
     // Stops or resumes the turntable's spin; the angle it holds is kept.
     setPaused(/** @type {any} */ on){paused=Boolean(on);schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},
-    // Switches between the flat hoop cloth and the hanging sheet: a new cloth from the same factory-made interface, with the thread laid on it.
-    // The camera follows the drape: it frames the hanging sheet when the cloth hangs, and the hooped piece when it does not.
-    setDrape(/** @type {any} */ name,/** @type {any} */ factory){
-      makeCloth=factory;canvas.dataset.drape=name;hanging=name==='suelta';reset();
-      cloth=makeCloth({hoopW:hoop.w,hoopH:hoop.h});if(threadSegs)cloth.setThreadDensity(threadSegs);clothPoint=null;uploadCloth();schedule();
-    },
     setFabric(/** @type {any} */ key){const next=key in FABRIC_INDEX?key:'woven';if(next===fabricKey)return;fabricKey=next;schedule();},
     setPull(/** @type {any} */ grid){
       pullOn=Boolean(grid);
@@ -1032,40 +932,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       drawScene(lastVp,w,h,true,true);jointShown=1;
       return {w,h,on,off};
     },
-    /**
-     * Luminance of the hanging cloth's bare fabric across a 9 px band at 90% of the silhouette's height, one value per
-     * client column across its width, smoothed over 1.5% of that width. Thread pixels are skipped. Read by the tests to
-     * see the folds. Null when the cloth is not hanging or not drawn yet.
-     */
-    foldProfile(){
-      if(!lastVp||!canvas||!cloth.hang)return null;
-      const w=canvas.width,h=canvas.height,b=clothBounds(lastVp);
-      const read=()=>{const px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);return px;};
-      keyFabric=true;drawScene(lastVp,w,h,true,false);keyFabric=false;const keyed=read();
-      drawScene(lastVp,w,h,true,true);const on=read();
-      drawScene(lastVp,w,h,true);
-      const yNdc=b.y1-0.9*(b.y1-b.y0), row=Math.round((yNdc+1)/2*h);
-      const c0=Math.max(0,Math.floor((b.x0+1)/2*w)), c1=Math.min(w-1,Math.ceil((b.x1+1)/2*w));
-      /** @type {number[]} */
-      const lum=[];
-      for(let x=c0;x<=c1;x++){
-        let sum=0,count=0;
-        for(let y=row-4;y<=row+4;y++){
-          if(y<0||y>=h)continue;
-          const i=(y*w+x)*4;
-          if(Math.abs(keyed[i]-255)+keyed[i+1]+Math.abs(keyed[i+2]-255)>=24)continue;
-          sum+=.299*on[i]+.587*on[i+1]+.114*on[i+2];count++;
-        }
-        lum.push(count?sum/count:NaN);
-      }
-      const half=Math.max(1,Math.round(0.015*(c1-c0+1)/2));
-      return lum.map((_, /** @type {number} */ k)=>{let s=0,m=0;for(let j=Math.max(0,k-half);j<=Math.min(lum.length-1,k+half);j++){if(!Number.isNaN(lum[j])){s+=lum[j];m++;}}return m?s/m:NaN;});
-    },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
     objectEnds(){return {objects:taggedEnds.objects.map((/** @type {any} */ o)=>({...o,bounds:{...o.bounds}})),ends:taggedEnds.ends.map((/** @type {any} */ e)=>({...e}))};},
-    /** The hanging sheet's projected top and bottom edge widths, in client px (both are 0 when the cloth is not drawn yet). */
-    edgeWidths(){return lastVp&&cloth.hang?edgeWidths(lastVp):{top:0,bottom:0};},
     /** Sets the whole piece travelling in one swell, which then settles. */
     wave(){cloth.wave();schedule();},
   };
