@@ -203,7 +203,8 @@ void main(){
   else if(u_fabric<1.5){y=knit(v_mm,fw);period=.4;albedo=vec3(.96,.94,.9);sheen=.12;}
   else if(u_fabric<2.5){y=towel(v_mm,fw);period=.45;albedo=vec3(.95,.93,.88);sheen=.05;}
   else{
-    // Denim keeps its own twill stripe and sine grain, so its pixels stay as they were; it is not drawn with the shared lighting.
+    // Denim keeps its own twill stripe and grain as its colour, and takes the towel's diffuse lighting and fibre normals, so its folds shade.
+    y=towel(v_mm,fw);period=.45;
     vec2 dq=v_mm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
     float dtw=fract((v_mm.x+v_mm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
     denim=vec3(.33,.42,.58)*(.8+.2*ddiag)*(.97+.03*dgrain);
@@ -222,7 +223,8 @@ void main(){
   float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
   float tone=mix(avgTone,y.tone,s);
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
-  if(u_fabric>2.5)base=denim;
+  // The denim tint is divided by the diffuse term a flat sheet gets under this light, so a flat view keeps the tint and folds darken or brighten it.
+  if(u_fabric>2.5)base=denim*(.35+.75*diff)/max(.35+.75*normalize(u_light).z,.35);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
   vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
