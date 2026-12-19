@@ -71,16 +71,24 @@ for(const [width,height] of SIZES){
 }
 
 // The hoop is checked while Properties is still open: the sheet covers part of the canvas, and the hoop must clear it.
-for(const [width,height] of [...SIZES,[844,390]]){
+// A phone sheet is a bottom sheet in portrait and a right-hand sheet in landscape, so the hoop must clear whichever edge it covers.
+for(const [width,height] of [...SIZES,[844,390],[915,412]]){
   test(`A preset chosen with Properties open leaves the hoop clear of the sheet at ${width}x${height}`,async({page})=>{
     await setUp(page,width,height);
     await openPanel(page,'properties');
     await page.locator('#hoopPreset').selectOption('5x7in');
     await page.waitForTimeout(300);
     const {canvas,hoop}=await boxes(page);
-    const sheet=await page.evaluate(()=>{const b=document.querySelector('#inspector').getBoundingClientRect();return {t:b.top,l:b.left,r:b.right,b:b.bottom};});
+    const sheet=await page.evaluate(()=>{const b=document.querySelector('#inspector').getBoundingClientRect();return {t:b.top,l:b.left,r:b.right,b:b.bottom,w:b.width};});
     expectInside({canvas,hoop});
-    const visibleBottom=sheet.l<canvas.r&&sheet.r>canvas.l&&sheet.t<canvas.b?Math.min(canvas.b,sheet.t):canvas.b;
-    expect(hoop.b).toBeLessThanOrEqual(visibleBottom);
+    const overlaps=sheet.l<canvas.r&&sheet.r>canvas.l&&sheet.t<canvas.b&&sheet.b>canvas.t;
+    if(overlaps&&sheet.w<canvas.w*0.9){
+      // A side sheet covers the canvas's right part: the hoop must end before the sheet's left edge.
+      expect(hoop.r).toBeLessThanOrEqual(Math.max(canvas.l,sheet.l));
+    }else{
+      // A bottom sheet covers the canvas's lower part: the hoop must end above the sheet's top edge.
+      const visibleBottom=overlaps?Math.min(canvas.b,sheet.t):canvas.b;
+      expect(hoop.b).toBeLessThanOrEqual(visibleBottom);
+    }
   });
 }
