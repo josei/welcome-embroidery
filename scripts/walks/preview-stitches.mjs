@@ -35,6 +35,32 @@ async function zoomToViewHeight(page, viewHmm) {
   await page.waitForTimeout(120);
 }
 
+// The point on the 3D canvas farthest from every stitch end, so a press there lands on bare fabric and a dent shows. Returns
+// the screen point and the distance in pixels to the nearest stitch end.
+async function bareFabricSpot(page) {
+  return page.locator('#preview3d').evaluate((c) => {
+    const {ends} = c.threadPreview.objectEnds();
+    const r = c.getBoundingClientRect();
+    const stride = Math.max(1, Math.ceil(ends.length / 2000));
+    const pts = [];
+    for (let i = 0; i < ends.length; i += stride) {
+      const p = c.threadPreview.projectMm(ends[i].x, ends[i].y);
+      if (p) pts.push(p);
+    }
+    // Keep the press far enough from the canvas edge that its 100 px square stays on the canvas.
+    const m = 50;
+    let best = null;
+    for (let x = r.left + m; x <= r.right - m; x += 8) {
+      for (let y = r.top + m; y <= r.bottom - m; y += 8) {
+        let d = Infinity;
+        for (const p of pts) d = Math.min(d, (p.x - x) ** 2 + (p.y - y) ** 2);
+        if (!best || d > best.d) best = {x, y, d};
+      }
+    }
+    return best ? {x: best.x, y: best.y, clearance: Math.sqrt(best.d)} : null;
+  });
+}
+
 // Chooses a fabric in Properties, then looks at it in the 3D view at a 10 mm view and at the zoom limit.
 function fabricSteps(fabric) {
   return [
@@ -45,6 +71,9 @@ function fabricSteps(fabric) {
       await page.locator('#fabric').selectOption(fabric);
       await closePanel(page, '#inspector');
       await viewStep(page, 'preview');
+      // The fabric shots show the cloth, so the camera goes back to the default zoom first; an earlier zoom would hide it.
+      await page.locator('#previewReset').click();
+      await page.waitForTimeout(100);
       // The fabric shots show the cloth, so Pull is switched off first if an earlier step left it on.
       const pull = page.locator('#showPull');
       if ((await pull.getAttribute('aria-pressed')) === 'true') await pull.click();
@@ -193,9 +222,15 @@ export default {
       await page.locator('#previewReset').click();
     }},
     {name: 'press-cloth', run: async page => {
-      // A press on the fabric dents it under the finger; the step holds the press so the screenshot shows the dent.
-      const c = await canvasCentre(page);
-      await page.mouse.move(c.x, c.y);
+      // A press dents the fabric under the finger. Pull is switched off first, since Pull moves the stitches and hides the dent,
+      // and the press goes on bare fabric, away from every stitch, so the dent is visible in the screenshot.
+      const pull = page.locator('#showPull');
+      if ((await pull.getAttribute('aria-pressed')) === 'true') await pull.click();
+      await page.waitForTimeout(100);
+      const spot = await bareFabricSpot(page);
+      if (!spot) throw new Error('no point on the 3D canvas to press');
+      console.log(`press-cloth: screen=${spot.x.toFixed(1)},${spot.y.toFixed(1)} clearance=${spot.clearance.toFixed(1)}`);
+      await page.mouse.move(spot.x, spot.y);
       await page.mouse.down();
       await page.waitForTimeout(400);
     }},
