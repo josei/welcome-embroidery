@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="ic_launcher_background">#FFFFFF</color>
+  <!-- The midpoint of the launcher gradient (#23876F to #0F5A4B), for places that take one solid colour. -->
+  <color name="ic_launcher_background">#19705D</color>
 </resources>

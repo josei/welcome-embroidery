@@ -3,6 +3,8 @@ import {execFileSync} from 'node:child_process';
 execFileSync(process.execPath,['scripts/build-static.mjs'],{stdio:'inherit'});
 await fs.rm('_site',{recursive:true,force:true});
 await fs.cp('site','_site',{recursive:true});
+// Favicon, touch icon, manifest and their icons sit at the site root, beside the landing page.
+await fs.cp('public','_site',{recursive:true});
 await fs.cp('dist','_site/app',{recursive:true});
 // The desktop app's update bundle (tarball and manifest) is published beside the web editor.
 // Without the signing key nothing is published: an unsigned manifest would be refused by every desktop app anyway.
