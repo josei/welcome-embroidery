@@ -111,15 +111,20 @@ void plies(inout Yarn y,float along,float across,float plyP,float fw,float amp){
 Yarn woven(vec2 mm,float fw){
   const float P=.5,RW=.21,TH=.07,A=.05;vec2 g=mm/P;vec2 id=floor(g),a=(fract(g)-.5)*P;float par=mod(id.x+id.y,2.);
   Yarn y=Yarn(-A-TH,vec3(0,0,1),vec3(1,0,0),.55);
+  // At the zoom limit a yarn's edge rounds down to the floor (no wall), and the gap shades by its distance to the nearest yarn.
+  float soft=lod(.5,fw);
   // warp yarn of this column
   float phw=3.14159*(g.y-.5)+3.14159*id.x;float zw=A*cos(phw),dzw=-A*3.14159/P*sin(phw);
   float cw=a.x/RW;
-  if(abs(cw)<1.){float tb=sqrt(max(1.-cw*cw,.04));float h=zw+TH*tb;
+  if(abs(cw)<1.){float tb=sqrt(max(1.-cw*cw,mix(.04,.01,soft)));float h=zw+TH*tb;
     if(h>y.h){y.h=h;y.t=normalize(vec3(0,1,dzw));y.n=normalize(vec3(TH*cw/tb/RW,-dzw,1.));y.tone=1.;plies(y,mm.y,a.x,.12,fw,.5);}}
   float phf=3.14159*(g.x-.5)+3.14159*id.y;float zf=-A*cos(phf),dzf=A*3.14159/P*sin(phf);
   float cf=a.y/RW;
-  if(abs(cf)<1.){float tb=sqrt(max(1.-cf*cf,.04));float h=zf+TH*tb;
+  if(abs(cf)<1.){float tb=sqrt(max(1.-cf*cf,mix(.04,.01,soft)));float h=zf+TH*tb;
     if(h>y.h){y.h=h;y.t=normalize(vec3(1,0,dzf));y.n=normalize(vec3(-dzf,TH*cf/tb/RW,1.));y.tone=1.;plies(y,mm.x,a.y,.12,fw,.5);}}
+  // Where neither yarn covers the point, e is its distance to the nearest yarn edge (0 at the edge, P/2-RW at the centre).
+  float e=min(abs(a.x),abs(a.y))-RW;
+  if(e>=0.)y.tone=mix(y.tone,mix(1.4,.9,smoothstep(0.,.035,e)),soft);
   y.tone*=mix(.5,1.,smoothstep(-A-TH,A+TH,y.h));
   return y;
 }
@@ -205,7 +210,8 @@ void main(){
   float tone=mix(avgTone,y.tone,s);
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
   if(u_fabric>2.5)base=denim;
-  base*=mix(1.,.55,smoothstep(0.,.5,dip));
+  // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
+  base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
   vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
   if(u_pullOn>.5&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){vec4 d=texture(u_pull,uv);vec2 dir=texture(u_pullDir,uv).rg*2.-1.;
     float lines=.5+.5*sin(dot(v_mm,vec2(-dir.y,dir.x))*6.2832/.8);base=mix(base,d.rgb,d.a);base*=mix(1.,.8+.2*lines,d.a);}
