@@ -178,3 +178,32 @@ for(const lang of LANGS) test(`chrome command glyphs match across sizes: ${lang}
   }
  }
 });
+
+// Measured fit checks at the two sizes where the Layers row and the playback bar are tight, in Spanish.
+const FIT_SIZES=[[768,1024],[844,390]];
+for(const [width,height] of FIT_SIZES) test(`layer row text is not clipped at ${width}x${height} es`,async({page})=>{
+ const errors=await open(page,width,height,'es');
+ await arrange(page,'nothing selected');
+ const clipped=await page.evaluate(()=>[...document.querySelectorAll('#objects .object-row')].filter(r=>r.offsetParent).flatMap(r=>
+  [...r.querySelectorAll('.row-name,.row-kind,.row-count')].filter(el=>el.offsetParent&&el.scrollWidth>el.clientWidth+1).map(el=>el.className+': '+el.textContent)));
+ expect(clipped,'no layer row text is cut off').toEqual([]);
+ expect(errors).toEqual([]);
+});
+
+// Gives the first Layers row the longest type line the Spanish rows use, at the tablet portrait size and the phone-landscape size.
+for(const [width,height] of [[768,1024],[844,390]]) test(`layer row name and type word fit on one line at ${width}x${height} es with a 1.038 count`,async({page})=>{
+ const errors=await open(page,width,height,'es');
+ await page.locator('#rect').tap();
+ await page.waitForTimeout(100);
+ await page.locator('#phoneMenu').tap();
+ await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
+ await page.evaluate(()=>{
+  const row=document.querySelector('#layersSheet .object-row');
+  row.querySelector('.row-name').textContent='relleno';
+  row.querySelector('.row-kind').textContent='relleno';
+  row.querySelector('.row-count').textContent='1.038 puntadas';
+ });
+ const clipped=await page.evaluate(()=>[...document.querySelectorAll('#layersSheet .object-row .row-name,#layersSheet .object-row .row-kind')].filter(el=>el.offsetParent&&el.scrollWidth>el.clientWidth+1).map(el=>el.className+': '+el.textContent));
+ expect(clipped,'the row name and stitch type word are not cut off').toEqual([]);
+ expect(errors).toEqual([]);
+});
