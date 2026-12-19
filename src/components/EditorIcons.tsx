@@ -398,9 +398,10 @@ export function EditorIcons() {
           <path d={"M5 8c0-2 2-3 7-3s7 1 7 3v8c0 2-2 3-7 3s-7-1-7-3z"} strokeDasharray={"2.2 1.6"} />
           <path d={"M8 9c0-1 1.5-1.5 4-1.5s4 .5 4 1.5v6c0 1-1.5 1.5-4 1.5s-4-.5-4-1.5z"} fill={"currentColor"} opacity={".35"} />
         </symbol>
-        <symbol id={"i-wave"} viewBox={"0 0 24 24"}>
-          <path d={"M3 8.5q2.25-2.5 4.5 0t4.5 0 4.5 0 4.5 0"} />
-          <path d={"M3 15.5q2.25-2.5 4.5 0t4.5 0 4.5 0 4.5 0"} />
+        <symbol id={"i-ripple-fill"} viewBox={"0 0 24 24"}>
+          <circle cx={"12"} cy={"12"} r={"2.5"} />
+          <circle cx={"12"} cy={"12"} r={"6"} />
+          <circle cx={"12"} cy={"12"} r={"9.5"} />
         </symbol>
         <symbol id={"i-loops"} viewBox={"0 0 24 24"}>
           <circle cx={"6.5"} cy={"12"} r={"2.8"} />

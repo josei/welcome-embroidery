@@ -16,7 +16,7 @@ const FILL_METHODS = [
  {value: 'meander', label: 'Meander', short: 'Meander', icon: 'i-meander', thumb: 'meander'},
  {value: 'guided', label: 'Guided', short: 'Guided', icon: 'i-guided', thumb: 'guided', hint: 'The rows follow a line you draw.'},
  {value: 'cross', label: 'Cross stitch', short: 'Cross', icon: 'i-cross', thumb: 'cross'},
- {value: 'ripple', label: 'Ripple', short: 'Ripple', icon: 'i-wave', thumb: 'ripple'},
+ {value: 'ripple', label: 'Ripple', short: 'Ripple', icon: 'i-ripple-fill', thumb: 'ripple'},
  {value: 'motif', label: 'Loop fill', short: 'Loops', icon: 'i-loops', thumb: 'motif'},
  {value: 'sequin', label: 'Sequin fill', short: 'Sequins', icon: 'i-star', thumb: 'sequin'},
  {value: 'bling', label: 'Bling fill', short: 'Bling', icon: 'i-diamond', thumb: 'bling'},
