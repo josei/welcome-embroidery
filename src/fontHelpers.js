@@ -50,6 +50,12 @@ export function measureText(text,font='welcome-mono/1',size=8,options={}){
 export const MIN_TEXT_HEIGHT_MM=4;
 
 /**
+ * The font new lettering starts in. It is a bundled font with lower case: Welcome Mono draws capitals only, so typed "Ana"
+ * would be stored as "Ana" but drawn as "ANA".
+ */
+export const DEFAULT_LETTERING_FONT='inkstitch/allegria55';
+
+/**
  * The height range, in millimetres, that lettering in a bundled font may have: a registry font's design size scaled by its
  * limits (with the floor above), Néon blinking's nominal size scaled by its limits, and Welcome Mono's 4–16 mm.
  * @param {string} fid

@@ -221,5 +221,14 @@ export default {
       await page.locator('#fontButton').scrollIntoViewIfNeeded();
     }},
     {name: 'close-texto', run: page => closePanel(page, '#inspector')},
+    // New lettering typed as "Ana" keeps its casing. It runs last because clicking #letter selects the new object,
+    // which would change the selection the steps above rely on. The field reads the stored text back after the commit.
+    {name: 'type-lettering-ana', run: async page => {
+      await page.keyboard.press('Escape');
+      await page.locator('#letter').first().click();
+      await page.locator('#letteringText').fill('Ana');
+      await page.locator('#letteringText').press('Tab');
+      if ((await page.locator('#letteringText').inputValue()) !== 'Ana') throw new Error('typed "Ana" was not kept as "Ana"');
+    }},
   ],
 };

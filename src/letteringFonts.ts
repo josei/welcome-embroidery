@@ -5,6 +5,7 @@ import {documentNow} from './documentState.js';
 import {selState} from './selectionState.js';
 import {letteringActions, letteringFieldsState, setLetteringFields} from './letteringFieldsState.js';
 import {setStitchRow} from './stitchRowsState.js';
+import {DEFAULT_LETTERING_FONT} from './fontHelpers.js';
 import {
   getFont,
   isRegistryFont,
@@ -79,7 +80,7 @@ let api: LetteringApi | null = null;
 let fontPicker: FontPicker | null = null;
 let fontIndex: FontEntry[] = [...LEGACY];
 /** The font new lettering starts in: the last one picked, or the one loaded from a file. */
-let newTextFont = 'welcome-mono/1';
+let newTextFont = DEFAULT_LETTERING_FONT;
 const fontLoading = new Set<string>(), fontFailed = new Set<string>();
 
 /** The wired editor commands. app.js calls configureLettering before anything can pick a font. */
