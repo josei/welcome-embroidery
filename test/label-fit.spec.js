@@ -1,4 +1,8 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
+
+// WELCOME_CHROME_PATH, when set, is a Chromium executable to use instead of the one Playwright downloads.
+test.use({launchOptions:process.env.WELCOME_CHROME_PATH?{executablePath:process.env.WELCOME_CHROME_PATH}:{}});
 
 // Translated labels must fit their controls. Every visible control's own text must not overflow its box
 // (scrollWidth <= clientWidth), in English and Spanish, at 1280 and 1024 px, with no selection and with a rectangle selected.
@@ -16,8 +20,9 @@ const LOCALES=[['en-US','en'],['es-ES','es']];
 const WIDTHS=[1280,1024];
 
 // Runs in the page: returns every overflowing control with its locale-independent identity and measurements.
-function findOverflows(){
- const regions=[...document.querySelectorAll('header.top, .floating, .tool-rail, .layout > aside, footer')];
+const SIDEBAR_REGIONS='header.top, .floating, .tool-rail, .layout > aside, footer';
+function findOverflows(regionSelector=SIDEBAR_REGIONS){
+ const regions=[...document.querySelectorAll(regionSelector)];
  const seen=new Set();
  const out=[];
  for(const region of regions){
@@ -48,9 +53,9 @@ function findOverflows(){
 
 // Runs in the page: tries every option of every visible inspector dropdown and reports any option whose text does not fit,
 // or whose field box overlaps the text or a control next to it.
-function findDropdownCovers(){
+function findDropdownCovers(selectSelector='.layout > aside select, .footer.hoop-edit select'){
  const out=[];
- const selects=[...document.querySelectorAll('.layout > aside select, .footer.hoop-edit select')]
+ const selects=[...document.querySelectorAll(selectSelector)]
   .filter(s=>!s.classList.contains('sr-only')&&!s.closest('[hidden], dialog:not([open])'));
  const ctx=document.createElement('canvas').getContext('2d');
  const rectsOf=node=>{
@@ -119,5 +124,168 @@ for(const [locale,lang] of LOCALES){
     expect(errors).toEqual([]);
    });
   }
+ }
+}
+
+// Desktop states, in Spanish, at 1280x800 and 1024x768. These are the states the sidebar check above does not reach: the 3D view,
+// Stitches, the Export dialog, and the Properties fields. Each state runs the same three checks as the sidebar check, plus the
+// covered-text check below.
+const DESKTOP_SIZES=[[1280,800],[1024,768]];
+const DESKTOP_VIEW_REGIONS='header.top, .floating, .tool-rail, .layout > aside, footer, .view-foot, #previewView, #previewTiles, #pullLegend, #playbackSummary';
+const DESKTOP_SELECTS='.layout > aside select, .footer.hoop-edit select, #exportDialog select';
+
+// Runs in the page: every interactive control and every text node inside the regions gets sample points (its text's rectangles,
+// or its box's centre and four inset corners). With pointer-events forced on for every element, elementFromPoint must return the
+// element itself or one of its descendants. Anything else at that point is reported as covering it.
+function findCovered(regionSelector){
+ const out=[];
+ const CONTROL='button,select,input,textarea,a[href],label,[role=button],[role=switch],[role=tab],[role=checkbox],[role=img]';
+ const describe=el=>el.id?`#${el.id}`:el.tagName.toLowerCase()+(typeof el.className==='string'&&el.className.trim()?'.'+el.className.trim().split(/\s+/).join('.'):'');
+ const force=document.createElement('style');
+ force.textContent='*,*::before,*::after{pointer-events:auto !important}';
+ document.head.append(force);
+ try{
+  const seen=new Set();
+  for(const region of document.querySelectorAll(regionSelector)){
+   for(const el of [region,...region.querySelectorAll('*')]){
+    if(seen.has(el))continue;
+    seen.add(el);
+    if(el.closest('.sr-only,[hidden],dialog:not([open])'))continue;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden')continue;
+    const r=el.getBoundingClientRect();
+    if(r.width<2||r.height<2)continue;
+    const isControl=el.matches(CONTROL);
+    const hasText=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+    if(!isControl&&!hasText)continue;
+    const pts=[];
+    for(const n of el.childNodes){
+     if(n.nodeType!==3||!n.textContent.trim())continue;
+     const rg=document.createRange();rg.selectNodeContents(n);
+     for(const q of rg.getClientRects()) if(q.width>0&&q.height>0) pts.push([(q.left+q.right)/2,(q.top+q.bottom)/2]);
+    }
+    if(isControl) pts.push([(r.left+r.right)/2,(r.top+r.bottom)/2],[r.left+2,r.top+2],[r.right-2,r.top+2],[r.left+2,r.bottom-2],[r.right-2,r.bottom-2]);
+    for(const [x,y] of pts){
+     if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;
+     const hit=document.elementFromPoint(x,y);
+     if(!hit||el===hit||el.contains(hit))continue;
+     out.push({label:describe(el),text:el.textContent.trim().replace(/\s+/g,' ').slice(0,60),problem:`covered by ${describe(hit)} at ${Math.round(x)},${Math.round(y)}`});
+     break;
+    }
+   }
+  }
+ }finally{
+  force.remove();
+ }
+ return out;
+}
+
+// Runs in the page: a placeholder must fit inside its field, the same as a select's option text.
+function findPlaceholderFits(){
+ const out=[];
+ const ctx=document.createElement('canvas').getContext('2d');
+ for(const input of document.querySelectorAll('.layout > aside input[placeholder], .footer.hoop-edit input[placeholder], #exportDialog input[placeholder]')){
+  if(input.closest('.sr-only,[hidden],dialog:not([open])'))continue;
+  const r=input.getBoundingClientRect();
+  if(r.width===0||r.height===0)continue;
+  const cs=getComputedStyle(input);
+  ctx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const textWidth=ctx.measureText(input.placeholder).width;
+  const available=r.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
+  if(textWidth>available)out.push({label:input.id?`#${input.id}`:'input',text:input.placeholder,problem:`placeholder ${Math.round(textWidth)} px does not fit in ${Math.round(available)} px`});
+ }
+ return out;
+}
+
+// Collects every problem in the current state: overflowing text, select options and placeholders that do not fit, and covered controls.
+async function stateProblems(page,state,{regions=DESKTOP_VIEW_REGIONS,selects=DESKTOP_SELECTS}={}){
+ const exceptionLabels=new Set(EXCEPTIONS.map(x=>x.selector));
+ const lines=[];
+ for(const o of await page.evaluate(findOverflows,regions))
+  if(!exceptionLabels.has(o.label)) lines.push(`${state}: ${o.label} "${o.text}" scrollWidth ${o.scrollWidth} > clientWidth ${o.clientWidth}`);
+ for(const c of await page.evaluate(findDropdownCovers,selects)) lines.push(`${state}: dropdown ${c.label} option "${c.text}": ${c.problem}`);
+ for(const p of await page.evaluate(findPlaceholderFits)) lines.push(`${state}: placeholder ${p.label} "${p.text}": ${p.problem}`);
+ for(const c of await page.evaluate(findCovered,regions)) lines.push(`${state}: ${c.label} "${c.text}" is ${c.problem}`);
+ return lines;
+}
+
+async function openDesktop(page,width,height,lang='es'){
+ page.on('dialog',d=>d.accept());
+ await page.setViewportSize({width,height});
+ await page.goto(`/?lang=${lang}`);
+ await expect(page.locator('header.top')).toBeVisible();
+}
+
+for(const [width,height] of DESKTOP_SIZES){
+ test(`es-ES 3D view at ${width}x${height}: labels fit and nothing is covered for each camera preset, Tracción on, and after playback`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await openDesktop(page,width,height);
+  await open3d(page);
+  const lines=[];
+  const presets=page.locator('#previewView button');
+  const count=await presets.count();
+  for(let i=0;i<count;i++){
+   const name=await presets.nth(i).textContent();
+   await presets.nth(i).click();
+   lines.push(...await stateProblems(page,`3D preset "${name.trim()}"`));
+  }
+  await page.locator('#showPull').click();
+  await expect(page.locator('#showPull')).toHaveAttribute('aria-pressed','true');
+  lines.push(...await stateProblems(page,'3D with Tracción on'));
+  await page.locator('#play').click();
+  await page.waitForTimeout(800);
+  await page.locator('#play').click();
+  lines.push(...await stateProblems(page,'3D after playback'));
+  expect(lines,`covered or overflowing text in the 3D view at ${width}x${height}`).toEqual([]);
+  expect(errors).toEqual([]);
+ });
+
+ test(`es-ES Stitches at ${width}x${height}: labels fit and nothing is covered when paused, while playing, and for the summary`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await openDesktop(page,width,height);
+  await page.locator('[data-view=stitches]:visible').first().click();
+  await expect(page.locator('#play')).toBeVisible();
+  const lines=[...await stateProblems(page,'Stitches paused')];
+  await page.locator('#play').click();
+  await page.waitForTimeout(800);
+  lines.push(...await stateProblems(page,'Stitches playing'));
+  await page.locator('#play').click();
+  lines.push(...await stateProblems(page,'Stitches summary'));
+  expect(lines,`covered or overflowing text in Stitches at ${width}x${height}`).toEqual([]);
+  expect(errors).toEqual([]);
+ });
+
+ test(`es-ES Export dialog at ${width}x${height}: labels fit and nothing is covered for each format and with every option ticked`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await openDesktop(page,width,height);
+  await page.locator('#export').click();
+  await expect(page.locator('#exportDialog')).toBeVisible();
+  const lines=[];
+  const formats=await page.locator('#format option').evaluateAll(os=>os.map(o=>o.value).filter(v=>v!=='__more_formats__'));
+  for(const format of formats){
+   await page.locator('#format').selectOption(format);
+   lines.push(...await stateProblems(page,`export format ${format}`,{regions:'#exportDialog',selects:'#exportDialog select'}));
+   const boxes=page.locator('#exportDialog input[type=checkbox]');
+   for(let i=0;i<await boxes.count();i++){
+    if(await boxes.nth(i).isVisible()) await boxes.nth(i).check({force:true});
+   }
+   lines.push(...await stateProblems(page,`export format ${format} with every option ticked`,{regions:'#exportDialog',selects:'#exportDialog select'}));
+  }
+  expect(lines,`covered or overflowing text in the Export dialog at ${width}x${height}`).toEqual([]);
+  expect(errors).toEqual([]);
+ });
+
+ for(const selected of [false,true]){
+  test(`es-ES Properties choice fields and placeholders at ${width}x${height} ${selected?'with a rectangle selected':'with nothing selected'} fit and are not covered`,async({page})=>{
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await openDesktop(page,width,height);
+   if(selected){
+    await page.locator('#rect').click();
+    await expect(page.locator('.sel-box')).toBeVisible();
+   }
+   const lines=await stateProblems(page,selected?'Properties with a rectangle':'Properties with nothing selected',{regions:'header.top, .floating, .tool-rail, .layout > aside, footer'});
+   expect(lines,`covered or overflowing text in Properties at ${width}x${height}`).toEqual([]);
+   expect(errors).toEqual([]);
+  });
  }
 }
