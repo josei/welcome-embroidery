@@ -515,25 +515,25 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function lensF(){const close=view==='close',FOV=(close?48:34)*Math.PI/180;return 1/Math.tan(FOV/2);}
   // The distance at zoom 1 that frames the design's projected bounds for this aspect.
   function framedRadius(/** @type {any} */ aspect){
-    const f=lensF();
+    const f=lensF(),aim=centreAim();
     // A hanging sheet is framed by its projected bounds, so its drop and the tilt are both in view on either axis.
     if(hanging){
-      let r=SHEET_HALF_MM/(HANG_FILL*aspect),vp=cameraFor(f,aspect,r);
+      let r=SHEET_HALF_MM/(HANG_FILL*aspect),vp=cameraFor(f,aspect,r,aim);
       for(let i=0;i<8;i++){
         // The sheet must fit between the canvas's top edge and the top of the bar: its half-height is measured against the part above it.
         const s=clothSpan(vp),worst=Math.max(s.w,s.h/hangHalf);
         if(Math.abs(worst-HANG_FILL)<1e-4)break;
-        r*=worst/HANG_FILL;vp=cameraFor(f,aspect,r);
+        r*=worst/HANG_FILL;vp=cameraFor(f,aspect,r,aim);
       }
       return r;
     }
     let r=design.size*.5/FRAME_FILL;
-    let vp=cameraFor(f,aspect,r);
+    let vp=cameraFor(f,aspect,r,aim);
     for(let i=0;i<8;i++){
       const fill=designSpan(vp);
       const worst=Math.max(fill.w,fill.h);
       if(Math.abs(worst-FRAME_FILL)<1e-4)break;
-      r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r);
+      r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r,aim);
     }
     return r;
   }
@@ -590,9 +590,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     return Math.min(maxZoom(r,widestRibbonMm),r/clearanceRadius(f));
   }
   // The view-projection matrix for a camera at distance f*r from the design's centre.
-  function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r){
+  // The aim defaults to the current target (the pan included); framing passes the design's centre so it does not move with the pan.
+  function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r,/** @type {number[]} */ aim=target()){
     const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
-    const [tx,ty,tz]=target();
+    const [tx,ty,tz]=aim;
     const D=f*r,near=D*.08,far=D*4;
     const rz=new Float32Array([cy,sy,0,0,-sy,cy,0,0,0,0,1,0,0,0,0,1]),rx=new Float32Array([1,0,0,0,0,ct,st,0,0,-st,ct,0,0,0,0,1]),back=
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,-D,1]);
@@ -603,6 +604,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
   function target(){return hanging?[hangCx+panX,hangCy+panY,hangCz]:[design.cx+panX,design.cy+panY,0];}
+  // The design's centre with no pan: the aim that framing uses, so the zoom limit depends on the design and viewport only.
+  function centreAim(){return hanging?[hangCx,hangCy,hangCz]:[design.cx,design.cy,0];}
   // Aims the hanging camera at the middle of the sheet's bounds, so the sheet is centred as it falls and settles.
   function updateHangFrame(){
     if(!hanging){hangShift=0;hangHalf=1;hangTopLimit=1;hangBottomLimit=-1;return;}
