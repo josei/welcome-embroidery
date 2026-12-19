@@ -9,8 +9,9 @@ import {maxZoom} from './zoomLimit.js';
 const VERT=`#version 300 es
 precision highp float;
 // Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
-float needleDip(float d){return .2*max(0.,1.-d/.3);}
-layout(location=0) in vec2 a_corner;      // x: 0/1 along the segment, y: -1/1 across it
+const float NEEDLE_DIP_TAPER=.3;
+float needleDip(float d){return .2*max(0.,1.-d/NEEDLE_DIP_TAPER);}
+layout(location=0) in vec2 a_corner;      // x: station 0..5 (the piece's start, its push past the start, the two bend points, the end, and the push past the end), y: -1/1 across it
 layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, sequence 0..1
 layout(location=3) in vec3 a_ride0;        // 3D point of the sheet under the segment's start (mm)
@@ -24,19 +25,30 @@ out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_po
 void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
   float w=a_width*(u_shadow.x>0.?1.5:1.);
-  // The segment rides on the moving sheet: its ends are the 3D points under them, not the flat stitch positions.
-  vec3 pe=mix(a_ride0,a_ride1,a_corner.x);
-  vec2 p=pe.xy+n*a_corner.y*w*.5+dir*(a_corner.x*2.-1.)*w*.42+u_shadow;
+  // Each station is placed by its real distance g from the needle point (the piece's real end is at g = 0). The vertex push
+  // moves the quad's ends e = w*.42 past the real ends, so the stations sit at -e, 0, the two bend points, len, and len+e.
+  // The taper's bend points are 0.3 mm from the needle point, measured in g; a piece under 0.6 mm uses its midpoint twice.
+  float st=a_corner.x;
+  float e=w*.42;
+  float s1=min(NEEDLE_DIP_TAPER,len*.5),s2=max(len-NEEDLE_DIP_TAPER,len*.5);
+  float g=st<.5?-e:st<1.5?0.:st<2.5?s1:st<3.5?s2:st<4.5?len:len+e;
+  // The station's place across the quad, from 0 at its start push to 1 at its end push.
+  float fx=(g+e)/(len+2.*e);
+  // The segment rides on the moving sheet: its ends are the 3D points under them. Past an end, the quad is pushed along the thread.
+  float fr=clamp(g/len,0.,1.);
+  vec3 pe=mix(a_ride0,a_ride1,fr);
+  vec2 p=pe.xy+n*a_corner.y*w*.5+dir*(g-clamp(g,0.,len))+u_shadow;
   // A ribbon wider than a plain thread is a satin stitch that lies against its neighbours: its two edges sink to the cloth.
   float ridge=a_width>.5001?1.:0.;
-  float along=a_corner.x*len;
-  // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js).
-  float dip=max(a_cap.x*needleDip(along),a_cap.y*needleDip(len-along));
+  // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js). The dip is worked out
+  // at each station, measured from the needle point, and the GPU interpolates between them. That matches the taper exactly for
+  // pieces 0.6 mm or longer, because the bend points are the taper's kinks.
+  float dip=max(a_cap.x*needleDip(max(g,0.)),a_cap.y*needleDip(max(len-g,0.)));
   // a_color.a is the rise over the threads this one crosses (mm), set by crossingRise in threadPieces.js.
   float z=(u_shadow.x>0.?0.:a_color.a+w*.18*(1.-ridge*a_corner.y*a_corner.y))+pe.z-dip;
   // Distance in mm from each end of the quad, in units of the shadow's fade length (.84 of its width), so the shadow fades out at both ends.
-  float quadLen=len+2.*w*.42;v_tip=vec2(a_corner.x*quadLen,(1.-a_corner.x)*quadLen)/max(.84*w,1e-4);
-  v_across=vec2(a_corner.y,a_corner.x);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=a_corner.x*len;v_cap=a_cap;v_w=w;v_geo=along+(a_corner.x*2.-1.)*w*.42;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);
+  float quadLen=len+2.*e;v_tip=vec2(fx*quadLen,(1.-fx)*quadLen)/max(.84*w,1e-4);
+  v_across=vec2(a_corner.y,fx);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=clamp(g,0.,len);v_cap=a_cap;v_w=w;v_geo=g;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);
   gl_Position=u_vp*vec4(p,z,1.);
 }`;
 const FRAG=`#version 300 es
@@ -318,7 +330,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function initGl(){
     threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
     fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
-    const quad=new Float32Array([0,-1,1,-1,0,1,1,1]);
+    // Twelve vertices make a strip across six stations: the two pushes past a piece's ends, its start, its two bend points and its end, one row each side.
+    const quad=new Float32Array([0,-1,0,1,1,-1,1,1,2,-1,2,1,3,-1,3,1,4,-1,4,1,5,-1,5,1]);
     quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();widthBuf=gl.createBuffer();grooveBuf=gl.createBuffer();seqBuf=gl.createBuffer();fabBuf=gl.createBuffer();dipTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fabIdx=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
     vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.enableVertexAttribArray(0);
@@ -712,9 +725,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
       // The stencil marks each pixel once: the first shadow at a pixel marks it and later shadows fail the test, so overlapping threads shade it once.
-      if(withShadows){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);}
+      if(withShadows){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,12,drawn);}
     gl.disable(gl.STENCIL_TEST);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
-      if(!shadowOnly)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,drawn);
+      if(!shadowOnly)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,12,drawn);
   }
   // Each sewn stitch end's dip, as a texture over the hoop (one byte per texel: 0 is flat cloth, 255 the full 0.2 mm dip). Rebuilt when the sewn stitches, the hoop or the cloth's ends change.
   const DIP_RES=1024,DIP_MM=.3,DIP_DEPTH=.2;
