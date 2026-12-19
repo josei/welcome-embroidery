@@ -121,7 +121,7 @@ export function EditorOverlays() {
         <CloseButton id={"fontClose"} />
       </div>
       <div className={"font-tools"}>
-        <input id={"fontSearch"} type={"search"} placeholder={"Search 195 fonts…"} aria-label={"Search fonts"} />
+        <input id={"fontSearch"} type={"search"} placeholder={"Search fonts"} aria-label={"Search fonts"} />
         <div className={"font-filter"}>
           <span>{t('Show')}</span>
           <div id={"fontFilter"} className={"font-show"}></div>

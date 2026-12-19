@@ -1054,11 +1054,6 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* A font's name and its licence wrap inside the row instead of being cut off, so nothing in the list clips. */
 .font-panel .font-meta b,.font-panel .font-meta span{white-space:normal;overflow-wrap:anywhere;overflow:visible}
 }
-@media (max-height:500px) and (orientation:landscape) and (max-width:1024px){
-.font-tools{flex-direction:row;align-items:center}
-.font-tools input[type=search]{flex:1 1 0}
-.font-tools .font-filter{flex:1.6 1 0}
-}
 /* The font picker's heading row: the title and the shared × close, one row tall at every size. */
 .font-panel .font-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0}
 

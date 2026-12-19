@@ -103,6 +103,8 @@ export function createFontPicker(
   }
   function renderFilter(){
     const index=getIndex();
+    // The search placeholder and the "All" count are both the length of this same index, so they cannot disagree.
+    search.placeholder=t('Search {n} fonts…',{n:index.length});
     const items=CATEGORIES.map(([id,name])=>{
       const n=id==='all'?index.length:index.filter((/** @type {any} */ f)=>(/** @type {any} */ (CATEGORIES.find(c=>c[0]===id))[2])(f)).length;
       return {id,text:`${t(id==='all'?'All fonts':name)} (${n})`};});

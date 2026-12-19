@@ -207,7 +207,7 @@ export const ES={...ES_ADDITIONS,
 'Not connected.':'No conectado.','Connected. Waiting for an agent to use the link.':'Conectado. Esperando a que un agente use el enlace.','Agent active.':
   'Agente activo.','Connection problem.':'Problema de conexión.','Agent relay unavailable.':'Conexión con agentes no disponible.',
 'This copy of Welcome is a static site without the agent relay. Run the Welcome server or the desktop app to connect an agent.':'Esta copia de Welcome es un sitio estático sin conexión con agentes. Ejecuta el servidor de Welcome o la aplicación de escritorio para conectar un agente.',
-'Choose a font':'Elegir una fuente','Search 195 fonts…':'Buscar entre 195 fuentes…','Search fonts':'Buscar fuentes','Font categories':'Categorías de fuentes',
+'Choose a font':'Elegir una fuente','Search {n} fonts…':'Buscar entre {n} fuentes…','Search fonts':'Buscar fuentes','Font categories':'Categorías de fuentes',
   'Fonts':'Fuentes','Satin':'Satén','Running':'Recta','Cross stitch':'Punto de cruz','Serif':'Serif','Sans':'Sans','Script':'Manuscrita','Display':'Decorativa',
   'Loaded':'Cargadas','No fonts match.':'Ninguna fuente coincide.',
 'Load a TrueType file…':'Cargar un archivo TrueType…','Fonts shown with your text · OFL / CC-BY-SA licenses listed per font':
