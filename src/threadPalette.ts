@@ -1,4 +1,5 @@
 import {t} from './i18n.js';
+import {nearestPaletteName} from './threads.js';
 // The thread colours the picker offers, with the names shown for them, and the recently used ones.
 // The React thread picker and the thread selects read these; app.js no longer keeps its own copy.
 export const THREAD_PALETTE: Array<[string, string]>
@@ -15,18 +16,10 @@ export const THREAD_PALETTE: Array<[string, string]>
  ['Lavender','#c6b3e0'],['Lilac','#a37fcf'],['Purple','#6d3aa8'],['Plum','#5a2a58'],['Brown','#7a4a2a'],['Chocolate','#4a2c1b'],['Beige','#d9c3a0'],['Skin',
    '#e8b894']];
 
-/** The name of a thread colour: the palette name for a colour in it, the nearest palette name for a close one, else the hex. */
+/** The name of a thread colour: the palette name for a colour in it, else the name of the nearest palette colour. Only a value that is not a hex colour is returned as it is. */
 export function threadName(hex: string | null | undefined): string {
   const h = String(hex || '').toLowerCase(), exact = THREAD_PALETTE.find(([, x]) => x === h);
   if (exact) return t(exact[0]);
-  const rgb = (v: string) => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
-  if (!/^#[0-9a-f]{6}$/.test(h)) return h;
-  const a = rgb(h);
-  let best = '', bd = 1e9;
-  for (const [n, x] of THREAD_PALETTE) {
-    const b = rgb(x), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    if (d < bd) { bd = d; best = n; }
-  }
-  return bd < 28 ? t(best) : h;
+  const near = nearestPaletteName(h, THREAD_PALETTE);
+  return near === null ? h : t(near);
 }
-
