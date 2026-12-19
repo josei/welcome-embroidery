@@ -129,8 +129,9 @@ export function mountSimulation() {
     // Choosing the view you are on puts the camera back at its start, so the highlight comes back with it. The turntable keeps its angle.
     const state = previewState.get();
     if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
-    setPreviewState({view, orbited: false});
+    setPreviewState({view, orbited: false, turnPaused: view === state.view ? state.turnPaused : false});
   };
+  previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
   // Hang swaps the cloth and the camera frames it; the camera's orbit starts again, as it does for a view change.
   previewActions.chooseDrape = drape => { setPreviewState({drape, orbited: false}); if (preview3d.available) preview3d.setDrape(drape, clothForMode(drape)); };
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
@@ -141,6 +142,7 @@ export function mountSimulation() {
     const state = previewState.get();
     preview3d.setView(state.view);
     preview3d.setLoupe(state.loupe);
+    preview3d.setPaused(state.turnPaused);
   });
 }
 

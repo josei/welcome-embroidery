@@ -1,5 +1,5 @@
 // Preview the stitches: open Stitches, play and pause, open 3D, pan to another part of the design with two fingers, pan down,
-// pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, toggle Pull, reset the camera, press the cloth,
+// pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, pause it, toggle Pull, reset the camera, press the cloth,
 // wave it, go back to 2D.
 import {viewStep, openPanel, closePanel, stemSatinEndSpot} from '../walk-helpers.mjs';
 
@@ -180,6 +180,12 @@ export default {
       const lang = await page.evaluate(() => document.documentElement.lang);
       await page.locator('#previewView').getByRole('button', {name: lang === 'es' ? 'Giro' : 'Turntable', exact: true}).click();
       await page.waitForTimeout(300);
+    }},
+    {name: 'pause-turntable', run: async page => {
+      // The turntable's pause tile holds the angle the turntable has reached; the wait lets the spin reach a visible angle first.
+      await page.waitForTimeout(400);
+      await page.locator('#previewTurnPause').click();
+      await page.waitForTimeout(200);
     }},
     {name: 'toggle-pull', run: async page => {
       await page.locator('#showPull').click();

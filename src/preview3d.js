@@ -249,6 +249,8 @@ export function towelLoopTop(x,y){
  return (1.4+1.8*towelHash(x+59,y+59))*(1+.3*(2*towelHash(x+71,y+71)-1));
 }
 const LOUPE=150,LOUPE_ZOOM=8,LOUPE_PX=300,SPIN_STEP=.008;
+// The close-up starts zoomed in on the design's centre at this zoom, so it opens the same way every time.
+const CLOSE_ZOOM=3;
 const hex=(/** @type {any} */ c)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');
 const v=m?parseInt(m[1],16):0x527461;
 return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];
@@ -468,7 +470,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let hangShift=0,hangHalf=1,hangTopLimit=1,hangBottomLimit=-1;
   /** @type {number[]} */
   let segEnd=[];
-  let widestRibbonMm=THREAD_MM,view='front',spin=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
+  let widestRibbonMm=THREAD_MM,view='front',spin=false,paused=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
   /** @type {{x: number, y: number}|null} */
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
@@ -479,7 +481,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   // The camera's resting tilt: a hanging sheet is seen nearly from the front; the hooped piece from above.
   const restTilt=()=>hanging?HANG_TILT:.95;
-  const reset=()=>{yaw=0;tilt=restTilt();zoom=1;panX=0;panY=0;};
+  // The zoom a view starts at: the close-up opens zoomed in, the other views at the whole design.
+  const startZoom=()=>view==='close'?CLOSE_ZOOM:1;
+  const reset=()=>{yaw=0;tilt=restTilt();zoom=startZoom();panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the highest rise over crossed threads (riseTopMm), plus 0.18 of its width for a
   // satin ridge, and the cloth may rise under it. It is refreshed whenever the design or the cloth moves.
@@ -741,14 +745,16 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let lastVp=null;
   let weaveShown=1,keyFabric=false,twistShown=1,jointShown=1;
   function draw(){
-    raf=0;if(!visible||lost)return;if(spin){if(!drag)yaw+=SPIN_STEP;raf=requestAnimationFrame(draw);}
-    stepCloth();if(!spin&&cloth.active)raf=requestAnimationFrame(draw);
+    raf=0;if(!visible||lost)return;
+    // A paused turntable holds its angle and stops the frame loop; a gesture or a change still draws it through schedule().
+    const turning=spin&&!paused;if(turning&&!drag)yaw+=SPIN_STEP;
+    stepCloth();if(turning||cloth.active)raf=requestAnimationFrame(draw);
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     viewAspect=w/h;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);updateHangFrame();lastVp=matrix(w/h);
     canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
-    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.tilt=tilt.toFixed(3);
+    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?(paused?'paused':'on'):'off';canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.lens=camLens.toFixed(4);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
       canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';if(cloth.hang){const h=cloth.hang();canvas.dataset.drop=h.drop.toFixed(2);canvas.dataset.sag=h.sag.toFixed(2);canvas.dataset.clothCover=clothCover(lastVp).toFixed(3);canvas.dataset.clothClip=clothClipped(lastVp)?'on':'off';}canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
@@ -955,7 +961,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
-    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=restTilt();zoom=1;panX=0;panY=0;schedule();},
+    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=restTilt();zoom=startZoom();panX=0;panY=0;schedule();},
+    // Stops or resumes the turntable's spin; the angle it holds is kept.
+    setPaused(/** @type {any} */ on){paused=Boolean(on);schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},
     // Switches between the flat hoop cloth and the hanging sheet: a new cloth from the same factory-made interface, with the thread laid on it.
     // The camera follows the drape: it frames the hanging sheet when the cloth hangs, and the hooped piece when it does not.
