@@ -6,7 +6,8 @@ import {SATIN_WIDTH_DEFAULT, typeRowsActions, typeRowsState} from '../typeRowsSt
 import {loopRowsActions, loopRowsState} from '../loopRowsState.js';
 import {useDecimalNumber} from './useDecimalInput';
 import {SATIN_WIDTH_RANGE} from '../fieldRanges.js';
-import {FormAction, FormChoice, FormNumberRow, FormSelect, SectionHeading, type TileOption} from './FormControls';
+import {FormAction, FormChoice, FormNumberRow, FormSelect, SectionHeading} from './FormControls';
+import type {TileOption} from './FormTiles';
 import {stitchChoiceActions, stitchChoicesState} from '../stitchChoicesState.js';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';

@@ -8,7 +8,8 @@ import {useDecimalNumber} from './useDecimalInput';
 import {selectAllInField} from './selectAllKey';
 import {stitchPanelActions, stitchPanelState} from '../stitchPanelState.js';
 import {t} from '../i18n.js';
-import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle, SectionHeading, numberPlaceholder, type TileOption} from './FormControls';
+import {FormButtonPair, FormChoice, FormGlyphSet, FormNumberRow, FormRow, FormSection, FormSelect, FormText, FormToggle, SectionHeading, numberPlaceholder} from './FormControls';
+import type {TileOption} from './FormTiles';
 // The lettering panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 // The Fill and Outline choices for outline fonts: the value, its label and its icon.
 const STITCH_CHOICES: TileOption[] = [
