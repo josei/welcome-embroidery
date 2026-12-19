@@ -1,9 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 
-// On a phone the issues chip is a top-bar button, and on a tablet an indicator in the status row beside the count. It has the
-// same glyph size and text colour, nothing outside the row, and no outline. Its states differ without hover: no issues hides
-// it, one issue shows the glyph with 1, and several show the glyph with their count.
+// On a phone and a portrait tablet the issue count is a badge on the Menu button. Its states differ without hover: no issues
+// shows no badge, and an issue shows the warning pill with a "!" before the count, so the warning does not rely on colour.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -22,34 +21,44 @@ async function openDesign(page, lang, outside){
 }
 
 const sizes=[[360,640],[390,844],[844,390],[768,1024]];
-for(const lang of ['es','en']) for(const [w,h] of sizes) test(`${w}x${h} ${lang}: the issues chip is inside the viewport with its count, glyph and names`,async({page})=>{
+for(const lang of ['es','en']) for(const [w,h] of sizes) test(`${w}x${h} ${lang}: the issue badge sits inside the Menu button with its count and warning mark`,async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:w,height:h});
  const dir='walk-screenshots/issue-chip';mkdirSync(dir,{recursive:true});
  const shot=name=>page.screenshot({path:`${dir}/${w}x${h}-${lang}-${name}.png`});
- const chip=page.locator('#issuesBtn');
- const inside=async()=>{const b=await chip.boundingBox();expect(b,'chip is laid out').not.toBeNull();expect(b.y,'top edge inside the viewport').toBeGreaterThanOrEqual(0);expect(b.y+b.height,'bottom edge inside the viewport').toBeLessThanOrEqual(h);expect(b.x+b.width,'right edge inside the viewport').toBeLessThanOrEqual(w);};
+ const badge=page.locator('#phoneMenu .chrome-badge');
+ const trigger=page.locator('#phoneMenu');
+ const inside=async()=>{
+  const b=await badge.boundingBox();expect(b,'badge is laid out').not.toBeNull();
+  const t=await trigger.boundingBox();
+  expect(b.x,'badge starts inside the Menu button').toBeGreaterThanOrEqual(t.x);
+  expect(b.y,'badge starts inside the Menu button').toBeGreaterThanOrEqual(t.y);
+  expect(b.x+b.width,'badge ends inside the Menu button').toBeLessThanOrEqual(t.x+t.width+0.5);
+  expect(b.y+b.height,'badge ends inside the Menu button').toBeLessThanOrEqual(t.y+t.height+0.5);
+  expect(b.x+b.width,'badge inside the screen').toBeLessThanOrEqual(w);
+ };
 
- // No issues: the chip is hidden.
+ // No issues: no badge, and the Menu's name carries no count.
  await openDesign(page,lang,0);
- await expect(chip).toBeHidden();
+ await expect(badge).toHaveCount(0);
+ await expect(trigger).toHaveAttribute('aria-label',/^(Menú|Menu)$/);
  await shot('none');
 
- // One issue: the glyph with 1, inside the status row.
+ // One issue: the warning pill with "!" before the count.
  await page.evaluate(()=>localStorage.clear());
  await openDesign(page,lang,1);
- await expect(chip).toBeVisible();
- await expect(chip).toHaveText('1');
+ await expect(badge).toBeVisible();
+ await expect(badge).toHaveClass(/warning/);
+ await expect(badge).toHaveText('!1');
  await inside();
- await expect(chip.locator('svg use')).toHaveAttribute('href',/#i-(tip|issues)/);
- await expect(chip).toHaveAttribute('aria-label',/\S/);
- await expect(chip).toHaveAttribute('title',/\S/);
+ await expect(trigger).toHaveAttribute('aria-label',/\S/);
+ await expect(trigger).toHaveAttribute('title',/\S/);
  await shot('one');
 
- // Several issues: the same glyph with the count.
+ // Several issues: the same pill with the count.
  await page.evaluate(()=>localStorage.clear());
  await openDesign(page,lang,3);
- await expect(chip).toHaveText('3');
+ await expect(badge).toHaveText('!3');
  await inside();
  await shot('several');
 });

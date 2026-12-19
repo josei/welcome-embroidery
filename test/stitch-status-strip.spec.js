@@ -69,8 +69,8 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']) for(const overrun of [f
  });
 }
 
-// A portrait tablet has no status row under the canvas: the count and the issues chip are in the top bar, and Messages is a Menu
-// row. The playback row above holds the simulation's readouts, so nothing in the strip repeats the count.
+// A portrait tablet has no status row under the canvas: the count is in the top bar, the issue count is a badge on the Menu, and
+// the issues sheet is a Menu row. The playback row above holds the simulation's readouts, so nothing in the strip repeats the count.
 const ONE_ROW=[[768,1024]];
 for(const [w,h] of ONE_ROW) for(const lang of ['en','es']) {
  test(`the playback row holds the simulation and there is no Messages button (${w}x${h} ${lang})`,async({page})=>{

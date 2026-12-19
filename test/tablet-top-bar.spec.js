@@ -125,13 +125,13 @@ for(const pointer of POINTERS)for(const lang of LANGS)for(const {w,h,orientation
    expect(heights.size,`one control height, got ${[...heights].join(', ')}`).toBe(1);
   });
 
-  test(`keeps the design name at least 120 px wide at ${label} with ${pointer.name} in ${langName}`,async({page})=>{
+  test(`shows the whole design name without clipping at ${label} with ${pointer.name} in ${langName}`,async({page})=>{
    await page.addInitScript(()=>{delete window.showSaveFilePicker;});
    await page.goto(lpath);
    const name=page.locator('header.top #name');
    await expect(name).toBeVisible();
-   const box=await name.boundingBox();
-   expect(box.width).toBeGreaterThanOrEqual(120);
+   const fit=await name.evaluate(el=>el.scrollWidth<=el.clientWidth);
+   expect(fit,'the design name fits its field').toBe(true);
   });
 
   test(`lists each command once across the bar and the Menu at ${label} with ${pointer.name} in ${langName}`,async({page})=>{
@@ -182,8 +182,8 @@ for(const pointer of POINTERS)for(const lang of LANGS)for(const {w,h,orientation
 }
 
 // The portrait tablet design name is one field of two lines: the name, then the stitch count with the save mark. Both
-// lines sit inside the field, which is the bar's control height with the control's 8 px corners. The issues button is a
-// square control with its count in the corner. Checked with the default name and with a long name while an issue shows.
+// lines sit inside the field, which is the bar's control height with the control's 8 px corners. The issue count is a badge
+// on the Menu button, not a control in the bar. Checked with the default name and with a long name while an issue shows.
 const PORTRAIT_TABLET=[[601,1024],[768,1024],[820,1180],[1024,1366]];
 const LONG_NAME='Un diseño con un nombre muy largo para la barra de herramientas';
 
@@ -191,14 +191,14 @@ async function showIssue(page){
  await page.locator('.object-row').first().click();
  await page.locator('#posX').fill('300');
  await page.locator('#posX').press('Tab');
- await expect(page.locator('#issuesBtn')).toBeVisible();
+ await expect(page.locator('#phoneMenu .chrome-badge')).toBeVisible();
 }
 
 async function nameFieldGeometry(page){
  return page.evaluate(()=>{
   const r=el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height};};
   const field=document.querySelector('header.top .chrome-field.has-line');
-  const issues=document.querySelector('header.top #issuesBtn');
+  const nameEl=document.querySelector('header.top #name');
   const undo=document.querySelector('header.top #undo');
   const count=field.querySelector('.name-count');
   const mark=field.querySelector('.save-status');
@@ -207,7 +207,7 @@ async function nameFieldGeometry(page){
    field:r(field),
    count:count?r(count):null,
    mark:mark?r(mark):null,
-   issues:issues&&!issues.hidden?r(issues):null,
+   nameFits:nameEl.scrollWidth<=nameEl.clientWidth,
    undo:r(undo),
    fieldRadius:getComputedStyle(field).borderRadius,
    inputRadius:getComputedStyle(input).borderRadius,
@@ -223,7 +223,7 @@ for(const lang of LANGS)for(const [w,h] of PORTRAIT_TABLET){
   test.use({viewport:{width:w,height:h},hasTouch:true,isMobile:false});
 
   for(const nameKind of ['default','long']){
-   test(`keeps both lines of the ${nameKind} design name inside a field at least 120 px wide, with no sideways scroll, at ${w}x${h} in ${langName}`,async({page})=>{
+   test(`keeps both lines of the ${nameKind} design name inside a field that fits its name, with no sideways scroll, at ${w}x${h} in ${langName}`,async({page})=>{
     await page.addInitScript(()=>{delete window.showSaveFilePicker;});
     await page.goto(`/?lang=${lang}`);
     await expect(page.locator('header.top')).toBeVisible();
@@ -233,7 +233,7 @@ for(const lang of LANGS)for(const [w,h] of PORTRAIT_TABLET){
     const g=await nameFieldGeometry(page);
     expect(g.scrollX,'the page does not scroll sideways').toBeLessThanOrEqual(0);
     expect(g.barScrollX,'the bar does not scroll sideways').toBeLessThanOrEqual(0);
-    expect(g.field.w,'the name field width').toBeGreaterThanOrEqual(120);
+    expect(g.nameFits,'the design name fits its field').toBe(true);
     expect(g.count,'the stitch count is in the field').not.toBeNull();
     expect(g.mark,'the save mark is in the field').not.toBeNull();
     for(const [part,box] of [['stitch count',g.count],['save mark',g.mark]]){
@@ -245,7 +245,7 @@ for(const lang of LANGS)for(const [w,h] of PORTRAIT_TABLET){
     expect(g.count.y,'the stitch count is on the second line, below the name').toBeGreaterThan(g.field.y+g.field.h/2);
    });
 
-   test(`draws the issues button as a square control as tall as the other controls with a ${nameKind} name at ${w}x${h} in ${langName}`,async({page})=>{
+   test(`keeps the name field as tall as Undo, with the issue badge on the Menu, with a ${nameKind} name at ${w}x${h} in ${langName}`,async({page})=>{
     await page.addInitScript(()=>{delete window.showSaveFilePicker;});
     await page.goto(`/?lang=${lang}`);
     await expect(page.locator('header.top')).toBeVisible();
@@ -253,9 +253,8 @@ for(const lang of LANGS)for(const [w,h] of PORTRAIT_TABLET){
     await page.locator('header.top #name').press('Tab');
     await showIssue(page);
     const g=await nameFieldGeometry(page);
-    expect(g.issues,'the issues button shows').not.toBeNull();
-    expect(Math.round(g.issues.w),'the issues button is square').toBe(Math.round(g.issues.h));
-    expect(Math.round(g.issues.h),'the issues button is as tall as Undo').toBe(Math.round(g.undo.h));
+    expect(await page.locator('header.top #issuesBtn').count(),'no issues button in the bar').toBe(0);
+    await expect(page.locator('#phoneMenu .chrome-badge')).toBeVisible();
     expect(Math.round(g.field.h),'the name field is as tall as Undo').toBe(Math.round(g.undo.h));
    });
   }

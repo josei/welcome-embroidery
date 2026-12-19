@@ -79,11 +79,11 @@ export default {
     }},
     {name: 'open-sewing-order', run: page => openFold(page, '#secOrder')},
     {name: 'move-past-hoop', run: async page => {
-      // Moved so its right edge runs past the 400 mm hoop: the editor reports one issue, and the top bar shows it.
+      // Moved so its right edge runs past the 400 mm hoop: the editor reports one issue, and the Menu badge shows it.
       const x = page.locator('#posX');
       await x.fill('390');
       await x.press('Enter');
-      await page.locator('#issuesBtn').waitFor();
+      await page.locator('#phoneMenu .chrome-badge').waitFor();
     }},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
     // The selected object's underlay takes its longest choice ("Base de relleno (filas anchas)"), so the walk shows a long select at

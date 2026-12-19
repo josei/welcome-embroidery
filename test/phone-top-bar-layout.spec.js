@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 
-// The phone top bar is one row of 44 px controls: Menu, Undo, Redo, the design name, the issues button when the design has
-// issues, and Export. The design name field is one 44 px control with two lines inside it: the name with its save mark, and
-// under them the stitch count. The count and the save mark are indicators, drawn inside the name field; the issues button is a
-// top-bar icon button like Undo. Checked at 320x640, 360x640, 390x844 and 844x390, in Spanish and English, with no issues,
+// The phone top bar is one row of 44 px controls: Menu, Undo, Redo, the design name and Export. The issue count is not in the bar:
+// it is a badge on the Menu button. The design name field is one 44 px control with two lines inside it: the name with its save
+// mark, and under them the stitch count. The count and the save mark are indicators, drawn inside the name field. The bar keeps
+// the same shape with or without issues. Checked at 320x640, 360x640, 390x844 and 844x390, in Spanish and English, with no issues,
 // with issues, while the design compiles, and while the name is being typed.
 
 const SIZES=[[320,640],[360,640],[390,844],[844,390]];
@@ -53,9 +53,6 @@ async function checkBar(page,where){
  // No two controls overlap.
  const sorted=[...out].sort((a,b)=>a.x-b.x);
  for(let i=1;i<sorted.length;i++) expect(sorted[i].x,`${where}: ${sorted[i].id} clear of ${sorted[i-1].id}`).toBeGreaterThanOrEqual(sorted[i-1].x+sorted[i-1].w-0.5);
- // The issues button, when shown, is drawn as Undo is: same size and radius.
- const undo=out.find(c=>c.id==='undo'),issues=out.find(c=>c.id==='issuesBtn'||String(c.id).includes('issues'));
- if(issues){expect(issues.w).toBe(undo.w);expect(issues.h).toBe(undo.h);expect(issues.radius).toBe(undo.radius);}
 }
 
 // The stitch count is an indicator inside the name field, under the name, painted on top of the input and not clipped.
@@ -96,13 +93,13 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
   await page.locator('#rect:visible').first().click();
   await checkBar(page,'compiling');
 
-  // With issues: the issues button joins the row and opens Messages.
+  // With issues: the count moves to the Menu badge and the bar keeps its shape.
   await page.evaluate(()=>localStorage.clear());
   await openDesign(page,lang,3);
-  await expect(page.locator('#issuesBtn')).toBeVisible();
-  await expect(page.locator('#issuesBtn')).toHaveText('3');
-  await expect(page.locator('#issuesBtn')).toHaveAttribute('aria-label',/\S/);
-  await expect(page.locator('#issuesBtn')).toHaveAttribute('title',/\S/);
+  await expect(page.locator('#issuesBtn')).toHaveCount(0);
+  await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('!3');
+  await expect(page.locator('#phoneMenu')).toHaveAttribute('aria-label',/\S/);
+  await expect(page.locator('#phoneMenu')).toHaveAttribute('title',/\S/);
   await checkBar(page,'issues');
   await checkStatusLine(page,'issues');
 

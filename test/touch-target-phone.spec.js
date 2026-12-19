@@ -102,7 +102,7 @@ for(const [w,h] of [[360,640],[390,844],[844,390]]) for(const lang of ['en','es'
   await page.evaluate(d=>localStorage.setItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId'),JSON.stringify({doc:d,clean:false,savedAt:Date.now()})),doc);
   await page.goto(`/?lang=${lang}`);
   await page.locator('#restoreYes').click();
-  await expect(page.locator('#issuesBtn')).toBeVisible();
+  await expect(page.locator('#phoneMenu .chrome-badge')).toBeVisible();
   await check(page,`${w}x${h} ${lang} issues showing`,w);
   expect(errors).toEqual([]);
  });

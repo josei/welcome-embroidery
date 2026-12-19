@@ -72,7 +72,7 @@ test('the Save and Save As, Front and Back, Messages and Issues rows each have t
  await page.setViewportSize({width:390,height:844});
  await page.goto('/');
  await expect(page.locator('header.top #name')).toBeVisible();
- // Moving an object outside the hoop adds an issue, which the status bar's issues chip shows (the Menu has no row for it).
+ // Moving an object outside the hoop adds an issue, which the status bar's issues button shows, or on a phone the Menu badge.
  await page.locator('#phoneMenu').click();
  await page.locator('#menuSection-View').click();
  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();

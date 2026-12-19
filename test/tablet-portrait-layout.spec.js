@@ -46,7 +46,7 @@ for(const lang of ['en','es']){
   const top=await rect(page,'.top');
   expect(Math.round(top.height)).toBe(56);
   const status=await rect(page,'.layout main>footer');
-  // The design view has no status row under the canvas: the count and the issues chip are in the top bar.
+  // The design view has no status row under the canvas: the count is in the top bar, and the issue count is a badge on the Menu.
   expect(Math.round(status.height)).toBe(0);
   const canvas=await rect(page,'.canvas');
   const rail=await rect(page,'.tool-rail');

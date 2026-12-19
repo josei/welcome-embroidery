@@ -67,33 +67,32 @@ async function openStitches(page,width){
 }
 
 for(const [width,height] of [[390,844],[768,1024]]) {
- test(`${width}x${height} es: over the hoop, Stitches view keeps one count and the chip carries the warning triangle`,async({page})=>{
+ test(`${width}x${height} es: over the hoop, Stitches view keeps one count and the Menu badge carries the warning mark`,async({page})=>{
   page.on('dialog',d=>d.accept());
   await page.setViewportSize({width,height});
   await seedDesign(page,{outside:true});
   await openStitches(page,width);
   await expect(page.locator('#playbackStitches')).toContainText(/\d/);
   await expect(page.locator('#count')).toBeEmpty();
-  const chip=page.locator('#issuesBtn');
+  const chip=page.locator('#phoneMenu .chrome-badge');
   await expect(chip).toBeVisible();
-  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-issues');
-  await expect(chip).toHaveAttribute('aria-label',/aviso|problema/i);
+  await expect(chip).toHaveClass(/warning/);
+  await expect(chip).toHaveText(/^!\d+$/);
   const box=await chip.boundingBox();
   expect(box.x+box.width,'chip inside the screen').toBeLessThanOrEqual(width);
   expect(box.y+box.height,'chip inside the screen').toBeLessThanOrEqual(height);
  });
 
- test(`${width}x${height} es: with only sewing tips, the chip shows a lightbulb and stays inside the screen`,async({page})=>{
+ test(`${width}x${height} es: with only sewing tips, the Menu badge shows the count without the warning mark`,async({page})=>{
   await page.setViewportSize({width,height});
   await seedDesign(page,{overlap:true});
   await openStitches(page,width);
-  const chip=page.locator('#issuesBtn');
+  const chip=page.locator('#phoneMenu .chrome-badge');
   await expect(chip).toBeVisible();
-  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-tip');
+  await expect(chip).not.toHaveClass(/warning/);
+  await expect(chip).toHaveText(/^\d+$/);
   const box=await chip.boundingBox();
   expect(box.x+box.width,'chip inside the screen').toBeLessThanOrEqual(width);
   expect(box.y+box.height,'chip inside the screen').toBeLessThanOrEqual(height);
-  // The chip is the top bar's second line, 16 px tall with its 14 px glyph.
-  expect(box.height,'chip keeps its height').toBeGreaterThanOrEqual(16);
  });
 }

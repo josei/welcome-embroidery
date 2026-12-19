@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {toolActions} from '../toolMode.js';
 import {toolbarActions} from '../toolbarCommands';
 import {multiSelectState} from '../multiSelectState';
@@ -28,6 +28,7 @@ import {snapObjActions, snapObjState} from '../snapObjState.js';
 import {statusActions, statusState} from '../statusState.js';
 import {openExportDialog} from '../exportCommands';
 import {setSettingsOpen} from '../settingsState';
+import {issuesSheetState} from '../issuesSheetState';
 import {setShortcutsOpen} from '../shortcutsState';
 import {agentLinkState} from '../agentLinkState';
 import {viewActions, viewMode} from '../viewMode.js';
@@ -75,7 +76,7 @@ type Row = Entry | Heading | '-';
 // Closes on an outside press, Escape, or after an entry runs.
 // The phone Menu also closes on a downward swipe of at least TITLE_SWIPE_PX on its title row.
 const TITLE_SWIPE_PX = 60;
-function Dropdown({id, label, rows, iconOnly, onOpen, sharedReasons}: {id: string; label: string; rows: Row[]; iconOnly?: boolean; onOpen?: () => void; sharedReasons?: boolean}) {
+function Dropdown({id, label, triggerLabel, badge, rows, iconOnly, onOpen, sharedReasons}: {id: string; label: string; triggerLabel?: string; badge?: ReactNode; rows: Row[]; iconOnly?: boolean; onOpen?: () => void; sharedReasons?: boolean}) {
  const [open, setOpen] = useState(false);
  // A change of view closes an open menu, whichever way the view changed (the switch, a Menu row, or a key), so no menu is left
  // drawn over the screen it was opened on.
@@ -205,13 +206,13 @@ function Dropdown({id, label, rows, iconOnly, onOpen, sharedReasons}: {id: strin
  return (
   <div className="file-menu" ref={wrap} onKeyDown={onKeyDown}>
    <button ref={trigger} type="button" id={id} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? `${id}List` : undefined}
-    className={iconOnly ? 'icon-button chrome-state menu-trigger chrome-control chrome-trigger chrome-square' : 'chrome-state chrome-control chrome-trigger'} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
+    className={iconOnly ? 'icon-button chrome-state menu-trigger chrome-control chrome-trigger chrome-square' : 'chrome-state chrome-control chrome-trigger'} aria-label={iconOnly ? (triggerLabel ?? label) : undefined} title={iconOnly ? (triggerLabel ?? label) : undefined}
     onClick={e => {
      // A click with no pointer (detail 0) came from the keyboard: Enter or Space opens the menu and focuses its first item.
      const keyboard = e.detail === 0;
      // Opening the phone Menu closes any Layers or Properties sheet, so the list is not under a sheet.
      if (open) setOpen(false); else { if (id === 'phoneMenu') closePhoneSheet(); openWith(keyboard ? 'first' : null); }
-    }}>{iconOnly ? <svg className="icon" aria-hidden="true"><use href="#i-menu" /></svg> : label}</button>
+    }}>{iconOnly ? <><svg className="icon" aria-hidden="true"><use href="#i-menu" /></svg>{badge}</> : label}</button>
    {open && (
     <div role="menu" id={`${id}List`} className="file-menu-list">
      {id === 'phoneMenu' && (
@@ -500,16 +501,16 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
   {id: 'menuTextOnPath', label: t('Text on path'), icon: 'i-text-path', disabled: actions.textOnPath, reason: why('menuTextOnPath'), run: () => selectionToolbarActions.textOnPath()},
   {id: 'menuTextOffPath', label: t('Detach text'), icon: 'i-text-detach', disabled: actions.textOffPath, reason: why('menuTextOffPath'), run: () => selectionToolbarActions.textOffPath()},
  ];
- // The Menu's Issues row selects the first object with a tip and opens the Properties sheet, where the tips show. The issues chip
- // in the top bar opens Messages instead.
- const issuesRows: Row[] = phone && !status.issuesHidden ? [
-  {id: 'menuIssues', label: t('Issues'), icon: 'i-issues', state: status.issuesText, run: () => { statusActions.issues(); openPhoneSheet('properties'); }},
+ // The Avisos row opens the issues sheet, the only route to the sewing tips on a phone or a portrait tablet. It shows only when
+ // there is a tip or an issue to read.
+ const issuesRows: Row[] = !status.issuesHidden ? [
+  {id: 'menuIssues', label: t('Issues'), icon: status.issuesWarning ? 'i-issues' : 'i-tip', state: status.issuesText, run: () => issuesSheetState.set(true)},
  ] : [];
  const settingsHint = agent.active ? t('Settings: agent connected') : agent.waiting ? t('Settings: waiting for agent') : undefined;
  const rows: Row[] = [
+  ...issuesRows,
   {id: 'menuCommandPalette', label: t('Command palette'), icon: 'i-search', className: 'menu-search', run: () => setPaletteOpen(true)},
   ...panelAndViewRows,
-  ...issuesRows,
   ...group('File', [
    // The file inputs are hidden in the header; a click on them opens the same pickers as the Open and Import buttons did.
    ...(tablet && wideLandscape ? [] : [
@@ -546,7 +547,9 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
  ];
  return (
   <>
-   <Dropdown id="phoneMenu" label={t('Menu')} iconOnly rows={rows} onOpen={() => setUnfolded(defaultUnfolded())} />
+   <Dropdown id="phoneMenu" label={t('Menu')} triggerLabel={status.issuesHidden ? t('Menu') : `${t('Menu')} · ${status.issuesText}`} iconOnly rows={rows}
+   badge={status.issuesHidden ? null : <span className={status.issuesWarning ? 'chrome-badge warning' : 'chrome-badge'} aria-hidden="true">{status.issuesWarning ? '!' : ''}{status.issuesCount}</span>}
+   onOpen={() => setUnfolded(defaultUnfolded())} />
    <input ref={photoInput} type="file" accept="image/*" hidden id="menuPhotoFile" onChange={event => {
     const file = event.target.files?.[0];
     event.target.value = '';

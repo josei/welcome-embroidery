@@ -39,8 +39,8 @@ export function StatusRun() {
  // On a tablet the design count is an icon and its number, in the warning colour when the design has an error; the full sentence
  // stays as the name and tooltip, and the issues button beside it counts the problems.
  const compact = useCompactLayout();
- // On a phone and a portrait tablet the count and the issues button are in the top bar (TopStatusLine, TopIssues), so the footer
- // leaves them out. Messages is an icon in the desktop top bar, and the Menu holds it on the other sizes.
+ // On a phone and a portrait tablet the count is in the top bar (TopStatusLine) and the issues are on the Menu badge and Avisos row,
+ // so the footer leaves them out. Messages is an icon in the desktop top bar, and the Menu holds it on the other sizes.
  const phoneTop = usePhoneMenu();
  const tabletTop = useTabletPortrait();
  const topBar = phoneTop || tabletTop;
@@ -88,20 +88,6 @@ export function TopStatusLine() {
     <span id="count" className={s.countError ? 'error' : undefined}>{s.count}</span>
    )}
   </span>
- );
-}
-
-// The phone top bar's issues button: a top-bar icon button, the same size and style as Undo, with the warning triangle (or the
-// sewing-tip bulb) over the count. It opens the issues sheet, which writes the warning and tips out in words; hidden when there is
-// nothing to show.
-export function TopIssues() {
- const s = useSyncExternalStore(statusState.subscribe, statusState.get);
- return (
-  <button type="button" id="issuesBtn" className={s.issuesWarning ? 'icon-button chrome-state chrome-control chrome-square issues-tile warning' : 'icon-button chrome-state chrome-control chrome-square issues-tile'}
-   hidden={s.issuesHidden} aria-label={s.issuesText} title={`${s.issuesText}\n${s.issuesTitle}`} onClick={() => issuesSheetState.set(true)}>
-   <svg className="icon" aria-hidden="true" focusable="false"><use href={s.issuesWarning ? '#i-issues' : '#i-tip'} /></svg>
-   {s.issuesCount ? <span className="chrome-badge" aria-hidden="true">{s.issuesCount}</span> : null}
-  </button>
  );
 }
 

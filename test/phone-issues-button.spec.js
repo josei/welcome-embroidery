@@ -1,7 +1,8 @@
 import {revealMenuRow} from './menu-reveal.js';
 import {test,expect} from '@playwright/test';
 
-// On tablets the status line shows the issues button as the Issues icon and count. The messages button is the word, in the
+// On tablets the status line shows the issues button as the Issues icon and count. On a phone and a portrait tablet the count is a
+// badge on the Menu button instead, and the issues sheet is the Menu's Avisos row. The messages button is the word, in the
 // top bar's button style, at the same place in every view. The issues button keeps its full text as its accessible name and
 // tooltip.
 
@@ -35,25 +36,22 @@ test('390x844 en: the messages button is not on a phone screen; the Menu holds i
  await expect(await revealMenuRow(page.locator('#phoneMenuList'),'menuMessages')).toHaveCount(1);
 });
 
-for(const lang of ['en','es']) test(`768x1024 ${lang}: the issues button shows a count, with the full text as its name`,async({page})=>{
+for(const lang of ['en','es']) test(`768x1024 ${lang}: the Menu badge shows the count, with the full text as the Menu's name`,async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:768,height:1024});
  await page.goto(`/?lang=${lang}`);
  await expect(page.locator('.canvas')).toBeVisible();
  await moveOutOfHoop(page);
- const btn=page.locator('#issuesBtn');
- await expect(btn).toBeVisible();
- const text=(await btn.textContent()).trim();
- expect(text,'visible text is a count').toMatch(/^\d+$/);
- expect(words(text),'visible text is at most two words').toBeLessThanOrEqual(2);
- const label=await btn.getAttribute('aria-label');
+ await expect(page.locator('#issuesBtn')).toHaveCount(0);
+ const badge=page.locator('#phoneMenu .chrome-badge');
+ await expect(badge).toBeVisible();
+ const text=(await badge.textContent()).trim();
+ expect(text,'badge text is the warning mark and a count').toMatch(/^!\d+$/);
+ expect(words(text),'badge text is at most two words').toBeLessThanOrEqual(2);
+ const label=await page.locator('#phoneMenu').getAttribute('aria-label');
  expect(label,'the accessible name does not start with a text glyph').not.toMatch(/^⚠/);
- expect(label).toMatch(lang==='es'?/aviso/:/issue/);
- const box=await btn.boundingBox();
- expect(box.width,'hit area width').toBeGreaterThanOrEqual(44);
- expect(box.height,'hit area height').toBeGreaterThanOrEqual(44);
- expect(await btn.getAttribute('title')).toContain(label);
- await expect(btn).toHaveClass(/issues-tile/);
+ expect(label).toMatch(lang==='es'?/aviso|consejo/:/issue|tip/);
+ expect(await page.locator('#phoneMenu').getAttribute('title')).toContain(label);
 });
 
 test('1280x800 en: the issues button and messages button keep their words', async({page})=>{
@@ -80,28 +78,15 @@ async function openSquareOutsideHoop(page, lang){
  await expect(page.locator('.object-row')).toHaveCount(1);
 }
 
-// One object past the hoop is both an issue and a sewing tip. The chip counts that object once, and each tap keeps the
-// selection on it, since there is no other object to move to.
-for(const [w,h] of [[390,844],[768,1024]]) test(`${w}x${h} es: one object past the hoop gives a chip total of 1 and stays on that object`,async({page})=>{
+// One object past the hoop is both an issue and a sewing tip. The Menu badge counts that object once, and the Avisos row opens
+// the issues sheet on a phone and a portrait tablet.
+for(const [w,h] of [[390,844],[768,1024]]) test(`${w}x${h} es: one object past the hoop gives a badge total of 1 and the Avisos row opens the sheet`,async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:w,height:h});
  await openSquareOutsideHoop(page,'es');
- const btn=page.locator('#issuesBtn');
- await expect(btn).toBeVisible();
- await expect(btn).toHaveText('1');
- if(w<=600||w===768){
-  // On a phone and a portrait tablet the chip is in the top bar and opens the issues sheet; the object is not selected by it.
-  await btn.click();
-  await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  return;
- }
- const selected=page.locator('.object-row.selected');
- await btn.click();
- await expect(selected).toHaveCount(1);
- const before=await selected.first().textContent();
- await btn.click();
- await expect(selected).toHaveCount(1);
- expect(await selected.first().textContent()).toBe(before);
- await expect(btn).toHaveText('1');
+ await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('!1');
+ await page.locator('#phoneMenu').click();
+ await page.locator('#menuIssues').click();
+ await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
+ await page.keyboard.press('Escape');
 });

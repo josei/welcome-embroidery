@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 
 // An object past the hoop names how far it overruns. The distance uses the decimal separator of the UI language: a comma
-// in Spanish, a point in English. It shows in the status count's text, the issues chip's tooltip, and on a phone the
-// count's accessible name.
+// in Spanish, a point in English. It shows in the status count's text, the desktop footer's issues tooltip, and on a phone the
+// count's accessible name and the Menu's title.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -35,6 +35,6 @@ for(const [lang,sentence] of CASES){
   await page.setViewportSize({width:390,height:844});
   await openOverrunDesign(page,lang);
   await expect(page.locator('#count .figure')).toHaveAttribute('aria-label',sentence);
-  await expect(page.locator('#issuesBtn')).toHaveAttribute('title',sentence);
+  expect(await page.locator('#phoneMenu').getAttribute('title')).toMatch(sentence);
  });
 }

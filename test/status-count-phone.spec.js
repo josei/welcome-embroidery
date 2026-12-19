@@ -33,7 +33,7 @@ async function assertFits(locator,maxHeight=34){
 }
 
 for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024]]){
- test(`${w}x${h} ${lang}: an object past the hoop shows the count with the error mark and the chip with a warning triangle`,async({page})=>{
+ test(`${w}x${h} ${lang}: an object past the hoop shows the count with the error mark and the Menu badge with the warning mark`,async({page})=>{
   page.on('dialog',d=>d.accept());
   await page.setViewportSize({width:w,height:h});
   await openDesign(page, lang, true);
@@ -42,38 +42,22 @@ for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024
   await expect(count.locator('svg use')).toHaveAttribute('href','#i-error');
   const label=await count.locator('.figure').getAttribute('aria-label');
   expect(label).toMatch(lang==='es'?/sobrepasa/:/past the hoop/);
-  const chip=page.locator('#issuesBtn');
+  const chip=page.locator('#phoneMenu .chrome-badge');
   await expect(chip).toBeVisible();
-  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-issues');
-  expect((await chip.textContent()).trim()).toMatch(/^\d+$/);
+  await expect(chip).toHaveClass(/warning/);
+  expect((await chip.textContent()).trim()).toMatch(/^!\d+$/);
   await assertFits(count);
-  await assertFits(chip,44);
   await showStitchView(page);
   // In Stitches view the playback bar names the count, so the status count stays empty over the hoop.
   await expect(count).toBeEmpty();
-  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-issues');
-  // The chip keeps the stitch view's 44 px touch target. It is an indicator in the status row, with no outline or fill.
-  const box=await chip.boundingBox();
-  expect(box.height,'chip fits within the touch target height').toBeLessThanOrEqual(44);
-  const drawn=await chip.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,fill:s.backgroundColor};});
-  // A phone and a portrait tablet draw the chip in the top bar, as its own icon button.
-  if (Math.min(w,h) < 600 || w === 768) {
-   // On a phone the issues button is the top bar's own icon button: the same size, outline, fill and corner as Undo.
-   const undo=await page.locator('#undo').evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,fill:s.backgroundColor,radius:s.borderTopLeftRadius};});
-   const chipStyle=await chip.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,fill:s.backgroundColor,radius:s.borderTopLeftRadius};});
-   expect(chipStyle,"issues button is drawn as the top bar's Undo button").toEqual(undo);
-   expect(box.width,'issues button is as wide as Undo').toBeCloseTo((await page.locator('#undo').boundingBox()).width,0);
-  } else {
-   expect(drawn.border,'chip has no outline').toBe('0px');
-   expect(drawn.fill,'chip has no fill').toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-  }
+  await expect(chip).toHaveClass(/warning/);
  });
 }
 
-test('390x844 es: a design inside the hoop shows the count without the warning colour or chip', async({page})=>{
+test('390x844 es: a design inside the hoop shows the count without the warning colour or badge', async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await openDesign(page, 'es', false);
  await expect(page.locator('#count')).toHaveClass(/count-figure/);
  await expect(page.locator('#count')).not.toHaveClass(/error/);
- await expect(page.locator('#issuesBtn')).toBeHidden();
+ await expect(page.locator('#phoneMenu .chrome-badge')).toHaveCount(0);
 });
