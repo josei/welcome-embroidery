@@ -4046,7 +4046,7 @@ test('export dialog groups machine formats apart from print and vector outputs',
  await expect(groups.nth(1)).toHaveAttribute('label','Print and vector');
  await page.locator('#format').selectOption('__more_formats__');
  await expect(groups.nth(0).locator('option')).toHaveCount(13);
- await expect(groups.nth(1).locator('option')).toHaveText(['SVG · vector design (Inkscape)','Print template · 1:1 SVG (placement sheet)','Appliqué templates · 1:1 SVG','DXF · paths (CAD)']);
+ await expect(groups.nth(1).locator('option')).toHaveText(['SVG · vector design','Print template','Appliqué templates','DXF · paths (CAD)']);
 });
 
 test('a selected imported run path reports its W and H in the transform panel',async({page})=>{

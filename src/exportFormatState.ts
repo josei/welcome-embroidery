@@ -14,10 +14,10 @@ export const EXPORT_FORMATS: {value: string; label: string; group: 'machine' | '
   {value: 'xxx', label: 'XXX · Singer', group: 'machine'},
   {value: 'tbf', label: 'TBF · Tajima', group: 'machine'},
   {value: 'col', label: 'COL · thread color list', group: 'machine'},
-  {value: 'edr', label: 'EDR · thread color list (binary)', group: 'machine'},
-  {value: 'svg', label: 'SVG · vector design (Inkscape)', group: 'print'},
-  {value: 'print', label: 'Print template · 1:1 SVG (placement sheet)', group: 'print'},
-  {value: 'applique-print', label: 'Appliqué templates · 1:1 SVG', group: 'print'},
+  {value: 'edr', label: 'EDR · color list (binary)', group: 'machine'},
+  {value: 'svg', label: 'SVG · vector design', group: 'print'},
+  {value: 'print', label: 'Print template', group: 'print'},
+  {value: 'applique-print', label: 'Appliqué templates', group: 'print'},
   {value: 'dxf', label: 'DXF · paths (CAD)', group: 'print'},
 ];
 

@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
-import {t} from '../i18n.js';
+import {lang, t} from '../i18n.js';
+import {decimalText} from '../decimalText.js';
 import {GRID_SPACINGS, gridActions, gridState} from '../gridState.js';
 // The grid spacing for snapping, as a chip the width of the toolbar buttons. The chip draws a small grid whose cells are the
 // chosen spacing (finer for smaller spacings), shows the value under it, and cycles to the next spacing when clicked.
@@ -16,7 +17,7 @@ export function GridControl() {
  return (
   <>
    <select id="grid" className="sr-only" tabIndex={-1} aria-label={t('Grid spacing')} value={value} onChange={e => gridActions.choose(e.target.value)}>
-    {GRID_SPACINGS.map(v => <option key={v} value={v}>{t('Grid {n} mm', {n: v})}</option>)}
+    {GRID_SPACINGS.map(v => <option key={v} value={v}>{t('Grid {n} mm', {n: decimalText(v, lang)})}</option>)}
    </select>
    <button
     type="button"
