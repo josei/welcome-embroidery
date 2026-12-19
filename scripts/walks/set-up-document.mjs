@@ -1,5 +1,5 @@
 // Set up the document: with nothing selected, open Properties, rotate the hoop, choose a hoop preset, type a width and a height,
-// then close. The rotate and preset steps come first, as the issue orders them; the later steps are the document's own settings.
+// then close, and rename the design. The rotate and preset steps come first, as the issue orders them; the later steps are the document's own settings.
 import {openPanel, closePanel, showMenu, hideMenu} from '../walk-helpers.mjs';
 
 export default {
@@ -40,6 +40,12 @@ export default {
     // The plan is closed again, so the Properties sheet shows its own sections and the close below is the last step.
     {name: 'close-thread-plan', run: page => page.locator('#secPlan > summary').click()},
     {name: 'close-properties', run: page => closePanel(page, '#inspector')},
+    // A long design name, typed in the top bar: it shows whole or ends in the field's own ellipsis, and the bar keeps its controls.
+    {name: 'rename-design', run: async page => {
+      const name = page.locator('header.top #name');
+      await name.fill('Un diseño con un nombre largo');
+      await name.press('Tab');
+    }},
     // Last, on a blank design: it shows the start hint on the canvas. New is hidden at phone widths, so it is pressed at desktop width first.
     {name: 'empty-design', run: async page => {
       const size = page.viewportSize();

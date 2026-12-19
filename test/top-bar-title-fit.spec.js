@@ -128,8 +128,8 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
    await checkBadge(page,where('three issues'),'!3',true);
    await checkRow(page,where('three issues'),'#i-issues');
 
-   // 4. Unsaved after an edit.
-   await page.locator('header.top #name').fill(lang==='es'?'Un diseño con un nombre largo':'A design with a long name');
+   // 4. Unsaved after an edit. The name is 20 characters in es-ES and fits the field at 360 px; a longer name is covered below.
+   await page.locator('header.top #name').fill(lang==='es'?'Bolsa de tela flores':'Garden flowers tote');
    await page.locator('header.top #name').press('Tab');
    shapes.push(await checkBar(page,where('unsaved')));
    await checkBadge(page,where('unsaved'),'!3',true);
@@ -163,6 +163,40 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
      expect(Math.abs(c.w-first[i].w),`${where}: ${c.id} keeps its width`).toBeLessThanOrEqual(0.5);
     });
    }
+  });
+ });
+}
+
+// A name longer than the room at 360 and 390 px is the one case where an ellipsis is accepted: the text is the user's own, so no
+// fixed-width bar can show it whole. The field ends the name in its own ellipsis, keeps the full text in its tooltip and in the
+// shown text, and a tap opens it for editing with the full text and without moving any control.
+const LONG={es:'Un diseño con un nombre largo',en:'A design with a long name'};
+for(const lang of ['es','en']) for(const [w,h] of [[360,640],[390,844]]){
+ const langName=lang==='es'?'es-ES':'en-US';
+ test.describe(`${w}x${h} ${langName} over-the-room name`,()=>{
+  test.use({viewport:{width:w,height:h},hasTouch:true});
+
+  test('ends a name past the room in the field ellipsis, keeps the full name in the tooltip, and shows it whole after a tap',async({page})=>{
+   page.on('dialog',d=>d.accept());
+   const where=`${w}x${h} ${langName} long name`;
+   await openDesign(page,lang,'clean');
+   const name=page.locator('header.top #name');
+   await name.fill(LONG[lang]);
+   await name.press('Tab');
+   const field=page.locator('header.top .name-field');
+   await expect(name,`${where}: the name input ends in an ellipsis`).toHaveCSS('text-overflow','ellipsis');
+   await expect(field,`${where}: the tooltip holds the full name`).toHaveAttribute('title',LONG[lang]);
+   await expect(field,`${where}: the shown text is the full name`).toHaveAttribute('data-shown',LONG[lang]);
+   const before=await barControls(page);
+   await name.tap();
+   await expect(name,`${where}: the tap focuses the name`).toBeFocused();
+   await expect(name,`${where}: the focused input holds the full name`).toHaveValue(LONG[lang]);
+   const after=await barControls(page);
+   expect(after.map(c=>c.id),`${where}: the same controls after the tap`).toEqual(before.map(c=>c.id));
+   after.forEach((c,i)=>{
+    expect(Math.abs(c.x-before[i].x),`${where}: ${c.id} keeps its x`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(c.w-before[i].w),`${where}: ${c.id} keeps its width`).toBeLessThanOrEqual(0.5);
+   });
   });
  });
 }
