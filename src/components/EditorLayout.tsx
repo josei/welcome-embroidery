@@ -159,7 +159,7 @@ export function EditorLayout() {
   const panel = document.getElementById('inspector');
   if (panel) panel.scrollTop = 0;
  }, [selectedId]);
- const canvasClass = ['canvas', hand && 'hand', snapping && 'snapping', (gridShown || snapping) && 'grid-shown', view === 'preview' && 'preview-mode', panning && 'panning',
+ const canvasClass = ['canvas', hand && 'hand', snapping && 'snapping', (gridShown || snapping) && 'grid-shown', (view === 'preview' || view === 'studio') && 'preview-mode', panning && 'panning',
   deletingGuide && 'deleting-guide'].filter(Boolean).join(' ');
  // The desktop and tablet tool rail. Phones use PhoneDock (portrait) or LandscapeRail (landscape), which share one tile component.
  const toolRail = (
@@ -407,6 +407,8 @@ export function EditorLayout() {
           </canvas>
           <div className={"ruler-corner"} aria-hidden={"true"}>
           </div>
+          <canvas id={"studio"} hidden={true} aria-label={"Studio view of the design on a table. Drag to orbit, pinch or scroll to zoom, double-click to reset."}>
+          </canvas>
           <canvas id={"preview3d"} hidden={true} aria-label={"3D thread preview. Drag to orbit, scroll to zoom, double-click to reset."}>
           </canvas>
           <CanvasHint />

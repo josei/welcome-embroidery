@@ -144,16 +144,51 @@ export function mountSimulation() {
   });
 }
 
+// The Studio view's module is loaded the first time the view is opened, so the 3D preview and the other views never pay for it.
+/** @type {Promise<any> | null} */
+let studioLoading = null;
+/** @type {any} */
+let studio = null;
+/** @type {any} */
+let studioPlan = null;
+
+/** Starts loading the Studio view and mounts it on its canvas, once. */
+function loadStudio() {
+  studioLoading ??= import('./studio.js').then(mod => {
+    studio = mod.createStudioView(/** @type {HTMLCanvasElement} */ (document.getElementById('studio')));
+    return studio;
+  });
+  return studioLoading;
+}
+
+/** Shows the Studio view with the current plan, or hides it when another view is chosen. */
+function renderStudio(/** @type {any} */ plan, /** @type {boolean} */ on) {
+  if (!on) {
+    if (studio) studio.show(false);
+    return;
+  }
+  loadStudio().then(view => {
+    if (viewMode.get() !== 'studio' || !view.available) return;
+    if (plan && studioPlan !== plan) {
+      view.setPlan(plan, hoopSize(documentNow().doc));
+      studioPlan = plan;
+    }
+    view.show(true);
+  });
+}
+
 /** Draws the stitch view or steps the 3D preview for the current plan and playback position. */
 export function renderSimulation() {
   const plan = getPlan(), lastPlan = getLastPlan();
   const root = /** @type {HTMLElement} */ (document.getElementById('stitches'));
   root.replaceChildren();
-  const active = playIndex !== null;
+  // The Studio view shows the whole design, so it ignores the playback position and the stitch paths.
+  const studioOn = viewMode.get() === 'studio';
+  const active = playIndex !== null && !studioOn;
   const P = plan || (viewMode.get() === 'stitches' && !active && lastPlan && lastPlan.revision !== undefined ? lastPlan : null);
   const limit = P ? (active ? Math.min(playIndex ?? 0, P.stitches.length) : P.stitches.length) : 0;
   root.classList.toggle('stale', Boolean(P) && !plan);
-  if (P && (viewMode.get() !== 'design' || active)) {
+  if (P && !studioOn && (viewMode.get() !== 'design' || active)) {
     const {paths, travel, needle} = buildThreadPaths(P.stitches, limit, P.colors[0] || '#527461');
     if (viewMode.get() === 'preview' && !active && !preview3d.available) {
       /** @type {(cls: string, d: string, width: number, stroke: string | null, dx?: number, dy?: number) => SVGPathElement} */
@@ -208,7 +243,7 @@ export function renderSimulation() {
     if (preview3d.available) {
       preview3d.show(use3d);
       const art = /** @type {HTMLElement} */ (document.getElementById('art'));
-      art.style.visibility = use3d ? 'hidden' : '';
+      art.style.visibility = use3d || studioOn ? 'hidden' : '';
       const controls = /** @type {HTMLElement} */ (document.getElementById('controls'));
       controls.style.display = use3d ? 'none' : controls.style.display;
     }
@@ -221,7 +256,8 @@ export function renderSimulation() {
   editor.renderPlan?.();
   editor.autosave?.schedule();
   const shapes = /** @type {HTMLElement} */ (document.getElementById('shapes'));
-  shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : viewMode.get() === 'preview' && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
+  shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : (viewMode.get() === 'preview' || studioOn) && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
+  renderStudio(plan, studioOn);
   // The selection frame and its handles sit in the overlay layer, under the stitches. While the simulation runs they would show
   // through the thread, so they are hidden until playback pauses or stops.
   const overlay = /** @type {HTMLElement | null} */ (document.getElementById('overlay'));

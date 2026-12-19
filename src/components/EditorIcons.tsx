@@ -131,6 +131,9 @@ export function EditorIcons() {
         <symbol id={"i-reset"} viewBox={"0 0 24 24"}>
           <path transform={"translate(-0.03 -0.99)"}  d={"M4 4v6h6M5 10a8 8 0 1 1-1 5"} />
         </symbol>
+        <symbol id={"i-studio"} viewBox={"0 0 24 24"}>
+          <path d={"M4 4h16v10.5H4zM8 14.5 6 20M16 14.5l2 5.5M3 20h18"} />
+        </symbol>
         <symbol id={"i-view-cube"} viewBox={"0 0 24 24"}>
           <path d={"M12 3 20 7.5v9L12 21l-8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9"} />
         </symbol>

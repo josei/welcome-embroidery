@@ -82,7 +82,7 @@ export function createCanvas(/** @type {any} */ api){
     return {w,h,px:clientX==null?w/2:clientX-sr.left,py:clientY==null?h/2:clientY-sr.top};}
   function zoomAt(factor,clientX,clientY){const {w,h,px,py}=anchorIn(clientX,clientY),wx=vp.cx+(px-w/2)/vp.s,wy=vp.cy+(py-h/2)/vp.s;vp.s=Math.max(.4,Math.min(160,vp.s*factor));vp.cx=wx-(px-w/2)/vp.s;vp.cy=wy-(py-h/2)/vp.s;apply();}
   function zoomTo100(){zoomAt(PX_PER_MM/vp.s);}
-  container.addEventListener('wheel',(/** @type {any} */ e)=>{if(e.target.closest?.('#preview3d,.floating,.zoombar,#ctxMenu'))return;e.preventDefault();
+  container.addEventListener('wheel',(/** @type {any} */ e)=>{if(e.target.closest?.('#preview3d,#studio,.floating,.zoombar,#ctxMenu'))return;e.preventDefault();
     if(wheelZooms(e))zoomAt(wheelZoomFactor(e),e.clientX,e.clientY);
       else{vp.cx+=e.deltaX/vp.s;vp.cy+=e.deltaY/vp.s;apply();}},{passive:false});
   // A panel that opens, folds or swaps tabs resizes the drawing area but leaves its origin and the window alone. The scene
@@ -261,7 +261,7 @@ export function createCanvas(/** @type {any} */ api){
   container.addEventListener('pointerleave',()=>{if(hintOn&&!state){hintOn=false;smartLines=[];drawSmart();}});
   container.addEventListener('pointerdown',(/** @type {any} */ e)=>{
     // Touches that start on the 3D preview belong to its camera, so they never count toward this view's pinch.
-    if(e.pointerType!=='touch'||e.target.closest?.('#preview3d'))return;
+    if(e.pointerType!=='touch'||e.target.closest?.('#preview3d,#studio'))return;
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size!==2)return;
     cancelState();state=pinchState();panningState.set(true);

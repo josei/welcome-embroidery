@@ -170,5 +170,7 @@ export const ES_ADDITIONS={
 'Include the sheet':'Incluir la hoja','More formats…':'Más formatos…',
 '{n} stitches (the preview shows {p})':'{n} puntadas (la vista previa muestra {p})',
 'Not yet sewn on a real machine. Exporting does not save the project.':'Aún sin probar en una máquina real. Exportar no guarda el proyecto.',
+// The Studio view: its switch label, and its canvas label.
+'Studio':'Estudio','Studio view of the design on a table. Drag to orbit, pinch or scroll to zoom, double-click to reset.':'Vista de estudio del diseño sobre una mesa. Arrastra para orbitar, pellizca o usa la rueda para acercar, doble clic para restablecer.',
 };
 

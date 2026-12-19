@@ -25,7 +25,7 @@ export function ReferenceLayer() {
   const x = drag?.nx ?? ref?.x, y = drag?.ny ?? ref?.y;
   return (
     <g id="refLayer" pointerEvents="none">
-      {ref && ref.visible !== false && view !== 'preview' && (
+      {ref && ref.visible !== false && view !== 'preview' && view !== 'studio' && (
         <image
           href={ref.data}
           x={x}

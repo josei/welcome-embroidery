@@ -5,6 +5,7 @@ const VIEWS = [
  {id: 'design', label: '2D'},
  {id: 'stitches', label: 'Stitches'},
  {id: 'preview', label: '3D'},
+ {id: 'studio', label: 'Studio'},
 ] as const;
 
 // The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
