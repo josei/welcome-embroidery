@@ -55,8 +55,8 @@ export const ES={...ES_ADDITIONS,
 'Stabilizer for {label}: {tip}':'Estabilizador para {label}: {tip}',
 'tear-away backing with a water-soluble topping on the loops, so the stitches do not sink into the pile.':
   'respaldo desgarrable con una capa hidrosoluble sobre los bucles, para que las puntadas no se hundan en el rizo.',
-'cut-away mesh. A knit stretches, so the backing has to stay under the stitches; tear-away lets the stitches pucker.':
-  'malla cut-away. El punto se estira, así que el respaldo debe quedarse bajo las puntadas; el desgarrable deja que las puntadas se frunzan.',
+'cut-away mesh, so the backing stays under the stitches while the knit stretches.':
+  'malla cut-away, para que el respaldo quede bajo las puntadas mientras el punto se estira.',
 'cut-away or heavy tear-away backing for a dense, stable woven.':
   'respaldo cut-away o desgarrable grueso para un tejido denso y estable.',
 'Color change to {n} at {time}':'Cambio de color a {n} en {time}',

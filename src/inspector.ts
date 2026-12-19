@@ -9,7 +9,7 @@ import {setTransformFields, transformActions} from './transformState.js';
 import {setLetteringFields} from './letteringFieldsState.js';
 import {pivotActions, pivotState} from './pivotState.js';
 import {setStatus} from './statusState.js';
-import {designCountGlyph, designCountState, issueCount} from './statusCount.js';
+import {designCountGlyph, designCountState, issueCount, listedSewingTips} from './statusCount.js';
 import {syncTextInspector} from './letteringFonts.js';
 import {sewTime} from './appHelpers.js';
 import {t, lang} from './i18n.js';
@@ -65,6 +65,7 @@ export interface PlanInfo {
 interface SewingTip {
   id: string;
   message: string;
+  category?: string;
 }
 
 /** What the inspector needs from the editor, supplied by app.js. */
@@ -156,17 +157,18 @@ export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null
   if (countText !== null) setStatus({count: countText, countFigure: {text: countText, value: countValue, glyph}});
   setStatus({countError: countState.error});
   const errs = plan?.issues || [];
+  const listedTips = listedSewingTips({issues: errs, tips});
   setStatus({
-    issuesHidden: issueCount({issues: errs, tips}) === 0,
-    issuesCount: issueCount({issues: errs, tips}),
+    issuesHidden: issueCount({issues: errs, tips: listedTips}) === 0,
+    issuesCount: issueCount({issues: errs, tips: listedTips}),
     issuesWarning: errs.length > 0,
     issuesText: [
       errs.length ? t(errs.length === 1 ? '1 issue' : '{n} issues', {n: errs.length}) : '',
-      tips.length ? t(tips.length === 1 ? '1 sewing tip' : '{n} sewing tips', {n: tips.length}) : '',
+      listedTips.length ? t(listedTips.length === 1 ? '1 sewing tip' : '{n} sewing tips', {n: listedTips.length}) : '',
     ]
       .filter(Boolean)
       .join(' · '),
-    issuesTitle: [...errs, ...tips].map(i => t(i.message)).join('\n'),
+    issuesTitle: [...errs, ...listedTips].map(i => t(i.message)).join('\n'),
   });
   // The figures show only for a compiled design with no errors; any other state shows the sentence in summary.
   const facts: SummaryFact[] | null = plan && hasObjects && !compileError && !plan.errors.length

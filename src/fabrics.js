@@ -26,7 +26,7 @@ export const FABRIC_PROFILES = {
  knit: {
   label: 'Stretchy knit',
   stretch: 1.6, // starting point: a knit gives under the stitches, so it pulls and puckers the most
-  stabilizer: 'cut-away mesh. A knit stretches, so the backing has to stay under the stitches; tear-away lets the stitches pucker.',
+  stabilizer: 'cut-away mesh, so the backing stays under the stitches while the knit stretches.',
   values: {
    spacing: .45, // a little more open, so the stretch does not crowd the rows together
    stitchLength: 3, // unchanged: the length is not the problem on a knit

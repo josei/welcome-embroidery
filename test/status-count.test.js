@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {designCountState, issueCount, issueObjectIds} from '../src/statusCount.js';
+import {designCountState, issueCount, issueObjectIds, listedSewingTips} from '../src/statusCount.js';
 
 const ready = {errors: [], issues: [], count: 2514};
 const outside = {errors: ['Logo extends 2.5 mm past the hoop.'], issues: [{id: 1, message: 'x'}], count: 2514};
@@ -30,4 +30,15 @@ test('the issues chip counts each object with an issue or a sewing tip once', ()
 test('the issues chip cycles through each object once, in the order they were reported', () => {
   assert.deepEqual(issueObjectIds({issues: [{id: 'a'}], tips: [{id: 'a'}, {id: 'b'}]}), ['a', 'b']);
   assert.deepEqual(issueObjectIds({issues: [], tips: []}), []);
+});
+
+test('the issues list drops a hoop tip about an object the compile already reports past the hoop', () => {
+  const issues = [{id: 'logo', message: 'Logo extends 2.5 mm past the hoop.'}];
+  const tips = [{id: 'logo', category: 'hoop', message: 'Logo reaches outside the 100×100 mm hoop.'}, {id: 'logo', category: 'fill', message: 'x'}];
+  assert.deepEqual(listedSewingTips({issues, tips}), [{id: 'logo', category: 'fill', message: 'x'}]);
+});
+
+test('the issues list keeps a hoop tip when the compile reports no issue for that object', () => {
+  const tips = [{id: 'logo', category: 'hoop', message: 'Logo reaches outside the 100×100 mm hoop.'}];
+  assert.deepEqual(listedSewingTips({issues: [], tips}), tips);
 });

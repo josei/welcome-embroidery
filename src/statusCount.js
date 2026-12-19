@@ -26,6 +26,17 @@ export function issueObjectIds({issues = [], tips = []}) {
 }
 
 /**
+ * The sewing tips the issues list shows. A hoop tip about an object that the compile already reports past the hoop is left out:
+ * the compile's issue gives the overrun, so the tip would say the same thing twice. The tip stays on the object's card.
+ * @template {{id: string, category?: string}} T
+ * @param {{issues?: {id: string}[], tips?: T[]}} lists
+ * @returns {T[]}
+ */
+export function listedSewingTips({issues = [], tips = []}) {
+  return tips.filter(tip => !(tip.category === 'hoop' && issues.some(issue => issue.id === tip.id)));
+}
+
+/**
  * How many objects the issues chip counts: each object that has an issue or a sewing tip, counted once.
  * @param {{issues?: {id: string}[], tips?: {id: string}[]}} lists
  */

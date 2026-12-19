@@ -46,7 +46,7 @@ test('the towel stabilizer tip keeps the English text in en-US', () => {
 
 test('the knit stabilizer tip reads fully in Spanish when the UI is Spanish', () => {
  assert.deepEqual(fabricTipIn('es', 'knit'), [
-  'Estabilizador para Punto elástico: malla cut-away. El punto se estira, así que el respaldo debe quedarse bajo las puntadas; el desgarrable deja que las puntadas se frunzan.',
+  'Estabilizador para Punto elástico: malla cut-away, para que el respaldo quede bajo las puntadas mientras el punto se estira.',
  ]);
 });
 
