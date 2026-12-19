@@ -181,7 +181,8 @@ Yarn towel(vec2 mm,float fw){
     float top=(1.4+1.8*hash(cid+59.9))*(1.+.3*(2.*hash(cid+71.9)-1.));float lean=2.*hash(cid+83.1)-1.;
     float tb=sqrt(max(1.-cc*cc,.04));
     // The crown's side is found without atan: sin(phi) is the point's share of the ellipse's minor axis.
-    float sphi=clamp(p.y/ab.y,-1.,1.);float h=top*(.72+.28*sphi+.2*lean*clamp(p.x/ab.x,-1.,1.))+RY*tb;if(h<=y.h)continue;
+    float sphi=clamp(p.y/ab.y,-1.,1.);// The loop's middle is lifted into a dome, so the pile reads as a soft loop rather than a hollow ring of chain mail.
+    float h=top*(.72+.28*sphi+.2*lean*clamp(p.x/ab.x,-1.,1.))+RY*tb+.35*top*max(0.,1.-k0*k0);if(h<=y.h)continue;
     y.h=h;bp=p;bab=ab;bd=d;bcs=cs;bsn=sn;hit=true;
   }
   if(!hit&&halo>0.){y.h=.6+.5*halo;y.tone=1.;}
@@ -207,7 +208,11 @@ void main(){
     y=towel(v_mm,fw);period=.45;
     vec2 dq=v_mm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
     float dtw=fract((v_mm.x+v_mm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
-    denim=vec3(.33,.42,.58)*(.8+.2*ddiag)*(.97+.03*dgrain);
+    // The twill fades to its average by its pixel footprint, from the period of one diagonal rib, so it never forms moiré arcs far away.
+    float twill=mix(.9,.8+.2*ddiag,lod(.3,fw));
+    // Up close each rib is a bundle of warp yarns: fibre streaks run along the yarn, and the rib's shade is a little darker in its valleys.
+    float yarnTone=1.-.06*lod(.14,fw)*(.5-.5*cos(6.2832*dtw))-.05*lod(.04,fw)*noise(vec2((v_mm.x-v_mm.y)/.04,(v_mm.x+v_mm.y)/.9));
+    denim=vec3(.33,.42,.58)*twill*yarnTone*(.97+.03*dgrain);
   }
   // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
   float s=lod(period,fw)*u_weave;
@@ -227,10 +232,11 @@ void main(){
   if(u_fabric>2.5)base=denim*(.35+.75*diff)/max(.35+.75*normalize(u_light).z,.35);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
-  vec2 e=min(v_mm-u_rect.xy,u_rect.xy+u_rect.zw-v_mm);float rim=smoothstep(0.,3.,min(e.x,e.y));vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
+  // The cloth past the hoop line is the same cloth: it is not darkened toward the edge, so no dark ridge or separate sheet shows at the hoop.
+  vec2 uv=(v_mm-u_pullRect.xy)/u_pullRect.zw;
   if(u_pullOn>.5&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){vec4 d=texture(u_pull,uv);vec2 dir=texture(u_pullDir,uv).rg*2.-1.;
     float lines=.5+.5*sin(dot(v_mm,vec2(-dir.y,dir.x))*6.2832/.8);base=mix(base,d.rgb,d.a);base*=mix(1.,.8+.2*lines,d.a);}
-  o=u_key>.5?vec4(1.,0.,1.,1.):vec4(base*mix(.88,1.,rim),1.);
+  o=u_key>.5?vec4(1.,0.,1.,1.):vec4(base,1.);
 }`;
 // Fabric textures by index: the shader branches on it, woven (0) keeps the plain weave.
 /** @type {Record<string, number>} */
