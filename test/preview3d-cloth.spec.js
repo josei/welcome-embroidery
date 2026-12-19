@@ -173,3 +173,46 @@ test('the hanging sheet hangs: its bottom edge is at least 85 % as wide as its t
 });
 }
 }
+
+// Luminance across a fold. The press dents the cloth under the finger, and the shading of that dent is read along the row
+// through the press point: one average per canvas column over a few rows, with the thread's own pixels left out (the coverage
+// mask marks them). The band's variation is the spread of those column averages. The test never turns the camera, so the
+// light is the view's default and stays fixed.
+// DENIM_FOLD_BAND_MIN is the smallest variation a denim fold must show, in 8-bit luminance steps. It stays null until a run
+// has measured it; the check skips until then, so it neither passes nor fails on a guess.
+const DENIM_FOLD_BAND_MIN=null;
+// Column averages of the luminance of bare cloth, across the press row, for the canvas as it is drawn now.
+async function foldBand(canvas,at){
+ return canvas.evaluate((c,p)=>{
+  const cov=c.threadPreview.coverage();
+  const w=c.width,h=c.height,gl=c.getContext('webgl2');
+  const px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  const r=c.getBoundingClientRect();
+  const row=Math.round(h-1-(p.y-r.top)/r.height*h);
+  const cols=[];
+  for(let x=0;x<w;x+=2){
+   let sum=0,n=0;
+   for(let dy=-6;dy<=6;dy+=2){
+    const y=Math.min(h-1,Math.max(0,row+dy));
+    if(cov.mask[(h-1-y)*w+x])continue;
+    const i=(y*w+x)*4;sum+=.299*px[i]+.587*px[i+1]+.114*px[i+2];n++;
+   }
+   if(n>=4)cols.push(sum/n);
+  }
+  return Math.max(...cols)-Math.min(...cols);
+ },at);
+}
+test('denim folds shade the cloth across a fold', async({page})=>{
+ test.skip(DENIM_FOLD_BAND_MIN===null,'the denim fold band minimum has not been measured yet');
+ const canvas=await openPreview(page);
+ await page.locator('#fabric').evaluate(el=>{el.value='denim';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
+ await expect(canvas).toHaveAttribute('data-dent','0.000');
+ const at=await bareClothPoint(canvas);
+ await page.mouse.move(at.x,at.y);
+ await page.mouse.down();
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
+ const band=await foldBand(canvas,at);
+ await page.mouse.up();
+ expect(band).toBeGreaterThan(DENIM_FOLD_BAND_MIN);
+});
