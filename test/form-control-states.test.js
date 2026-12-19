@@ -133,3 +133,10 @@ for (const kind of KINDS) {
 test('selects and fields have no pressed look', () => {
  assert.equal(declsFor('.form-field', 'active').length, 0);
 });
+
+// The desktop Properties panel gives its selects an ID-scoped border shorthand. A select's hover edge must be scoped at least as
+// specifically, or the shorthand wins and the hover looks the same as rest.
+test('desktop selects in Properties and dialogs draw a hover edge', () => {
+ const hover = declsFor('select.form-field', 'hover').filter(({selector}) => selector.includes('#inspector') || selector.includes('dialog'));
+ assert.ok(hover.some(({decls}) => decls['border-color'] !== undefined), 'a scoped select hover sets border-color');
+});

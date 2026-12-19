@@ -1653,7 +1653,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 :is(.layout>#inspector,dialog) .form-switch::before{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
 :is(.layout>#inspector,dialog) .form-switch:checked{background:var(--teal);border-color:var(--teal)}
 :is(.layout>#inspector,dialog) .form-switch:checked::before{transform:translateX(18px)}
-@media (hover:hover){:is(.layout>#inspector,dialog) .form-switch:hover{border-color:#7b9a89}}
+@media (hover:hover){:is(.layout>#inspector,dialog) .form-switch:hover{border-color:#4d5a54}}
 :is(.layout>#inspector,dialog) .form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 :is(.layout>#inspector,dialog) .form-switch:disabled{opacity:.45;cursor:default}
 :is(.layout>#inspector,dialog) .form-switch:active{background:#e3e9e5;border-color:#5f7d6d}
@@ -1804,6 +1804,9 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-field:not(:disabled):hover{border-color:#4d5a54}
 .form-button:not(:disabled):hover,.form-choice-button:not(:disabled):hover,.form-command:not(:disabled):hover,.form-action-button:not(:disabled):hover,.tile-grid .tile:not([aria-checked=true]):not(:disabled):hover,.thread-btn:not(:disabled):hover{border-color:#4d5a54;color:var(--teal)}
 .form-switch:not(:disabled):hover{border-color:#4d5a54}
+/* The desktop Properties panel and the dialogs give their selects an ID-scoped border shorthand, which outranks the generic hover
+   rule above and kept a select's hover edge the same as its rest edge. This rule carries the hover edge at that specificity. */
+:is(.layout>#inspector,dialog) select.form-field:not(:disabled):hover{border-color:#4d5a54}
 }
 .form-button:not(:disabled):active,.form-command:not(:disabled):active,.form-action-button:not(:disabled):active,.tile-grid .tile:not([aria-checked=true]):not(:disabled):active,.thread-btn:not(:disabled):active{background:#cde7de;border-color:var(--teal)}
 .form-field:focus-visible,.form-button:focus-visible,.form-choice-button:focus-visible,.form-command:focus-visible,.form-action-button:focus-visible,.tile-grid .tile:focus-visible,.thread-btn:focus-visible,.form-switch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
