@@ -226,7 +226,25 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   const current = options.find(o => o.value === value);
+  useEffect(() => {
+    // The tiles open below their field. When the panel or sheet that holds them is too short to show them all from where it
+    // stands, it scrolls just far enough to bring the popover's bottom above its own bottom edge. The popover's top stays in
+    // view, so a popover taller than the panel still starts on screen.
+    if (!open || !pop.current) return;
+    let scroller: HTMLElement | null = pop.current.parentElement;
+    while (scroller && !/^(auto|scroll)$/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (!scroller) return;
+    const box = pop.current.getBoundingClientRect();
+    const panel = scroller.getBoundingClientRect();
+    const edge = panel.bottom - 8;
+    const overflow = box.bottom - edge;
+    if (overflow <= 0) return;
+    const room = box.top - (panel.top + 8);
+    scroller.scrollTop += Math.max(0, Math.min(overflow, room));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     // Escape closes an open choice and goes no further: the same key must not also clear the selection or close the sheet
@@ -266,7 +284,7 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
             </span>
           </button>
           {open && (
-            <div className="form-choice-pop">
+            <div className="form-choice-pop" ref={pop}>
               <TileGrid caption={label} options={options} value={value} disabled={disabled}
                 onChange={v => { setOpen(false); onChange(v); }} />
             </div>
