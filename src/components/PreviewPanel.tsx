@@ -18,7 +18,7 @@ export function PreviewViews() {
  return (
   <div id="previewView" className="segmented" hidden={!preview.threeD} role="group" aria-label={t('3D view')}>
    {VIEWS.map(([view, label, hint]) => (
-    <button key={view} type="button" aria-label={t(label)} title={t(hint)} aria-pressed={preview.view === view && !preview.orbited}
+    <button key={view} type="button" aria-label={t(label)} title={t(hint)} aria-pressed={preview.view === view && !preview.orbited && !preview.parked}
      onClick={() => previewActions.chooseView(view)}>{t(label)}</button>
    ))}
   </div>

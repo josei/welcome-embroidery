@@ -123,17 +123,21 @@ function refreshPull() {
 
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
-  preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart}), createTensaCloth);
+  preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart, parked: false}), createTensaCloth);
   previewActions.choosePull = checked => { setPreviewState({pull: checked}); refreshPull(); };
   previewActions.chooseView = view => {
     // Choosing the view you are on puts the camera back at its start, so the highlight comes back with it. The turntable keeps its angle.
     const state = previewState.get();
     if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
-    setPreviewState({view, orbited: false, turnPaused: view === state.view ? state.turnPaused : false});
+    setPreviewState({view, orbited: false, parked: false, turnPaused: view === state.view ? state.turnPaused : false});
   };
   previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
-  previewActions.resetCamera = () => { if (preview3d.available) preview3d.reset(); setPreviewState({orbited: false}); };
+  // Reset returns to the default view and turns the turntable off, so no view stays highlighted.
+  previewActions.resetCamera = () => {
+    if (preview3d.available) preview3d.reset();
+    setPreviewState({view: 'front', orbited: false, turnPaused: false, parked: true});
+  };
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };
   previewState.subscribe(() => {
     if (!preview3d.available) return;
