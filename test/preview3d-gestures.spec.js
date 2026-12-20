@@ -163,7 +163,7 @@ test.describe('touch',()=>{
  });
 });
 
-// A point at the canvas's top-left corner, where the fabric does not reach at the default view. A press there orbits; a press on the fabric dents it.
+// A point at the canvas's top-left corner, where the fabric does not reach at the default view. A drag there orbits, as a drag on the fabric does.
 function emptySpot(box){return {x:box.x+6,y:box.y+6};}
 
 // Turns the design by dragging the mouse left or right: each pixel turns it 0.008 radians, so 196 px is about a quarter turn.
@@ -288,5 +288,50 @@ test.describe('pointer cancel and Safari gestures',()=>{
   expect(prevented.every(Boolean),'the page does not take the pinch for its own zoom').toBe(true);
   expect(after.zoom,'the pinch zooms the 3D camera').toBeGreaterThan(before.zoom*2);
   expect(await page.evaluate(()=>window.visualViewport.scale),'the page stays at scale 1').toBe(1);
+ });
+});
+
+// A drag that starts on the cloth orbits the camera around a fixed target: the view turns, the pivot (the design centre, in
+// fabric millimetres) does not move, and the cloth is not pressed by a drag, so it is not dented.
+test.describe('a drag that starts on the cloth orbits',()=>{
+ test.use({viewport:{width:1280,height:800}});
+ test('a left-drag from the centre changes yaw and pitch and leaves the cloth undented',async({page})=>{
+  const canvas=await openPreview(page);const before=await camera(canvas);
+  const box=await canvas.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+60,y-40,{steps:8});await page.mouse.up();
+  const after=await camera(canvas);
+  expect(after.yaw,'dragging right turns the design').not.toBeCloseTo(before.yaw,2);
+  expect(after.tilt,'dragging up looks more from above').not.toBeCloseTo(before.tilt,2);
+  expect(after.tx,'orbit keeps the pivot in place').toBeCloseTo(before.tx,3);
+  expect(after.ty,'orbit keeps the pivot in place').toBeCloseTo(before.ty,3);
+  expect(await canvas.getAttribute('data-dent'),'the drag does not press the cloth').toBe('0.000');
+ });
+
+ test('a tap on the cloth dents it and leaves the camera where it was',async({page})=>{
+  const canvas=await openPreview(page);const before=await camera(canvas);
+  const box=await canvas.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.up();
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-0.2);
+  await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+  const after=await camera(canvas);
+  expect(after.yaw).toBeCloseTo(before.yaw,3);expect(after.tilt).toBeCloseTo(before.tilt,3);
+  expect(after.tx).toBeCloseTo(before.tx,3);expect(after.ty).toBeCloseTo(before.ty,3);expect(after.zoom).toBeCloseTo(before.zoom,3);
+ });
+});
+
+test.describe('a one-finger drag from the cloth centre at phone size',()=>{
+ test.use({viewport:{width:390,height:844}});
+ test('a one-finger drag from the centre orbits around a fixed pivot and leaves the cloth undented',async({page})=>{
+  const canvas=await openPreview(page);const cdp=await touchSession(page);
+  const before=await camera(canvas);const box=await canvas.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await touch(cdp,'touchStart',[{x,y}]);
+  for(let i=1;i<=8;i++)await touch(cdp,'touchMove',[{x:x+10*i,y}]);
+  await touch(cdp,'touchEnd',[]);
+  const after=await camera(canvas);
+  expect(after.yaw,'one finger turns the design').not.toBeCloseTo(before.yaw,2);
+  expect(after.tx,'orbit keeps the pivot in place').toBeCloseTo(before.tx,3);
+  expect(after.ty,'orbit keeps the pivot in place').toBeCloseTo(before.ty,3);
+  expect(await canvas.getAttribute('data-dent'),'the drag does not press the cloth').toBe('0.000');
  });
 });

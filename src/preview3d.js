@@ -446,6 +446,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function stepCloth(){
     const now=performance.now(),dt=lastSimTime?Math.min(1/30,(now-lastSimTime)/1000):0;lastSimTime=now;
     if(!cloth.active)return;
+    if(tapLeft>0&&!(drag&&drag.pressing)){tapLeft-=dt;if(tapLeft<=0){tapLeft=0;cloth.release();}}
     if(drag&&drag.pressing){const p=designUnder(drag.x,drag.y);if(p){clothPoint=p;cloth.press(p[0],p[1]);}}
     cloth.step(dt);
     cloth.vertices(clothVerts);gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,clothVerts);uploadRide();
@@ -728,20 +729,40 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     schedule();
   });
   // Every pointer pressed on the canvas, by id, with its latest client position. One pointer orbits (or pans, with the right
-  // button or Shift); two pointers pinch: their midpoint pans and their distance zooms about that midpoint.
+  // button or Shift), wherever it starts; two pointers pinch: their midpoint pans and their distance zooms about that midpoint.
   /** @type {Map<number, {x: number, y: number}>} */
   const pressed=new Map();
-  /** @type {{x: number, y: number, id: number, pan: boolean, pressing: boolean}|null} */
+  /**
+   * A drag. `tap` is the design point (mm) under a press that starts on the cloth; such a press stays put until it moves past
+   * SLOP px, and presses the cloth only if it is held still for HOLD_MS or lifted quickly (a tap). Moving past SLOP orbits.
+   * @typedef {{x: number, y: number, sx: number, sy: number, id: number, pan: boolean, pressing: boolean, moved: boolean, tap: number[]|null, timer: any}} Drag
+   */
+  /** @type {Drag|null} */
   let drag=null;
-  /** The design point (mm) the last press was on, reprojected each frame while the press is held. */
+  /** The design point (mm) a held press is on, reprojected each frame while the press is held. */
   /** @type {number[]|null} */
   let clothPoint=null;
-  // A press that starts on the cloth dents it under the finger at once; one that starts on empty space orbits. A held press
-  // follows the finger over the cloth, and stepCloth reprojects its point each frame.
-  function beginPress(){
-    if(!drag||drag.pressing)return;
-    const p=designUnder(drag.x,drag.y);if(!p||!onCloth(p))return;
-    drag.pressing=true;clothPoint=p;cloth.press(p[0],p[1]);schedule();
+  // HOLD_MS: how long a finger must stay still to press. TAP_S: how long a tap dents the cloth, in simulated seconds, so the
+  // tap is shown in full however few frames the browser draws. SLOP: how far a press may wander before it becomes an orbit.
+  const HOLD_MS=180,TAP_S=.25,SLOP=6;
+  let tapLeft=0;
+  /** @returns {Drag} */
+  function newDrag(/** @type {number} */ id,/** @type {number} */ x,/** @type {number} */ y,/** @type {boolean} */ pan){
+    return {x,y,sx:x,sy:y,id,pan,pressing:false,moved:false,tap:null,timer:0};
+  }
+  // A press on the cloth: a finger held still dents it under the finger after HOLD_MS; a quick tap dents it for TAP_S on release.
+  function armPress(/** @type {Drag} */ d){
+    const p=designUnder(d.x,d.y);if(!p||!onCloth(p))return;
+    d.tap=p;
+    d.timer=setTimeout(()=>{
+      d.timer=0;
+      if(drag!==d||d.moved||d.pressing)return;
+      const q=designUnder(d.x,d.y);if(!q||!onCloth(q))return;
+      d.pressing=true;clothPoint=q;cloth.press(q[0],q[1]);schedule();
+    },HOLD_MS);
+  }
+  function tapCloth(/** @type {number[]} */ p){
+    cloth.press(p[0],p[1]);tapLeft=TAP_S;schedule();
   }
   // Whether a design point (mm) lies on the visible cloth: the hoop and its rim. A press beside it orbits instead.
   function onCloth(/** @type {number[]} */ p){
@@ -750,6 +771,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Ends a press, if one is held: the cloth springs back from the tip.
   function endPress(){
     if(!drag)return;
+    clearTimeout(drag.timer);drag.timer=0;
     if(drag.pressing){drag.pressing=false;cloth.release();}
     schedule();
   }
@@ -761,12 +783,13 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     // Capture can fail for a pointer the browser did not create (a synthetic event); the gesture still works without it.
     try{canvas.setPointerCapture?.(e.pointerId);}catch{}
     hideLoupe();
+    if(tapLeft>0){tapLeft=0;cloth.release();}
     if(pressed.size===2){
       endPress();drag=null;const [a,b]=[...pressed.values()];
       pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     }else if(pressed.size===1){
-      drag={x:e.clientX,y:e.clientY,id:e.pointerId,pan:e.button===2||e.shiftKey,pressing:false};
-      if(!drag.pan)beginPress();
+      drag=newDrag(e.pointerId,e.clientX,e.clientY,e.button===2||e.shiftKey);
+      if(!drag.pan)armPress(drag);
     }
   });
   // Safari on iPhone sends its own gesture events for a two-finger pinch, and may also send pointer events for the same fingers.
@@ -775,7 +798,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   canvas.addEventListener('pointermove',(/** @type {any} */ e)=>{
     const p=pressed.get(e.pointerId);
     if(!p){hover={x:e.clientX,y:e.clientY};showLoupe();return;}
-    const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
+    let px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
     if(pinch&&pressed.size===2){
       const [a,b]=[...pressed.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dist=Math.hypot(b.x-a.x,b.y-a.y);
       onCamera(false);
@@ -784,8 +807,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       pinch={dist,x:mx,y:my};schedule();return;
     }
     if(!drag||drag.id!==e.pointerId)return;
-    // A held press follows the finger over the cloth and does not orbit; stepCloth reprojects the point each frame.
-    if(drag.pressing){drag.x=e.clientX;drag.y=e.clientY;schedule();return;}
+    // A press on the cloth waits while the finger stays within SLOP px of where it went down; past that it is an orbit, from
+    // the spot the finger went down, so none of the drag is lost. stepCloth reprojects a held press each frame.
+    if(drag.tap&&!drag.moved){
+      if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<=SLOP){drag.x=e.clientX;drag.y=e.clientY;schedule();return;}
+      drag.moved=true;endPress();px=drag.sx;py=drag.sy;
+    }
     const dx=e.clientX-px,dy=e.clientY-py;
     if(dx||dy)onCamera(false);
     if(drag.pan)moveView(px,py,e.clientX,e.clientY,1);
@@ -795,10 +822,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const end=(/** @type {any} */ e)=>{
     pressed.delete(e.pointerId);
     if(pinch&&pressed.size<2)pinch=null;
-    if(drag&&drag.id===e.pointerId){endPress();drag=null;}
+    if(drag&&drag.id===e.pointerId){
+      // A quick tap on the cloth, lifted without a move, dents it for a moment.
+      if(e.type==='pointerup'&&drag.tap&&!drag.moved&&!drag.pressing)tapCloth(drag.tap);
+      endPress();drag=null;
+    }
     if(pressed.size===0)gesturing=false;
     // A finger left on the canvas after a pinch carries on orbiting from where it is, without a jump, and does not press.
-    if(!drag&&pressed.size===1){const [id,p]=[...pressed.entries()][0];drag={x:p.x,y:p.y,id,pan:false,pressing:false};}
+    if(!drag&&pressed.size===1){const [id,p]=[...pressed.entries()][0];drag=newDrag(id,p.x,p.y,false);}
   };
   canvas.addEventListener('pointerup',end);
   // The browser cancels a pointer when it takes the touch for its own pinch: the finger's state is released, so none is left stuck.

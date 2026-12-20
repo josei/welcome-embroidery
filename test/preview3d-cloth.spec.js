@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {open3d} from './open3d.js';
 
-// The 3D fabric is cloth: a press on it dents it under the finger, the surface ripples out and settles once released, a drag
-// across it sends ripples on, and the Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as
+// The 3D fabric is cloth: a finger held still on it dents it under the finger, the surface ripples out and settles once released,
+// a drag across it orbits the camera instead, and the Wave tile shakes the whole piece. The canvas reports the deepest point of the cloth as
 // data-dent, in mm, and is drawn at the client size times the device pixel ratio.
 
 // The cloth comes to rest when data-active reads 'off'. The simulation advances at most 1/30 s per frame, so coming to rest
@@ -64,16 +64,19 @@ test('a press on bare fabric beside the design dents it, and the dent settles af
 });
 }
 
-test('a drag across the pressed fabric sends ripples that travel and then die away', async({page})=>{
+// A drag that starts on the cloth orbits the camera and does not press it, so it sends no ripples; the ripples come from a press
+// held still, and from the Wave tile.
+test('a drag across the fabric orbits the camera and leaves the cloth undented', async({page})=>{
  const canvas=await openPreview(page);
+ const before=Number(await canvas.getAttribute('data-yaw'));
  const box=await canvas.boundingBox();const cx=box.x+box.width/2,cy=box.y+box.height/2;
  await page.mouse.move(cx-box.width*0.2,cy);await page.mouse.down();
  for(let i=1;i<=10;i++){await page.mouse.move(cx-box.width*0.2+(box.width*0.4*i)/10,cy);await page.waitForTimeout(16);}
  const during=Math.abs(Number(await canvas.getAttribute('data-dent')));
  await page.mouse.up();
- await expect(canvas).toHaveAttribute('data-active','off',{timeout:SETTLE_MS});
+ expect(during,'the dent during the drag').toBeLessThan(0.01);
  expect(Math.abs(Number(await canvas.getAttribute('data-dent')))).toBeLessThan(0.01);
- expect(during).toBeGreaterThan(0);
+ expect(Number(await canvas.getAttribute('data-yaw')),'the drag turns the view').not.toBeCloseTo(before,2);
 });
 
 test('the Wave tile shakes the cloth and it settles again', async({page})=>{
