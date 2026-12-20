@@ -41,7 +41,7 @@ export function useViewSwitchInBar(): boolean {
   return useTabletBar();
 }
 
-// Phones and landscape phones draw Export as its glyph, a square like the bar's icon buttons. A tablet shows the word.
+// Export is drawn as its glyph, a square like the bar's icon buttons, at every window up to 1024 px wide: phones and tablets alike.
 const NARROW_QUERY = '(max-width: 1024px)';
 function subscribeNarrow(listen: () => void) {
   const media = window.matchMedia(NARROW_QUERY);
@@ -54,11 +54,9 @@ export function useNarrowBar(): boolean {
   return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW_QUERY).matches);
 }
 
-/** Whether Export is drawn as its glyph alone (phones and landscape phones). Its name stays in aria-label. */
+/** Whether Export is drawn as its glyph alone (phones, landscape phones and tablets up to 1024 px wide). Its name stays in aria-label. */
 export function useGlyphExport(): boolean {
-  const tablet = useTabletBar();
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW_QUERY).matches);
-  return narrow && !tablet;
+  return useNarrowBar();
 }
 
 // The tablet bar's wide landscape window: the logo, and New, Open and Import, sit in the bar. Narrower tablet windows keep them in the Menu.

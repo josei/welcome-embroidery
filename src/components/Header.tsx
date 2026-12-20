@@ -88,7 +88,7 @@ function ExportSplit() {
  const exportTip = t('Export ({shortcut})', {shortcut: shortcutFor('export')});
  const blank = (doc.objects ?? []).length === 0;
  const reason = t(EMPTY_EXPORT_REASON);
- // On a phone Export is the glyph alone, a square like the bar's other icon buttons. A tablet shows the word. The name stays in aria-label.
+ // Export is the glyph alone on phones and tablets, a square like the bar's other icon buttons. The name stays in aria-label.
  const glyphOnly = useGlyphExport();
  return (
   <>
