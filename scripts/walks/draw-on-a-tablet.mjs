@@ -2,7 +2,7 @@
 // Runs at the two tablet sizes, in both languages.
 
 export default {
-  name: 'Draw on a tablet',
+  name: 'draw-on-a-tablet',
   sizes: [[768, 1024], [1024, 768]],
   steps: [
     {name: 'start', run: async () => {}},
