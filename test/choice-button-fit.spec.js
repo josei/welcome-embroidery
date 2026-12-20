@@ -72,8 +72,7 @@ function inspectButton(btnId){
  return {text:shown.textContent,problems,
   stacked:(()=>{const row=btn.closest('.form-row');const label=row.querySelector('.form-label');const control=row.querySelector('.form-control');
    const rowBox=row.getBoundingClientRect();
-   const share=parseFloat(getComputedStyle(row).getPropertyValue('--label-share'))/100;
-   const room=rowBox.width-(share*rowBox.width-4)-8;
+   const room=control.getBoundingClientRect().width;
    const before=btn.style.width;btn.style.width='max-content';const maxContent=btn.getBoundingClientRect().width;btn.style.width=before;
    const stacked=control.getBoundingClientRect().top>=label.getBoundingClientRect().bottom-1;
    const heading=row.closest('section[data-sec],details[data-sec]')?.querySelector('h3, h4, summary');
@@ -211,10 +210,8 @@ for(const [width,height] of SIZES)for(const lang of LANGS){
     if(r.stacked&&(Math.abs(r.controlLeft-r.headingLeft)>1||Math.abs(r.controlRight-r.rowRight)>1))failures.push(`${r.key}: a stacked button does not run from the heading edge to the form edge`);
    }
   }
-  // Which rows stack under their label. Phones, the tablet in portrait and the wide desktop keep every row beside its label; the
-  // 1024 by 768 panel gives its label column 55%, which leaves the control too narrow for the longer choice names, so those rows drop
-  // under it. The per-row check above still holds each row to its own rule.
-  const expectedStacks=width===1024&&height===768?(lang==='es'?['capChoice','fillMethodChoice','joinChoice','runStyleChoice','textStitchChoice','typeChoice']:['fillMethodChoice','joinChoice','runStyleChoice','typeChoice']):[];
+  // Every row keeps its control in the fixed control column, so no choice row stacks under its label.
+  const expectedStacks=[];
   const stacking=Object.keys(stackedBy).filter(id=>stackedBy[id].some(r=>r.stacked)).sort();
   failures.push(...(JSON.stringify(stacking)===JSON.stringify([...expectedStacks].sort())?[]:[`rows that stack are ${JSON.stringify(stacking)}, expected ${JSON.stringify(expectedStacks)}`]));
   expect(failures,`choice button findings at ${width}x${height} ${lang}`).toEqual([]);

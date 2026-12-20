@@ -23,11 +23,13 @@ async function openView(page,width,height,view){
 // to its edge. The camera is held still with a pointer press (a drag stops the turntable spinning) and the tiles are hidden,
 // since they sit over those rows.
 async function bottomRowsMismatch(page){
+ const pause=page.locator('#previewTurnPause');
+ if(await pause.count()&&await pause.getAttribute('aria-pressed')!=='true') await pause.evaluate(el=>el.click());
  await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
- const box=await page.locator('#preview3d').boundingBox();
- await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
- await page.mouse.down();
- await page.waitForTimeout(400);
+ const canvas=page.locator('#preview3d');
+ await expect(canvas).toHaveAttribute('data-active','off',{timeout:15000});
+ await page.waitForTimeout(100);
+ const box=await canvas.boundingBox();
  const png=(await page.screenshot()).toString('base64');
  const result=await page.evaluate(async([data,x,y,w,h])=>{
   const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
@@ -51,7 +53,6 @@ async function bottomRowsMismatch(page){
   }
   return {badRows};
  },[png,box.x,box.y,box.width,box.height]);
- await page.mouse.up();
  return result;
 }
 
@@ -90,6 +91,17 @@ async function placeBloom(page){
  await page.keyboard.type('Bloom');
  await page.locator('.canvas').tap({position:{x:20,y:20}});
  await expect(page.locator('#canvasText')).toHaveCount(0);
+ // The test measures the 8 mm Welcome Mono size; the default font is larger.
+ await page.locator('#barProperties').tap();
+ await expect(page.locator('#fontButton')).toBeVisible();
+ await page.locator('#fontButton').tap();
+ await page.locator('#fontSearch').fill('welcome mono');
+ await page.locator('#fontSearch').press('Enter');
+ await expect(page.locator('#fontPanel')).toBeHidden();
+ await page.locator('#letteringHeight').fill('8');
+ await page.locator('#letteringHeight').press('Tab');
+ await page.locator('#inspector [data-close-control]:visible').tap();
+ await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
 }
 
 test('no resize handle covers 8 mm lettering at 79% on a phone, and the rotate knob stays',async({page})=>{

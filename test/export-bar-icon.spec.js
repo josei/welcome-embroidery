@@ -54,7 +54,7 @@ test('bar Export stays a word on the desktop at 1280x800',async({page})=>{
  const errors=await openEditor(page,1280,800,'en');
  const exportBtn=page.locator('#export');
  expect(await exportBtn.evaluate(e=>e.innerText.trim())).toBe('Export');
- expect(await exportBtn.evaluate(e=>getComputedStyle(e.querySelector('.export-icon')).display)).toBe('none');
+ expect(await exportBtn.locator('.export-icon').count()).toBe(0);
  expect(errors).toEqual([]);
 });
 

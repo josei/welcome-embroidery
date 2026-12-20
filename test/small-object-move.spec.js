@@ -39,12 +39,26 @@ const centreOf=async element=>{
  return {x:b.x+b.width/2,y:b.y+b.height/2};
 };
 
+// Puts the view at 100 %: with an object selected the % tile opens the zoom menu, where 100% is a row.
+async function resetZoom(page){
+ const pct=page.locator('#zoomPct');
+ for(let attempt=0;attempt<3;attempt++){
+  const expanded=await pct.getAttribute('aria-expanded');
+  if(expanded!==null){
+   if(expanded!=='true')await pct.click();
+   const menu=page.locator('.zoom-menu');
+   await expect(menu).toBeVisible();
+   await menu.locator('[role=menuitem]').filter({hasText:/^100%$/}).click();
+   await expect(menu).toHaveCount(0);
+  } else await pct.click();
+  if((await pct.textContent())?.trim()==='100%')return;
+ }
+ await expect(pct).toHaveText('100%');
+}
+
 // Back to 100 %, then one notch at the leaf's centre, so the drag happens at the percentage it is measured at.
 async function zoomTo(page,shape,percent){
- // With an object selected the % tile opens the zoom menu, where 100% is a row.
- const pct=page.locator('#zoomPct');
- if(await pct.getAttribute('aria-expanded')!==null){await pct.click();await page.locator('[role=menuitem]').filter({hasText:/^100%$/}).click();}
- else await pct.click();
+ await resetZoom(page);
  const {x,y}=await centreOf(shape);
  await page.mouse.move(x,y);
  await page.mouse.wheel(0,notchFor(percent));
@@ -57,8 +71,7 @@ async function zoomTo(page,shape,percent){
 // 100 px or more, so this holds Ctrl and sends a fractional wheel delta, which zooms smoothly by exp(-dy × 0.01) and
 // lets any target size be reached within about 1 %. Returns the measured shorter side for the caller to check.
 async function zoomToSide(page,shape,side){
- await page.locator('#zoomPct').click();
- await expect(page.locator('#zoomPct')).toHaveText('100%');
+ await resetZoom(page);
  const b=await box(shape);
  const percent=100*side/Math.min(b.width,b.height);
  const dy=-100*Math.log(percent/100)+0.25;

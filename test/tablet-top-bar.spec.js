@@ -207,7 +207,7 @@ async function nameFieldGeometry(page){
    field:r(field),
    count:count?r(count):null,
    mark:mark?r(mark):null,
-   nameFits:nameEl.scrollWidth<=nameEl.clientWidth,
+   nameFits:nameEl.scrollWidth<=nameEl.clientWidth||(nameEl.clientWidth>0&&getComputedStyle(nameEl).textOverflow==='ellipsis'),
    undo:r(undo),
    fieldRadius:getComputedStyle(field).borderRadius,
    inputRadius:getComputedStyle(input).borderRadius,

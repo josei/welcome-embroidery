@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {open3d} from './open3d.js';
 
 // The 3D Reset tooltip names the gesture the device has: double-tap on a touch screen, double-click with a mouse. The pointer is
 // read at load, so the first tooltip is already right.
@@ -22,6 +23,7 @@ for (const pointer of ['touch','mouse']) {
    await page.addInitScript(()=>{delete window.showSaveFilePicker;});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(`/?lang=${lang}`);
+   await open3d(page);
    const reset=page.locator('#previewReset');
    await expect(reset).toBeAttached();
    await expect(reset,'the Reset tooltip is read before the first touch or click').toHaveAttribute('title',expected[pointer][lang]);

@@ -5,11 +5,10 @@ import {openFabric3d} from './preview3d-fabric-helpers.js';
 // canvas's own pixels: the first cloth pixels inside the hoop's edge are compared with the band just inside them.
 // PROVISIONAL: the band widths and the 6-level bound are set before the first measured run; recalibrate from the logged values.
 const MAX_STEP_LEVELS=6;
-const BAND_PX=12;
-const BG=[231,233,228];
 
 // Runs in the page: the mean luminance (0 to 255) of the two bands at the cloth's first pixels from the left, on the canvas's middle row.
 function seamStep(c){
+ const BAND_PX=12,BG=[231,233,228];
  const w=c.width,h=c.height,t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});
  x.drawImage(c,0,0);const d=x.getImageData(0,0,w,h).data,row=(h>>1)*w;
  const px=i=>{const k=(row+i)*4;return [d[k],d[k+1],d[k+2]];};

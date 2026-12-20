@@ -52,7 +52,7 @@ test('1280x900 en: the three presets capture visibly different views, and the tu
  // At yaw 0 the turntable is the same view as Front ¾, so its capture is taken once it has turned to a visible angle and paused there.
  await preset(NAMES.en.turn).click();
  await expect(canvas).toHaveAttribute('data-view','turntable');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw'))).toBeGreaterThan(0.5);
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(0.5);
  await page.locator('#previewTurnPause').click();
  await expect(page.locator('#previewTurnPause')).toHaveAttribute('aria-pressed','true');
  await twoFrames(page);

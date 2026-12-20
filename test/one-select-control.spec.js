@@ -29,7 +29,7 @@ for(const lang of ['en','es']){
   const errors=await openEditor(page,768,1024,lang);
   await page.locator('#rect').click();
   await expect(page.locator('#barDuplicate'),'bar shown with a selection').toBeVisible();
-  const bar=page.locator('.floating button');
+  const bar=page.locator('.context-bar button, .floating button');
   const count=await bar.count();
   expect(count,'the bar has buttons').toBeGreaterThan(0);
   for(let i=0;i<count;i++){
@@ -37,7 +37,7 @@ for(const lang of ['en','es']){
    const name=await b.getAttribute('aria-label');
    expect(name?.trim(),`button ${i} has an accessible name`).toBeTruthy();
   }
-  if(lang==='es') await expect(page.locator('#editNodes'),'edit nodes is named in Spanish').toHaveAttribute('aria-label','Editar nodos (Enter)');
+  if(lang==='es') await expect(page.locator('#editNodes'),'edit nodes is named in Spanish').toHaveAttribute('aria-label','Editar nodos (Intro)');
   else await expect(page.locator('#editNodes'),'edit nodes is named in English').toHaveAttribute('aria-label','Edit nodes (Enter)');
   expect(errors).toEqual([]);
  });

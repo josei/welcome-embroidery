@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // A choice's hint is in its tile's title, which touch never shows. On phone and tablet the checked tile's hint is also written
 // as one caption under the open grid; on desktop the title alone carries it.
@@ -6,16 +7,48 @@ test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.show
 
 const PHONE_TABLET=[[360,640],[390,844],[844,390],[768,1024]];
 
+async function openProperties(page,width,height){
+ if(width>=1024||(width>=768&&height>width))return;
+ const sheet=page.locator('#inspector');
+ if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
+ if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
+ else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuProperties')).click();}
+ await expect(sheet).toHaveClass(/sheet-open/);
+}
+
+async function draw(page,tool,fractions){
+ await page.locator(`#${tool}`).click();
+ const box=await page.locator('#art').boundingBox();
+ if(tool==='line'){
+  const [a,b]=fractions;
+  await page.mouse.move(box.x+box.width*a[0],box.y+box.height*a[1]);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*b[0],box.y+box.height*b[1],{steps:4});
+  await page.mouse.up();
+  return;
+ }
+ for(const [fx,fy] of fractions)await page.mouse.click(box.x+box.width*fx,box.y+box.height*fy);
+ if(tool==='path')await page.keyboard.press('Enter');
+}
+
 async function openChoice(page,width,lang,choice){
  await page.setViewportSize({width:width[0],height:width[1]});
  await page.goto(lang==='en'?'/':`/?lang=${lang}`);
- await page.locator('#rect').click();
- if(width[0]<=600){
-  await page.locator('#barProperties').click();
-  await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
+ if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
+ if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
+ if(choice==='join'){
+  await draw(page,'path',[[0.3,0.6],[0.5,0.4],[0.7,0.6]]);
+  await openProperties(page,width[0],width[1]);
+  await page.locator('#type').selectOption('satin');
+ } else if(choice==='runStyle'){
+  await draw(page,'line',[[0.3,0.5],[0.7,0.5]]);
+  await openProperties(page,width[0],width[1]);
+ } else {
+  await page.locator('#rect').click();
+  await openProperties(page,width[0],width[1]);
  }
- if(choice==='fill') await page.locator('#type').selectOption('fill');
  await page.locator(`#${choice}Choice`).click();
+ await page.waitForTimeout(150);
 }
 
 for(const size of PHONE_TABLET) for(const lang of ['en','es']){
@@ -56,6 +89,6 @@ test('Desktop keeps the hint in the tile title and shows no caption',async({page
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/');
  await page.locator('#rect').click();
- await page.locator('#joinChoice').click();
+ await page.locator('#fillMethodChoice').click();
  await expect(page.locator('.form-choice-pop .tile-hint')).toBeHidden();
 });

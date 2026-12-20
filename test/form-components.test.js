@@ -48,10 +48,9 @@ test('a button pair puts two equal command halves in one group row', () => {
     first: {label: 'Undo'},
     second: {label: 'Redo'},
   }));
-  assert.match(html, /class="form-row"/);
+  assert.match(html, /^<div class="form-commands">/);
   assert.match(html, /<div class="form-button-pair" role="group">/);
   assert.equal((html.match(/class="form-command form-command-full"/g) ?? []).length, 2);
-  assert.match(html, /<label class="form-label"><\/label>/);
 });
 
 test('a text box sits in the form row, its label in the label column and the field in the control column', () => {

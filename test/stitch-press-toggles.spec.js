@@ -30,12 +30,12 @@ test('Each fill pattern tile shows its name and the chosen pattern is checked', 
 
  await page.locator('#fillMethodChoice').click();
  const group=page.getByRole('radiogroup',{name:'Fill pattern'});
- await expect(group.getByRole('radio',{name:'Rows'})).toHaveText(/Rows/);
- await expect(group.getByRole('radio',{name:'Spiral'})).toHaveText(/Spiral/);
- await group.getByRole('radio',{name:'Spiral'}).click();
+ await expect(group.getByRole('radio',{name:/^Rows\b/})).toHaveText(/Rows/);
+ await expect(group.getByRole('radio',{name:/^Spiral\b/})).toHaveText(/Spiral/);
+ await group.getByRole('radio',{name:/^Spiral\b/}).click();
  await page.locator('#fillMethodChoice').click();
- await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:'Spiral'})).toHaveAttribute('aria-checked','true');
- await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:'Rows'})).toHaveAttribute('aria-checked','false');
+ await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:/^Spiral\b/})).toHaveAttribute('aria-checked','true');
+ await expect(page.getByRole('radiogroup',{name:'Fill pattern'}).getByRole('radio',{name:/^Rows\b/})).toHaveAttribute('aria-checked','false');
 });
 
 // On a phone the Properties panel is a sheet, and the two settings are switches: the knob's position and the checked state

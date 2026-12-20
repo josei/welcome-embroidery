@@ -100,7 +100,8 @@ function audit({desktop,spanish}){
  const first=grid[0]?.col.getBoundingClientRect();
  for(const {row,label,col} of grid){
   const r=col.getBoundingClientRect();
-  if(first&&(Math.abs(r.left-first.left)>1||Math.abs(r.right-first.right)>1))findings.push(`${describe(row)} control column is ${Math.round(r.left)}-${Math.round(r.right)}, not ${Math.round(first.left)}-${Math.round(first.right)}`);
+  // A switch row keeps the label on one line and puts its switch at the row's right edge, so its control cell is the switch's own width.
+  if(first&&!row.classList.contains('form-row-switch')&&(Math.abs(r.left-first.left)>1||Math.abs(r.right-first.right)>1))findings.push(`${describe(row)} control column is ${Math.round(r.left)}-${Math.round(r.right)}, not ${Math.round(first.left)}-${Math.round(first.right)}`);
   if(label&&visible(label)&&label.textContent.trim()){
    const l=label.getBoundingClientRect();
    // The label is centred on its control, so the two boxes overlap vertically: the label never sits wholly above or below.
@@ -171,7 +172,8 @@ function audit({desktop,spanish}){
   let count=0;
   for(let next=title.nextElementSibling;next;next=next.nextElementSibling){
    if(next.hidden||!visible(next))continue;
-   if(next.matches('.form-row, .form-commands, .form-command, .form-facts, .plan-list, .form-group, .form-button-pair'))count++;
+   if(next.matches('.plan-list')){count+=[...next.children].filter(c=>visible(c)&&c.matches('.form-row, .plan-row')).length;continue;}
+   if(next.matches('.form-row, .form-commands, .form-command, .form-facts, .form-group, .form-button-pair'))count++;
   }
   if(count<2)findings.push(`group "${title.textContent.trim()}" is followed by ${count} row(s), not two`);
  }

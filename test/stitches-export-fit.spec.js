@@ -15,11 +15,11 @@ async function openEditor(page,[width,height],lang){
 }
 
 async function openStitches(page,size,lang){
- const label=lang==='en'?'Stitches':'Puntadas';
- if(size===TABLET) await page.locator('.canvas-views button').filter({hasText:label}).first().click();
+ const sw=page.locator('[data-view=stitches]:visible').first();
+ if(await sw.count())await sw.click();
  else{
   await page.locator('#phoneMenu').click();
-  await page.locator('#phoneMenuList button, #phoneMenuList [role=menuitem]').filter({hasText:label}).first().click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
  }
  await expect(page.locator('.layout main:not(.design-view)')).toHaveCount(1);
  await page.waitForTimeout(300);
@@ -68,7 +68,8 @@ for(const lang of ['en','es']){
 
  test(`Export at 844x390: the Download button is in view with the other controls (${lang})`,async({page})=>{
   await openEditor(page,LANDSCAPE,lang);
-  await page.locator('#export').click();
+  if(await page.locator('#export').isVisible())await page.locator('#export').click();
+  else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuExport')).click();}
   const download=page.locator('#download'),cancel=page.locator('#exportDialog .export-foot button').last();
   await expect(download).toBeVisible();
   const d=await box(page,'#download');

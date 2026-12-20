@@ -21,7 +21,7 @@ const WIDTHS=[1280,1024];
 
 // Runs in the page: returns every overflowing control with its locale-independent identity and measurements.
 const SIDEBAR_REGIONS='header.top, .floating, .tool-rail, .layout > aside, footer';
-function findOverflows(regionSelector=SIDEBAR_REGIONS){
+function findOverflows(regionSelector){
  const regions=[...document.querySelectorAll(regionSelector)];
  const seen=new Set();
  const out=[];
@@ -34,7 +34,7 @@ function findOverflows(regionSelector=SIDEBAR_REGIONS){
    const ownText=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
    if(!ownText)continue;
    const cs=getComputedStyle(el);
-   if(cs.display==='none'||cs.display==='inline'||cs.visibility==='hidden')continue;
+   if(cs.display==='none'||cs.display==='inline'||cs.visibility==='hidden'||cs.clipPath==='inset(50%)')continue;
    const r=el.getBoundingClientRect();
    if(r.width===0||r.height===0)continue;
    if(el.classList.contains('icon-label')&&Math.round(r.width)===1)continue;
@@ -113,7 +113,7 @@ for(const [locale,lang] of LOCALES){
      await page.locator('#rect').click();
      await expect(page.locator('.sel-box')).toBeVisible();
     }
-    const overflows=await page.evaluate(findOverflows);
+    const overflows=await page.evaluate(findOverflows,SIDEBAR_REGIONS);
     const exceptionLabels=new Set(EXCEPTIONS.map(x=>x.selector));
     const failures=overflows.filter(o=>!exceptionLabels.has(o.label));
     const lines=failures.map(o=>
@@ -152,7 +152,7 @@ function findCovered(regionSelector){
     seen.add(el);
     if(el.closest('.sr-only,[hidden],dialog:not([open])'))continue;
     const cs=getComputedStyle(el);
-    if(cs.display==='none'||cs.visibility==='hidden')continue;
+    if(cs.display==='none'||cs.visibility==='hidden'||cs.clipPath==='inset(50%)')continue;
     const r=el.getBoundingClientRect();
     if(r.width<2||r.height<2)continue;
     const isControl=el.matches(CONTROL);
@@ -164,11 +164,15 @@ function findCovered(regionSelector){
      const rg=document.createRange();rg.selectNodeContents(n);
      for(const q of rg.getClientRects()) if(q.width>0&&q.height>0) pts.push([(q.left+q.right)/2,(q.top+q.bottom)/2]);
     }
-    if(isControl) pts.push([(r.left+r.right)/2,(r.top+r.bottom)/2],[r.left+2,r.top+2],[r.right-2,r.top+2],[r.left+2,r.bottom-2],[r.right-2,r.bottom-2]);
+    if(isControl){
+     const x1=r.left+r.width*.25,x2=r.left+r.width*.75,y1=r.top+r.height*.25,y2=r.top+r.height*.75;
+     pts.push([(r.left+r.right)/2,(r.top+r.bottom)/2],[x1,y1],[x2,y1],[x1,y2],[x2,y2]);
+    }
     for(const [x,y] of pts){
      if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;
      const hit=document.elementFromPoint(x,y);
-     if(!hit||el===hit||el.contains(hit))continue;
+     if(!hit||el===hit||el.contains(hit)||hit.contains(el))continue;
+     if((el.id==='seek'&&hit.closest('.timeline-marker'))||(el.closest('.timeline-marker')&&hit.closest('#seek'))||hit.closest('.save-status')||hit.closest('#tooltip'))continue;
      out.push({label:describe(el),text:el.textContent.trim().replace(/\s+/g,' ').slice(0,60),problem:`covered by ${describe(hit)} at ${Math.round(x)},${Math.round(y)}`});
      break;
     }

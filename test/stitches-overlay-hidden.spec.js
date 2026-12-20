@@ -6,10 +6,12 @@ import {revealMenuRow} from './menu-reveal.js';
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
 
 async function openView(page,view){
- if(await page.locator('#phoneMenu').isVisible()){
+ const sw=page.locator(`[data-view=${view}]:visible`).first();
+ if(await sw.count())await sw.click();
+ else{
   await page.locator('#phoneMenu').click();
   await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();
- }else await page.locator(`[data-view=${view}]`).click();
+ }
  await page.waitForTimeout(300);
 }
 
@@ -19,6 +21,10 @@ for(const [w,h] of SIZES) for(const lang of ['es','en']) test(`selection overlay
  await page.goto(`/?lang=${lang}`);
  if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
  await page.waitForLoadState('networkidle');
+ if(!(await page.locator('.object-row[data-id="leaf"]').isVisible())){
+  if(await page.locator('#barLayers').isVisible())await page.locator('#barLayers').click();
+  else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();}
+ }
  await page.locator('.object-row[data-id="leaf"]').click();
  await expect(page.locator('#overlay .sel-box')).toHaveCount(1);
  await expect(page.locator('#overlay')).toBeVisible();

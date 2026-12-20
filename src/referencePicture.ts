@@ -260,7 +260,12 @@ export async function referenceForAgent({view = 'annotated', includeShapes = tru
     name: r.name || null,
   };
   if (view === 'raw') return {placement, hoop: hs, image: r.data};
-  const bmp = await createImageBitmap(await (await fetch(r.data)).blob());
+  const data = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(r.data);
+  if (!data) throw Error('The reference picture is not a valid image.');
+  const bytes = data[2]
+    ? Uint8Array.from(atob(data[3]), c => c.charCodeAt(0))
+    : new TextEncoder().encode(decodeURIComponent(data[3]));
+  const bmp = await createImageBitmap(new Blob([bytes], {type: data[1] || 'application/octet-stream'}));
   const m = 6;
   const x0 = Math.min(-hs.w / 2, r.x) - m, y0 = Math.min(-hs.h / 2, r.y) - m;
   const x1 = Math.max(hs.w / 2, r.x + r.w) + m, y1 = Math.max(hs.h / 2, r.y + r.h) + m;

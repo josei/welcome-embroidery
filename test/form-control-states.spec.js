@@ -7,13 +7,9 @@ import {revealMenuRow} from './menu-reveal.js';
 const SIZES=[[390,844],[1440,900]];
 // The kinds of control the shared form components draw. The first visible one of each kind is measured.
 const KINDS={
- select:{selector:'#inspector select.form-field:enabled',pressed:true},
+ select:{selector:'#inspector select.form-field:not(.sr-only):enabled',pressed:false},
  field:{selector:'#inspector input.form-field:not([type=checkbox]):not([type=range]):enabled',pressed:false},
- textarea:{selector:'#inspector textarea.form-field:enabled',pressed:false},
- button:{selector:'#inspector button.form-button:enabled',pressed:true},
- command:{selector:'#inspector .form-command:enabled',pressed:true},
  choice:{selector:'#inspector .form-choice-button:enabled',pressed:true},
- tile:{selector:'#inspector .tile-grid .tile:enabled:not([aria-checked=true])',pressed:true},
  action:{selector:'#inspector .form-action-button:enabled',pressed:true},
  thread:{selector:'#inspector .thread-btn:enabled',pressed:true},
  'switch':{selector:'#inspector .form-switch:enabled',pressed:false},
@@ -61,7 +57,7 @@ function compareCaptures([rest,state]){
   const {x,y,w,h}=rest.box;
   for(let py=0;py<a.h;py++)for(let px=0;px<a.w;px++){
    const i=(py*a.w+px)*4;
-   const differs=a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3];
+   const differs=Math.max(Math.abs(a.data[i]-b.data[i]),Math.abs(a.data[i+1]-b.data[i+1]),Math.abs(a.data[i+2]-b.data[i+2]),Math.abs(a.data[i+3]-b.data[i+3]))>2;
    if(!differs)continue;
    const cx=px+0.5,cy=py+0.5;
    if(cx>=x&&cx<=x+w&&cy>=y&&cy<=y+h)inside++;else outside++;

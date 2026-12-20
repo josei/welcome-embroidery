@@ -61,7 +61,7 @@ async function screenGlyphs(page){
    await page.locator('#inspector #typeChoice').click();
    const tile=page.locator(`#inspector #typeChoice ~ .form-choice-pop .tile[data-value="${type}"]`);
    if(await tile.isEnabled())await tile.click();
-   else await page.locator('#inspector #typeChoice').click();
+   if(await page.locator('#inspector #typeChoice').getAttribute('aria-expanded')==='true')await page.locator('#inspector #typeChoice').click();
    await expect(page.locator('#inspector #typeChoice')).toHaveAttribute('aria-expanded','false');
   }
   await take();

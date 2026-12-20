@@ -24,7 +24,7 @@ test('the add-to-selection toggle shows the word Varios in es-ES at 768x1024', a
  expect(await toggle.locator('svg use').getAttribute('href'),'glyph unchanged').toBe('#i-select-add');
  await expect(toggle).toHaveAttribute('aria-label','Varios');
  await expect(toggle).toHaveAttribute('title',name.es);
- const bar=page.locator('.canvas .floating').first();
+ const bar=page.locator('.canvas .floating, .context-bar').first();
  const fits=await bar.evaluate(e=>e.scrollWidth<=e.clientWidth+1);
  expect(fits,'the bar does not overflow').toBe(true);
  const wordBox=await toggle.locator('.bar-word, .tile-word').boundingBox();

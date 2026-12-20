@@ -40,11 +40,9 @@ test('Lote caption follows the heading rule as drawn (es-ES, phone)',async({page
  await openPanel(page,'properties');
  const fold=page.locator('#secArray');
  if(!(await fold.evaluate(el=>el.open??true))) await fold.locator('summary').first().click();
- const lote=page.locator('#inspector .form-section:has(#batchInfo) .form-caption');
- await expect(lote,'the Lote caption is on screen').toHaveCount(1);
- const text=(await lote.textContent()).trim();
- expect(text.toLocaleUpperCase(),`caption "${text}"`).toMatch(/^[A-ZÁÉÍÓÚÑ ]+( · MM)?$/);
- expect(text,'the caption is written in capitals').toBe(text.toLocaleUpperCase());
+ const lote=page.locator('#inspector .form-section:has(#batchInfo) .form-group-title');
+ await expect(lote,'the Lote group title is on screen').toHaveCount(1);
+ expect((await lote.textContent()).trim()).toBe('Lote');
  expect(errors).toEqual([]);
 });
 

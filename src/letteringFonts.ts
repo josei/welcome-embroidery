@@ -145,10 +145,11 @@ function textObj(): TextObject | null {
 export function fitHeight(fid: string, text: string, opts: TextObject | Record<string, never> = {}) {
   const f = isRegistryFont(fid) ? getFont(fid) : null;
   if (!f) return fid === 'neon-blinking/1' ? 20 : 8;
-  const lo = f.size * f.minScale, hi = f.size * f.maxScale, limit = hoopSize(documentNow().doc).w * 0.85;
-  const w = measureText(text, fid, f.size, opts);
-  let h = f.size;
-  if (w > limit) h = (f.size * limit) / w;
+  const docHoop = hoopSize(documentNow().doc);
+  const lo = f.size * f.minScale, hi = f.size * f.maxScale, limit = docHoop.w * 0.85;
+  let h = Math.min(f.size, docHoop.h * 0.25);
+  const w = measureText(text, fid, h, opts);
+  if (w > limit) h = (h * limit) / w;
   return Math.max(lo, Math.min(hi, +h.toFixed(2)));
 }
 
@@ -177,7 +178,7 @@ export function syncTextInspector(o: TextObject | null) {
     styleOff: !isText || !registry,
     styleOffWhy: !isText ? 'select' : !registry ? 'font' : '',
     text: isText ? o.text : '',
-    height: String(isText ? +Number(o.h).toFixed(2) : (f?.size ?? (legacyNeon ? 20 : 8))),
+    height: String(isText ? +Number(o.h).toFixed(2) : (legacyNeon ? 20 : 8)),
     heightMin: String(lo),
     heightMax: String(hi),
     heightTitle: `${lo}–${hi} mm for this font`,

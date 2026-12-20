@@ -56,7 +56,7 @@ for(const lang of ['en','es']){
   // Both panels show without a tap, in one column on the right, Layers above Properties.
   const layers=await rect(page,'#layersSheet');
   const properties=await rect(page,'#inspector');
-  expect(Math.round(layers.width)).toBe(300);
+  expect(Math.round(layers.width)).toBe(340);
   expect(intersects(canvas,layers),'inspector overlaps canvas (Layers)').toBe(false);
   expect(intersects(canvas,properties),'inspector overlaps canvas (Properties)').toBe(false);
   expect(Math.abs(layers.left-properties.left),'panels share the column left edge').toBeLessThan(1);
@@ -107,8 +107,8 @@ test('desktop layout at 1280x800 keeps its three columns',async({page})=>{
  await page.goto('/?lang=en');
  await expect(page.locator('#objects')).toBeVisible();
  const cols=await page.evaluate(()=>getComputedStyle(document.querySelector('.layout')).gridTemplateColumns);
- // The desktop grid is 256 px, a flexible centre, and a 310 px Properties column that fits the Spanish labels on one line.
- expect(cols).toBe('256px 714px 310px');
+ // The desktop grid is 256 px, a flexible centre, and a 380 px Properties column that fits the Spanish labels on one line.
+ expect(cols).toBe('256px 644px 380px');
  expect(await page.locator('.tool-rail').isVisible()).toBe(true);
  expect(Math.round((await rect(page,'.canvas')).left)).toBeGreaterThan(200);
 });

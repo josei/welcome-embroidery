@@ -14,9 +14,9 @@ async function clearDialogs(page){
  if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
 }
 
-// Tablets (768 wide, taller than tall) keep Properties open beside the canvas; the other sizes open the sheet.
+// Tablets (768 wide, taller than tall) and desktop keep Properties open beside the canvas; the other sizes open the sheet.
 async function openProperties(page,width,height){
- if(width>=768&&height>width)return;
+ if(width>=1024||(width>=768&&height>width))return;
  const sheet=page.locator('#inspector');
  if(await sheet.evaluate(el=>el.classList.contains('sheet-open')))return;
  if(await page.locator('#barProperties').isVisible())await page.locator('#barProperties').click();
@@ -108,15 +108,18 @@ for(const [lang,query] of LANGS){
    });
 
    test('the selected swatch ring is drawn inside its own box',async({page})=>{
-    await page.locator('#thread').selectOption('#c8281e');
+    await openThreadPicker(page);
+    await page.locator('#threadPop .thread-swatch[data-hex="#c8281e"]').click();
     await openThreadPicker(page);
     const swatch=page.locator('#threadPop .thread-swatch[data-hex="#c8281e"]');
     await expect(swatch).toHaveAttribute('aria-pressed','true');
-    const box=await swatch.boundingBox();
+    const sb=await swatch.boundingBox();
+    const box={left:sb.x,top:sb.y,right:sb.x+sb.width,bottom:sb.y+sb.height};
     const selected=await captureAround(page,box);
     // The same swatch with its ring off: the picker is opened on another colour, so nothing in the grid is selected.
     await page.keyboard.press('Escape');
-    await page.locator('#thread').selectOption('#2f6fc4');
+    await openThreadPicker(page);
+    await page.locator('#threadPop .thread-swatch[data-hex="#2f6fc4"]').click();
     await openThreadPicker(page);
     await expect(page.locator('#threadPop .thread-swatch[data-hex="#c8281e"]')).toHaveAttribute('aria-pressed','false');
     const rest=await captureAround(page,box);

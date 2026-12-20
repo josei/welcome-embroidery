@@ -49,10 +49,11 @@ test('the add-node control does not change the toolbar width at 1024x768',async(
  await openWithShape(page,1024,768);
  await page.keyboard.press('Enter');
  await expect(page.locator('#nodeAdd')).toBeVisible();
- const bar=page.locator('#nodeAdd').locator('xpath=..');
+ const bar=page.locator('.context-bar, .floating').first();
  const shown=(await bar.boundingBox()).width;
  await page.keyboard.press('Escape');
  await expect(page.locator('#nodeAdd')).toBeHidden();
+ if(!(await bar.isVisible()))await page.locator('.object-row').first().click();
  const hidden=(await bar.boundingBox()).width;
  expect(hidden).toBe(shown);
 });

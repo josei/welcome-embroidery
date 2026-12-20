@@ -159,7 +159,7 @@ test('the Menu button opens File, Edit, View and Settings and Help, and every en
 });
 
 test('Edit and Arrange keep their own buttons above the phone width',async({page})=>{
- const errors=await openEditor(page,1024,768);
+ const errors=await openEditor(page,1180,800);
  await expect(page.locator('#phoneMenu'),'no Menu button on a wide window').toHaveCount(0);
  await expect(page.locator('#editMenu')).toBeVisible();
  await expect(page.locator('#arrangeMenu')).toBeVisible();

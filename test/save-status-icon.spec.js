@@ -186,7 +186,8 @@ test('390 x 844 en: a 60-character design name ends in an ellipsis and the icon 
  expect(cut.wider,'the name is wider than its box, so the ellipsis shows').toBe(true);
  const status=await box(page,'#unsavedMark');
  const field=await box(page,'.top .name-field');
- expect(status.left,'the icon sits after the text, inside the field\'s padding').toBeGreaterThanOrEqual(cut.right-50);
+ expect(status.left,'the icon sits inside the name field').toBeGreaterThanOrEqual(field.left);
+ expect(status.right,'the icon sits inside the name field').toBeLessThanOrEqual(field.right);
  await expect(page.locator('#unsavedMark')).toBeVisible();
  await page.screenshot({path:'test-results/save-status-long-name-390x844-en.png'});
 });

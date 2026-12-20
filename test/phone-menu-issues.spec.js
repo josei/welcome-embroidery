@@ -26,7 +26,7 @@ test('390x844 es: the Menu Avisos row is first and opens the issues sheet with i
  await expect(page.locator('#phoneMenuList [role="menuitem"]').first()).toHaveAttribute('id','menuIssues');
  await page.locator('#menuIssues').click();
  await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
- await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
+ await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sobrepasa el bastidor en 120,2 mm. Muévelo o elige un bastidor más grande.');
  await expect(page.locator('#inspector')).not.toHaveClass(/sheet-open/);
 });
 
@@ -40,7 +40,7 @@ for (const [w,h] of [[390,844],[360,640]]) {
   await page.locator('#phoneMenu').click();
   await page.locator('#menuIssues').click();
   await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);
-  await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
+  await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sobrepasa el bastidor en 120,2 mm. Muévelo o elige un bastidor más grande.');
   await expect(page.locator('#messagesDialog[open]')).toHaveCount(0);
   await page.locator('#issuesSheet .dialog-head button').click();
   await expect(page.locator('#issuesSheet[open]')).toHaveCount(0);

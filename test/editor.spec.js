@@ -31,6 +31,17 @@ const stackOnFirst=async page=>{const rows=page.locator('.object-row');await row
  await rows.nth(0).click();await rows.nth(1).click({modifiers:['Shift']});};
 // The editor labels shortcuts ⌘ ⌥ ⇧ on Apple platforms and Ctrl+ / Alt+ elsewhere. Chromium runs on the host OS here,
 // so the host decides which label each assertion expects.
+async function useSmallLettering(page){
+ await page.locator('#font').selectOption('welcome-mono/1');
+ await page.locator('#letteringHeight').evaluate(el=>{
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  setter.call(el,'8');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ });
+ await expect(page.locator('#letteringHeight')).toHaveValue(/8[.,]0/);
+}
+
 const APPLE_KEYS=process.platform==='darwin';
 // Chromium has the File System Access picker, which a headless test cannot drive. Every test runs the download fallback
 // unless it installs its own picker (see the picker test at the end of this file).
@@ -52,7 +63,7 @@ test('browser design, settings, history, local project and offline compilation/e
  const draggedX=await shape.getAttribute('x');console.log({shapeId,draggedX,redone,selected:await page.locator('#selected').textContent(),posX:await page.locator('#posX').inputValue()});expect(draggedX).not.toBe(redone);await page.locator('#undo').click();expect(await shape.getAttribute('x')).toBe(redone);await page.locator('#redo').click();expect(await shape.getAttribute('x')).toBe(draggedX);
  await page.locator('#rotation').fill('30');await page.locator('#rotation').press('Tab');
  await expect(page.locator(`#shapes [data-id="${shapeId}"]`)).toHaveAttribute('transform',/rotate\(30 /);
- await page.locator('#letter').click();await page.locator('#letteringText').fill('WELCOME');await page.locator('#letteringText').press('Tab');
+ await page.locator('#letter').click();await useSmallLettering(page);await page.locator('#letteringText').fill('WELCOME');await page.locator('#letteringText').press('Tab');
  await expect(page.locator('#selected')).toContainText('WELCOME');
  {const m0=await ctm(page),empty=toScreen(m0,60,60);await page.mouse.click(empty.x,empty.y);}await page.locator('#spacing').fill('0.35');await page.locator('#spacing').press('Tab');
  await page.locator('#name').fill('Garden badge');await page.locator('#name').press('Tab');
@@ -330,10 +341,11 @@ test('union merges overlapping shapes; lettering can be put on a path and detach
  await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:4});await page.mouse.up();
  await page.locator('#letter').click();await expect(page.locator('#textOnPath')).toBeHidden();
  await page.locator('.object-row').first().click();await page.locator('.object-row').last().click({modifiers:['Shift']});await expect(page.locator('#textOnPath')).toBeEnabled();
- const before=await page.locator('#shapes g.shape polyline').first().getAttribute('points');await page.locator('#textOnPath').click();await expect(page.locator('#alongOffset')).toBeVisible();
- const after=await page.locator('#shapes g.shape polyline').first().getAttribute('points');expect(after).not.toBe(before);
- await page.locator('#alongOffset').fill('8');await page.locator('#alongOffset').press('Tab');expect(await page.locator('#shapes g.shape polyline').first().getAttribute('points')).not.toBe(after);
- await page.locator('#textOffPath').click();await expect(page.locator('#alongOffset')).toBeHidden();expect(await page.locator('#shapes g.shape polyline').first().getAttribute('points')).toBe(before);expect(errors).toEqual([]);
+ const textId=await page.locator('.object-row').last().getAttribute('data-id'),textEl=page.locator(`#shapes [data-id="${textId}"]`);
+ const before=await textEl.evaluate(el=>el.innerHTML);await page.locator('#textOnPath').click();await expect(page.locator('#alongOffset')).toBeVisible();
+ const after=await textEl.evaluate(el=>el.innerHTML);expect(after).not.toBe(before);
+ await page.locator('#alongOffset').fill('8');await page.locator('#alongOffset').press('Tab');expect(await textEl.evaluate(el=>el.innerHTML)).not.toBe(after);
+ await page.locator('#textOffPath').click();await expect(page.locator('#alongOffset')).toBeHidden();expect(await textEl.evaluate(el=>el.innerHTML)).toBe(before);expect(errors).toEqual([]);
 });
 
 test('export dialog offers the chosen machine\'s formats first',async({page})=>{
@@ -704,8 +716,8 @@ test.describe('language detection',()=>{
   await expect(page.locator('html')).toHaveAttribute('lang','es');
   await expect(page.locator('#undo')).toHaveAttribute('aria-label','No hay nada que deshacer');
   await page.locator('#rect').click();
-  await expect(page.locator('#secStitch h4')).toContainText('Puntadas');
-  await expect(page.locator('#stats')).toContainText('puntadas');
+  await expect(page.locator('#secStitch h4')).toContainText(/PUNTADAS/);
+  await expect(page.locator('#stats')).toContainText(/puntadas/i);
   await page.locator('#settingsBtn').click();await expect(page.locator('#settingsDialog')).toBeVisible();await expect(page.locator('#langEs')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#langEn')).toHaveAttribute('aria-pressed','false');
   await page.locator('#langEn').click();
   await expect(page.locator('#export')).toHaveText('Export');
@@ -749,7 +761,7 @@ test('Spanish UI shows no untranslated English in the start, selection, export a
  // A blank design is neutral: Export stays disabled and says why, in Spanish.
  await expect(page.locator('#exportReason')).toHaveText('Añade un objeto para exportar');
  // A lettering the bundled alphabet cannot sew is the real compile-error state.
- await page.locator('#letter').click();await page.locator('#letteringText').fill('WELCOME-');await page.locator('#letteringText').press('Tab');
+ await page.locator('#letter').click();await page.locator('#font').selectOption('welcome-mono/1');await page.locator('#letteringText').fill('WELCOME-');await page.locator('#letteringText').press('Tab');
  await expect(page.locator('#objects .list-warning')).toContainText('No se puede compilar: El alfabeto de trazo simple incluido no admite: -');
  await check('compile error');
  await page.locator('#letteringText').fill('WELCOME');await page.locator('#letteringText').press('Tab');
@@ -983,6 +995,7 @@ test('editing tools: object snapping, clipping masks, caps/joins/node widths and
  const id=await page.locator('.object-row.selected').getAttribute('data-id');await expect(page.locator(`#shapes [data-id="${id}"]`)).toHaveAttribute('fill',new RegExp('^url\\(#blend-'));
  await page.locator('#blendThread').selectOption('');await expect(page.locator('#blendRange')).toBeHidden();
  // colour palette: threads chosen in order, a lone colour is refused
+ await page.locator('#blendThread').selectOption('#d9897e');
  await page.locator('#blendPalette0').selectOption('#527461');await page.locator('#blendPalette1').selectOption('#d9897e');await expect(page.locator('#blendRange')).toBeVisible();await expect(page.locator('#blendThread')).toHaveValue('');
  const pid=await page.locator('.object-row.selected').getAttribute('data-id');await expect(page.locator(`#shapes [data-id="${pid}"]`)).toHaveAttribute('fill',new RegExp('^url\\(#blend-'));
  await page.locator('#blendPalette1').selectOption('');await expect(page.locator('#toast')).toContainText('color');await expect(page.locator('#blendPalette0')).toHaveValue('#527461');
@@ -1273,7 +1286,7 @@ test('3D preview views: close-up and turntable change the camera, the loupe magn
  await expect(view).toBeVisible();await expect(view.getByRole('button',{name:'Front ¾'})).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-view','front');
  await view.getByRole('button',{name:'Close-up'}).click();await expect(canvas).toHaveAttribute('data-view','close');expect(await pressed('Close-up')).toBe('true');expect(await pressed('Front ¾')).toBe('false');
  await view.getByRole('button',{name:'Turntable'}).click();await expect(canvas).toHaveAttribute('data-view','turntable');
- const yaw0=Number(await canvas.getAttribute('data-yaw'));await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw'))).toBeGreaterThan(yaw0+.05);
+ const yaw0=Number(await canvas.getAttribute('data-yaw'));await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(yaw0+.05);
  await view.getByRole('button',{name:'Front ¾'}).click();await expect(canvas).toHaveAttribute('data-view','front');const still=await canvas.getAttribute('data-yaw');await page.waitForTimeout(200);expect(await canvas.getAttribute('data-yaw')).toBe(still);
  const avgBR=()=>canvas.evaluate(c=>{const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,t.width,t.height).data;let diff=0,n=0;for(let i=0;i<d.length;i+=4*16){diff+=d[i+2]-d[i];n++;}return diff/n;});
  const woven=await avgBR();
@@ -1839,9 +1852,9 @@ test('each lettering style control toggles and shows its state: B, I, Vertical a
  expect(errors).toEqual([]);
 });
 
-test('vertical lettering on the default monospace font: the box is disabled and stays unticked',async({page})=>{
+test('vertical lettering on the single-line font: the box is disabled and stays unticked',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#letter').click();await page.locator('#letteringText').fill('ANA');await page.locator('#letteringText').press('Tab');
+ await page.locator('#letter').click();await page.locator('#font').selectOption('welcome-mono/1');await page.locator('#letteringText').fill('ANA');await page.locator('#letteringText').press('Tab');
  await page.locator('.object-row').filter({hasText:'Text'}).first().click();
  await expect(page.locator('#textVertical')).toBeDisabled();
  await expect(page.locator('#textVertical')).not.toBeChecked();
@@ -2597,11 +2610,12 @@ test('sewing order: the heading counts objects and threads, and each row shows i
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();await page.locator('#ellipse').click();
- await expect(page.locator('.layers-head')).toContainText('2 objects · 1 thread');
+ await expect(page.locator('.layers-head')).toContainText('2 objects');
+ await expect(page.locator('.layers-head')).toContainText('1 color used');
  const rows=page.locator('.object-row');await expect(rows).toHaveCount(2);
  for(const row of await rows.all()) await expect(row.locator('.row-icon use')).toHaveAttribute('href','#i-fill');
  await rows.first().click();await page.locator('#thread').selectOption('#d9897e');
- await expect(page.locator('.layers-head')).toContainText('2 objects · 2 threads');
+ await expect(page.locator('.layers-head')).toContainText('2 colors used');
  expect(errors).toEqual([]);
 });
 
@@ -2644,6 +2658,7 @@ test('blend color rows: each color label and its thread button stay in their own
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();await page.locator('.object-row').first().click();
  await openFold(page,'blendRow');
+ await page.locator('#blendThread').selectOption('#d9897e');
  await expect(page.locator('#blendPaletteRow')).toBeVisible();
  const boxes=await page.locator('#blendPaletteRow > .form-row').evaluateAll(rows=>rows.map(r=>{const lb=r.querySelector('.form-label').getBoundingClientRect(),cb=r.querySelector('.form-control').getBoundingClientRect();return {l:lb.left,r:lb.right,t:lb.top,b:lb.bottom,bl:cb.left,br:cb.right,bt:cb.top,bb:cb.bottom};}));
  expect(boxes.length).toBe(4);
@@ -2842,12 +2857,13 @@ test('grid chip: it is no wider than the toolbar buttons, shows the spacing, and
  expect(errors).toEqual([]);
 });
 
-test('sidebars: the right inspector is as wide as the left sidebar',async({page})=>{
+test('sidebars: the desktop left sidebar is 256 px and the right inspector is 380 px',async({page})=>{
  await page.goto('/');await expect(page.locator('#count')).toContainText('Ready to sew');
  for (const width of [1600,1280]) {
   await page.setViewportSize({width,height:1000});
   const left=await page.locator('.layout > aside.panel').first().boundingBox(),right=await page.locator('.layout > aside.panel').last().boundingBox();
-  expect(Math.abs(left.width-right.width)).toBeLessThan(1);
+  expect(Math.round(left.width)).toBe(256);
+  expect(Math.round(right.width)).toBe(380);
  }
 });
 
@@ -2858,6 +2874,8 @@ test('status bar: every item stays on one line at 1440px and 1280px, in English 
   await page.setViewportSize({width,height:900});
   await page.goto(`/?lang=${lang}`);await expect(page.locator('#count')).toContainText(lang==='es'?ES['Ready to sew']:'Ready to sew');
   await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#play')).toBeVisible();
+  await expect.poll(async()=>Number(await page.locator('#seek').getAttribute('max'))).toBeGreaterThan(100);
+  await expect.poll(()=>page.locator('.timeline-marker').count()).toBeGreaterThan(0);
   const lines=await page.evaluate(()=>{
    const ids=['cursorPosition','playbackTime','playbackStitches','playbackSummary','playbackProgress','needlePosition','count','issuesBtn'];
    return ids.map(id=>{const el=document.getElementById(id);if(!el||el.hidden||getComputedStyle(el).display==='none')return [id,'hidden',1];
@@ -3179,10 +3197,14 @@ test('drawing tools report aria-pressed and return to Select after one placement
  // Measure stays armed until Esc: it places no object.
  await page.locator('#measure').click();await expectOnly('measure');
  await page.keyboard.press('Escape');await expectOnly('select');
- // Add lettering from an armed draw tool: the line tool is dropped and Select is the pressed one.
+ // Add lettering from an armed draw tool: the line tool is dropped and the Text tile is pressed while its box is open.
  await page.locator('#line').click();await expectOnly('line');
- await page.locator('#letter').click();await expectOnly('select');
- await expect(page.locator('.object-row').filter({has:page.locator('.row-name',{hasText:/^Text$/})}).first()).toBeAttached();
+ await page.locator('#letter').click();
+ await expect(page.locator('#letter')).toHaveAttribute('aria-pressed','true');
+ expect(await pressed('select')).toBe('false');
+ await expect(page.locator('.object-row.selected')).toHaveCount(1);
+ await expect(page.locator('.object-row.selected')).toContainText('Text');
+ await page.keyboard.press('Escape');
  // Add rectangle and Add ellipse are one-shot: never pressed, and Select is pressed after each placement.
  for(const id of ['rect','ellipse']){
   await page.locator('#line').click();await expectOnly('line');
@@ -3297,7 +3319,7 @@ test('with 30 objects every sewing-order row scrolls fully into view',async({pag
 
 test('a compile failure keeps sewing-order counts and marks the rows it blocks',async({page})=>{
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#letter').click();await page.locator('#letteringText').fill('WELCOME');await page.locator('#letteringText').press('Tab');
+ await page.locator('#letter').click();await page.locator('#font').selectOption('welcome-mono/1');await page.locator('#letteringText').fill('WELCOME');await page.locator('#letteringText').press('Tab');
  const row=page.locator('.object-row');await expect(row).toHaveCount(1);await expect(row.locator('.row-tag')).toContainText('stitches');
  const counted=await row.locator('.row-tag').textContent();
  await page.locator('#letteringText').fill('WELCOME-');await page.locator('#letteringText').press('Tab');
@@ -3312,7 +3334,7 @@ test('a compile failure keeps sewing-order counts and marks the rows it blocks',
 
 test('a first compile failure marks the row as not compiled, not a bare type name',async({page})=>{
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#letter').click();await page.locator('#letteringText').fill('WELC-OME');await page.locator('#letteringText').press('Tab');
+ await page.locator('#letter').click();await page.locator('#font').selectOption('welcome-mono/1');await page.locator('#letteringText').fill('WELC-OME');await page.locator('#letteringText').press('Tab');
  const row=page.locator('.object-row');await expect(row).toHaveCount(1);
  await expect(page.locator('#objects .list-warning')).toContainText("Can't compile: The bundled single-line alphabet does not support: -");
  await expect(row.locator('.row-warn')).toHaveCount(1);
@@ -3434,7 +3456,9 @@ test('an error toast stays after five seconds, the Messages log keeps both of tw
  await page.waitForTimeout(5000);
  await expect(alert).toBeVisible();await expect(alert).toContainText('Invalid embroidery file');await expect(status).toBeVisible();
  await page.mouse.move(5,5);await expect(status).toHaveCount(0,{timeout:9000});
- await page.locator('#messagesBtn').click();await expect(page.locator('#messagesDialog')).toBeVisible();
+ if(await page.locator('#messagesBtn').isVisible())await page.locator('#messagesBtn').click();
+ else{await page.locator('#phoneMenu').click();await (await (await import('./menu-reveal.js')).revealMenuRow(page.locator('#phoneMenuList'),'menuMessages')).click();}
+ await expect(page.locator('#messagesDialog')).toBeVisible();
  await expect(page.locator('#messagesList')).toContainText('Invalid embroidery file');await expect(page.locator('#messagesList')).toContainText('Copy a style first');
  await expect(page.locator('#messagesList time')).toHaveCount(2);
  await page.locator('#messagesDialog button').last().click();await expect(page.locator('#messagesDialog')).toBeHidden();
@@ -3987,7 +4011,7 @@ test('keyboard add moves focus to the new shape\'s Stitch type control; I focuse
  // Count Tab stops from Add rectangle to the first Stitch type control (an object must be selected for those controls to show).
  await page.locator('#rect').click();await expect(page.locator('.object-row.selected')).toHaveCount(1);
  await page.locator('#rect').focus();
- let stops=0;while(!(await stitchFocused())&&stops<60){await page.keyboard.press('Tab');stops++;}
+ let stops=0;while(!(await stitchFocused())&&stops<140){await page.keyboard.press('Tab');stops++;}
  expect(await stitchFocused()).toBe(true);
  console.log(`Tab stops from Add rectangle to Stitch type: ${stops}`);
  // I focuses the selected object's Stitch type control from anywhere outside a field.
@@ -4218,7 +4242,7 @@ test('inspector: every field starts on one control column at 1440 px',async({pag
  // The stitch type is a form row like the others: its button sits on the control column. The wide pickers (type, fill pattern,
  // thread, underlay, accordion curve) are exempt, as in the phone form.
  await expect(page.locator('#typeChoice')).toBeVisible();
- const cols=await page.locator('#inspector .form-row:visible:not(:has(.form-choice)):not(:has(.thread-btn)):not(:has(select#underlayType)):not(:has(select#accordionEase)) > .form-control').evaluateAll(cs=>cs.map(c=>{const r=c.getBoundingClientRect();return {left:Math.round(r.left),width:Math.round(r.width),label:c.closest('.form-row').querySelector('label')?.textContent};}));
+ const cols=await page.locator('#inspector .form-row:visible:not(.form-row-switch):not(:has(.form-choice)):not(:has(.thread-btn)):not(:has(select#underlayType)):not(:has(select#accordionEase)) > .form-control').evaluateAll(cs=>cs.map(c=>{const r=c.getBoundingClientRect();return {left:Math.round(r.left),width:Math.round(r.width),label:c.closest('.form-row').querySelector('label')?.textContent};}));
  expect(cols.length).toBeGreaterThan(5);
  expect(new Set(cols.map(c=>c.left)).size,JSON.stringify(cols)).toBe(1);
  expect(new Set(cols.map(c=>c.width)).size,JSON.stringify(cols)).toBe(1);
@@ -4291,7 +4315,7 @@ test('array copies and the shape-path limits clamp to their range with a note, a
  await page.locator('#secPath > summary').click();
  await page.locator('#strokeW').fill('0.1');await page.locator('#strokeW').press('Enter');
  await expect(page.locator('#strokeW')).toHaveValue('0.5');
- await expect(page.locator('#strokeW').locator('..').locator('.clamp-note')).toContainText('Min 0.5 mm');
+ await expect(page.locator('#strokeW').locator('xpath=../..').locator('.clamp-note')).toContainText('Min 0.5 mm');
  await expect(page.locator('#toast')).not.toContainText('Invalid Welcome project');
  expect(errors).toEqual([]);
 });
@@ -4304,15 +4328,15 @@ test('a satin column width of 0.1 clamps to 0.5 with a note',async({page})=>{
  await page.locator('#type').selectOption('satin');await expect(page.locator('#satinWidth')).toBeVisible();
  await page.locator('#satinWidth').fill('0.1');await page.locator('#satinWidth').press('Tab');
  await expect(page.locator('#satinWidth')).toHaveValue('0.5');
- await expect(page.locator('#satinWidth').locator('..').locator('.clamp-note')).toContainText('Min 0.5 mm');
+ await expect(page.locator('#satinWidth').locator('xpath=../..').locator('.clamp-note')).toContainText('Min 0.5 mm');
  expect(errors).toEqual([]);
 });
 
 test('numeric fields clamp to their range with a note, restore a blank value, and never store an invalid one',async({page})=>{page.on('dialog',d=>d.accept());
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await page.locator('#new').click();await page.locator('#letter').click();
- await expect(page.locator('#letteringHeight')).toBeEnabled();await page.locator('#letteringHeight').fill('40');await page.locator('#letteringHeight').press('Enter');
- await expect(page.locator('#letteringHeight')).toHaveValue('16.0');await expect(page.locator('#letteringHeight').locator('..').locator('.clamp-note')).toContainText('Max 16 mm');
+ await expect(page.locator('#letteringHeight')).toBeEnabled();await page.locator('#letteringHeight').fill('400');await page.locator('#letteringHeight').press('Enter');
+ await expect(page.locator('#letteringHeight')).toHaveValue('77.0');await expect(page.locator('#letteringHeight').locator('..').locator('.clamp-note')).toContainText('Max 77 mm');
  await expect(page.locator('#toast')).not.toContainText('Invalid Welcome project');
  await page.locator('#rect').click();
  const x0=await page.locator('#posX').inputValue();await page.locator('#posX').fill('');await page.locator('#posX').press('Tab');
@@ -4331,7 +4355,9 @@ test('export clicked right after committing lettering waits for the pending comp
  page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await newDesign(page);
  await page.locator('#letter').click();const a=await page.locator('#art').boundingBox();await page.mouse.click(a.x+a.width/2,a.y+a.height/2);
- await expect(page.locator('#canvasText')).toBeFocused();await expect(page.locator('#canvasText')).toHaveValue('Text');await expect.poll(()=>page.locator('#canvasText').evaluate(t=>[t.selectionStart,t.selectionEnd])).toEqual([0,4]);await page.keyboard.type('WE');await page.mouse.click(a.x+a.width*0.8,a.y+a.height/2);
+ await expect(page.locator('#canvasText')).toBeFocused();await expect(page.locator('#canvasText')).toHaveValue('Text');await expect.poll(()=>page.locator('#canvasText').evaluate(t=>[t.selectionStart,t.selectionEnd])).toEqual([0,4]);
+ await useSmallLettering(page);
+ await page.keyboard.type('WE');await page.mouse.click(a.x+a.width*0.8,a.y+a.height/2);
  const download=page.waitForEvent('download');
  await page.locator('#export').click();await pickFormat(page,'dst');await page.locator('#download').click();
  const file=await download;expect(file.suggestedFilename()).toBe('WE.dst');

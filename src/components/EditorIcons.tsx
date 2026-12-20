@@ -419,10 +419,10 @@ export function EditorIcons() {
           <circle cx={"17"} cy={"12"} r={"2.4"} fill={"currentColor"} stroke={"none"} />
         </symbol>
         <symbol id={"i-bling"} viewBox={"0 0 24 24"}>
-          <path d={"M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"} />
+          <path d={"M12 5c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"} />
         </symbol>
         <symbol id={"i-run-single"} viewBox={"0 0 24 24"}>
-          <path d={"M3 12h2M7.5 12h2M12 12h2M16.5 12h2"} strokeWidth={"2"} />
+          <path d={"M4.25 12h2M8.75 12h2M13.25 12h2M17.75 12h2"} strokeWidth={"2"} />
         </symbol>
         <symbol id={"i-redwork"} viewBox={"0 0 24 24"}>
           <path d={"M3 9.5h7M13 9.5h8M3 14.5h8M14 14.5h7"} />

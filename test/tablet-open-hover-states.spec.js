@@ -212,7 +212,8 @@ for(const lang of LANGS) test.describe(`tablet chrome open, hover and selected s
   await seg2d.hover();
   await settle(page);
   const seg=await seg2d.evaluate(el=>({bg:getComputedStyle(el).backgroundColor,shadow:getComputedStyle(el).boxShadow}));
-  expect(seg.shadow,'2D segment keeps its pill edge on hover').toContain(shadowRest);
+  expect(seg.bg,'2D segment keeps its white pill on hover').toBe('rgb(255, 255, 255)');
+  if(shadowRest!=='none')expect(seg.shadow,'2D segment keeps its pill edge on hover').toContain(shadowRest);
   const bb=await seg2d.boundingBox();
   const px=await pixelAt(page,seg2d,bb.width/2,3);
   expect(Math.min(...px),'2D segment still reads as a white pill on hover').toBeGreaterThanOrEqual(250);

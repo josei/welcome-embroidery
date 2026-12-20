@@ -170,7 +170,7 @@ for(const size of [PHONE,TABLET]){
   await tap(page.locator('#phoneMenu'));
   await tap(page.locator('#menuNew'));
   await tap(page.locator('#letter'));
-  await tap(page.locator('.canvas'));
+  await expect(page.locator('#canvasText')).toBeFocused();
   await page.keyboard.type('WE');
   actions++;
   await tap(page.locator('#export'));

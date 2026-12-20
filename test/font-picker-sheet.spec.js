@@ -76,10 +76,15 @@ for(const [w,h] of SIZES)for(const [lang,query] of LANGS){
    expect(close.y).toBeGreaterThanOrEqual(0);
    expect(close.x+close.width).toBeLessThanOrEqual(view.width);
    expect(close.y+close.height).toBeLessThanOrEqual(view.height);
-   const first=await page.locator('#fontList .font-row').first().boundingBox();
-   expect(first,'first font row').not.toBeNull();
-   expect(first.y).toBeGreaterThanOrEqual(0);
-   expect(first.y+first.height).toBeLessThanOrEqual(view.height);
+   const list=await page.locator('#fontList').boundingBox();
+   expect(list,'font list').not.toBeNull();
+   expect(list.y).toBeGreaterThanOrEqual(0);
+   expect(list.y+list.height).toBeLessThanOrEqual(view.height);
+   const row=page.locator('#fontList .font-row.active').first();
+   const active=await (await row.count()?row:page.locator('#fontList .font-row').first()).boundingBox();
+   expect(active,'visible font row').not.toBeNull();
+   expect(active.y).toBeGreaterThanOrEqual(0);
+   expect(active.y+active.height).toBeLessThanOrEqual(view.height);
   });
 
   test('the picker does not cover Export in the top bar',async({page})=>{

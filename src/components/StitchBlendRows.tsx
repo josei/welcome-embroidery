@@ -52,7 +52,7 @@ export function StitchBlendColours() {
     <FormSelect id="blendThread" label={t('Blend thread')} ariaLabel={t('Blend thread')} value={panel.blendThread} onChange={v => stitchPanelActions.chooseBlendThread(v)}>
      {THREAD_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </FormSelect>
-    <div id="blendPaletteRow" data-depends-on="blendThread" hidden={!panel.blendThread}>{panel.blendPalette.map((value, k) => (
+    <div id="blendPaletteRow" data-depends-on={panel.blendPalette.some(Boolean)?undefined:'blendThread'} hidden={!panel.blendThread&&!panel.blendPalette.some(Boolean)}>{panel.blendPalette.map((value, k) => (
      <FormSelect key={k} id={'blendPalette' + k} label={t(`Color ${k + 1}`)} ariaLabel={t(`Color ${k + 1}`)} value={value}
       onChange={v => stitchPanelActions.chooseBlendPalette(k, v)}>
       {paletteOptions(value).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}

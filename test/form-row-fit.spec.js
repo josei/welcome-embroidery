@@ -41,7 +41,7 @@ function measure(){
   const heading=sec?sec.querySelector('h3, h4, summary'):null;
   const rowBox=r.getBoundingClientRect(),labelBox=label.getBoundingClientRect(),controlBox=control.getBoundingClientRect();
   const select=control.querySelector(':scope > select.form-field:not(.sr-only)');
-  const row={id:r.id||select?.id||'',label:label.textContent.trim(),
+  const row={id:r.id||select?.id||'',label:label.textContent.trim(),switch:r.classList.contains('form-row-switch'),
    stacked:controlBox.top>=labelBox.bottom-1,controlLeft:controlBox.left,controlRight:controlBox.right,controlWidth:controlBox.width,
    rowRight:rowBox.right,
    // The panel's one control width, set by the row's own custom property.
@@ -80,7 +80,7 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
    expect(r.label,`${name}: has a label`).not.toBe('');
    // The control stays beside the label, in the panel's control column, whatever its choices are.
    expect(r.stacked,`${name}: control sits beside its label`).toBe(false);
-   expect(Math.abs(r.controlWidth-r.columnWidth),`${name}: control is the panel's control column`).toBeLessThanOrEqual(1);
+   if(!r.switch)expect(Math.abs(r.controlWidth-r.columnWidth),`${name}: control is the panel's control column`).toBeLessThanOrEqual(1);
    expect(Math.abs(r.controlRight-r.rowRight),`${name}: control column ends at the row's edge`).toBeLessThanOrEqual(1+r.action);
    if(r.select){
     expect(Math.abs(r.select.width-r.select.controlWidth),`${name}: select is within 1 px of its control`).toBeLessThanOrEqual(1);

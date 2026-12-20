@@ -5,6 +5,7 @@ import {geometry,hoopSize,HOOP_PRESETS,textPrimitives} from './engine.js';
 import {documentNow} from './documentState.js';
 import {selState} from './selectionState.js';
 import {interactionNow} from './interactionState.js';
+import {viewMode} from './viewMode.js';
 import {setHoopFields} from './hoopState.js';
 import {isRegistryFont} from './fonts.js';
 import {photoUrl} from './photoUrl.js';
@@ -168,7 +169,7 @@ export function drawScene(){
   }
   // A hidden layer is left out of the stitches and the export, so the drawing shows it ghosted rather than at full strength.
   if(o.visible===false){element.setAttribute('opacity',HIDDEN_OPACITY);element.classList.add('hidden-layer');}
-  if(o.id===selected)element.classList.add('selected');else if(multi.has(o.id))element.classList.add('multi');
+  if(viewMode.get()==='design'){if(o.id===selected)element.classList.add('selected');else if(multi.has(o.id))element.classList.add('multi');}
   if(o.border&&o.stitch==='fill'){
    element.setAttribute('stroke',o.borderThread||o.thread);
    element.style.strokeWidth='.9';

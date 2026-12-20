@@ -100,9 +100,9 @@ void main(){
   if(vMat<0.5){
     // Work-table wood: warm and matte, with grain running along x and a slow variation in tone.
     float grain=0.5+0.5*sin(vPos.y*1.1+fbm(vec2(vPos.x*0.01,vPos.y*0.8))*9.0);
-    float patch=fbm(vPos.xy*0.012);
+    float mottle=fbm(vPos.xy*0.012);
     float rough=fbm(vPos.xy*0.9);
-    albedo=mix(vec3(0.36,0.24,0.14),vec3(0.46,0.33,0.21),0.55*grain+0.45*patch);
+    albedo=mix(vec3(0.36,0.24,0.14),vec3(0.46,0.33,0.21),0.55*grain+0.45*mottle);
     albedo*=0.92+0.12*rough;
     // The hoop and the design cast a soft contact shadow, offset away from the key light.
     float d=boxDistance(vPos.xy-vec2(3.0,5.0),uHoop);

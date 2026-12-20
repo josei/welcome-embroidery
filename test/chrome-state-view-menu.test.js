@@ -9,7 +9,7 @@ import {
 } from '../scripts/chrome-controls.mjs';
 
 const SIZES = [[1440, 900], [768, 1024]];
-const TARGETS = '.segmented button[data-view], .top .file-menu > button[aria-haspopup]';
+const TARGETS = 'button[data-view], .top .file-menu > button[aria-haspopup]';
 
 let server, browser;
 

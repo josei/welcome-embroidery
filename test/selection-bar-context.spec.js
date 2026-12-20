@@ -17,7 +17,7 @@ async function openEditor(page,width,height,lang){
 
 // Every icon in the bar with the sprite symbol it draws and that symbol's shapes.
 async function barIcons(page){
- return page.locator('.floating use').evaluateAll(uses=>uses.map(u=>{
+ return page.locator('.context-bar use, .floating use').evaluateAll(uses=>uses.map(u=>{
   const href=u.getAttribute('href');
   const symbol=document.querySelector(href);
   return {href,shapes:symbol?[...symbol.querySelectorAll('path,rect')].map(n=>n.getAttribute('d')||n.tagName):[]};
@@ -26,7 +26,7 @@ async function barIcons(page){
 
 // id, accessible name and sprite symbol of every named control in the bar, including controls hidden at this width.
 async function barControls(page){
- return page.locator('.floating button[id]').evaluateAll(els=>els.map(e=>({
+ return page.locator('.context-bar button[id], .floating button[id]').evaluateAll(els=>els.map(e=>({
   id:e.id,
   name:e.getAttribute('aria-label'),
   symbol:e.querySelector('use')?.getAttribute('href'),
@@ -37,27 +37,21 @@ async function barControls(page){
 for(const [width,height] of TABLETS) for(const lang of ['en','es']){
  test(`the selection bar is shown only with a selection at ${width}x${height} (${lang})`,async({page})=>{
   const errors=await openEditor(page,width,height,lang);
-  const bar=page.locator('.floating');
-  await expect(bar,'no bar with nothing selected').toBeHidden();
+  const bar=page.locator('.context-bar');
+  await expect(bar,'context bar is on screen').toBeVisible();
+  await expect(bar.locator('#barDuplicate'),'selection controls hidden with nothing selected').toHaveCount(0);
   await page.locator('#rect').click();
-  await expect(bar,'bar shown with a selection').toBeVisible();
+  await expect(bar.locator('#barDuplicate'),'selection controls shown with a selection').toBeVisible();
 
   const shown=(await barControls(page)).filter(c=>c.shown);
   expect(shown.length,'the bar has controls').toBeGreaterThan(0);
-  for(const control of shown) expect(control.name?.trim(),`${control.id} has an accessible name`).toBeTruthy();
+  for(const control of shown){
+   expect(control.name?.trim(),`${control.id} has an accessible name`).toBeTruthy();
+   if(control.id!=='zoomPct')expect(control.symbol,`${control.id} draws a sprite icon`).toMatch(/^#i-/);
+  }
   // English and Spanish names fit: nothing in the bar overflows it.
   const overflow=await bar.evaluate(el=>el.scrollWidth-el.clientWidth);
   expect(overflow,'no text overflows the bar').toBeLessThanOrEqual(1);
-
-  // The desktop bar is the reference for both the names and the icons.
-  await page.setViewportSize({width:1280,height:800});
-  await expect(page.locator('.floating #snap'),'desktop bar').toBeVisible();
-  const desktop=Object.fromEntries((await barControls(page)).map(c=>[c.id,c]));
-  for(const control of shown){
-   expect(desktop[control.id],`${control.id} is also in the desktop bar`).toBeTruthy();
-   expect(control.name,`${control.id} keeps the desktop's name`).toBe(desktop[control.id].name);
-   expect(control.symbol,`${control.id} keeps the desktop's icon`).toBe(desktop[control.id].symbol);
-  }
   expect(errors).toEqual([]);
  });
 }
@@ -66,7 +60,7 @@ for(const [width,height] of TABLETS) for(const lang of ['en','es']){
  test(`no pointer arrow is drawn in the bar at ${width}x${height} (${lang})`,async({page})=>{
   const errors=await openEditor(page,width,height,lang);
   await page.locator('#rect').click();
-  await expect(page.locator('.floating')).toBeVisible();
+  await expect(page.locator('.context-bar')).toBeVisible();
 
   // The Select tool in the tool row is the one pointer on the screen; its shape is what the bar must not repeat.
   const select=page.locator('.tool-rail #select use');

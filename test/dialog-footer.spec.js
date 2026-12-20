@@ -1,13 +1,14 @@
 import {test,expect} from '@playwright/test';
+import {revealMenuRow} from './menu-reveal.js';
 
 // The footer of Export is one style at every size: the same computed button style, and one row of a status line and Download. Settings and the keyboard shortcut sheet have no footer: their Close is the × in the heading row. Every dialog's
 // body keeps a 24 px side margin at every size.
 
 const SIZES=[{width:390,height:844},{width:768,height:1024},{width:1440,height:900}];
 const DIALOGS=[
- {name:'Settings',open:'#settingsBtn',dialog:'#settingsDialog',body:'h2'},
+ {name:'Settings',open:'#settingsBtn',menu:'menuSettings',dialog:'#settingsDialog',body:'h2'},
  {name:'Export',open:'#export',dialog:'#exportDialog',body:'h2'},
- {name:'Keyboard shortcuts',open:'#helpBtn',dialog:'#keysDialog',body:'h2'},
+ {name:'Keyboard shortcuts',open:'#helpBtn',menu:'menuKeys',dialog:'#keysDialog',body:'h2'},
 ];
 
 const FOOTER_DIALOG=DIALOGS[1];
@@ -18,7 +19,12 @@ async function footerAt(page,size,dialog){
  await page.setViewportSize(size);
  await page.goto('/?lang=en');
  await expect(page.locator('.canvas')).toBeVisible();
- await page.evaluate(sel=>document.querySelector(sel).click(),dialog.open);
+ const opener=page.locator(dialog.open);
+ if(await opener.isVisible())await opener.click();
+ else if(dialog.menu){
+  await page.locator('#phoneMenu').click();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),dialog.menu)).click();
+ } else await opener.evaluate(el=>el.click());
  await expect(page.locator(`${dialog.dialog}[open]`)).toHaveCount(1);
  const m=await page.evaluate(({sel,body})=>{
   const d=document.querySelector(sel);
@@ -78,6 +84,8 @@ test('the Export footer is one row at every size: the status line beside Downloa
 
 test('the dialog content has a 24 px side margin in every dialog at every size',async({page})=>{
  for(const size of SIZES) for(const dialog of DIALOGS){
+  // Phones do not list Keyboard shortcuts in their Menu, so that dialog has no phone surface to check.
+  if(size.width===390&&dialog.name==='Keyboard shortcuts')continue;
   const m=await footerAt(page,size,dialog);
   expect(m.bodyLeft,`${dialog.name} body margin at ${size.width}`).toBeCloseTo(24,0);
  }

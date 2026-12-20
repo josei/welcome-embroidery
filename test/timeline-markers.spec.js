@@ -78,11 +78,11 @@ test('a cluster of colour changes is one marker that selects the first change',a
  expect(errors).toEqual([]);
 });
 
-test('a thread with no palette name is labelled by its place in the plan',async({page})=>{
+test('a thread not in the palette is labelled by the nearest palette name',async({page})=>{
  test.setTimeout(120000);
  const errors=await openStitches(page,1440,900,'en');
  const labels=await page.evaluate(()=>[...document.querySelectorAll('.timeline-marker')].map(e=>e.getAttribute('aria-label')));
- expect(labels.join(' | ')).toContain('Thread 2');
+ expect(labels.join(' | ')).toContain('Rust');
  expect(errors).toEqual([]);
 });
 

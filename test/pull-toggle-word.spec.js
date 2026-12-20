@@ -14,8 +14,8 @@ const SIZES=[[390,844],[844,390],[768,1024]];
 async function openPreview(page,lang){
  await page.goto(`/?lang=${lang}`);
  await expect(page.locator('.canvas')).toBeVisible();
- const switchView=page.locator('.canvas-views [data-view="preview"]');
- if(await switchView.isVisible())await switchView.click();
+ const switchView=page.locator('[data-view="preview"]:visible').first();
+ if(await switchView.count())await switchView.click();
  else for(let attempt=0;attempt<2&&!(await page.locator('#preview3d').isVisible());attempt++){
   await page.locator('#phoneMenu').click();
   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-preview')).click();

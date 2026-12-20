@@ -6,6 +6,8 @@ import {open3d} from './open3d.js';
 // target, zoom and orbit angles are read back from the canvas's data attributes.
 
 test.use({hasTouch:true});
+test.setTimeout(180000);
+const SETTLE_MS=120000;
 
 // Opens the 3D preview of the default design and waits until its threads are drawn.
 async function openPreview(page){

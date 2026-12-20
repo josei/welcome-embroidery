@@ -80,8 +80,9 @@ test('each command that left the bar is one tap to open the Menu and one to choo
 
  // Group and Clip, which the canvas bar used to hold, are Menu rows: disabled with nothing selected, with a visible reason.
  await open();
- await expect(list.locator('#menuGroup')).toBeDisabled();
- await expect(list.locator('#menuGroup .menu-reason')).toHaveText('Select two or more objects');
+ const groupRow=await revealMenuRow(list,'menuGroup');
+ await expect(groupRow).toBeDisabled();
+ await expect(groupRow.locator('.menu-reason')).toHaveText('Select two or more objects');
 
  // Settings opens its dialog (keyboard shortcuts are not listed on phones).
  await open();

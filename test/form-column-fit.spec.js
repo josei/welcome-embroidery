@@ -58,7 +58,7 @@ function measure(){
    const labelEl=r.querySelector('.form-label');
    const L=labelEl.getBoundingClientRect(),C=r.querySelector('.form-control').getBoundingClientRect();
    const lineHeight=parseFloat(getComputedStyle(labelEl).fontSize)*1.35;
-   const row={id:r.id||r.querySelector('[id]')?.id||'',label:labelEl.textContent.trim(),labelLeft:L.left,labelLines:Math.round(L.height/lineHeight),
+   const row={id:r.id||r.querySelector('[id]')?.id||'',label:labelEl.textContent.trim(),switch:r.classList.contains('form-row-switch'),labelLeft:L.left,labelLines:Math.round(L.height/lineHeight),
     controlLeft:C.left,controlRight:C.right,controlWidth:C.width,stacked:C.top>=L.bottom-1,rowRight:r.getBoundingClientRect().right,select:null,button:!!r.querySelector('.form-button'),
     action:(()=>{const a=r.querySelector('.form-action-slot');return a?a.getBoundingClientRect().width+8:0;})()};
    const s=r.querySelector('.form-control > select:not(.sr-only)');
@@ -89,7 +89,7 @@ for(const [width,height] of SIZES)for(const lang of LANGS)for(const state of STA
   expect(sections.length,'Properties shows form rows').toBeGreaterThan(0);
   for(const sec of sections){
    const where=`${sec.id} (${sec.heading})`;
-   const inline=sec.rows.filter(r=>!r.stacked&&!r.button);
+   const inline=sec.rows.filter(r=>!r.stacked&&!r.button&&!r.switch);
    // The control column of this section: where inline controls start. One edge for all of them.
    const lefts=[...new Set(inline.map(r=>Math.round(r.controlLeft)))];
    expect(lefts.length,`${where}: inline control column edges ${lefts}`).toBeLessThanOrEqual(1);

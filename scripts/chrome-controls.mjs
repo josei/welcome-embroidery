@@ -29,7 +29,8 @@ const MAX_LABEL_WORDS = 2;
 // Forced states: the DevTools pseudo-class to force, or a class that stands for the selected state.
 export const STATES = {
   hover: {pseudo: ['hover']},
-  selected: {className: 'is-selected'},
+  // A chrome-state control marks selection with active-tool; a chrome tile marks it with is-selected.
+  selected: {classes: ['active-tool', 'is-selected']},
   'focus-visible': {pseudo: ['focus-visible']},
   pressed: {pseudo: ['active']},
 };
@@ -149,7 +150,7 @@ export function discoverChromeControls(page) {
         // A command button has no selected state; a tool or toggle on the shared chrome style does.
         // A segment's selected state is its aria-pressed style, which the class-forcing check cannot draw, so segments are not forced.
         selectable: el.classList.contains('chrome-state') || (el.hasAttribute('aria-pressed') && !el.closest('.segmented')),
-        selectedAtRest: el.classList.contains('is-selected') || el.getAttribute('aria-pressed') === 'true',
+        selectedAtRest: el.classList.contains('active-tool') || el.classList.contains('is-selected') || el.getAttribute('aria-pressed') === 'true',
         box: {left: box.left, top: box.top, right: box.right, bottom: box.bottom},
         glyph: {left: (glyph || group).left, top: (glyph || group).top, right: (glyph || group).right, bottom: (glyph || group).bottom},
         offsetX: gx - cx,
@@ -184,9 +185,9 @@ export function makeStateForcer(page) {
     async set(index, state) {
       await this.clear();
       const spec = STATES[state];
-      if (spec.className) {
-        await page.locator(`[data-chrome-guard="${index}"]`).evaluate((el, cls) => el.classList.add(cls), spec.className);
-        applied = {index, className: spec.className};
+      if (spec.classes) {
+        await page.locator(`[data-chrome-guard="${index}"]`).evaluate((el, cls) => el.classList.add(...cls), spec.classes);
+        applied = {index, classes: spec.classes};
         return;
       }
       const s = await session();
@@ -196,9 +197,9 @@ export function makeStateForcer(page) {
     },
     async clear() {
       if (!applied) return;
-      if (applied.className) {
+      if (applied.classes) {
         await page.locator(`[data-chrome-guard="${applied.index}"]`)
-          .evaluate((el, cls) => el.classList.remove(cls), applied.className);
+          .evaluate((el, cls) => el.classList.remove(...cls), applied.classes);
       } else {
         const s = await session();
         await s.send('CSS.forcePseudoState', {nodeId: applied.nodeId, forcedPseudoClasses: []});

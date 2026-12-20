@@ -1210,7 +1210,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    column of equal tools. Fit hoop keeps the hoop clear of it (railInset in floatingToolbar.js), so a new shape is never drawn
    under the palette. Wrapping the column is what made the palette two columns wide on its first rows, so it does not wrap. */
 @media (min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
-.canvas .tool-rail{left:18px;top:18px;right:auto;bottom:auto;max-height:calc(100% - 36px);flex-wrap:nowrap;align-items:stretch;overflow-y:auto}
+.canvas .tool-rail{left:18px;top:18px;right:auto;bottom:auto;max-height:calc(100% - 36px);flex-wrap:nowrap;align-items:stretch;gap:0;padding:4px 6px;overflow-y:auto}
 }
 /* On a landscape tablet from 901 to 1100 px wide, the row's stitch icon repeats the type word beside it. The two 44 px row buttons
    already take much of the Layers column, so the icon is dropped to leave the word and the stitch count room to read on one or two lines. */
@@ -1255,6 +1255,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .object-line:not(.group-line)>.object-row{padding-right:58px}
 }
 .object-row .row-count-icon{display:none}
+@media (min-width:1101px){.object-row .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 /* At 1440 px and wider on a mouse, each Layers row is one line: the name flexes and ends in an ellipsis, and the stitch count sits at
    the right end. The type word is visually hidden here but stays in the DOM, so the spoken name still carries it; its dot keeps
    its width and is not painted, so the count stays where the other sizes put it. */
@@ -1391,7 +1392,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .chrome-state[aria-pressed=true]:hover:not(:disabled){background:#cde7de;color:var(--teal-deep)}
 .chrome-state[aria-pressed=true]:active:not(:disabled){background:#bfdfd1;color:var(--teal-deep)}
 /* The selected view in a bar's view switch hovers to the white pill the segmented switch uses, so the bar and the desktop switch read as one control. */
-@media(hover:hover){.top .chrome-group>.chrome-state[aria-pressed=true]:hover:not(:disabled){background:#fff;color:var(--teal-deep);box-shadow:0 1px 2px #1d29251f,inset 0 0 0 1px var(--teal)}}
+@media(hover:hover){.top .chrome-group>.chrome-state[aria-pressed=true]:hover:not(:disabled){background:#fff;color:var(--teal-deep);box-shadow:inset 0 0 0 1px var(--teal)}}
 .chrome-state:focus-visible:not([data-quiet-focus]),.canvas .zoombar>.chrome-state:focus-visible:not([data-quiet-focus]){outline:2px solid var(--teal);outline-offset:-2px}
 /* An open menu trigger (the Menu, on a phone or tablet) draws the open style the tablet Arrange and zoom tiles use: the grey fill and the teal ring. */
 @media (max-width:1024px){.chrome-trigger[aria-expanded=true]:not(:disabled){background:#eef1ec;color:var(--teal-deep);box-shadow:inset 0 0 0 1px var(--teal)}}
@@ -1570,7 +1571,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    label above its control. An action sits inside the control column, at the column's right edge. */
 :root{--form-control-w:176px}
 @media (min-width:1025px) and (hover:hover) and (pointer:fine){:root{--form-control-w:168px}}
-@media (min-width:901px) and (max-width:1100px){.layout>#inspector{--form-control-w:150px}}
+@media (min-width:901px) and (max-width:1100px){.layout>#inspector{--form-control-w:150px}.layout>#inspector .form-row{column-gap:6px}}
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(max-width:900px) and (orientation:landscape){:root{--form-control-w:150px}}
 .form-row{display:grid;grid-template-columns:minmax(0,1fr) var(--form-control-w);column-gap:8px;align-items:center;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
@@ -1687,6 +1688,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-choice-pop .tile-group{margin:0}
 .form-choice-pop .tile-hint{display:none}
 @media (max-width:1024px){.form-choice-pop .tile-hint{display:block;margin:7px 2px 0;font-size:var(--fs-caption);line-height:1.4;color:var(--mute-text);overflow-wrap:anywhere}}
+@media (max-height:640px){.form-choice-pop .tile-grid .tile{height:52px;padding:2px 3px;gap:2px}.form-choice-pop .tile-row{gap:4px}}
 .form-control>.thread-btn{width:100%;height:var(--form-h);min-width:0;border-radius:6px}
 .tile-grid{display:grid;gap:6px}
 .tile-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -1818,7 +1820,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-switch:not(:disabled):hover{border-color:#4d5a54}
 /* The desktop Properties panel and the dialogs give their selects an ID-scoped border shorthand, which outranks the generic hover
    rule above and kept a select's hover edge the same as its rest edge. This rule carries the hover edge at that specificity. */
-:is(.layout>#inspector,dialog) select.form-field:not(:disabled):hover{border-color:#4d5a54}
+:is(.layout>#inspector,dialog) select.form-field:not(:disabled):hover,:is(.layout>#inspector,dialog) input.form-field:not(:disabled):hover{border-color:#4d5a54}
 }
 .form-button:not(:disabled):active,.form-command:not(:disabled):active,.form-action-button:not(:disabled):active,.tile-grid .tile:not([aria-checked=true]):not(:disabled):active,.thread-btn:not(:disabled):active,select.form-field:not(:disabled):active{background:#cde7de;border-color:var(--teal)}
 /* The Messages icon in the desktop top bar: its pressed fill is the soft teal of the other pressed controls, not the faint grey

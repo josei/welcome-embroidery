@@ -15,7 +15,7 @@ export function ThreadPlan() {
     <FormGroup title="Change everywhere" hidden={!rows.planEmpty}>
     <div id="planList" className="plan-list" title={t('Tap a thread to change it everywhere')}></div>
     </FormGroup>
-    <p id="planEmpty" className="sel-hint" hidden={rows.planEmpty} title="Compile the design to see the thread colors in sewing order.">Compile first</p>
+    <p id="planEmpty" className="sel-hint" hidden={rows.planEmpty} title={t('Compile the design to see the thread colors in sewing order.')}>Compile first</p>
    </FormSection>
    <div className="form-group">
     <FormSelect id="worksheetFormat" label="Worksheet format" ariaLabel="Worksheet format" value={worksheetFormat} onChange={setWorksheetFormat}><option value="text">Text (.txt)</option><option value="svg">{"SVG (printable)"}</option></FormSelect>

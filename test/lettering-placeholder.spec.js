@@ -19,6 +19,7 @@ async function openEditor(page,width,height,lang){
  if(await page.locator('#discardDialog[open]').count()) await page.locator('#discardDiscard').click();
  await expect(page.locator('.object-row'),'the design starts empty').toHaveCount(0);
  await page.setViewportSize({width,height});
+ await expect(page.locator('.layers-count')).toBeAttached();
  return errors;
 }
 

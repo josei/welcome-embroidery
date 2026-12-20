@@ -46,8 +46,8 @@ for(const lang of ['en','es']){
     return {name:b.textContent.trim(),left:r.left,top:r.top,right:r.right,bottom:r.bottom,lines:tops.size,clipped:b.scrollWidth>b.clientWidth};
    }));
    expect(presets.map(p=>p.name)).toEqual(PRESETS[lang]);
-   const views=page.locator('.canvas-views').first();
-   const viewSwitch=await views.isVisible()?await box(page,'.canvas-views'):null;
+   const views=page.locator('.canvas-views, .top .chrome-group:has(button[data-view])').first();
+   const viewSwitch=await views.isVisible()?await views.boundingBox():null;
    for(const p of presets){
     expect(p.lines,`${p.name} is one line`).toBe(1);
     expect(p.clipped,`${p.name} is not clipped`).toBe(false);
@@ -80,9 +80,10 @@ test('on a tablet the presets run the canvas width under the switch, and the til
  await open3d(page);
  const canvas=await box(page,'.canvas');
  const row=await box(page,'#previewView');
- const views=await box(page,'.canvas-views');
+ const env=await box(page,'#previewEnvironment');
+ const views=await box(page,'.top .chrome-group:has(button[data-view])');
  expect(Math.round(row.left-canvas.left)).toBe(8);
- expect(Math.round(canvas.right-row.right)).toBe(8);
+ expect(env.right,'environment group stays inside the canvas').toBeLessThanOrEqual(canvas.right-8+0.5);
  expect(row.top).toBeGreaterThanOrEqual(views.bottom);
  const tiles=await box(page,'#previewTiles');
  const bar=await box(page,'.view-foot .playback-bar');
@@ -92,8 +93,13 @@ test('on a tablet the presets run the canvas width under the switch, and the til
 test('the presets and the view switch draw the selected segment the same way', async({page})=>{
  await goto(page,768,1024,'en');
  await open3d(page);
- const style=sel=>page.locator(sel).evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,h:s.height,radius:s.borderRadius};});
+ const style=sel=>page.locator(sel).first().evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,h:s.height,radius:s.borderRadius};});
  // Hover draws its own fill, so the pointer moves off the switch before the two selected segments are compared.
  await page.mouse.move(0,0);
- expect(await style('.canvas-views button[aria-pressed=true]')).toEqual(await style('#previewView button[aria-pressed=true]'));
+ const selected=await style('button[data-view][aria-pressed=true]:visible');
+ const rest=await style('button[data-view][aria-pressed=false]:visible');
+ const preset=await style('#previewView button[aria-pressed=true]');
+ expect(selected.h,'same segment height').toBe(preset.h);
+ expect(selected.radius,'same segment radius').toBe(preset.radius);
+ expect(selected.bg,'selected view segment differs from rest').not.toBe(rest.bg);
 });

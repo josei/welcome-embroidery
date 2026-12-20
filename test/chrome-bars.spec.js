@@ -51,13 +51,13 @@ async function controls(page){
   const visible=el=>{const cs=getComputedStyle(el);const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none';};
   const canvas=document.querySelector('.canvas').getBoundingClientRect();
   const excluded='#inspector,#layersSheet,dialog,#art,[role=menu],.zoom-menu,#tooltip,#toast,.canvas-views-menu';
-  const floating='.tool-rail,.context-bar,[role=toolbar],.canvas-views,#previewView,.phone-playback,.playback-bar,.landscape-rail';
+  const floating='.tool-rail,.context-bar,[role=toolbar],.canvas-views,.preview-choices,#previewView,.phone-playback,.playback-bar,.landscape-rail';
   return [...document.querySelectorAll('button,[role=tab]')].filter(el=>visible(el)&&!el.closest(excluded)).map(el=>{
    const r=el.getBoundingClientRect();
    const use=el.querySelector('use');
    const word=el.querySelector('.tile-word');
    const cs=word?getComputedStyle(word):null;
-   const group=el.closest('.tool-rail,.context-bar,[role=toolbar],.canvas-views,#previewView,header,.phone-playback,.playback-bar,footer');
+   const group=el.closest('.tool-rail,.context-bar,[role=toolbar],.canvas-views,.preview-choices,#previewView,header,.phone-playback,.playback-bar,footer');
    const name=(el.getAttribute('aria-label')||el.textContent||'').replace(/\s*\(.*?\)\s*$/,'').trim();
    const selected=el.matches('.is-selected,[aria-pressed=true],[aria-selected=true],.active,.active-tool');
    const intersects=r.right>canvas.left+1&&r.left<canvas.right-1&&r.bottom>canvas.top+1&&r.top<canvas.bottom-1;
@@ -195,8 +195,12 @@ for(const [width,height] of [[768,1024],[844,390]]) test(`layer row name and typ
  const errors=await open(page,width,height,'es');
  await page.locator('#rect').tap();
  await page.waitForTimeout(100);
- await page.locator('#phoneMenu').tap();
- await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
+ if(!(await page.locator('#layersSheet .object-row').first().isVisible())){
+  await page.locator('#phoneMenu').tap();
+  await (await revealMenuRow(page.locator('#phoneMenuList'),'menuLayers')).click();
+ }
+ await page.locator('#layersSheet .object-row').first().waitFor({state:'visible'});
+ await expect(page.locator('#layersSheet .object-row .row-count').first()).toBeVisible();
  await page.evaluate(()=>{
   const row=document.querySelector('#layersSheet .object-row');
   row.querySelector('.row-name').textContent='relleno';

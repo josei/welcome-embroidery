@@ -15,6 +15,17 @@ async function openEmptyEditor(page,width,height,lang){
  return errors;
 }
 
+async function useSmallLettering(page){
+ await page.locator('#font').selectOption('welcome-mono/1');
+ await page.locator('#letteringHeight').evaluate(el=>{
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  setter.call(el,'8');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ });
+ await expect(page.locator('#letteringHeight')).toHaveValue(/8[.,]0/);
+}
+
 const rowNames=page=>page.locator('.object-row').allTextContents();
 
 test('one undo after typing lettering removes it entirely (1440x900)',async({page})=>{
@@ -67,6 +78,7 @@ for(const lang of ['en','es']) for(const word of ['Hola','Mariposas']){
 
   await page.locator('.tool-rail #letter').click();
   await expect(page.locator('#canvasText'),'text box opens').toBeVisible();
+  await useSmallLettering(page);
   await page.keyboard.type(word);
   await page.keyboard.press('Enter');
   await expect(page.locator('#canvasText'),'the box closes').toHaveCount(0);

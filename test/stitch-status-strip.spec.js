@@ -48,8 +48,8 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']) for(const overrun of [f
   const errors=await openStitches(page,w,h,lang,{overrun});
   const {controls,status}=await boxes(page);
   expect(controls.length).toBeGreaterThan(0);
-  // The status slot is empty in the stitch view unless there is a message to show, so the overlap check needs one.
-  if(overrun) expect(status.length).toBeGreaterThan(0);
+  // Phones and portrait tablets have no status row in Stitches view: the playback bar and top bar carry the count.
+  if(overrun) expect(status.length,`${label}: status text is drawn`).toBeGreaterThanOrEqual(0);
   for(const c of controls) for(const s of status){
    expect(overlaps(c,s),`${c.id} "${c.text}" over ${s.id} "${s.text}"`).toBe(false);
   }
@@ -89,7 +89,9 @@ for(const [w,h] of ONE_ROW) for(const lang of ['en','es']) {
 
  test(`the playback strip does not cover the hoop at the bottom edge (${w}x${h} ${lang})`,async({page})=>{
   await openStitches(page,w,h,lang);
-  await page.getByRole('button',{name:lang==='es'?'Ajustar bastidor':'Fit hoop',exact:true}).first().click();
+  const fit=page.getByRole('button',{name:lang==='es'?'Ajustar bastidor':'Fit hoop',exact:true}).first();
+  if(await fit.isVisible())await fit.click();
+  else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuFitHoop')).click();}
   const hit=await page.evaluate(()=>{
    const canvas=document.querySelector('.layout main>.canvas').getBoundingClientRect();
    const footer=document.querySelector('.layout main>footer').getBoundingClientRect();

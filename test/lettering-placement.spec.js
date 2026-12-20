@@ -20,6 +20,17 @@ const objectBoxes=page=>page.evaluate(()=>[...document.querySelectorAll('#shapes
  return {id:el.getAttribute('data-id'),left:r.left,top:r.top,right:r.right,bottom:r.bottom};
 }));
 
+async function useSmallLettering(page){
+ await page.locator('#font').selectOption('welcome-mono/1');
+ await page.locator('#letteringHeight').evaluate(el=>{
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  setter.call(el,'8');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ });
+ await expect(page.locator('#letteringHeight')).toHaveValue(/8[.,]0/);
+}
+
 const overlaps=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
 
 test('lettering added beside artwork at the centre does not overlap it (1280x800)',async({page})=>{
@@ -30,6 +41,7 @@ test('lettering added beside artwork at the centre does not overlap it (1280x800
 
  await page.locator('.tool-rail #letter').click();
  await expect(page.locator('#canvasText'),'text box opens').toBeVisible();
+ await useSmallLettering(page);
  await page.keyboard.press('Control+A');
  await page.keyboard.type('ROSA');
  await page.keyboard.press('Enter');

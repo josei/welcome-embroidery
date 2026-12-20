@@ -48,10 +48,10 @@ async function focusStyle(page,selector){
 
 // Checks the computed outline, then the drawn top edge: two rows of teal at the edge, and the third row not teal.
 // The seek slider draws the same edge as an inset box-shadow (see styles.css), so its ring is checked that way.
-async function expectSharedRing(page,selector,{inset=false}={}){
+async function expectSharedRing(page,selector,{inset=false,ring=selector}={}){
  await tabTo(page,selector);
  await expect(page.locator(selector).first()).toBeFocused();
- const s=await focusStyle(page,selector);
+ const s=await focusStyle(page,ring);
  if(inset){
   expect(s.outlineStyle,`${selector} outline is off`).toBe('none');
   expect(s.boxShadow,`${selector} inset 2 px teal ring`).toBe('rgb(28, 122, 103) 0px 0px 0px 2px inset');
@@ -82,7 +82,7 @@ for(const lang of ['es','en']){
   });
 
   test('export draws the shared teal ring when Tab reaches it',async({page})=>{
-   await expectSharedRing(page,'#export');
+   await expectSharedRing(page,'#export',{ring:'.export-split'});
   });
 
   test('design name field draws the shared teal ring when Tab reaches it',async({page})=>{

@@ -8,7 +8,11 @@ const CELL_MM=0.8,MAX_GRID_CORRELATION=0.35,VIEW_MM=10;
 
 // Runs in the page: the normalised autocorrelation of the luminance at the cell pitch along x and along y, on a 256 x 256 sample.
 function gridCorrelation(c,{N,cellMm,viewHmm}){
- const {L}=centreLuma(c,N);const side=Math.min(c.width,c.height);
+ const side0=Math.min(c.width,c.height),sx=(c.width-side0)/2,sy=(c.height-side0)/2;
+ const t=document.createElement('canvas');t.width=t.height=N;const x=t.getContext('2d');x.imageSmoothingQuality='high';
+ x.drawImage(c,sx,sy,side0,side0,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
+ const L=[];for(let i=0;i<N*N;i++)L.push((.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255);
+ const side=Math.min(c.width,c.height);
  const mmPerPx=viewHmm*(side/c.height)/N,lag=Math.round(cellMm/mmPerPx);
  const mean=L.reduce((s,v)=>s+v,0)/L.length;let va=0;for(const v of L)va+=(v-mean)**2;
  const r=(dx,dy)=>{let s=0,n=0;for(let y=0;y<N-dy;y++)for(let i=0;i<N-dx;i++){s+=(L[y*N+i]-mean)*(L[(y+dy)*N+i+dx]-mean);n++;}return s/n/(va/L.length);};

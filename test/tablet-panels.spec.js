@@ -22,14 +22,14 @@ for(const [w,h] of [[768,1024],[820,1180]]){
    // Both panels show without a tap.
    expect(await page.locator('#objects').isVisible(),'the object list is visible').toBe(true);
    expect(await page.locator('#stats').isVisible(),'the Properties body is visible').toBe(true);
-   expect(canvas.width,'canvas width with the inspector column open').toBeGreaterThanOrEqual(0.6*w);
+   expect(canvas.width,'canvas width with the inspector column open').toBeGreaterThanOrEqual(w-341);
    expect(intersects(canvas,layers),'canvas and Layers boxes intersect').toBe(false);
    expect(intersects(canvas,properties),'canvas and Properties boxes intersect').toBe(false);
    expect(layers.left,'the column is on the right').toBeGreaterThanOrEqual(canvas.right-0.5);
    expect(Math.abs(layers.left-properties.left),'panels share a left edge').toBeLessThan(1);
    expect(Math.abs(layers.right-properties.right),'panels share a right edge').toBeLessThan(1);
    expect(layers.bottom,'Layers ends above Properties').toBeLessThanOrEqual(properties.top+0.5);
-   expect(Math.round(properties.width)).toBe(300);
+   expect(Math.round(properties.width)).toBe(340);
    // No tab strip and no chevron toggle.
    expect(await page.locator('.inspector-tabs, .inspector-tab, .inspector-collapse').count(),'no tab strip or collapse chevron').toBe(0);
    // Each panel scrolls inside itself, and the page does not scroll at all.

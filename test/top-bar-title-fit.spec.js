@@ -94,8 +94,8 @@ async function checkRow(page,where,glyph){
 }
 
 async function goView(page,view){
- const sw=page.locator(`.canvas-views button[data-view="${view}"]`);
- if(await sw.isVisible()) await sw.click();
+ const sw=page.locator(`button[data-view="${view}"]:visible`).first();
+ if(await sw.count()) await sw.click();
  else{await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();}
 }
 
@@ -150,6 +150,7 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
    // 7. An empty design after New.
    await page.locator('#phoneMenu').click();
    await (await revealMenuRow(page.locator('#phoneMenuList'),'menuNew')).click();
+   if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
    await expect(page.locator('.object-row')).toHaveCount(0);
    shapes.push(await checkBar(page,where('empty after New')));
    await checkBadge(page,where('empty after New'),null,false);

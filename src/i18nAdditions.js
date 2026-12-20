@@ -86,6 +86,7 @@ export const ES_ADDITIONS={
 'Tatami: parallel rows of short stitches, each row offset from the last, so the fill lies flat and even.':'Tatami: filas paralelas de puntadas cortas, cada fila desplazada respecto a la anterior, para que el relleno quede plano y uniforme.',
 'Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.':'Redwork: una línea de puntada corrida que va y vuelve sobre los mismos pinchazos, para contornos finos.',
 'A jump at least this long is trimmed when Trim long jumps is on (2-30 mm, default 5)':'Un salto de al menos esta longitud se corta cuando «Cortar saltos largos» está activado (2-30 mm, por defecto 5)',
+'Compile the design to see the thread colors in sewing order.':'Compila el diseño para ver los colores de hilo en orden de costura.',
 'List the custom fonts in this document and remove the ones no lettering uses':'Lista las fuentes personalizadas de este documento y quita las que ningún texto usa',
 'Sets the spacing, stitch length and pull compensation for the fabric, and names a stabilizer. Explicit settings still apply.':'Ajusta la separación, el largo de puntada y la compensación de tirón para la tela, y nombra un estabilizador. Los ajustes explícitos siguen aplicándose.',
 'Raised fill: adds a second tatami underlay so the fill stands up':'Relleno elevado: añade una segunda base tatami para que el relleno quede en relieve',

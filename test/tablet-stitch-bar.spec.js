@@ -46,6 +46,7 @@ const boxes=page=>page.evaluate(()=>{
   // The canvas is the bar's only neighbour above: a tablet has no floating zoom bar, so the play row starts under the canvas.
   zoom:box(document.querySelector('.canvas')),
   stitches:box(document.querySelector('#playbackStitches')),
+  messages:box(document.querySelector('#messagesBtn')),
   viewport:{w:innerWidth,h:innerHeight},
  };
 });

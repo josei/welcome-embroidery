@@ -110,8 +110,9 @@ for(const {name,width,height} of SIZES) for(const lang of LOCALES){
   // The timeline is 8 px markers on a track; a marker must be at least 24 px across to be tapped, and the summary one line.
   const markers=m.items.markers??[];
   for(const b of markers)expect(Math.min(b.r-b.l,b.b-b.t),'colour-change marker size').toBeGreaterThanOrEqual(24);
-  // The thread summary is one line everywhere except a portrait tablet, where it may wrap to two inside its row.
-  expect(m.summaryLines,'summary lines').toBeLessThanOrEqual(width>height?1:2);
+  // The thread summary is one line except where the compact playback bar is narrower than 600 px (portrait tablets and 1024x768).
+  const compactTwoLines=(width===1024&&height===768)||width<=height;
+  expect(m.summaryLines,'summary lines').toBeLessThanOrEqual(compactTwoLines?2:1);
   expect(pairs,'overlapping controls').toEqual([]);
   expect(failures,'controls outside the window').toEqual([]);
   expect(errors).toEqual([]);

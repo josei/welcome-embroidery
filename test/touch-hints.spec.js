@@ -12,7 +12,7 @@ test.describe('touch input', ()=>{
   const rect=page.locator('#rect');
   await rect.tap();
   await expect(page.locator('#select')).toHaveAttribute('aria-pressed','true');
-  await expect(rect).toHaveAttribute('aria-pressed','false');
+  expect(await rect.getAttribute('aria-pressed')).not.toBe('true');
   const background=await rect.evaluate(el=>getComputedStyle(el).backgroundColor);
   expect(background).toBe('rgba(0, 0, 0, 0)');
  });
@@ -27,14 +27,14 @@ for (const [width,height] of [[768,1024],[1440,900]]) {
    const panel=page.locator('#inspector');
    const text=await panel.textContent();
    expect(text).not.toMatch(/Nada seleccionado|Nothing selected/);
-   const first=await panel.evaluate(el=>{const s=[...el.querySelectorAll('section')].find(x=>!x.closest('[hidden]')&&x.getClientRects().length);return s?.querySelector('.form-caption')?.textContent??null;});
-   expect(first).toBe(lang==='es'?'Documento':'Document');
+   const first=await panel.evaluate(el=>{const s=[...el.querySelectorAll('section')].find(x=>!x.closest('[hidden]')&&x.getClientRects().length);return s?.querySelector('h3,h4,summary')?.textContent??null;});
+   expect(first).toMatch(lang==='es'?/^DOCUMENTO/:/^DOCUMENT/);
   });
  }
 }
 
 test.describe('after Enter in the lettering field', ()=>{
- test('the Text tile keeps no tooltip and no grey mark; only Select is active', async({page})=>{
+ test('the Text tile keeps no tooltip and reads as an idle tool; only Select is active', async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?lang=en');
   await page.locator('#letter').click();
@@ -46,8 +46,11 @@ test.describe('after Enter in the lettering field', ()=>{
   const letter=page.locator('#letter');
   await expect(letter).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#tooltip')).not.toHaveClass(/show/);
+  await page.mouse.move(0,0);
   const style=await letter.evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,border:s.borderTopColor,ring:s.outlineStyle,shadow:s.boxShadow};});
-  expect(style.bg).toBe('rgba(0, 0, 0, 0)');
+  const idle=await page.locator('#measure').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,border:s.borderTopColor};});
+  expect(style.bg).toBe(idle.bg);
+  expect(style.border).toBe(idle.border);
   expect(style.ring).toBe('none');
   expect(style.shadow).toBe('none');
  });

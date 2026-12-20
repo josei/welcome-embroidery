@@ -387,6 +387,7 @@ export function EditorLayout() {
             <DocumentSettings />
           </div>
         ) : null}
+        {selectionLabels.hintHidden && stacked ? <DesignSummary /> : null}
       </aside>
       {/* Properties follows Layers in the DOM so Tab reads Layers, then Properties. The stylesheet keeps it in the right-hand column (order). */}
       <main className={view === 'design' ? 'design-view' : undefined}>

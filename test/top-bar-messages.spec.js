@@ -26,7 +26,10 @@ test('the top bar envelope opens the message log and shows unread state', async(
  // Nothing has been logged yet, so there is no dot.
  await expect(button).not.toHaveClass(/messages-unread/);
  // A blank design's Export logs its reason as a message.
- await page.locator('#export').click();
+ await page.locator('#new').click();
+ if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();
+ await expect(page.locator('.object-row')).toHaveCount(0);
+ await page.locator('#export').evaluate(el=>el.click());
  await expect(button).toHaveClass(/messages-unread/);
  // Opening the log clears the dot.
  await button.click();

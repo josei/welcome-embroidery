@@ -12,6 +12,7 @@ const openFresh=async(page,query='')=>{
 };
 const addText=async page=>{
  await page.locator('#letter').click();
+ await page.locator('#font').selectOption('welcome-mono/1');
  await page.locator('#letteringText').fill('HI');
  await page.locator('#letteringText').press('Tab');
 };

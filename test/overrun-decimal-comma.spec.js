@@ -35,6 +35,8 @@ for(const [lang,sentence] of CASES){
   await page.setViewportSize({width:390,height:844});
   await openOverrunDesign(page,lang);
   await expect(page.locator('#count .figure')).toHaveAttribute('aria-label',sentence);
-  expect(await page.locator('#phoneMenu').getAttribute('title')).toMatch(sentence);
+  await page.locator('#phoneMenu').click();
+  await page.locator('#menuIssues').click();
+  await expect(page.locator('#issuesSheetList')).toContainText(sentence);
  });
 }
