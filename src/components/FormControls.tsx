@@ -286,7 +286,10 @@ export function FormChoice({id, rowId, hidden, label, options, value, onChange, 
           {open && (
             <div className="form-choice-pop" ref={pop}>
               <TileGrid caption={label} options={options} value={value} disabled={disabled}
-                onChange={v => { setOpen(false); onChange(v); }} />
+                onChange={v => { setOpen(false); onChange(v); }}>
+                {/* Touch has no title, so the checked tile's hint is also written under the grid (phone and tablet only, see styles.css). */}
+                {current?.hint && <p className="tile-hint">{t(current.hint)}</p>}
+              </TileGrid>
             </div>
           )}
         </div>

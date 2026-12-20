@@ -1682,6 +1682,8 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .form-choice-button:disabled{opacity:.45;cursor:default}
 .form-choice-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(264px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid var(--field-line);border-radius:8px;box-shadow:0 6px 22px #1d292526}
 .form-choice-pop .tile-group{margin:0}
+.form-choice-pop .tile-hint{display:none}
+@media (max-width:1024px){.form-choice-pop .tile-hint{display:block;margin:7px 2px 0;font-size:var(--fs-caption);line-height:1.4;color:var(--mute-text);overflow-wrap:anywhere}}
 .form-control>.thread-btn{width:100%;height:var(--form-h);min-width:0;border-radius:6px}
 .tile-grid{display:grid;gap:6px}
 .tile-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
