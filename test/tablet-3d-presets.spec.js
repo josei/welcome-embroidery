@@ -10,7 +10,7 @@ test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer plano','Giro']};
-const VIEWS={en:['2D','Stitches','3D'],es:['2D','Puntadas','3D']};
+const VIEWS={en:['2D','Stitches','3D','Studio'],es:['2D','Puntadas','3D','Estudio']};
 
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
 const presetBoxes=page=>page.locator('#previewView button').evaluateAll(bs=>bs.map(b=>{
@@ -30,7 +30,7 @@ for(const lang of ['en','es']){
   await goto(page,768,1024,lang);
   await open3d(page);
   const canvas=await box(page,'.canvas');
-  const viewSwitch=await box(page,'.segmented:has(> button[data-view])');
+  const viewSwitch=await box(page,'[role="group"]:has(> button[data-view])');
   const presets=await presetBoxes(page);
   expect(presets.map(p=>p.name),'the camera presets are listed in order').toEqual(PRESETS[lang]);
   for(const preset of presets){
@@ -47,7 +47,7 @@ for(const lang of ['en','es']){
   const row=await box(page,'#previewView');
   expect(intersects(await box(page,'#previewTiles'),row),'the tile row overlaps the preset row').toBe(false);
   // The switch keeps its 44 px targets, its labels and its order, and stays inside the canvas.
-  const views=await page.locator('.segmented:has(> button[data-view]) button').evaluateAll(bs=>bs.map(b=>{
+  const views=await page.locator('[role="group"]:has(> button[data-view]) button').evaluateAll(bs=>bs.map(b=>{
    const r=b.getBoundingClientRect();return {label:b.textContent.trim(),width:r.width,height:r.height};
   }));
   expect(views.map(v=>v.label),'the switch keeps its labels and order').toEqual(VIEWS[lang]);
@@ -62,7 +62,7 @@ for(const lang of ['en','es']){
  test(`768x1024 ${lang}: a touch on each camera preset keeps 3D active`,async({page})=>{
   await goto(page,768,1024,lang);
   await open3d(page);
-  const threeD=page.locator('.segmented:has(> button[data-view]) button[data-view="preview"]');
+  const threeD=page.locator('[role="group"]:has(> button[data-view]) button[data-view="preview"]');
   const presets=page.locator('#previewView button');
   expect(await presets.count()).toBe(PRESETS[lang].length);
   for(const [index,name] of PRESETS[lang].entries()){
@@ -78,7 +78,7 @@ for(const lang of ['en','es']){
  test(`1440x900 ${lang}: the desktop camera presets stay clear of the switch and all work`,async({page})=>{
   await goto(page,1440,900,lang);
   await open3d(page);
-  const viewSwitch=await box(page,'.segmented:has(> button[data-view])');
+  const viewSwitch=await box(page,'[role="group"]:has(> button[data-view])');
   const presets=page.locator('#previewView button');
   expect(await presets.count()).toBe(PRESETS[lang].length);
   for(const [index,name] of PRESETS[lang].entries()){
@@ -86,14 +86,14 @@ for(const lang of ['en','es']){
    expect(intersects(preset,viewSwitch),`${name} overlaps the view switch on the desktop`).toBe(false);
    await presets.nth(index).click();
    await expect(presets.nth(index),`${name} highlights when clicked`).toHaveAttribute('aria-pressed','true');
-   await expect(page.locator('.segmented:has(> button[data-view]) button[data-view="preview"]'),'3D stays the view').toHaveAttribute('aria-pressed','true');
+   await expect(page.locator('[role="group"]:has(> button[data-view]) button[data-view="preview"]'),'3D stays the view').toHaveAttribute('aria-pressed','true');
   }
  });
 
  test(`1024x768 ${lang}: the camera presets sit below the switch and every label is whole`,async({page})=>{
   await goto(page,1024,768,lang);
   await open3d(page);
-  const viewSwitch=await box(page,'.segmented:has(> button[data-view])');
+  const viewSwitch=await box(page,'[role="group"]:has(> button[data-view])');
   const canvas=await box(page,'.canvas');
   const presets=await presetBoxes(page);
   expect(presets.map(p=>p.name),'the camera presets are listed in order').toEqual(PRESETS[lang]);
@@ -114,14 +114,14 @@ for(const lang of ['en','es']){
    const r=await page.locator('#previewView button').nth(index).boundingBox();
    await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
    await expect(page.locator('#previewView button').nth(index),`${name} is the highlighted preset after a tap`).toHaveAttribute('aria-pressed','true');
-   await expect(page.locator('.segmented:has(> button[data-view]) button[data-view="preview"]'),'3D is still the view').toHaveAttribute('aria-pressed','true');
+   await expect(page.locator('[role="group"]:has(> button[data-view]) button[data-view="preview"]'),'3D is still the view').toHaveAttribute('aria-pressed','true');
   }
  });
 
  test(`390x844 ${lang}: the phone camera presets keep the top-left corner`,async({page})=>{
   await goto(page,390,844,lang);
   await open3d(page);
-  expect(await page.locator('.segmented:has(> button[data-view])').isVisible(),'the switch is in the Menu on a phone').toBe(false);
+  expect(await page.locator('[role="group"]:has(> button[data-view])').isVisible(),'the switch is in the Menu on a phone').toBe(false);
   const canvas=await box(page,'.canvas');
   const row=await box(page,'#previewView');
   expect(Math.round(row.left-canvas.left),'the preset row keeps its left inset').toBe(8);
@@ -137,10 +137,11 @@ for(const lang of ['en','es']){
   const front=page.locator('#previewView button').first();
   const turntable=page.locator('#previewView button').nth(2);
   await expect(front).toHaveAttribute('aria-pressed','true');
+  // A press on the fabric dents the cloth; a drag from the bare corner orbits the camera.
   const b=await canvas.boundingBox();
-  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+  await page.mouse.move(b.x+6,b.y+6);
   await page.mouse.down();
-  await page.mouse.move(b.x+b.width/2+50,b.y+b.height/2+10,{steps:4});
+  await page.mouse.move(b.x+56,b.y+16,{steps:4});
   await page.mouse.up();
   await expect(front,'orbiting clears the chosen preset').toHaveAttribute('aria-pressed','false');
   await expect(turntable).toHaveAttribute('aria-pressed','false');
