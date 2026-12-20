@@ -7,18 +7,13 @@ import path from 'node:path';
 import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
-import {generateKeyPairSync} from 'node:crypto';
-import {SERVER_API,MIN_SHELL,TARBALL_NAME,sha256Hex,signManifest} from '../server-updates.js';
+import {SERVER_API,MIN_SHELL,TARBALL_NAME,sha256Hex} from '../server-updates.js';
 
 // End to end: a desktop-shell server pulls a newer bundle from a local stub, the next launch serves it, and a bundle
 // that cannot start falls back to the last good one. Uses the real server.js; only the update URL is local.
 const run=promisify(execFile);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'welcome-flow-'));
-// The server is told the public half of a key made here, so manifests signed with the private half are accepted.
-const signer=generateKeyPairSync('ed25519');
-const PRIVATE_KEY=signer.privateKey.export({type:'pkcs8',format:'pem'});
-const PUBLIC_KEY=signer.publicKey.export({type:'spki',format:'pem'});
 test.after(()=>fs.rm(tmp,{recursive:true,force:true}));
 
 const makeBundle=async(name,title,{entry=true}={})=>{
@@ -57,7 +52,7 @@ test('a newer bundle is picked up on the next launch and a bad one falls back to
   const bundled=path.join(root,'dist');
   const good=await makeBundle('good','GOOD-BUNDLE');
   const bad=await makeBundle('bad','BAD-BUNDLE',{entry:false});
-  const manifest=(bytes,commit,built)=>signManifest({version:{commit,built},url:TARBALL_NAME,sha256:sha256Hex(bytes),size:bytes.length,min_shell:MIN_SHELL,server_api:SERVER_API},PRIVATE_KEY);
+  const manifest=(bytes,commit,built)=>({version:{commit,built},url:TARBALL_NAME,sha256:sha256Hex(bytes),size:bytes.length,min_shell:MIN_SHELL,server_api:SERVER_API});
   let current={manifest:manifest(good,'aaaa1111','2026-12-10T00:00:00Z'),bytes:good};
   const routes=()=>({
     '/app-update/manifest.json':{type:'application/json',body:JSON.stringify(current.manifest)},
@@ -66,7 +61,7 @@ test('a newer bundle is picked up on the next launch and a bad one falls back to
   const server=http.createServer((req,res)=>{const r=routes()[req.url];if(!r){res.writeHead(404);res.end();return;}res.writeHead(200,r.type?{'content-type':r.type}:{});res.end(r.body);});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const updateUrl=`http://127.0.0.1:${server.address().port}/app-update/manifest.json`;
-  const env={WELCOME_DATA_DIR:dataDir,WELCOME_SHELL_VERSION:'0.1.0',WELCOME_UPDATE_URL:updateUrl,WELCOME_UPDATE_PUBLIC_KEY:PUBLIC_KEY,WELCOME_DIST_DIR:bundled};
+  const env={WELCOME_DATA_DIR:dataDir,WELCOME_SHELL_VERSION:'0.1.0',WELCOME_UPDATE_URL:updateUrl,WELCOME_DIST_DIR:bundled};
 
   // First launch: the bundled editor is served and the good bundle is downloaded in the background.
   let port=await freePort();

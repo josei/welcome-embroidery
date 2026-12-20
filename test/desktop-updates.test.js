@@ -6,10 +6,9 @@ import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {Readable} from 'node:stream';
-import {generateKeyPairSync} from 'node:crypto';
 import {
   checkForEditorUpdate,chooseEditorRoot,compareVersions,compatibilityProblem,manifestProblem,
-  sha256Hex,verifyTarball,discardBundle,signManifest,signatureProblem,SERVER_API,MIN_SHELL,TARBALL_NAME,
+  sha256Hex,verifyTarball,discardBundle,SERVER_API,MIN_SHELL,TARBALL_NAME,
 } from '../server-updates.js';
 
 const run=promisify(execFile);
@@ -17,12 +16,6 @@ const URL_BASE='https://updates.example.test/app-update/';
 const COMMIT_OLD='1111111aaaaaaa',COMMIT_NEW='2222222bbbbbbb';
 const SHELL='0.1.0';
 const DAY=24*60*60*1000;
-// Keys made for this test file only. The shipped public key is a placeholder until the publisher generates one.
-const signer=generateKeyPairSync('ed25519');
-const TEST_PRIVATE=signer.privateKey.export({type:'pkcs8',format:'pem'});
-const TEST_PUBLIC=signer.publicKey.export({type:'spki',format:'pem'});
-const OTHER=generateKeyPairSync('ed25519');
-const OTHER_PRIVATE=OTHER.privateKey.export({type:'pkcs8',format:'pem'});
 
 // Builds a tarball of a fixture editor. Pass files without index.html to make a bundle that cannot start.
 const makeTarball=async(files)=>{
@@ -38,14 +31,13 @@ const makeTarball=async(files)=>{
   return bytes;
 };
 
-const unsignedManifest=(bytes,commit,built,overrides={})=>({
+// The manifest the publisher writes: what the tarball is, its length and SHA-256, and what it needs. No signature.
+const manifestFor=(bytes,commit,built,overrides={})=>({
   version:{commit,built},url:TARBALL_NAME,sha256:sha256Hex(bytes),size:bytes.length,
   min_shell:MIN_SHELL,server_api:SERVER_API,...overrides,
 });
-const manifestFor=(bytes,commit,built,overrides={})=>signManifest(unsignedManifest(bytes,commit,built,overrides),TEST_PRIVATE);
 
-// Runs the update check against the test key; every other option is passed through unchanged.
-const check=options=>checkForEditorUpdate({publicKeyPem:TEST_PUBLIC,...options});
+const check=checkForEditorUpdate;
 
 // A fake network: serves a manifest and a tarball, and records the requests made.
 const network=({manifest,bytes,manifestStatus=200,truncate=false})=>{
@@ -106,7 +98,9 @@ test('a download with a different hash or length is rejected', async()=>{
 test('a newer compatible bundle is downloaded, verified and chosen', async()=>{
   const dataDir=await tempData();
   const bytes=await makeTarball(fixtureBundle('new'));
-  const {fetchImpl}=network({manifest:manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z'),bytes});
+  const manifest=manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z');
+  assert.equal('signature' in manifest,false,'the manifest carries no signature');
+  const {fetchImpl}=network({manifest,bytes});
   const result=await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});
   assert.deepEqual(result,{status:'installed',commit:COMMIT_NEW});
   const root=await chooseEditorRoot({dataDir,bundledRoot:bundledRoot(),shellVersion:SHELL});
@@ -239,50 +233,26 @@ test('discarding a bundle removes only folders inside the updates folder', async
   await assert.rejects(discardBundle({dataDir,dir:path.join(dataDir,'..')}),/outside/);
 });
 
-test('a manifest that is unsigned, altered or signed by another key installs nothing', async()=>{
+test('a manifest with a wrong SHA-256 or length installs nothing, and the bundled editor stays', async()=>{
   const bytes=await makeTarball(fixtureBundle('new'));
-  const signed=manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z');
-  const {signature,...unsigned}=signed;
-  const otherKey=signManifest(unsignedManifest(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z'),OTHER_PRIVATE);
   const cases={
-    unsigned,
-    'altered hash':{...signed,sha256:sha256Hex(await makeTarball(fixtureBundle('swapped')))},
-    'altered date':{...signed,version:{...signed.version,built:'2026-12-13T11:00:00Z'}},
-    'another key':otherKey,
+    'wrong hash':manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z',{sha256:sha256Hex(await makeTarball(fixtureBundle('swapped')))}),
+    'wrong length':manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z',{size:bytes.length+1}),
   };
   for(const [label,manifest] of Object.entries(cases)){
     const dataDir=await tempData();
     const {fetchImpl,requests}=network({manifest,bytes});
     const result=await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});
-    assert.equal(result.status,'skipped',label);
-    assert.match(result.reason,/signed|signature/,label);
-    assert.equal(requests.length,1,`${label}: the tarball is never requested`);
+    assert.equal(result.status,'failed',label);
+    assert.equal(requests.length,2,`${label}: the tarball is requested and then refused`);
+    assert.deepEqual(await fs.readdir(path.join(dataDir,'editor-updates')),[],label);
     assert.equal(await chooseEditorRoot({dataDir,bundledRoot:bundledRoot(),shellVersion:SHELL}),bundledRoot(),label);
   }
 });
 
-test('with no shipped public key, every manifest is refused', async()=>{
-  const bytes=await makeTarball(fixtureBundle('new'));
-  const manifest=manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z');
-  assert.match(signatureProblem(manifest,null),/no update signing key/);
-  const {fetchImpl,requests}=network({manifest,bytes});
-  const result=await checkForEditorUpdate({dataDir:await tempData(),shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});
-  assert.equal(result.status,'skipped');
-  assert.equal(requests.length,1);
-});
-
-test('a correctly signed manifest with a matching tarball installs', async()=>{
+test('a manifest over a tampered tarball is rejected', async()=>{
   const dataDir=await tempData();
-  const bytes=await makeTarball(fixtureBundle('signed'));
-  const manifest=manifestFor(bytes,COMMIT_NEW,'2026-12-13T10:00:00Z');
-  assert.equal(signatureProblem(manifest,TEST_PUBLIC),null);
-  const {fetchImpl}=network({manifest,bytes});
-  assert.deepEqual(await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl}),{status:'installed',commit:COMMIT_NEW});
-});
-
-test('a signed manifest over a tampered tarball is rejected', async()=>{
-  const dataDir=await tempData();
-  const good=await makeTarball(fixtureBundle('signed'));
+  const good=await makeTarball(fixtureBundle('good'));
   const tampered=await makeTarball(fixtureBundle('tampered'));
   const {fetchImpl}=network({manifest:manifestFor(good,COMMIT_NEW,'2026-12-13T10:00:00Z'),bytes:tampered});
   const result=await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});

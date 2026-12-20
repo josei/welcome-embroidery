@@ -66,17 +66,19 @@ The desktop app is a Tauri shell in `src-tauri/`. `npm run desktop:build` builds
 
 When it starts, the desktop app checks josei.github.io for a newer editor and sends nothing about you or your designs. Settings has a "Check for editor updates" switch, on by default, that turns this check off.
 
-### Signing the desktop update manifest
+### How the desktop app checks an editor update
 
-The desktop app installs a newer editor bundle only when its `manifest.json` carries a valid Ed25519 signature. The public key is `UPDATE_PUBLIC_KEY_PEM` in `server-updates.js`, shipped with the shell. The private key is never committed. The build (`scripts/build-desktop-bundle.mjs`) reads it from `WELCOME_UPDATE_SIGNING_KEY`, and `npm run build:pages` publishes the bundle only when that variable is set.
+Every push to `main` publishes an editor bundle with `npm run build:pages`: `app-update/editor.tar.gz` and `app-update/manifest.json`. The manifest names the tarball, its length and its SHA-256, the commit it was built from, and the desktop app and server API it needs. It is not signed, and no secret is needed to publish it.
 
-To set up signing once:
+The desktop app fetches the manifest over HTTPS from josei.github.io and installs the bundle only when every check passes:
 
-```sh
-node -e "const {generateKeyPairSync}=require('node:crypto');const k=generateKeyPairSync('ed25519');console.log(k.privateKey.export({type:'pkcs8',format:'pem'}));console.log(k.publicKey.export({type:'spki',format:'pem'}))"
-```
+- the manifest has the expected fields, and `version.built` is no more than a day ahead of the clock;
+- the desktop app is at least `min_shell`, and `server_api` matches the server;
+- the downloaded tarball has the manifest's length and SHA-256, and unpacks to an `index.html`.
 
-Store the private key PEM (the first block) as the repository secret `WELCOME_UPDATE_SIGNING_KEY`, and paste the public key PEM (the second block) into `UPDATE_PUBLIC_KEY_PEM` in `server-updates.js`. Until the public key is set, desktop apps install no updates. A key that is lost or leaked must be replaced: ship a new public key in a desktop release first, since older shells only trust the one they were built with.
+A failed check keeps the bundled editor or the last good update. A bundle that fails to start is discarded, and the previous one is used.
+
+The hash check shows that a download matches its manifest. It does not show who wrote the manifest, so the protection is on the repository and its deploy path: anyone who can push to `main` or change the Pages workflow can ship code that the desktop app will run. Keep `main` behind branch protection with required review, and keep the `github-pages` deploy limited to the deploy workflow. Do not publish a bundle or manifest by hand.
 
 ## Tests
 

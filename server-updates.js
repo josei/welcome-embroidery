@@ -18,10 +18,6 @@ export const UPDATES_DIR='editor-updates';
 // file holds {"enabled": true|false}. A missing or unreadable file means on, the default.
 export const UPDATE_CHECK_FILE='update-check.json';
 export const TARBALL_NAME='editor.tar.gz';
-// The public half of the key that signs every manifest, as an Ed25519 SPKI PEM. The private half is held by the
-// publisher (see README, "Signing the desktop update manifest"). Null until a key pair is generated: with no key,
-// every manifest is refused and the bundled editor is the only one that runs.
-export const UPDATE_PUBLIC_KEY_PEM=null;
 // A bundle dated further ahead than this is refused, so a wrong clock or a forged date cannot make it win.
 export const FUTURE_SKEW_MS=24*60*60*1000;
 
@@ -37,28 +33,6 @@ export const parseVersion=text=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(String(tex
 
 // Negative when a < b, zero when equal, positive when a > b. Both must parse.
 export const compareVersions=(a,b)=>{const x=parseVersion(a),y=parseVersion(b);if(!x||!y)throw new Error('Not a version: '+(x?b:a));for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
-
-// Stable text for a manifest without its signature: keys sorted at every level, so publisher and checker agree.
-const canonicalJson=v=>{
-  if(Array.isArray(v))return `[${v.map(canonicalJson).join(',')}]`;
-  if(v&&typeof v==='object')return `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`;
-  return JSON.stringify(v);
-};
-const signedBytes=m=>{const {signature,...rest}=m;return Buffer.from(canonicalJson(rest));};
-
-// Returns the manifest with an Ed25519 signature over everything except the signature field.
-export const signManifest=(m,privateKeyPem)=>({...m,signature:crypto.sign(null,signedBytes(m),crypto.createPrivateKey(privateKeyPem)).toString('base64')});
-
-// Null when the manifest carries a valid signature from the given public key, else the reason. Fails closed.
-export const signatureProblem=(m,publicKeyPem)=>{
-  if(!m||typeof m!=='object')return 'manifest is not an object';
-  if(!publicKeyPem)return 'no update signing key is set in this app';
-  if(typeof m.signature!=='string'||!m.signature)return 'manifest is not signed';
-  try{
-    return crypto.verify(null,signedBytes(m),crypto.createPublicKey(publicKeyPem),Buffer.from(m.signature,'base64'))
-      ?null:'manifest signature does not match';
-  }catch{return 'manifest signature is malformed';}
-};
 
 // Null when a build date is plausible, else the reason. A date more than a day ahead of this clock is refused.
 export const futureProblem=(built,now=Date.now())=>{
@@ -167,7 +141,7 @@ const downloadTo=async(response,file)=>{
 
 // Fetches the manifest and, when it describes a bundle this shell can run and that is not installed yet, downloads,
 // verifies, unpacks and installs it. Every failure is returned as a status, never thrown, and nothing is retried here.
-export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_API,manifestUrl=DEFAULT_UPDATE_URL,publicKeyPem=UPDATE_PUBLIC_KEY_PEM,fetchImpl=fetch})=>{
+export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_API,manifestUrl=DEFAULT_UPDATE_URL,fetchImpl=fetch})=>{
   if(!manifestUrl)return {status:'disabled'};
   if(!(await updateCheckEnabled(dataDir)))return {status:'off'};
   if(!parseVersion(shellVersion))return {status:'skipped',reason:'shell version is unknown'};
@@ -177,7 +151,7 @@ export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_A
     if(!res.ok)return {status:'unreachable',reason:`manifest HTTP ${res.status}`};
     manifest=await res.json();
   }catch(error){return {status:'unreachable',reason:error.message};}
-  const problem=signatureProblem(manifest,publicKeyPem)??manifestProblem(manifest)??compatibilityProblem(manifest,{shellVersion,serverApi});
+  const problem=manifestProblem(manifest)??compatibilityProblem(manifest,{shellVersion,serverApi});
   if(problem)return {status:'skipped',reason:problem};
 
   const base=path.join(dataDir,UPDATES_DIR);

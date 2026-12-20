@@ -8,8 +8,7 @@ import path from 'node:path';
 import {execFile,spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {generateKeyPairSync} from 'node:crypto';
-import {signManifest,sha256Hex,MIN_SHELL,SERVER_API,TARBALL_NAME} from '../server-updates.js';
+import {sha256Hex,MIN_SHELL,SERVER_API,TARBALL_NAME} from '../server-updates.js';
 
 // The desktop shell starts server.js with WELCOME_DESKTOP=1 and its version. At startup the server asks an update host
 // for a manifest and, when the manifest names a commit it does not have, for the tarball. These tests run the real
@@ -27,10 +26,6 @@ const TRANSPORT_HEADERS=['host','connection'];
 const SETTLE_MS=1500;
 const WAIT_MS=20000;
 
-const {privateKey,publicKey}=generateKeyPairSync('ed25519');
-const privateKeyPem=privateKey.export({type:'pkcs8',format:'pem'});
-const publicKeyPem=publicKey.export({type:'spki',format:'pem'});
-
 // A tarball holding an editor with an index.html, so the server can unpack and install it.
 const makeTarball=async()=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'welcome-update-src-'));
@@ -44,10 +39,10 @@ const makeTarball=async()=>{
   }finally{await fs.rm(dir,{recursive:true,force:true});}
 };
 
-const signedManifest=(bytes,commit)=>signManifest({
+const manifestFor=(bytes,commit)=>({
   version:{commit,built:new Date().toISOString()},url:TARBALL_NAME,sha256:sha256Hex(bytes),size:bytes.length,
   min_shell:MIN_SHELL,server_api:SERVER_API,
-},privateKeyPem);
+});
 
 // A stand-in update host. It serves the manifest and tarball it was given, answers 404 to anything else, and
 // records every request it receives.
@@ -109,7 +104,6 @@ const runServerAgainstHost=async({host,expectedRequests,installed=[]}) =>{
       WELCOME_DATA_DIR:dataDir,
       WELCOME_SHELL_VERSION:SHELL,
       WELCOME_UPDATE_URL:`http://127.0.0.1:${host.port}/app-update/manifest.json`,
-      WELCOME_UPDATE_PUBLIC_KEY:publicKeyPem,
     },
   });
   try{
@@ -137,7 +131,7 @@ const assertRequestShape=(requests,{urls})=>{
 
 test('a manifest that names no new commit is the only request the server makes', async()=>{
   const bytes=await makeTarball();
-  const host=await startHost({manifest:signedManifest(bytes,COMMIT_INSTALLED),bytes});
+  const host=await startHost({manifest:manifestFor(bytes,COMMIT_INSTALLED),bytes});
   try{
     const requests=await runServerAgainstHost({host,expectedRequests:1,installed:[COMMIT_INSTALLED]});
     assertRequestShape(requests,{urls:['/app-update/manifest.json']});
@@ -146,7 +140,7 @@ test('a manifest that names no new commit is the only request the server makes',
 
 test('a manifest that names a new commit is followed by one tarball request', async()=>{
   const bytes=await makeTarball();
-  const host=await startHost({manifest:signedManifest(bytes,COMMIT_NEW),bytes});
+  const host=await startHost({manifest:manifestFor(bytes,COMMIT_NEW),bytes});
   try{
     const requests=await runServerAgainstHost({host,expectedRequests:2});
     assertRequestShape(requests,{urls:['/app-update/manifest.json',`/app-update/${TARBALL_NAME}`]});
