@@ -17,7 +17,7 @@
     "serve:watch": "node scripts/serve-watch.mjs",
     "typecheck": "tsc --noEmit",
     "audit:react": "node scripts/react-audit.mjs",
-    "test:desktop": "node --test test/desktop-updates.test.js test/desktop-staging.test.js && node scripts/test-desktop-manifest.mjs",
+    "test:desktop": "node --test test/desktop-updates.test.js test/desktop-staging.test.js test/desktop-update-requests.test.js &&node scripts/test-desktop-manifest.mjs",
     "test:dist": "npm run build && node scripts/test-dist.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "test:pages": "npm run build:pages && node scripts/test-pages.mjs",
