@@ -44,7 +44,7 @@ export const SHORTCUT_TABLE = [
   {section: 'Tools', keys: ['Backspace'], label: 'Backspace', desc: 'Remove the last point while drawing a path'},
   {section: 'Tools', keys: ['Escape'], label: 'Esc', desc: 'Cancel, go back to select'},
 
-  // R, O and T insert an object at once and leave the tool on Select, so they sit apart from the keys that arm a tool.
+  // R and O insert an object at once and leave the tool on Select. T arms the Lettering tool and leaves it pressed, like the keys above.
   {section: 'Insert', keys: ['r'], label: 'R', desc: 'Rectangle', press: 'rect', command: 'tool:rect'},
   {section: 'Insert', keys: ['o'], label: 'O', desc: 'Ellipse', press: 'ellipse', command: 'tool:ellipse'},
   {section: 'Insert', keys: ['t'], label: 'T', desc: 'Lettering', press: 'letter', command: 'tool:letter'},
