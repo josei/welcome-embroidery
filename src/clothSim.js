@@ -22,6 +22,10 @@ const DAMP = 8;
 // stiffness of the cloth decides how far it dents.
 const PRESS = 1400;
 const PRESS_RADIUS = 3;
+// The push on a stiff point grows with the cube root of its stiffness. Thread stiffens the cloth about 6x, and with the push
+// unchanged a press on dense thread dented only 0.7 mm, under the 1 mm a press must make. A cube root lifts that to about
+// 1.25 mm, and keeps dense fill under 40 % of bare cloth's dent. Bare cloth (stiffness 1) is unchanged.
+const PRESS_STIFFNESS_POWER = 1 / 3;
 // Fixed time step: stable for stiffness up to 6x bare cloth, where the explicit step limit is about 7 ms.
 const STEP = 1 / 500;
 // A wave is one swell of a travelling sine over WAVE_TIME seconds, pushed through the same springs as a press.
@@ -87,7 +91,7 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
       let force = TENSION * s * lap - SPRING * s * z[i] - DAMP * v[i];
       if (tip) {
         const dx = x[i] - tip.x, dy = y[i] - tip.y, d2 = dx * dx + dy * dy;
-        if (d2 < r2) force -= PRESS * (1 - d2 / r2);
+        if (d2 < r2) force -= PRESS * Math.pow(s, PRESS_STIFFNESS_POWER) * (1 - d2 / r2);
       }
       if (env) force += WAVE_FORCE * env * Math.sin((2 * Math.PI * x[i]) / WAVE_LENGTH - 2 * Math.PI * WAVE_FREQ * waveAge) / s;
       acc[i] = force;
