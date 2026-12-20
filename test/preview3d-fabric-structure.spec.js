@@ -183,3 +183,73 @@ test('denim reads as its twill tone and contrast from above at a 6 mm view',asyn
  expect(m.contrast,'denim twill contrast').toBeGreaterThanOrEqual(DENIM.contrast[0]);
  expect(m.contrast,'denim twill contrast').toBeLessThanOrEqual(DENIM.contrast[1]);
 });
+
+// The woven weave at the zoom limit. At the limit the camera stays put and the lens narrows, so the view is 2 × distance ÷ lens tall.
+// Everything below reads the canvas's own camera values and maps each pixel to design millimetres, so the readings do not depend on
+// the 0.6115 scale the 6 mm view uses above.
+// Weave constants, from the shader's woven() in src/preview3d.js: the pitch, the yarn's half-width across, the yarn's thickness
+// above the crossing centre (TH) and its crimp amplitude (A). They are copied here so the test can predict where each yarn is.
+const WEAVE={P:.5,RW:.21,TH:.07,A:.05};
+
+// Runs in the page. Returns, for the warp and the weft, the mean brightness of the float on top across one yarn's width (12 bins from
+// −0.21 to +0.21 mm), using only the crown of the float (where the yarn's height is above 0.7 of its crimp amplitude).
+// centreOverOuter is the centre third's mean over the rest, minus one; maxStepOverRange is the largest bin-to-bin change over the spread.
+function wovenLimitProfile(c,{P,RW,TH,A}){
+ const W=c.width,H=c.height,ds=c.dataset;
+ const distance=Number(ds.distance),lens=Number(ds.lens),tx=Number(ds.targetX),ty=Number(ds.targetY);
+ const viewH=2*distance/lens,mm=viewH/H;
+ const t=document.createElement('canvas');t.width=W;t.height=H;const x=t.getContext('2d');x.drawImage(c,0,0);
+ const d=x.getImageData(0,0,W,H).data;
+ const L=new Float32Array(W*H);for(let i=0;i<W*H;i++)L[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
+ // Pixel to design millimetres: the view's centre is (targetX, targetY), and row 0 is taken as the top edge.
+ const top=new Uint8Array(W*H),zw=new Float32Array(W*H),zf=new Float32Array(W*H),cw=new Float32Array(W*H),cf=new Float32Array(W*H);
+ for(let row=0;row<H;row++)for(let col=0;col<W;col++){
+  const k=row*W+col,X=tx+(col-W/2)*mm,Y=ty+(row-H/2)*mm;
+  const gx=X/P,gy=Y/P,idx=Math.floor(gx),idy=Math.floor(gy);
+  const ax=(gx-idx-.5)*P,ay=(gy-idy-.5)*P;
+  const zW=A*Math.cos(Math.PI*(gy-.5)+Math.PI*idx),zF=-A*Math.cos(Math.PI*(gx-.5)+Math.PI*idy);
+  const CW=ax/RW,CF=ay/RW;
+  const hw=Math.abs(CW)<1?zW+TH*Math.sqrt(Math.max(0,1-CW*CW)):-9;
+  const hf=Math.abs(CF)<1?zF+TH*Math.sqrt(Math.max(0,1-CF*CF)):-9;
+  zw[k]=zW;zf[k]=zF;cw[k]=CW;cf[k]=CF;
+  top[k]=hw<=-9&&hf<=-9?0:hw>=hf?1:2;
+ }
+ const profile=which=>{
+  const z=which===1?zw:zf,c2=which===1?cw:cf;
+  const sum=new Float64Array(12),cnt=new Float64Array(12);
+  for(let k=0;k<W*H;k++){
+   if(top[k]!==which||z[k]<=.7*A)continue;
+   const b=Math.min(11,Math.max(0,Math.floor((c2[k]+1)/2*12)));sum[b]+=L[k];cnt[b]++;
+  }
+  const bins=Array.from(sum,(s,i)=>cnt[i]?s/cnt[i]:NaN);
+  const centre=(bins[4]+bins[5]+bins[6]+bins[7])/4;
+  const outer=[...bins.slice(0,4),...bins.slice(8)].reduce((s,v)=>s+v,0)/8;
+  let maxStep=0;for(let i=1;i<12;i++)maxStep=Math.max(maxStep,Math.abs(bins[i]-bins[i-1]));
+  const range=Math.max(...bins)-Math.min(...bins);
+  return {bins:bins.map(v=>+v.toFixed(4)),centreOverOuter:+(centre/outer-1).toFixed(3),maxStepOverRange:+(maxStep/range).toFixed(3)};
+ };
+ return {viewH:+viewH.toFixed(4),mmPerPx:+mm.toFixed(5),zoom:Number(ds.zoom),zoomLimit:Number(ds.zoomLimit),tilt:Number(ds.tilt),warp:profile(1),weft:profile(2)};
+}
+
+test.describe('woven at the zoom limit',()=>{
+ for(const size of SIZES){
+  test(`the woven yarn's crown reads at the zoom limit, ${size.width}×${size.height}`,async({page})=>{
+   const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+   test.setTimeout(90000);
+   const canvas=await topDownPreview(page,'woven',6,size);
+   // A large wheel step clamps the zoom at the limit; the camera then stays at its distance and the lens narrows.
+   await page.evaluate(()=>{const c=document.getElementById('preview3d');const r=c.getBoundingClientRect();
+    c.dispatchEvent(new WheelEvent('wheel',{deltaY:-5000,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));});
+   let last='',same=0;
+   await expect.poll(async()=>{const key=await canvas.evaluate(frameKey);same=key===last?same+1:0;last=key;return same;},{timeout:15000,intervals:[150]}).toBeGreaterThanOrEqual(3);
+   expect(await canvas.evaluate(c=>[c.dataset.zoom,c.dataset.zoomLimit]),'zoom sits at the limit').toEqual(await canvas.evaluate(c=>[c.dataset.zoomLimit,c.dataset.zoomLimit]));
+   await expect(canvas,'camera looks straight down at the limit').toHaveAttribute('data-tilt','0.000');
+   const m=await canvas.evaluate(wovenLimitProfile,WEAVE);
+   console.log('fabric-woven-limit',size.width+'x'+size.height,JSON.stringify(m));
+   await canvas.screenshot({path:`test-results/fabric-woven-limit-${size.width}x${size.height}.png`});
+   expect(m.warp.centreOverOuter,'warp crown convexity').toBeGreaterThanOrEqual(0.03);
+   expect(m.weft.centreOverOuter,'weft crown convexity').toBeGreaterThanOrEqual(0.03);
+   expect(m.warp.maxStepOverRange,'largest warp step over the yarn width').toBeGreaterThanOrEqual(0.2);
+  });
+ }
+});
