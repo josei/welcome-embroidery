@@ -311,14 +311,14 @@ fn main() {
             };
             WebviewWindowBuilder::new(app, "main", url)
                 .on_navigation(move |target| navigation_allowed(target, served_port))
-                .title("Welcome")
+                .title("Welcome Embroidery")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(390.0, 640.0)
                 .build()?;
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building Welcome")
+        .expect("error while building Welcome Embroidery")
         .run(|app, event| {
             match event {
                 RunEvent::ExitRequested { api, .. } => {
