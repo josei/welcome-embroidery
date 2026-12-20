@@ -25,6 +25,8 @@ async function drawLargeAndRename(page,lang){
  await page.mouse.up();
  await expect(page.locator('.object-row.selected').first()).toBeAttached();
  await expect(page.locator('.object-row').first()).toBeVisible();
+ // Wait for the first compile to add the count line, so the list stops moving before the double-click.
+ await expect(page.locator('.object-row').first().locator('.row-count')).toBeVisible();
  await page.locator('.object-row').first().locator('.row-name').dblclick();
  await page.locator('.row-rename').fill(LONG_NAME);
  await page.locator('.row-rename').press('Enter');
