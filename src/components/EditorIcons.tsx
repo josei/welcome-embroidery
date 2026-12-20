@@ -408,6 +408,31 @@ export function EditorIcons() {
           <circle cx={"12"} cy={"12"} r={"2.8"} />
           <circle cx={"17.5"} cy={"12"} r={"2.8"} />
         </symbol>
+        <symbol id={"i-loop-fill"} viewBox={"0 0 24 24"}>
+          <circle cx={"6.5"} cy={"7.5"} r={"2.2"} />
+          <circle cx={"12"} cy={"7.5"} r={"2.2"} />
+          <circle cx={"17.5"} cy={"7.5"} r={"2.2"} />
+          <circle cx={"9.2"} cy={"16.5"} r={"2.2"} />
+          <circle cx={"14.8"} cy={"16.5"} r={"2.2"} />
+        </symbol>
+        <symbol id={"i-bead"} viewBox={"0 0 24 24"}>
+          <path d={"M3 12h18"} />
+          <circle cx={"7"} cy={"12"} r={"2.4"} fill={"currentColor"} stroke={"none"} />
+          <circle cx={"12"} cy={"12"} r={"2.4"} fill={"currentColor"} stroke={"none"} />
+          <circle cx={"17"} cy={"12"} r={"2.4"} fill={"currentColor"} stroke={"none"} />
+        </symbol>
+        <symbol id={"i-bling"} viewBox={"0 0 24 24"}>
+          <path d={"M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"} />
+        </symbol>
+        <symbol id={"i-run-single"} viewBox={"0 0 24 24"}>
+          <path d={"M3 12h2M7.5 12h2M12 12h2M16.5 12h2"} strokeWidth={"2"} />
+        </symbol>
+        <symbol id={"i-redwork"} viewBox={"0 0 24 24"}>
+          <path d={"M3 9.5h7M13 9.5h8M3 14.5h8M14 14.5h7"} />
+        </symbol>
+        <symbol id={"i-stem"} viewBox={"0 0 24 24"}>
+          <path d={"M4 19L9 5M9 19l5-14M14 19l5-14"} />
+        </symbol>
         <symbol id={"i-diamond"} viewBox={"0 0 24 24"}>
           <path d={"M12 3.5l8.5 8.5-8.5 8.5-8.5-8.5z"} />
         </symbol>

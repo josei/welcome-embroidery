@@ -30,10 +30,10 @@ export function StitchTypeRows() {
   {value: 'fill', label: 'Fill', short: 'Fill', glyph: 'i-fill', disabled: choices.fillOff},
   {value: 'run', label: 'Running stitch', short: 'Running', glyph: 'i-run'},
   {value: 'satin', label: 'Satin column', short: 'Satin', glyph: 'i-satin', disabled: choices.satinOff},
-  {value: 'motif', label: 'Motif loops', short: 'Loops', glyph: 'i-cross'},
+  {value: 'motif', label: 'Motif loops', short: 'Loops', glyph: 'i-loops'},
   {value: 'sequin', label: 'Sequins', short: 'Sequins', glyph: 'i-ripple'},
-  {value: 'bead', label: 'Beads', short: 'Beads', glyph: 'i-satin'},
-  {value: 'bling', label: 'Bling', short: 'Bling', glyph: 'i-ripple'},
+  {value: 'bead', label: 'Beads', short: 'Beads', glyph: 'i-bead'},
+  {value: 'bling', label: 'Bling', short: 'Bling', glyph: 'i-bling'},
  ];
  // The reason the type is limited, said in the type's title rather than under the field.
  const typeHint = [choices.satinOff && t('Satin column needs a path. Convert to path first.'), choices.typeMixed && mixedTypeNote()].filter(Boolean).join('. ');

@@ -34,10 +34,10 @@ const STITCH_ICON: Record<string, string> = {
  fill: 'i-fill',
  run: 'i-run',
  satin: 'i-satin',
- motif: 'i-cross',
+ motif: 'i-loops',
  sequin: 'i-ripple',
- bead: 'i-satin',
- bling: 'i-ripple',
+ bead: 'i-bead',
+ bling: 'i-bling',
 };
 const icon = (name: string) => <svg className="icon" aria-hidden="true"><use href={`#${name}`} /></svg>;
 type Drop = {id: string; after: boolean};

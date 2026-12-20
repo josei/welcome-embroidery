@@ -14,12 +14,12 @@ import {selectionLabelsState} from '../selectionLabelsState.js';
 import {FormChoice, FormNumberRow, FormSelect, FormToggle, numberPlaceholder} from './FormControls';
 // Part of the stitch panel, rendered by React. Ids match the markup it replaced, because app.js wires them by id.
 const RUN_STYLES = [
- {value: 'single', label: 'Single run', short: 'Single', icon: 'i-run'},
+ {value: 'single', label: 'Single run', short: 'Single', icon: 'i-run-single'},
  {value: 'bean', label: 'Triple run', short: 'Triple', icon: 'i-bean',
   hint: 'Bean: each stitch is sewn three times, for a bold line.'},
- {value: 'redwork', label: 'Redwork', short: 'Redwork', icon: 'i-run',
+ {value: 'redwork', label: 'Redwork', short: 'Redwork', icon: 'i-redwork',
   hint: 'Redwork: one run sewn out along a line and back over the same stitches, for a fine outline.'},
- {value: 'stem', label: 'Stem stitch', short: 'Stem stitch', icon: 'i-run',
+ {value: 'stem', label: 'Stem stitch', short: 'Stem stitch', icon: 'i-stem',
   hint: 'Overlapping stitches that form a braid.'},
 ];
 // The run style choice shows the same four choices and glyphs as the icon row.
