@@ -47,52 +47,78 @@ export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = TH
   }
 }
 
-// A thread lies this far above the cloth for each other thread it crosses, and never higher than the most a thread rises.
-export const RISE_PER_CROSSING_MM = 0.12;
-export const RISE_MAX_MM = 0.48;
+// A thread that lies on an earlier thread lifts at least this far above the cloth, in millimetres.
+export const LAYER_LIFT_MM = 0.12;
 
-// Side of a grid cell, in millimetres, used to find the segments that might cross one another.
+// A fill lies this far above the underlay or travel under it, in millimetres: one thread's diameter, so the underlay sits below the fill's top.
+export const UNDER_CLEARANCE_MM = THREAD_MM;
+
+// Side of a grid cell, in millimetres, used to find the segments that might overlap one another.
 const CROSS_CELL_MM = 1;
 
 /**
- * Whether segments i and j of a flat list (four numbers each: x0, y0, x1, y1) properly cross. Segments that share an end,
- * as a stitch does with its neighbour, do not count.
+ * Distance between two segments (flat list of four numbers each: x0, y0, x1, y1), in millimetres. Segments that share an
+ * end, as a stitch does with its neighbour, are not apart at all: they return Infinity, so a joint never stacks.
  * @param {ArrayLike<number>} segs
  * @param {number} i
  * @param {number} j
+ * @returns {number}
  */
-function segmentsCross(segs, i, j) {
+export function segmentDistance(segs, i, j) {
   const ax = segs[4 * i], ay = segs[4 * i + 1], bx = segs[4 * i + 2], by = segs[4 * i + 3];
   const cx = segs[4 * j], cy = segs[4 * j + 1], dx = segs[4 * j + 2], dy = segs[4 * j + 3];
   const same = (/** @type {number} */ p, /** @type {number} */ q, /** @type {number} */ r, /** @type {number} */ t) =>
     Math.abs(p - r) + Math.abs(q - t) < 1e-9;
-  if (same(ax, ay, cx, cy) || same(ax, ay, dx, dy) || same(bx, by, cx, cy) || same(bx, by, dx, dy)) return false;
+  if (same(ax, ay, cx, cy) || same(ax, ay, dx, dy) || same(bx, by, cx, cy) || same(bx, by, dx, dy)) return Infinity;
   const orient = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ qx, /** @type {number} */ qy, /** @type {number} */ rx, /** @type {number} */ ry) =>
     (qx - px) * (ry - py) - (qy - py) * (rx - px);
   const o1 = orient(ax, ay, bx, by, cx, cy), o2 = orient(ax, ay, bx, by, dx, dy);
   const o3 = orient(cx, cy, dx, dy, ax, ay), o4 = orient(cx, cy, dx, dy, bx, by);
-  return o1 * o2 < 0 && o3 * o4 < 0;
+  if (o1 * o2 < 0 && o3 * o4 < 0) return 0;
+  // Otherwise the closest approach is at one of the four ends.
+  const pointSeg = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) => {
+    const ex = x1 - x0, ey = y1 - y0, l2 = ex * ex + ey * ey || 1e-12;
+    const t = Math.max(0, Math.min(1, ((px - x0) * ex + (py - y0) * ey) / l2));
+    return Math.hypot(px - (x0 + t * ex), py - (y0 + t * ey));
+  };
+  return Math.min(pointSeg(ax, ay, cx, cy, dx, dy), pointSeg(bx, by, cx, cy, dx, dy), pointSeg(cx, cy, ax, ay, bx, by), pointSeg(dx, dy, ax, ay, bx, by));
 }
 
 /**
- * How far each segment rises above the cloth, in millimetres: RISE_PER_CROSSING_MM for each other segment it crosses,
- * up to RISE_MAX_MM. Overlap alone sets the stacking, so a thread's height does not depend on the order it was sewn in.
+ * How high each thread's top stands above the cloth, and the rise of its centre line, in millimetres.
+ *
+ * Threads are taken in sewing order (index order). A thread stacks on each earlier thread whose ribbon it overlaps: their
+ * centre lines come within the mean of their widths. Parallel neighbours overlap too, so a fill's rows stack and show solid.
+ * The top is the larger of the top of the highest earlier thread under it and the layer lift on the ridge, never their sum,
+ * so a row of threads does not climb a step at a time. A satin's legs in one run (`group`) do not count as layers of their
+ * own. A thread that lies on a fill's underlay or travel (`under`) stands UNDER_CLEARANCE_MM above it. Underlay and travel
+ * never lift: they lie on the cloth and the fill above them is lifted, so they never climb. Equal heights stay equal: the 3D
+ * preview draws pieces in sewing order and its depth test passes an equal depth, so the later thread shows. A height offset
+ * per sewing index is too small for the depth buffer to keep apart, so it would not order them.
  * @param {ArrayLike<number>} segs four numbers per segment: x0, y0, x1, y1 (mm)
- * @returns {Float32Array}
+ * @param {ArrayLike<number>} widths ribbon width of each segment (mm)
+ * @param {ArrayLike<boolean|number>} satin 1 (or true) for each satin segment
+ * @param {ArrayLike<number>} group the satin run each satin segment belongs to (-1 for a plain segment)
+ * @param {ArrayLike<boolean|number>} under 1 (or true) for each underlay or travel segment
+ * @returns {{rise: Float32Array, top: Float64Array, rest: Float32Array}} rest holds each piece's near and far half rise, two per segment
  */
-export function crossingRise(segs) {
+export function stackRises(segs, widths, satin, group, under) {
   const n = Math.floor(segs.length / 4);
-  const rise = new Float32Array(n);
-  // A grid of cells, each listing the segments whose bounds touch it: only segments in the same cell are tested.
+  const rise = new Float32Array(n), top = new Float64Array(n);
+  // rest[2i] and rest[2i+1] are the rise of a plain thread's near and far half (see below); other pieces rest at their rise.
+  const rest = new Float32Array(2 * n);
+  // Scratch pair: one half-line of the thread being placed, and the earlier thread it is tested against.
+  const pair = new Float64Array(8);
   /** @type {Map<number, number[]>} */
   const grid = new Map();
   const cellKey = (/** @type {number} */ ix, /** @type {number} */ iy) => (ix + 1e6) * 2e6 + (iy + 1e6);
+  // A segment is listed in every cell its bounds reach, grown by half the widest ribbon: two segments that overlap share a cell.
+  const grow = SATIN_MAX_MM / 2;
   /** @param {number} k */
-  const cellsOf = (k) => {
-    const x0 = Math.floor(Math.min(segs[4 * k], segs[4 * k + 2]) / CROSS_CELL_MM), x1 = Math.floor(Math.max(segs[4 * k], segs[4 * k + 2]) / CROSS_CELL_MM);
-    const y0 = Math.floor(Math.min(segs[4 * k + 1], segs[4 * k + 3]) / CROSS_CELL_MM), y1 = Math.floor(Math.max(segs[4 * k + 1], segs[4 * k + 3]) / CROSS_CELL_MM);
-    return {x0, x1, y0, y1};
-  };
+  const cellsOf = (k) => ({
+    x0: Math.floor((Math.min(segs[4 * k], segs[4 * k + 2]) - grow) / CROSS_CELL_MM), x1: Math.floor((Math.max(segs[4 * k], segs[4 * k + 2]) + grow) / CROSS_CELL_MM),
+    y0: Math.floor((Math.min(segs[4 * k + 1], segs[4 * k + 3]) - grow) / CROSS_CELL_MM), y1: Math.floor((Math.max(segs[4 * k + 1], segs[4 * k + 3]) + grow) / CROSS_CELL_MM),
+  });
   for (let k = 0; k < n; k++) {
     const c = cellsOf(k);
     for (let ix = c.x0; ix <= c.x1; ix++) for (let iy = c.y0; iy <= c.y1; iy++) {
@@ -102,23 +128,59 @@ export function crossingRise(segs) {
       list.push(k);
     }
   }
-  // seen[j] is the segment whose crossings were last counted with j, so a segment in several shared cells counts once.
+  // seen[j] is the segment whose neighbours were last tested with j, so a segment in several shared cells is tested once.
   const seen = new Int32Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
+    const ridge = 0.18 * widths[i];
+    if (under[i]) {
+      // Underlay and travel lie on the cloth: their top is their ridge alone.
+      top[i] = ridge;
+      continue;
+    }
     const c = cellsOf(i);
-    let count = 0;
+    // Unit normal of the thread, and the offsets of its near and far halves from the centre line (a quarter of its width each way).
+    const ex = segs[4 * i + 2] - segs[4 * i], ey = segs[4 * i + 3] - segs[4 * i + 1], el = Math.hypot(ex, ey) || 1;
+    const nx = -ey / el, ny = ex / el, off = widths[i] / 4;
+    const halfBelow = [-Infinity, -Infinity], halfAny = [false, false];
+    let below = -Infinity, any = false;
     for (let ix = c.x0; ix <= c.x1; ix++) for (let iy = c.y0; iy <= c.y1; iy++) {
       const list = grid.get(cellKey(ix, iy));
       if (!list) continue;
       for (const j of list) {
-        if (j === i || seen[j] === i) continue;
+        if (j >= i || seen[j] === i) continue;
         seen[j] = i;
-        if (segmentsCross(segs, i, j)) count++;
+        if (satin[i] && satin[j] && group[i] === group[j] && group[i] >= 0) continue;
+        if (segmentDistance(segs, i, j) > (widths[i] + widths[j]) / 2) continue;
+        // A fill lies a thread's diameter above the underlay or travel under it.
+        const t = top[j] + (under[j] ? UNDER_CLEARANCE_MM : 0);
+        if (t > below) below = t;
+        any = true;
+        // Each half of a plain thread rests on the earlier threads under that half only.
+        if (satin[i] || under[i]) continue;
+        for (let h = 0; h < 2; h++) {
+          const side = h === 0 ? -off : off;
+          pair[0] = segs[4 * i] + nx * side; pair[1] = segs[4 * i + 1] + ny * side;
+          pair[2] = segs[4 * i + 2] + nx * side; pair[3] = segs[4 * i + 3] + ny * side;
+          pair[4] = segs[4 * j]; pair[5] = segs[4 * j + 1]; pair[6] = segs[4 * j + 2]; pair[7] = segs[4 * j + 3];
+          if (segmentDistance(pair, 0, 1) > widths[j] / 2) continue;
+          halfAny[h] = true;
+          if (t > halfBelow[h]) halfBelow[h] = t;
+        }
       }
     }
-    rise[i] = Math.min(RISE_MAX_MM, RISE_PER_CROSSING_MM * count);
+    // A thread on the cloth has no rise, so its top is its ridge alone.
+    top[i] = any ? Math.max(below, LAYER_LIFT_MM + ridge) : ridge;
+    rise[i] = any ? top[i] - ridge : 0;
+    rest[2 * i] = rest[2 * i + 1] = rise[i];
+    if (!satin[i] && !under[i] && any) {
+      // A half with no earlier thread under it lies on the cloth; a half with one rests on the highest of them.
+      for (let h = 0; h < 2; h++) {
+        const topH = halfAny[h] ? Math.max(halfBelow[h], LAYER_LIFT_MM + ridge) : ridge;
+        rest[2 * i + h] = topH - ridge;
+      }
+    }
   }
-  return rise;
+  return {rise, top, rest};
 }
 
 /**

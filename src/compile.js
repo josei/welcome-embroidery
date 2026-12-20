@@ -254,11 +254,13 @@ export function compile(doc,legacyPlacement=false) {
       else {const travel=Math.hypot(a[0]-previous[0],a[1]-previous[1]);
         if(run.jump||travel>3){tieOff(passThread);trimIf(previous,a,passThread);push(start[0],start[1],'jump',passThread);
         push(start[0],start[1],'stitch',passThread);tieIn(start,unit(a,pts[1]),passThread);}else if(travel>.05)for(
-        const [x,y] of sampleLine(previous,a,1.5))push(x,y,'stitch',passThread);}
+        const [x,y] of sampleLine(previous,a,1.5)){const before=stitches.length;push(x,y,'stitch',passThread);for(let q=before;q<stitches.length;q++)stitches[q].travel=true;}}
       for(let i=1;i<pts.length;i++)push(pts[i][0],pts[i][1],'stitch',passThread);
       lastDir=unit(pts.at(-2),pts.at(-1));previous=pts.at(-1);currentThread=passThread;pendingStop=false;
       // Satin stitches are marked so the 3D preview can draw them as touching ribbons.
       if(satinPass)for(let q=firstStitch;q<stitches.length;q++)if(stitches[q].cmd==='stitch')stitches[q].satin=true;
+      // Fill underlay is marked so the 3D preview keeps the fill above it; travel is marked where it runs under unsewn rows.
+      if(run.underlay)for(let q=firstStitch;q<stitches.length;q++)if(stitches[q].cmd==='stitch')stitches[q].underlay=true;
     }}
   }
   if(previous!==null&&!hasImportedLayer)tieOff(currentThread);

@@ -47,7 +47,9 @@ export function chainRuns(runs,maxGap,okLine=null){
   /** @type {Run[]} */ const out=[];
     for(const r of runs){const prev=out.at(-1);
     if(prev&&!r.jump){const a=last(prev.pts),b=r.pts[0],d=dist(a,b);
-    if(d<=maxGap&&(!okLine||okLine(a,b))){prev.pts.push(...sampleRun([a,b],2.5).slice(1),...r.pts.slice(1));continue;}}out.push({...r,pts:[...r.pts]});
+    if(d<=maxGap&&(!okLine||okLine(a,b))){prev.pts.push(...sampleRun([a,b],2.5).slice(1),...r.pts.slice(1));
+      // A run that joins a top-fill run is no underlay: only a run whose every part is underlay keeps the mark.
+      prev.underlay=Boolean(prev.underlay&&r.underlay);continue;}}out.push({...r,pts:[...r.pts]});
     }return out;}
 /**
  * @param {Pt[][]} rings

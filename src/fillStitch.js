@@ -10,7 +10,7 @@ import {closeRing,clipRuns,satinFromRails,underlayTypes,orientRuns,pinPoint,reve
 import {distP} from './pathGeometry.js';
 
 /** @typedef {import('./geom.js').Pt} Pt */
-/** @typedef {{pts: Pt[], jump?: boolean, loop?: boolean}} Run */
+/** @typedef {{pts: Pt[], jump?: boolean, loop?: boolean, underlay?: boolean}} Run */
 // One result shape for both fills and satin columns: the underlay and top runs, plus the second thread's runs (top2) or the per-colour groups (groups) where a
 // blend or palette splits the fill, and bad when a satin column cannot be sewn.
 /** @typedef {{under: Run[], top: Run[], top2?: Run[], groups?: Run[][], bad?: boolean}} FillResult */
@@ -35,6 +35,8 @@ export function fillRuns(rings,o,doc,comp,from=null){
   if(types.has('laydown'))under.push(...planFillUnderlay(closed,{angle:an+90,spacing:o.laydownSpacing??4,length:3.5,inset:(o.underlayInset??.6)+comp}));
   // Raised fill: a second tatami underlay at 2 mm rows, at the same 90° as the top fill's underlay, so the fill stands up.
   if(o.raised)under.push(...planFillUnderlay(closed,{angle:an+(o.raisedAngle??90),spacing:o.raisedSpacing??2,length:3.5,inset:(o.underlayInset??.6)+comp}));
+  // Fill underlay is marked here, so the 3D preview lays the fill above it (the underlay is sewn first, under the fill).
+  for(const r of under)r.underlay=true;
   const oriented=orientRuns(under,from),last=oriented[oriented.length-1]?.pts.at(-1)??from,inside=makeInside(closed),
     fillOpts=/** @type {any} */(
     {spacing:sp,angle:an,length:L,stagger:st,variance:o.lengthVariance??0,underpath:o.underpath??true,accordion:o.accordionStart!==

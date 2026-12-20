@@ -8,7 +8,7 @@
 // the public entry point, so importers keep using './stitchplan.js'.
 
 /** @typedef {import('./geom.js').Pt} Pt */
-/** @typedef {{pts: Pt[], jump?: boolean}} Run */
+/** @typedef {{pts: Pt[], jump?: boolean, underlay?: boolean}} Run */
 /** @typedef {{k: number, y: number, x0: number, x1: number, prev: Seg|null, next: Seg|null, chain: number}} Seg */
 /** @typedef {{ring: number, d: number, s: number, i: number}} Best */
 /** @typedef {{ci: number, reversed: boolean, startLeft: boolean, start: Pt}} Opt */
