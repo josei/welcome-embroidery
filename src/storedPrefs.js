@@ -13,6 +13,26 @@ export const withSavedHoop=d=>
   if(h&&Number.isFinite(h.w)&&Number.isFinite(h.h)&&h.w>=10&&h.w<=400&&h.h>=10&&h.h<=400){d.hoop=h.w;if(h.h===h.w)delete d.hoopH;else d.hoopH=h.h;}}catch{
   }return d;};
 
+/** The key the startup update check switch is saved under: '0' when off, anything else (or nothing) when on. */
+export const UPDATE_CHECK_KEY='welcome.checkUpdates';
+
+/**
+ * Whether the startup check for a newer desktop editor is on. The default is on.
+ * @returns {boolean}
+ */
+export function updateCheckOn(){try{return localStorage.getItem(UPDATE_CHECK_KEY)!=='0';}catch{return true;}}
+
+/**
+ * Saves the switch in this browser and, in the desktop shell, in the shell's data folder, where the server reads it before
+ * its startup check. The shell call is a local bridge message, not a network request.
+ * @param {boolean} on
+ */
+export function setUpdateCheckOn(on){
+  try{localStorage.setItem(UPDATE_CHECK_KEY,on?'1':'0');}catch{}
+  const internals=/** @type {any} */ (window).__TAURI_INTERNALS__;
+  if(internals&&typeof internals.invoke==='function')internals.invoke('set_update_check',{enabled:on}).catch(()=>{});
+}
+
 /** The key the thread stock is saved under. */
 export const STOCK_KEY='welcome.threadStock';
 

@@ -14,6 +14,9 @@ export const SERVER_API=1;
 export const MIN_SHELL='0.1.0';
 export const DEFAULT_UPDATE_URL='https://josei.github.io/welcome-embroidery/app-update/manifest.json';
 export const UPDATES_DIR='editor-updates';
+// The Settings switch "Check for editor updates" is saved here by the desktop shell, beside the updates folder. The
+// file holds {"enabled": true|false}. A missing or unreadable file means on, the default.
+export const UPDATE_CHECK_FILE='update-check.json';
 export const TARBALL_NAME='editor.tar.gz';
 // The public half of the key that signs every manifest, as an Ed25519 SPKI PEM. The private half is held by the
 // publisher (see README, "Signing the desktop update manifest"). Null until a key pair is generated: with no key,
@@ -135,6 +138,12 @@ export const chooseEditorRoot=async({dataDir,bundledRoot,shellVersion,serverApi=
   return bundledRoot;
 };
 
+// Whether the user has left the startup update check on. Only a file that says {"enabled": false} turns it off.
+export const updateCheckEnabled=async dataDir=>{
+  try{return JSON.parse(await fs.readFile(path.join(dataDir,UPDATE_CHECK_FILE),'utf8'))?.enabled!==false;}
+  catch{return true;}
+};
+
 // Removes a bundle that failed to start. Only folders inside the updates folder are touched.
 export const discardBundle=async({dataDir,dir})=>{
   const base=path.resolve(dataDir,UPDATES_DIR)+path.sep;
@@ -160,6 +169,7 @@ const downloadTo=async(response,file)=>{
 // verifies, unpacks and installs it. Every failure is returned as a status, never thrown, and nothing is retried here.
 export const checkForEditorUpdate=async({dataDir,shellVersion,serverApi=SERVER_API,manifestUrl=DEFAULT_UPDATE_URL,publicKeyPem=UPDATE_PUBLIC_KEY_PEM,fetchImpl=fetch})=>{
   if(!manifestUrl)return {status:'disabled'};
+  if(!(await updateCheckEnabled(dataDir)))return {status:'off'};
   if(!parseVersion(shellVersion))return {status:'skipped',reason:'shell version is unknown'};
   let manifest;
   try{

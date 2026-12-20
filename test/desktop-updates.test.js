@@ -209,6 +209,27 @@ test('an empty manifest URL turns updates off', async()=>{
   assert.equal(result.status,'disabled');
 });
 
+test('with the update check switched off, no request is made on launch', async()=>{
+  const dataDir=await tempData();
+  await fs.writeFile(path.join(dataDir,'update-check.json'),JSON.stringify({enabled:false}));
+  const fetchImpl=async()=>{throw new Error('should not fetch');};
+  const result=await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});
+  assert.equal(result.status,'off');
+});
+
+test('with the update check switched on, or no saved choice, the manifest is still fetched', async()=>{
+  const bytes=await makeTarball({'index.html':'<!doctype html>'});
+  for(const saved of [{enabled:true},null]){
+    const dataDir=await tempData();
+    if(saved)await fs.writeFile(path.join(dataDir,'update-check.json'),JSON.stringify(saved));
+    const {fetchImpl,requests}=network({manifest:manifestFor(bytes,COMMIT_NEW,new Date().toISOString())
+      ,bytes});
+    const result=await check({dataDir,shellVersion:SHELL,manifestUrl:URL_BASE+'manifest.json',fetchImpl});
+    assert.equal(result.status,'installed');
+    assert.equal(requests[0],URL_BASE+'manifest.json');
+  }
+});
+
 test('discarding a bundle removes only folders inside the updates folder', async()=>{
   const dataDir=await tempData();
   const inside=path.join(dataDir,'editor-updates',COMMIT_OLD);

@@ -1,10 +1,12 @@
-import {useRef, useSyncExternalStore, type MouseEvent} from 'react';
+import {useRef, useState, useSyncExternalStore, type MouseEvent} from 'react';
 import {useModalDialog} from './useModalDialog';
 import {lang, setLanguage, t} from '../i18n.js';
 import {setSettingsOpen, settingsState} from '../settingsState.js';
 import {stitchRowsState} from '../stitchRowsState.js';
 import {agentLinkState, agentLinkActions} from '../agentLinkState.js';
 import {CloseButton} from './CloseButton';
+import {PressToggle} from './PressToggle';
+import {setUpdateCheckOn, updateCheckOn} from '../storedPrefs.js';
 // The settings dialog, rendered by React. It holds the language and the AI agent link, which the header used to show.
 // It opens and closes through settingsState, the same way the shortcuts dialog does.
 // Phones and tablets close it on a tap outside the card. The card fills the dialog's box, so a click whose target is the
@@ -16,6 +18,11 @@ export function SettingsDialog() {
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const agent = useSyncExternalStore(agentLinkState.subscribe, agentLinkState.get);
  const ref = useRef<HTMLDialogElement>(null);
+ const [checkUpdates, setCheckUpdates] = useState(updateCheckOn);
+ const toggleUpdates = (next: boolean) => {
+  setUpdateCheckOn(next);
+  setCheckUpdates(next);
+ };
  useModalDialog(ref, open, '#helpBtn');
  const closeOnBackdropTap = (e: MouseEvent<HTMLDialogElement>) => {
   if (e.target !== e.currentTarget || !window.matchMedia(TOUCH_LAYOUT_QUERY).matches) return;
@@ -36,6 +43,11 @@ export function SettingsDialog() {
      <section className="settings-group" aria-labelledby="settingsTips">
       <h3 id="settingsTips" className="section-heading">{t('Sewing tips to show')}</h3>
       <div id="tipsList" className="tips-list"></div>
+     </section>
+     <section className="settings-group" aria-labelledby="settingsUpdates">
+      <h3 id="settingsUpdates" className="section-heading">{t('Updates')}</h3>
+      <PressToggle id="checkUpdates" label={t('Check for editor updates')} pressed={checkUpdates} onToggle={toggleUpdates} />
+      <p id="editorVersion" className="agent-state">{t('Editor version')} {__APP_COMMIT__}</p>
      </section>
      <section className="settings-group" hidden={rows.copyEndpoint} aria-labelledby="settingsAgent">
       <h3 id="settingsAgent" className="section-heading">{t('AI agent')}</h3>

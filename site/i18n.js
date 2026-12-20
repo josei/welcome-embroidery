@@ -71,7 +71,8 @@ const T={
 "n1": "3D preview",
 "n2": "Turn your design around <em>before you sew it.</em>",
 "n3": "Calls Welcome's tools through MCP",
-"n4": "Nothing here has been sewn on a real machine yet."
+"n4": "Nothing here has been sewn on a real machine yet.",
+"kUpdates": "The desktop app checks josei.github.io for a newer editor when it starts and sends nothing about you or your designs."
 },
 "es": {
 "k0": "Puntadas",
@@ -143,7 +144,8 @@ const T={
 "n1": "Vista previa 3D",
 "n2": "Dale la vuelta a tu diseño <em>antes de bordarlo.</em>",
 "n3": "Llama a las herramientas de Welcome por MCP",
-"n4": "Nada de esto se ha bordado todavía en una máquina real."
+"n4": "Nada de esto se ha bordado todavía en una máquina real.",
+"kUpdates": "La app de escritorio busca en josei.github.io una versión más nueva del editor al arrancar, y no envía nada sobre ti ni sobre tus diseños."
 }
 };
 const META={"en": {"title": "Welcome Embroidery: design in your browser", "desc": "Draw, letter and digitize embroidery in the browser. Preview every stitch and export PES, DST, JEF and VP3 files, and more machine formats. Free, open source, no account."}, "es": {"title": "Welcome Embroidery: diseña bordados en tu navegador", "desc": "Dibuja, compón letras y digitaliza bordados en el navegador. Previsualiza cada puntada y exporta archivos PES, DST, JEF y VP3, y más formatos para máquina. Gratis, código abierto, sin cuenta."}};

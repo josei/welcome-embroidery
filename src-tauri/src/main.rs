@@ -113,6 +113,16 @@ fn set_unsaved(app: AppHandle, unsaved: bool) {
     app.state::<CloseGuard>().unsaved.store(unsaved, Ordering::SeqCst);
 }
 
+/// Saves the Settings switch "Check for editor updates" where the server reads it before its startup check. The file
+/// is written beside the updates folder as {"enabled": ...}; server-updates.js reads it.
+#[tauri::command]
+fn set_update_check(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let body = format!("{{\"enabled\": {enabled}}}\n");
+    std::fs::write(dir.join("update-check.json"), body).map_err(|e| e.to_string())
+}
+
 /// The page's answer to the confirm. Cancel keeps everything open; Discard performs the close or quit that was asked for.
 #[tauri::command]
 fn close_decision(app: AppHandle, discard: bool) {
@@ -266,7 +276,7 @@ fn main() {
     tauri::Builder::default()
         .manage(LocalServer(Mutex::new(None)))
         .manage(CloseGuard::default())
-        .invoke_handler(tauri::generate_handler![set_unsaved, close_decision])
+        .invoke_handler(tauri::generate_handler![set_unsaved, close_decision, set_update_check])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == MAIN_WINDOW && must_ask(window.app_handle()) {

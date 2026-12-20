@@ -63,6 +63,8 @@ This starts the same server as `npm start` (`PORT` and `HOST` apply) and builds 
 
 The desktop app is a Tauri shell in `src-tauri/`. `npm run desktop:build` builds it.
 
+When it starts, the desktop app checks josei.github.io for a newer editor and sends nothing about you or your designs. Settings has a "Check for editor updates" switch, on by default, that turns this check off.
+
 ### Signing the desktop update manifest
 
 The desktop app installs a newer editor bundle only when its `manifest.json` carries a valid Ed25519 signature. The public key is `UPDATE_PUBLIC_KEY_PEM` in `server-updates.js`, shipped with the shell. The private key is never committed. The build (`scripts/build-desktop-bundle.mjs`) reads it from `WELCOME_UPDATE_SIGNING_KEY`, and `npm run build:pages` publishes the bundle only when that variable is set.
