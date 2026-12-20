@@ -37,7 +37,8 @@ test('a tall tool rail stops above the zoom bar at 1024x768',async({page})=>{
  await page.evaluate(()=>{const spacer=document.createElement('div');spacer.style.height='900px';document.querySelector('.canvas .tool-rail').appendChild(spacer);});
  const boxes=await page.evaluate(()=>{
   const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom};};
-  return {rail:box(document.querySelector('.canvas .tool-rail')),zoom:[...document.querySelectorAll('.canvas .zoombar button')].filter(e=>e.getClientRects().length).map(box)};
+  // A tablet has no floating zoom bar: its zoom controls sit in the context bar under the canvas.
+  return {rail:box(document.querySelector('.canvas .tool-rail')),zoom:[...document.querySelectorAll('.canvas .zoombar button, .context-bar .context-zoom button')].filter(e=>e.getClientRects().length).map(box)};
  });
  expect(boxes.zoom.length,'zoom controls are shown').toBeGreaterThan(0);
  for(const z of boxes.zoom){
