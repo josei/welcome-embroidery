@@ -669,14 +669,25 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?(paused?'paused':'on'):'off';canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.lens=camLens.toFixed(4);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.environment=stageMaker?'studio':'plain';canvas.dataset.stage=stage?'drawn':'none';canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
+  }
+  // The environment behind the design: null for Plain, or a maker that builds the set on this context (see setStage). The set is
+  // drawn with the same camera as the design, so the camera, the cloth and the thread are the same in both environments.
+  /** @type {((gl: WebGL2RenderingContext) => {draw: (vp: Float32Array, eye: number[], hoop: {w: number, h: number}) => void}) | null} */
+  let stageMaker=null;
+  /** @type {{draw: (vp: Float32Array, eye: number[], hoop: {w: number, h: number}) => void} | null} */
+  let stage=null;
+  function drawStage(/** @type {Float32Array} */ vp,/** @type {number[]} */ eye){
+    if(!stageMaker)return;
+    try{stage=stage||stageMaker(gl);stage.draw(vp,eye,hoop);}
+    catch(err){stageMaker=null;stage=null;console.error('The studio environment could not be drawn',err);}
   }
   // Set while a test reads the thread shadows alone: the fabric and the shadows are drawn, the thread itself is not.
   let shadowOnly=false;
   // Draws the fabric and the visible thread into the bound framebuffer, w by h pixels, through the view-projection matrix vp.
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h,withThreads=true,withShadows=true){
     gl.viewport(0,0,w,h);gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    const {eye,light}=lightAndEye();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
+    const {eye,light}=lightAndEye();drawStage(vp,eye);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
       gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.uniform1f(fweave,weaveShown);gl.uniform1f(fkey,keyFabric?1:0);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
@@ -724,7 +735,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // A lost context draws nothing until the browser restores it; the restored one gets every GL object rebuilt and the scene redrawn.
   canvas.addEventListener('webglcontextlost',(/** @type {any} */ e)=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;hideLoupe();});
   canvas.addEventListener('webglcontextrestored',()=>{
-    lost=false;initGl();dipKey='';pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
+    lost=false;initGl();stage=null;dipKey='';pullOn=false;loupeSize=0;loupeMsFbo=null;loupeOutFbo=null;loupeRbs=[];loupeTex=null;
     uploadPieces();
     schedule();
   });
@@ -903,6 +914,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
+    // Chooses the environment behind the design: null for Plain, or a maker that builds the set on this canvas's context. The
+    // camera is not touched, so a change of environment keeps the view the user has.
+    setStage(/** @type {any} */ maker){stageMaker=maker||null;stage=null;schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
     setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;schedule();},
     // Stops or resumes the turntable's spin; the angle it holds is kept.

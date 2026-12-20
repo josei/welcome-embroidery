@@ -1,25 +1,17 @@
 // @ts-check
-// The Studio view: the design laid on a work table in a photo studio set. The table is a procedural wood surface, the backdrop
-// is a curved paper cyc, three soft lights fall off across the set, and a contact shadow sits under the hoop. The design uses
-// the thread colours and geometry of the compiled plan. This module is loaded only when the Studio view is opened (see
-// simulation.js), so the 3D preview never pays for it.
+// The studio environment: a work table in a photo studio set, drawn behind the 3D preview's design. The table is a procedural
+// wood surface, the backdrop is a curved paper cyc, three soft lights fall off across the set, and a contact shadow sits under
+// the hoop. The 3D preview owns the camera, the cloth and the thread; this module only draws the set through the preview's own
+// view-projection matrix. It is loaded by dynamic import only when the Studio environment is chosen (see simulation.js).
 
 // Every drawn point is in millimetres, the same space as the plan. The table is level at z = TABLE_Z; the cloth lies on it.
 const TABLE_Z = -2;
-const CLOTH_Z = 0;
-const THREAD_Z = 0.25;
-const THREAD_MM = 0.4;
 const TABLE_HALF = 700;
 const TABLE_BACK = 40;
 const CYC_RADIUS = 120;
 const CYC_HEIGHT = 600;
-const FOV = 35 * Math.PI / 180;
 const FALLBACK_THREAD = '#527461';
-const CLOTH_COLOUR = '#ebe6da';
 const BACKDROP_COLOUR = '#d6d6d3';
-const MIN_TILT = 0.12;
-const MAX_TILT = 1.45;
-const ORBIT_SPEED = 0.008;
 
 // The materials of the design, generated in code (no texture file). Lengths are millimetres; the shader reads these values as
 // uniforms, so this object is the one place to tune them. The thread is a three-ply twist with a soft sheen that moves with the
@@ -198,70 +190,14 @@ function studioSet() {
   return {verts: new Float32Array(verts), index: new Uint32Array(index)};
 }
 
-// The hoop's cloth and the thread on it, from the plan's stitches. A thread is a flat ribbon along each stitch.
-/** @param {any} plan @param {{w: number, h: number}} hoop */
-function designMesh(plan, hoop) {
-  const verts = /** @type {number[]} */ ([]), index = /** @type {number[]} */ ([]);
-  const cloth = hexToRgb(CLOTH_COLOUR), up = [0, 0, 1];
-  const hw = hoop.w / 2, hh = hoop.h / 2;
-  pushQuad(verts, index, [-hw, -hh, CLOTH_Z], [hw, -hh, CLOTH_Z], [hw, hh, CLOTH_Z], [-hw, hh, CLOTH_Z], up, cloth, 2);
-  let colour = plan.colors?.[0] || FALLBACK_THREAD;
-  let last = /** @type {number[] | null} */ (null);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const s of plan.stitches) {
-    if (s.cmd === 'color') { colour = s.thread || colour; last = [s.x, s.y]; continue; }
-    if (s.cmd === 'jump') { last = [s.x, s.y]; continue; }
-    if (s.cmd === 'trim' || s.cmd === 'end') { last = null; continue; }
-    if (s.cmd !== 'stitch') continue;
-    if (last && (last[0] !== s.x || last[1] !== s.y)) {
-      const [ax, ay] = last, bx = s.x, by = s.y;
-      const len = Math.hypot(bx - ax, by - ay) || 1;
-      const nx = -(by - ay) / len * THREAD_MM / 2, ny = (bx - ax) / len * THREAD_MM / 2;
-      const col = hexToRgb(s.thread || colour);
-      // The ribbon's uv runs across it from -1 to 1 and along the stitch in millimetres, for the twist pattern.
-      const across = [-(by - ay) / len, (bx - ax) / len];
-      pushQuad(verts, index,
-        [ax + nx, ay + ny, THREAD_Z], [ax - nx, ay - ny, THREAD_Z], [bx - nx, by - ny, THREAD_Z], [bx + nx, by + ny, THREAD_Z],
-        up, col, 3, [[1, 0], [-1, 0], [-1, len], [1, len]], across);
-      x0 = Math.min(x0, ax, bx); y0 = Math.min(y0, ay, by); x1 = Math.max(x1, ax, bx); y1 = Math.max(y1, ay, by);
-    }
-    last = [s.x, s.y];
-  }
-  return {verts: new Float32Array(verts), index: new Uint32Array(index), hoop, designBox: x0 < Infinity ? {x0, y0, x1, y1} : null};
-}
 
-// Column-major 4×4 matrices, as WebGL reads them.
-function perspective(/** @type {number} */ fovy, /** @type {number} */ aspect, /** @type {number} */ near, /** @type {number} */ far) {
-  const f = 1 / Math.tan(fovy / 2);
-  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
-}
-function lookAt(/** @type {number[]} */ eye, /** @type {number[]} */ at) {
-  const sub = (/** @type {number[]} */ a, /** @type {number[]} */ b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (/** @type {number[]} */ a, /** @type {number[]} */ b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const norm = (/** @type {number[]} */ a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const f = norm(sub(at, eye)), s = norm(cross(f, [0, 0, 1])), u = cross(s, f);
-  return new Float32Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, eye), -dot(u, eye), dot(f, eye), 1]);
-}
-function multiply(/** @type {Float32Array} */ a, /** @type {Float32Array} */ b) {
-  const out = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-    let sum = 0;
-    for (let k = 0; k < 4; k++) sum += a[k * 4 + r] * b[c * 4 + k];
-    out[c * 4 + r] = sum;
-  }
-  return out;
-}
 
 /**
- * Creates the Studio view on a canvas. Returns {available: false} when WebGL 2 is missing. The view is drawn on demand, only
- * while it is shown, so a hidden Studio costs nothing per frame.
- * @param {HTMLCanvasElement} canvas
+ * Creates the studio set's GL objects on the 3D preview's WebGL 2 context. The set is uploaded once. The caller draws it with its
+ * own view-projection matrix, eye and hoop size, into the bound framebuffer, before the cloth and the thread.
+ * @param {WebGL2RenderingContext} gl
  */
-export function createStudioView(canvas) {
-  const ctx = canvas.getContext('webgl2', {antialias: true, alpha: false, preserveDrawingBuffer: true});
-  if (!ctx) return {available: false};
-  const gl = ctx;
+export function createStudioStage(gl) {
   const compile = (/** @type {number} */ type, /** @type {string} */ src) => {
     const sh = /** @type {WebGLShader} */ (gl.createShader(type));
     gl.shaderSource(sh, src); gl.compileShader(sh);
@@ -272,6 +208,7 @@ export function createStudioView(canvas) {
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
   gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'program');
   const uVP = gl.getUniformLocation(prog, 'uVP');
   const uHoop = gl.getUniformLocation(prog, 'uHoop');
   const uEye = gl.getUniformLocation(prog, 'uEye');
@@ -279,158 +216,47 @@ export function createStudioView(canvas) {
   gl.uniform2f(gl.getUniformLocation(prog, 'uTwist'), STUDIO_MATERIALS.thread.twistPitch, STUDIO_MATERIALS.thread.twistStrength);
   gl.uniform2f(gl.getUniformLocation(prog, 'uSheen'), STUDIO_MATERIALS.thread.sheen, STUDIO_MATERIALS.thread.shininess);
   gl.uniform2f(gl.getUniformLocation(prog, 'uWeave'), STUDIO_MATERIALS.fabric.weavePitch, STUDIO_MATERIALS.fabric.weaveStrength);
-  // The settings are on the canvas too, so a test can read the values the view is drawing with.
-  canvas.dataset.materials = JSON.stringify(STUDIO_MATERIALS);
-
-  // Each mesh has its own buffers and vertex array, so the set is uploaded once and the design only when the plan changes.
-  const meshGl = (/** @type {{verts: Float32Array, index: Uint32Array}} */ mesh) => {
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.STATIC_DRAW);
-    const stride = STRIDE * 4;
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
-    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 36);
-    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 40);
-    gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, stride, 48);
-    const ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
-    return {vao, count: mesh.index.length};
-  };
 
   const set = studioSet();
-  const setMesh = meshGl(set);
-  /** @type {any} */
-  let design = null;
-  /** @type {{vao: WebGLVertexArrayObject, count: number} | null} */
-  let designGl = null;
-  /** @type {{x0: number, y0: number, x1: number, y1: number} | null} */
-  let designBox = null;
-  let hoop = {w: 110, h: 110};
-  let yaw = 0, tilt = 0.6, radius = 220;
-  let baseRadius = 220;
-  let visible = false;
-  let raf = 0;
-  let lastW = 0, lastH = 0;
-  /** @type {{d: number, r: number} | null} */
-  let pinch = null;
-  const pointers = new Map();
-  // Radius and tilt are read by tests (data-radius, data-tilt) so the camera's state is checked without guessing from pixels.
-  const target = () => (designBox ? [(designBox.x0 + designBox.x1) / 2, (designBox.y0 + designBox.y1) / 2, 0] : [0, 0, 0]);
-
-  function resetCamera() {
-    yaw = 0; tilt = 0.6; radius = baseRadius;
-    schedule();
-  }
-
-  function draw() {
-    raf = 0;
-    if (!visible) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-    if (w !== lastW || h !== lastH) { canvas.width = w; canvas.height = h; lastW = w; lastH = h; }
-    gl.viewport(0, 0, w, h);
-    gl.enable(gl.DEPTH_TEST);
-    gl.clearColor(0.84, 0.84, 0.82, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const t = target();
-    const eye = [t[0] + radius * Math.sin(yaw) * Math.cos(tilt), t[1] - radius * Math.cos(yaw) * Math.cos(tilt), t[2] + radius * Math.sin(tilt)];
-    const vp = multiply(perspective(FOV, w / h, 5, 4000), lookAt(eye, t));
-    gl.useProgram(prog);
-    gl.uniformMatrix4fv(uVP, false, vp);
-    gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
-    const hw = hoop.w / 2, hh = hoop.h / 2;
-    gl.uniform4f(uHoop, -hw, -hh, hw, hh);
-    gl.bindVertexArray(setMesh.vao);
-    gl.drawElements(gl.TRIANGLES, setMesh.count, gl.UNSIGNED_INT, 0);
-    if (designGl) {
-      gl.bindVertexArray(designGl.vao);
-      gl.drawElements(gl.TRIANGLES, designGl.count, gl.UNSIGNED_INT, 0);
-    }
-    gl.bindVertexArray(null);
-    canvas.dataset.ready = 'true';
-    canvas.dataset.yaw = yaw.toFixed(3);
-    canvas.dataset.tilt = tilt.toFixed(3);
-    canvas.dataset.radius = radius.toFixed(1);
-    canvas.dataset.triangles = String(design ? design.index.length / 3 : 0);
-    canvas.dataset.frames = String(Number(canvas.dataset.frames || 0) + 1);
-  }
-
-  function schedule() {
-    if (!raf && visible) raf = requestAnimationFrame(draw);
-  }
-
-  // One finger orbits; two fingers pinch to zoom. A wheel zooms about the design.
-  canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture?.(e.pointerId);
-    pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
-    pinch = pointers.size === 2 ? {d: pointerDistance(), r: radius} : null;
-  });
-  canvas.addEventListener('pointermove', e => {
-    const p = pointers.get(e.pointerId);
-    if (!p) return;
-    if (pointers.size === 1) {
-      yaw -= (e.clientX - p.x) * ORBIT_SPEED;
-      tilt = Math.min(MAX_TILT, Math.max(MIN_TILT, tilt + (e.clientY - p.y) * ORBIT_SPEED));
-    } else if (pinch) {
-      radius = clampRadius(pinch.r * pinch.d / pointerDistance());
-    }
-    p.x = e.clientX; p.y = e.clientY;
-    schedule();
-  });
-  const release = (/** @type {PointerEvent} */ e) => {
-    pointers.delete(e.pointerId);
-    pinch = pointers.size === 2 ? {d: pointerDistance(), r: radius} : null;
-  };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    radius = clampRadius(radius * Math.exp(e.deltaY * 0.0015));
-    schedule();
-  }, {passive: false});
-  canvas.addEventListener('dblclick', resetCamera);
-
-  function pointerDistance() {
-    const [a, b] = [...pointers.values()];
-    return a && b ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 1;
-  }
-  function clampRadius(/** @type {number} */ r) {
-    return Math.min(baseRadius * 1.6, Math.max(baseRadius * 0.25, r));
-  }
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, set.verts, gl.STATIC_DRAW);
+  const stride = STRIDE * 4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 36);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 40);
+  gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, stride, 48);
+  const ibo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, set.index, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
 
   return {
-    available: true,
-    materials: STUDIO_MATERIALS,
     /**
-     * Lays the plan's thread on the hoop's cloth. Only the thread changes; the set is uploaded once.
-     * @param {any} plan
-     * @param {{w: number, h: number}} size
+     * Draws the set. Depth is tested and written, and blending and the stencil are off, so the set sits behind whatever is drawn
+     * after it. The caller restores its own state afterwards.
+     * @param {Float32Array} vp view-projection matrix, column-major
+     * @param {number[]} eye camera position in mm
+     * @param {{w: number, h: number}} hoop
      */
-    setPlan(plan, size) {
-      hoop = size;
-      const mesh = designMesh(plan, size);
-      design = mesh;
-      designBox = mesh.designBox;
-      if (designGl) { gl.deleteVertexArray(designGl.vao); }
-      designGl = meshGl(mesh);
-      // The camera frames the hoop or the design, whichever is larger, with room to orbit.
-      const span = Math.max(size.w, size.h, designBox ? Math.max(designBox.x1 - designBox.x0, designBox.y1 - designBox.y0) : 0);
-      baseRadius = span * 2;
-      if (!pointers.size) radius = baseRadius;
-      schedule();
+    draw(vp, eye, hoop) {
+      gl.disable(gl.BLEND);
+      gl.disable(gl.STENCIL_TEST);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(uVP, false, vp);
+      gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
+      const hw = hoop.w / 2, hh = hoop.h / 2;
+      gl.uniform4f(uHoop, -hw, -hh, hw, hh);
+      gl.bindVertexArray(vao);
+      gl.drawElements(gl.TRIANGLES, set.index.length, gl.UNSIGNED_INT, 0);
+      gl.bindVertexArray(null);
     },
-    /** Shows or hides the set. A hidden set draws nothing. */
-    show(/** @type {boolean} */ on) {
-      visible = on;
-      canvas.hidden = !on;
-      if (on) schedule();
-    },
-    resetCamera,
   };
 }

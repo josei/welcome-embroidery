@@ -1,7 +1,7 @@
 // @ts-check
 import {createStore} from './store.js';
 
-/** @typedef {'design' | 'stitches' | 'preview' | 'studio'} ViewMode */
+/** @typedef {'design' | 'stitches' | 'preview'} ViewMode */
 
 /** The view the editor shows. The header switch reads and writes it; app.js reacts to changes. */
 export const viewMode = createStore(/** @type {ViewMode} */ ('design'));

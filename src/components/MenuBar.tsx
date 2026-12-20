@@ -176,7 +176,6 @@ const VIEW_ROWS = [
  {id: 'design', label: '2D', icon: 'i-view-2d'},
  {id: 'stitches', label: 'Stitches', icon: 'i-run'},
  {id: 'preview', label: '3D', icon: 'i-spiral'},
- {id: 'studio', label: 'Studio', icon: 'i-studio'},
 ] as const;
 
 /** The Edit rows a phone lists: the desktop Edit menu's rows minus the palette (which the search field opens). */

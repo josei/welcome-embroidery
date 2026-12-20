@@ -434,7 +434,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 
 #blendPaletteRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#blendPaletteRow label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}#blendPaletteRow .thread-btn{width:100%;min-width:0}
 
-.canvas-top{position:absolute;top:10px;left:12px;right:12px;z-index:6;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"presets . views";gap:8px;align-items:start;pointer-events:none}.canvas-top>*{pointer-events:auto}.canvas-top .canvas-views{grid-area:views}.canvas-top>.segmented{grid-area:presets}
+.canvas-top{position:absolute;top:10px;left:12px;right:12px;z-index:6;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"presets . views";gap:8px;align-items:start;pointer-events:none}.canvas-top>*{pointer-events:auto}.canvas-top .canvas-views{grid-area:views}.canvas-top>.segmented{grid-area:presets}.canvas-top>.preview-choices{grid-area:presets;display:flex;flex-wrap:wrap;gap:8px;min-width:0}.preview-choices[hidden]{display:none}
 
 .floating button[hidden]{display:none}
 

@@ -55,7 +55,7 @@ export function transact(fn, coalesceKey, label = t('change')) {
   liveEdit = coalesceKey === undefined ? null : {key: coalesceKey, doc: documentNow().doc};
   clearComputed();
   editor.render();
-  if ((viewMode.get() === 'preview' || viewMode.get() === 'studio') && documentNow().doc.objects.length) compileNow();
+  if (viewMode.get() === 'preview' && documentNow().doc.objects.length) compileNow();
   return true;
 }
 

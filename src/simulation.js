@@ -121,6 +121,22 @@ function refreshPull() {
     {n: Math.round(grid.peak * 100), fabric: t(grid.label)})});
 }
 
+// The studio environment's module is loaded by dynamic import the first time Studio is chosen, so Plain never requests it.
+/** @type {Promise<any> | null} */
+let studioModule = null;
+let environmentOn = 'plain';
+
+/** Puts the chosen environment behind the design: Plain removes the set, Studio loads the set's module and draws it. */
+function syncEnvironment(/** @type {string} */ environment) {
+  if (environment === environmentOn) return;
+  environmentOn = environment;
+  if (environment !== 'studio') { preview3d.setStage(null); return; }
+  studioModule ??= import('./studio.js');
+  studioModule.then(mod => {
+    if (previewState.get().environment === 'studio') preview3d.setStage((/** @type {WebGL2RenderingContext} */ gl) => mod.createStudioStage(gl));
+  });
+}
+
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
   preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart, parked: false}), createTensaCloth);
@@ -131,6 +147,7 @@ export function mountSimulation() {
     if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
     setPreviewState({view, orbited: false, parked: false, turnPaused: view === state.view ? state.turnPaused : false});
   };
+  previewActions.chooseEnvironment = environment => setPreviewState({environment});
   previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
   // Reset returns to the default view and turns the turntable off, so no view stays highlighted.
@@ -142,42 +159,10 @@ export function mountSimulation() {
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();
+    syncEnvironment(state.environment);
     preview3d.setView(state.view);
     preview3d.setLoupe(state.loupe);
     preview3d.setPaused(state.turnPaused);
-  });
-}
-
-// The Studio view's module is loaded the first time the view is opened, so the 3D preview and the other views never pay for it.
-/** @type {Promise<any> | null} */
-let studioLoading = null;
-/** @type {any} */
-let studio = null;
-/** @type {any} */
-let studioPlan = null;
-
-/** Starts loading the Studio view and mounts it on its canvas, once. */
-function loadStudio() {
-  studioLoading ??= import('./studio.js').then(mod => {
-    studio = mod.createStudioView(/** @type {HTMLCanvasElement} */ (document.getElementById('studio')));
-    return studio;
-  });
-  return studioLoading;
-}
-
-/** Shows the Studio view with the current plan, or hides it when another view is chosen. */
-function renderStudio(/** @type {any} */ plan, /** @type {boolean} */ on) {
-  if (!on) {
-    if (studio) studio.show(false);
-    return;
-  }
-  loadStudio().then(view => {
-    if (viewMode.get() !== 'studio' || !view.available) return;
-    if (plan && studioPlan !== plan) {
-      view.setPlan(plan, hoopSize(documentNow().doc));
-      studioPlan = plan;
-    }
-    view.show(true);
   });
 }
 
@@ -186,13 +171,11 @@ export function renderSimulation() {
   const plan = getPlan(), lastPlan = getLastPlan();
   const root = /** @type {HTMLElement} */ (document.getElementById('stitches'));
   root.replaceChildren();
-  // The Studio view shows the whole design, so it ignores the playback position and the stitch paths.
-  const studioOn = viewMode.get() === 'studio';
-  const active = playIndex !== null && !studioOn;
+  const active = playIndex !== null;
   const P = plan || (viewMode.get() === 'stitches' && !active && lastPlan && lastPlan.revision !== undefined ? lastPlan : null);
   const limit = P ? (active ? Math.min(playIndex ?? 0, P.stitches.length) : P.stitches.length) : 0;
   root.classList.toggle('stale', Boolean(P) && !plan);
-  if (P && !studioOn && (viewMode.get() !== 'design' || active)) {
+  if (P && (viewMode.get() !== 'design' || active)) {
     const {paths, travel, needle} = buildThreadPaths(P.stitches, limit, P.colors[0] || '#527461');
     if (viewMode.get() === 'preview' && !active && !preview3d.available) {
       /** @type {(cls: string, d: string, width: number, stroke: string | null, dx?: number, dy?: number) => SVGPathElement} */
@@ -247,7 +230,7 @@ export function renderSimulation() {
     if (preview3d.available) {
       preview3d.show(use3d);
       const art = /** @type {HTMLElement} */ (document.getElementById('art'));
-      art.style.visibility = use3d || studioOn ? 'hidden' : '';
+      art.style.visibility = use3d ? 'hidden' : '';
       const controls = /** @type {HTMLElement} */ (document.getElementById('controls'));
       controls.style.display = use3d ? 'none' : controls.style.display;
     }
@@ -260,10 +243,9 @@ export function renderSimulation() {
   editor.renderPlan?.();
   editor.autosave?.schedule();
   const shapes = /** @type {HTMLElement} */ (document.getElementById('shapes'));
-  shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : (viewMode.get() === 'preview' || studioOn) && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
-  renderStudio(plan, studioOn);
+  shapes.style.opacity = String(viewMode.get() === 'stitches' ? .18 : viewMode.get() === 'preview' && plan ? 0 : viewMode.get() === 'preview' ? .55 : 1);
   // The selection frame, its rotate handle and the start marker sit in the overlay layer. They are hidden in every view that
-  // shows the simulation (Stitches, 3D preview, Studio), and while playback runs, so they never draw over the thread or the cloth.
+  // shows the simulation (Stitches, 3D preview), and while playback runs, so they never draw over the thread or the cloth.
   // They return in the design view.
   const overlay = /** @type {HTMLElement | null} */ (document.getElementById('overlay'));
   if (overlay) overlay.style.display = playbackTimer || viewMode.get() !== 'design' ? 'none' : '';

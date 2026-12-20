@@ -10,7 +10,7 @@ test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
 const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer plano','Giro']};
-const VIEWS={en:['2D','Stitches','3D','Studio'],es:['2D','Puntadas','3D','Estudio']};
+const VIEWS={en:['2D','Stitches','3D'],es:['2D','Puntadas','3D']};
 
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
 const presetBoxes=page=>page.locator('#previewView button').evaluateAll(bs=>bs.map(b=>{

@@ -6,10 +6,9 @@ const VIEWS = [
  {id: 'design', label: '2D'},
  {id: 'stitches', label: 'Stitches'},
  {id: 'preview', label: '3D'},
- {id: 'studio', label: 'Studio'},
 ] as const;
 
-// The labels go through t(), so Stitches and Studio read in Spanish. The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
+// The labels go through t(), so Stitches reads in Spanish. The 2D, Stitches and 3D switch on the canvas (the ids stay design, stitches and preview). The current view lives in viewMode.
 // Choosing a view runs app.js's view change, which also stops playback and redraws the canvas.
 export function ViewSwitch({inBar = false}: {inBar?: boolean}) {
  const current = useSyncExternalStore(viewMode.subscribe, viewMode.get);
