@@ -1246,6 +1246,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .object-line:not(.group-line):hover .row-btn,.object-line:not(.group-line):focus-within .row-btn{background:#f1f5f1}
 .object-line:has(>.object-row.selected) .row-btn{background:var(--teal-soft)}
 .object-line:not(.group-line):hover .row-btn:hover{background:#dfe9e3}
+/* Focus and pressed are drawn on the button's own 24 px box: the ring sits 2 px inside its edge, and a press takes the hover fill one step
+   darker. Neither reaches past the box onto the stitch count beside it. */
+.object-line:not(.group-line) .row-btn:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;background:#f1f5f1}
+.object-line:not(.group-line) .row-btn:active{background:#cde7de;color:var(--teal-deep);box-shadow:none}
 .object-line:has(>.object-row.is-hidden) .row-eye{opacity:1}
 /* The row reserves the buttons' width in every state, so the name and the type and count line both stop before them. */
 .object-line:not(.group-line)>.object-row{padding-right:58px}
@@ -1264,11 +1268,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .object-line:not(.group-line) .object-row .row-count{display:inline-flex;align-items:center;gap:3px}
 .object-line:not(.group-line) .object-row .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
 .object-line:not(.group-line) .object-row .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* At rest the Hide and Lock buttons are invisible, so the name may use their width. The width is reserved while the row is hovered
-   or focused, or while its Hide or Lock is on and the icon shows. */
-.object-line:not(.group-line)>.object-row{padding-right:8px}
-.object-line:not(.group-line):hover>.object-row,.object-line:not(.group-line):focus-within>.object-row,
-.object-line:not(.group-line):has(>.object-row.is-hidden)>.object-row,.object-line:not(.group-line):has(>.object-row.is-locked)>.object-row{padding-right:58px}
 }
 /* On the desktop the stitch count sits on one line and is never clipped: the playback bar's counter column takes the width the
    text needs, and the track gives up the room. */
