@@ -1341,6 +1341,14 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .layout main .playback-frame .playback-bar.compact #playbackSummary .figure-word{grid-row:2;font-weight:400;color:#5c625e}
 .layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=zero] .figure-value,.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=pending] .figure-value{font-weight:400;color:#6b726d}
 .layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=zero] .figure-word,.layout main .playback-frame .playback-bar.compact #playbackSummary .figure[data-state=pending] .figure-word{color:#6b726d}
+/* On a bar wide enough for the three counts side by side, each count reads value then word on one line, so the summary is one
+   line at landscape phone and tablet widths. The summary takes its line's height, not the stacked 32 px. */
+@container playback (min-width:600px){
+.layout main .playback-frame .playback-bar.compact #playbackSummary{height:auto;align-self:center}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure{display:inline-flex;align-items:baseline;gap:4px;height:auto;white-space:nowrap}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure-value{order:-1;grid-row:auto}
+.layout main .playback-frame .playback-bar.compact #playbackSummary .figure-word{grid-row:auto}
+}
 .layout main>.phone-playback{background:#fff;border-top:1px solid #e3e6e1;min-width:0;box-sizing:border-box;overflow:hidden}
 
 
