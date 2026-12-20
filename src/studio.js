@@ -214,7 +214,8 @@ function designMesh(plan, hoop) {
     if (s.cmd === 'trim' || s.cmd === 'end') { last = null; continue; }
     if (s.cmd !== 'stitch') continue;
     if (last && (last[0] !== s.x || last[1] !== s.y)) {
-      const [ax, ay] = last, bx = s.x, by = s.y;
+      // The camera looks from -y toward the backdrop at +y, so screen up is +y; flip the design's y to match the 2D view's +y down.
+      const [ax, rawAy] = last, ay = -rawAy, bx = s.x, by = -s.y;
       const len = Math.hypot(bx - ax, by - ay) || 1;
       const nx = -(by - ay) / len * THREAD_MM / 2, ny = (bx - ax) / len * THREAD_MM / 2;
       const col = hexToRgb(s.thread || colour);
