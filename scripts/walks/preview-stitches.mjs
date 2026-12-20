@@ -95,10 +95,7 @@ function fabricSteps(fabric) {
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => {
-        const c = document.querySelector('#preview3d');
-        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
-      });
+      await waitAtZoomLimit(page, canvas);
     }},
     {name: `fabric-${fabric}-zoom-limit-on-satin`, run: async page => {
       // Resets the camera, then zooms with the pointer on the Stem's satin end the shared rule picks, so the limit shows
@@ -116,12 +113,24 @@ function fabricSteps(fabric) {
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => {
-        const c = document.querySelector('#preview3d');
-        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
-      });
+      await waitAtZoomLimit(page, canvas);
     }},
   ];
+}
+
+// Waits for the camera's zoom to settle on the limit it reports. On timeout it throws with both values, so a failure
+// shows how far the zoom is from its limit.
+async function waitAtZoomLimit(page, canvas) {
+  try {
+    await page.waitForFunction(() => {
+      const c = document.querySelector('#preview3d');
+      return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
+    }, null);
+  } catch {
+    const zoom = await canvas.getAttribute('data-zoom');
+    const limit = await canvas.getAttribute('data-zoom-limit');
+    throw new Error(`zoom ${zoom} did not reach limit ${limit}`);
+  }
 }
 
 // The zoom limit depends on the turntable's angle, so it moves on every frame while the turntable spins. The limit steps
@@ -231,10 +240,7 @@ export default {
         await page.mouse.wheel(0, -1500);
         await page.waitForTimeout(100);
       }
-      await page.waitForFunction(() => {
-        const c = document.querySelector('#preview3d');
-        return Math.abs(Number(c?.dataset.zoom) - Number(c?.dataset.zoomLimit)) < 0.01;
-      });
+      await waitAtZoomLimit(page, canvas);
     }},
     {name: 'choose-turntable', run: async page => {
       // The preset is chosen by its name, which is Turntable or Giro depending on the language.
