@@ -5,6 +5,7 @@ import {closePhoneSheet, isPhoneSheetLayout, phoneSheetState, togglePhoneSheet, 
 import {selectionState} from '../selectionState.js';
 import {selectionLabelsState} from '../selectionLabelsState.js';
 import {t} from '../i18n.js';
+import {touchPointer} from '../canvasGeometry.js';
 import {designName} from '../designName.js';
 import {documentState} from '../documentState.js';
 import {sewingCountsState} from '../sewingCountsState.js';
@@ -409,7 +410,7 @@ export function EditorLayout() {
           </div>
           <canvas id={"studio"} hidden={true} aria-label={"Studio view of the design on a table. Drag to orbit, pinch or scroll to zoom, double-click to reset."}>
           </canvas>
-          <canvas id={"preview3d"} hidden={true} aria-label={"3D thread preview. Drag to orbit, scroll to zoom, double-click to reset."}>
+          <canvas id={"preview3d"} hidden={true} aria-label={touchPointer() ? t('3D thread preview. Drag to turn, pinch to zoom, drag with two fingers to pan, tap the cloth to press it, double-tap to reset.') : t('3D thread preview. Drag to turn, scroll to zoom, right-drag to pan, tap the cloth to press it, double-click to reset.')}>
           </canvas>
           <CanvasHint />
           <PullLegend />

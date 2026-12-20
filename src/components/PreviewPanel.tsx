@@ -1,7 +1,7 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
 import {previewActions, previewState, type PreviewView} from '../previewState.js';
-import {inputMode} from '../inputMode.js';
+import {touchPointer} from '../canvasGeometry.js';
 import {ChromeTile} from './ChromeTile';
 
 // Each preset's tooltip says what the view shows; its name is the word on the button.
@@ -25,6 +25,9 @@ export function PreviewViews() {
  );
 }
 
+// Read once at load: a device with a coarse pointer is a touch screen, whatever input was used last.
+const COARSE_POINTER = touchPointer();
+
 // The 3D tiles: Pull and Loupe (toggles; Loupe is for devices with a hovering pointer, since a finger never hovers), Wave and Reset.
 export function PreviewTiles() {
  const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
@@ -32,9 +35,9 @@ export function PreviewTiles() {
  const loupeLabel = t('Loupe 8×');
  const resetLabel = t('Reset the camera');
  const waveLabel = t('Wave the cloth');
- const touch = useSyncExternalStore(inputMode.subscribe, inputMode.get) === 'touch';
- // A touch screen has no double-click, so the reset tooltip names the gesture the device has.
- const resetHint = touch ? t('Double-tap to reset') : t('Double-click to reset');
+ // A touch screen has no double-click, so the reset tooltip names the gesture the device has. The pointer is read at load:
+ // the input mode starts as mouse and only changes after a touch, which would leave the first tooltip wrong.
+ const resetHint = COARSE_POINTER ? t('Double-tap to reset') : t('Double-click to reset');
  return (
   <div id="previewTiles" className="context-tiles" hidden={!preview.threeD}>
    <ChromeTile id="showPull" icon="pull" label={t('Pull')} name={pullLabel} title={preview.note || undefined} selected={preview.pull} pressed={preview.pull}

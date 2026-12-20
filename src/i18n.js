@@ -37,8 +37,10 @@ export const ES={...ES_ADDITIONS,
   'Estrella (S, arrastrar desde el centro)','Pen with curves (P, drag for handles)':'Pluma con curvas (P, arrastrar para tiradores)',
 'Sides / star points':'Lados / puntas de estrella','Hoop':'Bastidor','Hoop width (mm)':'Ancho del bastidor (mm)','Hoop height (mm)':'Alto del bastidor (mm)',
   'mm':'mm',
-'3D thread preview. Drag to orbit, scroll to zoom, double-click to reset.':
-  'Vista previa 3D del hilo. Arrastra para orbitar, rueda para zoom, doble clic para restablecer.','Front ¾':'Frontal ¾','Close-up':'Primer plano','Turntable':
+'3D thread preview. Drag to turn, scroll to zoom, right-drag to pan, tap the cloth to press it, double-click to reset.':
+  'Vista previa 3D del hilo. Arrastra para girar, rueda para zoom, arrastra con el botón derecho para mover la vista, toca la tela para presionarla, doble clic para restablecer.',
+'3D thread preview. Drag to turn, pinch to zoom, drag with two fingers to pan, tap the cloth to press it, double-tap to reset.':
+  'Vista previa 3D del hilo. Arrastra para girar, pellizca para zoom, arrastra con dos dedos para mover la vista, toca la tela para presionarla, doble toque para restablecer.','Front ¾':'Frontal ¾','Close-up':'Primer plano','Turntable':
   'Giro','Three-quarter view of the whole design':'Vista ¾ de todo el diseño','Close-up of the middle of the design, zoomed in':'Primer plano del centro del diseño, con zoom','The design turning slowly; pause to stop it':'El diseño gira despacio; pausa para detenerlo','Pause':'Pausa','Pause the turntable':'Pausar el giro','Loupe 8×':'Lupa 8×','3D view':'Vista 3D',
 'Design canvas':'Lienzo de diseño','empty':'vacío','1 object':'1 objeto','{n} objects':'{n} objetos',
 'Stitch {n} of {m}':'Puntada {n} de {m}','{n} of {m} stitches':'{n} de {m} puntadas','1 color change':'1 cambio de color','{n} color changes':
