@@ -10,6 +10,7 @@ const LANGS=['es','en'];
 const DIALOGS=[
  {id:'exportDialog',open:p=>opener(p,'#export','exportDialog')},
  {id:'traceDialog',open:p=>opener(p,'#traceBtn','traceDialog')},
+ {id:'settingsDialog',open:p=>opener(p,'#settingsBtn','settingsDialog')},
  {id:'saveAsDialog',open:p=>p.keyboard.press('ControlOrMeta+Shift+KeyS')},
  // Its pair of buttons is a form row with an empty label column, as the footer rows are; New asks first once a shape is drawn.
  {id:'discardDialog',open:async p=>{await p.evaluate(()=>{document.getElementById('rect')?.click();document.getElementById('ellipse')?.click();});if(await p.locator('#new').isVisible()) await p.locator('#new').click();else{await p.locator('#phoneMenu').click();if(await p.locator('#menuSection-File[aria-expanded="false"]').count()) await p.locator('#menuSection-File').click();await p.locator('#menuNew').click();}}},

@@ -588,7 +588,7 @@ test('sewing tips to show: unticking a category hides its tips from the panel an
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);await page.locator('#rect').click();await page.locator('#rect').click();
  await stackOnFirst(page);
  await expect(page.locator('#sewTips')).toContainText('is a duplicate');await expect(page.locator('#issuesBtn')).toContainText('1 sewing tip');
- await page.locator('#settingsBtn').click();const dup=page.locator('#tipsList label',{hasText:'Duplicate objects'}).locator('input');await expect(dup).toBeChecked();
+ await page.locator('#settingsBtn').click();const dup=page.locator('#tipsList .form-row',{hasText:'Duplicate objects'}).locator('input');await expect(dup).toBeChecked();
  await dup.uncheck();
  await expect(page.locator('#sewTips')).toBeHidden();await expect(page.locator('#issuesBtn')).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('welcome.hiddenTips'))).toBe('["duplicate"]');

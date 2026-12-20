@@ -33,18 +33,25 @@ function buildTipsList() {
   if (!box) return;
   const hidden = new Set(hiddenTips());
   box.replaceChildren();
+  // Each row is the Properties form's switch row: the label on the left, the shared switch at the row's end.
   for (const category of TIP_CATEGORIES) {
-    const label = document.createElement('label'), checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = !hidden.has(category.id);
-    checkbox.onchange = () => {
+    const row = document.createElement('div'), label = document.createElement('label'), toggle = document.createElement('input');
+    row.className = 'form-row form-row-switch';
+    label.className = 'form-label';
+    label.htmlFor = toggle.id = `tip-${category.id}`;
+    label.textContent = t(category.label);
+    toggle.type = 'checkbox';
+    toggle.setAttribute('role', 'switch');
+    toggle.className = 'form-switch';
+    toggle.checked = !hidden.has(category.id);
+    toggle.onchange = () => {
       const off = new Set(hiddenTips());
-      if (checkbox.checked) off.delete(category.id); else off.add(category.id);
+      if (toggle.checked) off.delete(category.id); else off.add(category.id);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify([...off])); } catch {}
       editor.render();
     };
-    label.append(checkbox, ' ', t(category.label));
-    box.append(label);
+    row.append(label, toggle);
+    box.append(row);
   }
 }
 
