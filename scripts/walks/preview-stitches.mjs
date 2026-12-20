@@ -80,12 +80,16 @@ function fabricSteps(fabric) {
       // The fabric change recompiles the plan, which puts the playback back at the start; the 3D view waits for that.
       await page.waitForTimeout(1500);
     }},
-    {name: `fabric-${fabric}-10mm`, run: page => zoomToViewHeight(page, 10)},
+    {name: `fabric-${fabric}-10mm`, run: async page => {
+      await resetCamera(page);
+      await zoomToViewHeight(page, 10);
+    }},
     {name: `fabric-${fabric}-limit`, run: async page => {
       await holdStillView(page);
-      const canvas = page.locator('#preview3d');
+      await resetCamera(page);
       const c = await canvasCentre(page);
       await page.mouse.move(c.x, c.y);
+      const canvas = page.locator('#preview3d');
       for (let i = 0; i < 20; i++) {
         if (await atLimit(canvas)) break;
         await page.mouse.wheel(0, -1500);
@@ -132,6 +136,12 @@ async function atLimit(canvas) {
   const zoom = Number(await canvas.getAttribute('data-zoom'));
   const limit = Number(await canvas.getAttribute('data-zoom-limit'));
   return Math.abs(zoom - limit) < 0.01;
+}
+
+// Presses Restablecer, the Reset tile, so the camera goes back to its default view before the next zoom.
+async function resetCamera(page) {
+  await page.locator('#previewReset').click();
+  await page.waitForTimeout(100);
 }
 
 async function canvasCentre(page) {

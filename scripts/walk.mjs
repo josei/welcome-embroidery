@@ -43,7 +43,8 @@ try {
       const dir = path.join(outRoot, sanitise(walk.name), `${lang}-${w}x${h}`);
       await fs.rm(dir, {recursive: true, force: true});
       await fs.mkdir(dir, {recursive: true});
-      const browser = await chromium.launch({headless: true});
+      // WELCOME_CHROME_PATH, when set, is a Chromium executable to use instead of the one Playwright downloads.
+      const browser = await chromium.launch({headless: true, ...(process.env.WELCOME_CHROME_PATH ? {executablePath: process.env.WELCOME_CHROME_PATH} : {})});
       // Touch input, as on a real phone or tablet: phone sizes also emulate a mobile device, so hover-only controls show as they do on a touch screen.
       const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: w < 768});
       const page = await context.newPage();
