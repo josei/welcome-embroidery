@@ -41,7 +41,8 @@ async function grooveReport(canvas,e){
   const cov=c.threadPreview.coverage();
   const pair=c.threadPreview.twistPair();
   const w=pair.w,h=pair.h,n=w*h;
-  const diff=new Float32Array(n);for(let i=0;i<n;i++)diff[i]=pair.on[i]-pair.off[i];
+  // The pair's frames are read bottom row first, the coverage mask top row first: the change is flipped to the mask's order.
+  const diff=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=(h-1-y)*w+x;diff[i]=pair.on[j]-pair.off[j];}
   const dev=c.width/c.getBoundingClientRect().width;
   const a=c.threadPreview.projectMm(e.x,e.y),bx=c.threadPreview.projectMm(e.x+.05,e.y),by=c.threadPreview.projectMm(e.x,e.y+.05);
   const pxPerMm=(Math.hypot(bx.x-a.x,bx.y-a.y)/.05*dev+Math.hypot(by.x-a.x,by.y-a.y)/.05*dev)/2;
@@ -64,7 +65,7 @@ for(const locale of ['es-ES','en-US'])for(const viewport of VIEWPORTS)
    const canvas=await openPreview(page);
    const spot=await zoomToLimitOnSatin(page,canvas);
    const r=await grooveReport(canvas,spot.design);
-   test.info().annotations.push({type:'groove',description:JSON.stringify(r)});
+   test.info().annotations.push({type:'groove',description:JSON.stringify({where:`${locale} ${viewport.width}x${viewport.height}`,...r})});
    const shot=test.info().outputPath(`zoom-limit-twist-${locale}-${viewport.width}x${viewport.height}.png`);
    await canvas.screenshot({path:shot});
    await test.info().attach('zoom-limit-twist',{path:shot,contentType:'image/png'});
