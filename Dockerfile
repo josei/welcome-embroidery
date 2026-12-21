@@ -17,7 +17,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV HOST=0.0.0.0 PORT=8787 NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
-COPY server.js server-relay.js server-fonts.js server-render.js LICENSE THIRD_PARTY_NOTICES.md LICENSE-THIRD-PARTY-pystitch.txt LICENSE-THIRD-PARTY-polygon-clipping.txt ./
+COPY server.js server-relay.js server-fonts.js server-render.js server-artifacts.js server-updates.js input-limits.js LICENSE THIRD_PARTY_NOTICES.md LICENSE-THIRD-PARTY-pystitch.txt LICENSE-THIRD-PARTY-polygon-clipping.txt ./
 COPY src ./src
 COPY fonts ./fonts
 COPY --from=build /app/dist ./dist
