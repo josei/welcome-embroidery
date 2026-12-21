@@ -692,10 +692,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
     canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?(paused?'paused':'on'):'off';canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.lens=camLens.toFixed(4);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.environment=stageMaker?'studio':'plain';canvas.dataset.stage=stage?'drawn':'none';canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.stage=stage?'drawn':'none';canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
-  // The environment behind the design: null for Plain, or a maker that builds the set on this context (see setStage). The set is
-  // drawn with the same camera as the design, so the camera, the cloth and the thread are the same in both environments.
+  // The studio backdrop behind the design: a maker that builds it on this context (see setStage). It is drawn with the same camera
+  // as the design, so the camera, the cloth and the thread are the same whatever is behind them.
   /** @type {((gl: WebGL2RenderingContext) => {draw: (vp: Float32Array, eye: number[], hoop: {w: number, h: number}) => void}) | null} */
   let stageMaker=null;
   /** @type {{draw: (vp: Float32Array, eye: number[], hoop: {w: number, h: number}) => void} | null} */
@@ -703,7 +703,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   function drawStage(/** @type {Float32Array} */ vp,/** @type {number[]} */ eye){
     if(!stageMaker)return;
     try{stage=stage||stageMaker(gl);stage.draw(vp,eye,hoop);}
-    catch(err){stageMaker=null;stage=null;console.error('The studio environment could not be drawn',err);}
+    catch(err){stageMaker=null;stage=null;console.error('The studio backdrop could not be drawn',err);}
   }
   // Set while a test reads the thread shadows alone: the fabric and the shadows are drawn, the thread itself is not.
   let shadowOnly=false;
@@ -943,8 +943,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
-    // Chooses the environment behind the design: null for Plain, or a maker that builds the set on this canvas's context. The
-    // camera is not touched, so a change of environment keeps the view the user has.
+    // Sets the studio backdrop behind the design: a maker that builds it on this canvas's context. The camera is not touched.
     setStage(/** @type {any} */ maker){stageMaker=maker||null;stage=null;schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
     setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;schedule();},

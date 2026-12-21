@@ -151,8 +151,8 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
   await page.setViewportSize({width:w,height:h});
   const where=`${w}x${h} ${lang} 3D overlay`;
   await openPreview(page,lang);
-  const controls=await expectTouchTargets(page,'#previewView button, #previewEnvironment button, #previewTiles .chrome-tile',where);
-  expect(controls.length,`${where}: three presets, two environments and three tiles (Loupe is hover-only)`).toBe(8);
+  const controls=await expectTouchTargets(page,'#previewView button, #previewTiles .chrome-tile',where);
+  expect(controls.length,`${where}: three presets and three tiles (Loupe is hover-only)`).toBe(6);
 
   // The presets still change the camera.
   const canvas=page.locator('#preview3d'),presets=page.locator('#previewView button');

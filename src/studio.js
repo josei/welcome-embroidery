@@ -1,8 +1,8 @@
 // @ts-check
-// The studio environment: a work table in a photo studio set, drawn behind the 3D preview's design. The table is a procedural
+// The studio backdrop: a work table in a photo studio set, drawn behind the 3D preview's design, in every 3D view. The table is a procedural
 // wood surface, the backdrop is a curved paper cyc, three soft lights fall off across the set, and a contact shadow sits under
 // the hoop. The 3D preview owns the camera, the cloth and the thread; this module only draws the set through the preview's own
-// view-projection matrix. It is loaded by dynamic import only when the Studio environment is chosen (see simulation.js).
+// view-projection matrix. It is imported with the 3D view (see simulation.js).
 
 // Every drawn point is in millimetres, the same space as the plan. The table is level at z = TABLE_Z; the cloth lies on it.
 const TABLE_Z = -2;

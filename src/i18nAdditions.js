@@ -179,7 +179,5 @@ export const ES_ADDITIONS={
 'Include the sheet':'Incluir la hoja','More formats…':'Más formatos…',
 '{n} stitches (the preview shows {p})':'{n} puntadas (la vista previa muestra {p})',
 'Not yet sewn on a real machine. Exporting does not save the project.':'Aún sin probar en una máquina real. Exportar no guarda el proyecto.',
-// The 3D view's environment choice: Plain (the cloth alone), or Studio (the design on a work table, with a paper backdrop and light).
-'Environment':'Entorno','Plain':'Sencillo','Studio':'Estudio','The cloth alone':'Solo la tela','The design on a work table, with a paper backdrop and soft light':'El diseño sobre una mesa de trabajo, con fondo de papel y luz suave',
 };
 

@@ -35,7 +35,6 @@ test('1280x900 en: the Studio environment shows a lit set with the design on it'
 
  const canvas=page.locator('#preview3d');
  await expect(canvas).toBeVisible();
- await expect(page.locator('#previewEnvironment button').nth(1)).toHaveAttribute('aria-pressed','true');
 
  const set=await luminance(page);
  expect(set.spread,'the set is not a single flat colour').toBeGreaterThan(8);

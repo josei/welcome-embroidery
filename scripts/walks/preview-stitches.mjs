@@ -1,4 +1,4 @@
-// Preview the stitches: open Stitches, play and pause, open 3D, choose Studio, orbit and pinch, choose Plain, pan to another part of the design with two fingers, pan down,
+// Preview the stitches: open Stitches, play and pause, open 3D, orbit and pinch, pan to another part of the design with two fingers, pan down,
 // pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, pause it, toggle Pull, reset the camera, press the cloth,
 // wave it, go back to 2D.
 import {viewStep, openPanel, closePanel, stemSatinEndSpot} from '../walk-helpers.mjs';
@@ -174,12 +174,7 @@ export default {
       await page.locator('#play').click();
     }},
     {name: 'open-3d', run: page => viewStep(page, 'preview')},
-    // The Studio environment is chosen beside the camera presets. The camera is the same one, so the orbit and the pinch made in
-    // Studio are the 3D view's own gestures; Plain then puts the bare cloth back.
-    {name: 'choose-studio', run: async page => {
-      await page.locator('#previewEnvironment button').nth(1).click();
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.environment === 'studio');
-    }},
+    // Every 3D view is drawn in the studio, so the orbit and the pinch below are the 3D view's own gestures on the studio set.
     {name: 'orbit-in-studio', run: async page => {
       const c = await canvasCentre(page);
       await page.mouse.move(c.x, c.y);
@@ -192,10 +187,6 @@ export default {
       const c = await canvasCentre(page);
       await twoFingers(page, [{x: c.x - 40, y: c.y}, {x: c.x + 40, y: c.y}], [{x: c.x - 90, y: c.y}, {x: c.x + 90, y: c.y}]);
       await page.waitForTimeout(120);
-    }},
-    {name: 'choose-plain', run: async page => {
-      await page.locator('#previewEnvironment button').nth(0).click();
-      await page.waitForFunction(() => document.querySelector('#preview3d')?.dataset.environment === 'plain');
     }},
     {name: 'pan-to-another-part', run: async page => {
       // Two fingers moving up and left carry the view to the design's lower right, so the next pinch lands on another part.

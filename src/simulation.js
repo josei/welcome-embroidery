@@ -8,6 +8,7 @@ import {setPlayback, playbackActions} from './playbackState.js';
 import {previewState, setPreviewState, previewActions} from './previewState.js';
 import {distortionGrid, hoopSize, threadTotals, threadSpans, sewingSeconds, sewingSecondsUpTo} from './engine.js';
 import {createThreadPreview} from './preview3d.js';
+import {createStudioStage} from './studio.js';
 import {createTensaCloth} from './clothSurface.js';
 import {sewnStitchesUpTo} from './fabrics.js';
 import {lang, t} from './i18n.js';
@@ -121,22 +122,6 @@ function refreshPull() {
     {n: Math.round(grid.peak * 100), fabric: t(grid.label)})});
 }
 
-// The studio environment's module is loaded by dynamic import the first time Studio is chosen, so Plain never requests it.
-/** @type {Promise<any> | null} */
-let studioModule = null;
-let environmentOn = 'plain';
-
-/** Puts the chosen environment behind the design: Plain removes the set, Studio loads the set's module and draws it. */
-function syncEnvironment(/** @type {string} */ environment) {
-  if (environment === environmentOn) return;
-  environmentOn = environment;
-  if (environment !== 'studio') { preview3d.setStage(null); return; }
-  studioModule ??= import('./studio.js');
-  studioModule.then(mod => {
-    if (previewState.get().environment === 'studio') preview3d.setStage((/** @type {WebGL2RenderingContext} */ gl) => mod.createStudioStage(gl));
-  });
-}
-
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
   preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart, parked: false}), createTensaCloth);
@@ -147,7 +132,6 @@ export function mountSimulation() {
     if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
     setPreviewState({view, orbited: false, parked: false, turnPaused: view === state.view ? state.turnPaused : false});
   };
-  previewActions.chooseEnvironment = environment => setPreviewState({environment});
   previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
   // Reset returns to the default view and turns the turntable off, so no view stays highlighted.
@@ -156,10 +140,11 @@ export function mountSimulation() {
     setPreviewState({view: 'front', orbited: false, turnPaused: false, parked: true});
   };
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };
+  // Every 3D view is drawn in the studio: its backdrop is the same whatever the camera or the view.
+  preview3d.setStage(createStudioStage);
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();
-    syncEnvironment(state.environment);
     preview3d.setView(state.view);
     preview3d.setLoupe(state.loupe);
     preview3d.setPaused(state.turnPaused);

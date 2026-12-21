@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {previewActions, previewState, type PreviewEnvironment, type PreviewView} from '../previewState.js';
+import {previewActions, previewState, type PreviewView} from '../previewState.js';
 import {touchPointer} from '../canvasGeometry.js';
 import {ChromeTile} from './ChromeTile';
 
@@ -9,12 +9,6 @@ const VIEWS: [PreviewView, string, string][] = [
  ['front', 'Front ¾', 'Three-quarter view of the whole design'],
  ['close', 'Close-up', 'Close-up of the middle of the design, zoomed in'],
  ['turntable', 'Turntable', 'The design turning slowly; pause to stop it'],
-];
-
-// The environment behind the design. Its two words are the names of the choices, so each button is one word, with its hint as the tooltip.
-const ENVIRONMENTS: [PreviewEnvironment, string, string][] = [
- ['plain', 'Plain', 'The cloth alone'],
- ['studio', 'Studio', 'The design on a work table, with a paper backdrop and soft light'],
 ];
 
 // The 3D view's chrome, in two layout slots (see the canvas-top and view-foot rules in styles.css). The camera presets go in the
@@ -27,12 +21,6 @@ export function PreviewViews() {
     {VIEWS.map(([view, label, hint]) => (
      <button key={view} type="button" aria-label={t(label)} title={t(hint)} aria-pressed={preview.view === view && !preview.orbited && !preview.parked}
       onClick={() => previewActions.chooseView(view)}>{t(label)}</button>
-    ))}
-   </div>
-   <div id="previewEnvironment" className="segmented" hidden={!preview.threeD} role="group" aria-label={t('Environment')}>
-    {ENVIRONMENTS.map(([environment, label, hint]) => (
-     <button key={environment} type="button" aria-label={t(label)} title={t(hint)} aria-pressed={preview.environment === environment}
-      onClick={() => previewActions.chooseEnvironment(environment)}>{t(label)}</button>
     ))}
    </div>
   </div>

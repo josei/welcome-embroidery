@@ -80,10 +80,9 @@ test('on a tablet the presets run the canvas width under the switch, and the til
  await open3d(page);
  const canvas=await box(page,'.canvas');
  const row=await box(page,'#previewView');
- const env=await box(page,'#previewEnvironment');
  const views=await box(page,'.top .chrome-group:has(button[data-view])');
  expect(Math.round(row.left-canvas.left)).toBe(8);
- expect(env.right,'environment group stays inside the canvas').toBeLessThanOrEqual(canvas.right-8+0.5);
+ expect(row.right,'presets stay inside the canvas').toBeLessThanOrEqual(canvas.right-8+0.5);
  expect(row.top).toBeGreaterThanOrEqual(views.bottom);
  const tiles=await box(page,'#previewTiles');
  const bar=await box(page,'.view-foot .playback-bar');

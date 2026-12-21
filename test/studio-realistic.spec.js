@@ -64,7 +64,7 @@ test('the Studio environment is drawn behind the 3D design, which keeps its thre
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await openSatinStudio(page,1440,900);
  const canvas=page.locator('#preview3d');
- await expect(canvas).toHaveAttribute('data-environment','studio');
+ await expect(canvas).toHaveAttribute('data-stage','drawn');
  const set=await luminance(page);
  expect(set.spread,'the set and the design are not a single flat colour').toBeGreaterThan(8);
  expect(errors).toEqual([]);
