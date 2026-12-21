@@ -188,7 +188,7 @@ export const ES={...ES_ADDITIONS,
   'Split the selected path at the selected node':'Divide el trazado seleccionado en el nodo seleccionado','Join':'Unir',
   'Join the selected open paths end to end':'Une los trazados abiertos seleccionados extremo con extremo',
 'Select same thread':'Seleccionar el mismo hilo','Select every object with this thread color':'Selecciona todos los objetos con este color de hilo',
-'Array':'Matriz','Mode':'Modo','Linear':'Lineal','Radial (around a point)':'Radial (alrededor de un punto)','Along a path':'A lo largo de un trazado',
+'Array':'Matriz','Mode':'Modo','Linear':'Lineal','Radial (around a point)':'Radial (alrededor de un punto)','Around a point':'alrededor de un punto','Along':'A lo largo','Along a path':'A lo largo de un trazado',
   'Copies (incl. original)':'Copias (incl. original)','Step X (mm)':'Paso X (mm)','Step Y (mm)':'Paso Y (mm)','Center X (mm)':'Centro X (mm)','Center Y (mm)':
   'Centro Y (mm)','Total angle (°)':'Ángulo total (°)',
 'Create array':'Crear matriz','Linear and radial use the selected object; along-path needs the motif and the path selected':

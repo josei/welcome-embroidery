@@ -1572,7 +1572,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 :root{--form-control-w:176px}
 @media (min-width:1025px) and (hover:hover) and (pointer:fine){:root{--form-control-w:168px}}
 @media (min-width:901px) and (max-width:1100px){.layout>#inspector{--form-control-w:150px}.layout>#inspector .form-row{column-gap:6px}}
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(max-width:900px) and (orientation:landscape){:root{--form-control-w:150px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(max-width:900px) and (orientation:landscape){:root{--form-control-w:172px}}
 .form-row{display:grid;grid-template-columns:minmax(0,1fr) var(--form-control-w);column-gap:8px;align-items:center;min-height:var(--form-h);margin:0 0 8px}
 .form-row[hidden]{display:none}
 .form-row>.form-label{min-width:0}

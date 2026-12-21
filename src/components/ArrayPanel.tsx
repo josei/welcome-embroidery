@@ -8,12 +8,23 @@ import {syncBatchInfo} from '../batchExport.js';
 import {useNumberInput} from './useNumberInput';
 import {useDecimalNumber} from './useDecimalInput';
 import {Fold} from './Fold';
-import {FormCommand, FormFacts, FormGroup, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
+import {FormChoice, FormCommand, FormFacts, FormGroup, FormNumberRow, FormRow, FormSection, FormSelect, FormText} from './FormControls';
+import type {TileOption} from './FormTiles';
+import {useTouchLayout} from './useTouchLayout';
 import {t} from '../i18n.js';
 // The array panel, rendered by React. Ids match the markup it replaced, because tests and the editor look them up by id.
 // The mode, the copies and the steps come from arrayState, and the batch from batchState. The batch files are written from the Export dialog.
 
+// The mode's choices on a phone or tablet, each with its glyph. The tile's word is the short name; the hint and the rest of the
+// full name go in the option's title and accessible name.
+const ARRAY_MODE_TILES: TileOption[] = [
+ {value: 'linear', label: 'Linear', glyph: 'i-array-linear'},
+ {value: 'radial', label: 'Radial', glyph: 'i-array-radial', hint: 'Around a point'},
+ {value: 'along', label: 'Along', glyph: 'i-array-along', hint: 'Along a path'},
+];
+
 export function ArrayPanel() {
+ const touch = useTouchLayout();
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  const rows = useSyncExternalStore(stitchRowsState.subscribe, stitchRowsState.get);
  const fields = useSyncExternalStore(arrayState.subscribe, arrayState.get);
@@ -31,11 +42,13 @@ export function ArrayPanel() {
    <Fold id="secArray" className="sec-fold" dataSec hidden={layout.secArray} summary="Array">
     <div className="form-group">
      <FormSection>
-      <FormSelect id="arrMode" label={t('Mode')} ariaLabel={t('Mode')} value={fields.mode} onChange={v => setArrayMode(v as ArrayMode)}>
-       <option value="linear">{t('Linear')}</option>
-       <option value="radial">{t('Radial (around a point)')}</option>
-       <option value="along">{t('Along a path')}</option>
-      </FormSelect>
+      {touch
+       ? <FormChoice id="arrMode" label={t('Mode')} options={ARRAY_MODE_TILES} value={fields.mode} onChange={v => setArrayMode(v as ArrayMode)} />
+       : <FormSelect id="arrMode" label={t('Mode')} ariaLabel={t('Mode')} value={fields.mode} onChange={v => setArrayMode(v as ArrayMode)}>
+        <option value="linear">{t('Linear')}</option>
+        <option value="radial">{t('Radial (around a point)')}</option>
+        <option value="along">{t('Along a path')}</option>
+       </FormSelect>}
       <FormRow id="arrCountRow" label={t('Copies')} htmlFor="arrCount"
        note={count.note && <span className="clamp-note" role="status">{count.note}</span>}
        control={<input id="arrCount" type="text" inputMode="numeric" className="form-field" aria-label={t('Copies')} {...count.inputProps} />} />

@@ -4,18 +4,8 @@ import {useModalDialog} from './useModalDialog';
 import {t} from '../i18n.js';
 import {paletteRows, runCommand} from '../commandRegistry';
 import type {PaletteRow} from '../commandRegistry';
+import {useTouchLayout} from './useTouchLayout';
 import {paletteState, setPaletteActive, setPaletteOpen, setPaletteQuery} from '../commandPaletteState';
-
-// The width the phone and tablet styles stop at, or a coarse pointer: those screens are touched, so keycaps are not shown.
-const TOUCH_LAYOUT_QUERY = '(max-width: 1024px), (pointer: coarse)';
-function subscribeTouchLayout(callback: () => void) {
- const query = window.matchMedia(TOUCH_LAYOUT_QUERY);
- query.addEventListener('change', callback);
- return () => query.removeEventListener('change', callback);
-}
-function useTouchLayout(): boolean {
- return useSyncExternalStore(subscribeTouchLayout, () => window.matchMedia(TOUCH_LAYOUT_QUERY).matches);
-}
 
 // The command palette: a search box over every command the menus, toolbar and shortcuts run. Recent (the last five runs)
 // shows at the top while the box is empty. Up and Down move the selection, Enter runs it, Escape closes. A command that does

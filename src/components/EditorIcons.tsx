@@ -33,6 +33,15 @@ export function EditorIcons() {
         <symbol id={"i-grid-space"} viewBox={"0 0 24 24"}>
           <path d={"M4 4h2v2H4zM11 4h2v2h-2zM18 4h2v2h-2zM4 11h2v2H4zM11 11h2v2h-2zM18 11h2v2h-2zM4 18h2v2H4zM11 18h2v2h-2zM18 18h2v2h-2z"} />
         </symbol>
+        <symbol id={"i-array-linear"} viewBox={"0 0 24 24"}>
+          <path d={"M3.5 9.5h4v5h-4zM10 9.5h4v5h-4zM16.5 9.5h4v5h-4z"} />
+        </symbol>
+        <symbol id={"i-array-radial"} viewBox={"0 0 24 24"}>
+          <path d={"M10.5 10.5h3v3h-3zM10.5 3.5h3v3h-3zM10.5 17.5h3v3h-3zM3.5 10.5h3v3h-3zM17.5 10.5h3v3h-3zM5.5 5.5h2.5v2.5H5.5zM16 5.5h2.5v2.5H16zM5.5 16h2.5v2.5H5.5zM16 16h2.5v2.5H16z"} />
+        </symbol>
+        <symbol id={"i-array-along"} viewBox={"0 0 24 24"}>
+          <path d={"M3.5 18C9 18 9 6 14 6s4-2.5 6.5-2.5M3 16.5h3v3H3zM18 3h3v3h-3z"} />
+        </symbol>
         <symbol id={"i-fit"} viewBox={"0 0 24 24"}>
           <path d={"M3.2 2H20.8A1.2 1.2 0 0 1 22 3.2V20.8A1.2 1.2 0 0 1 20.8 22H3.2A1.2 1.2 0 0 1 2 20.8V3.2A1.2 1.2 0 0 1 3.2 2ZM5.5 5H18.5A0.5 0.5 0 0 1 19 5.5V18.5A0.5 0.5 0 0 1 18.5 19H5.5A0.5 0.5 0 0 1 5 18.5V5.5A0.5 0.5 0 0 1 5.5 5Z"} />
         </symbol>
