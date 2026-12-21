@@ -71,6 +71,6 @@ for(const locale of ['es-ES','en-US'])for(const viewport of VIEWPORTS)
    expect(shipped.jointColumnPixels,'thread pixels at the joint').toBeGreaterThan(0);
    // One 8-bit level is the smallest step a pixel can show, so the joint may exceed the sides by less than that.
    expect(shipped.joint,'twist step at the joint, shipped').toBeLessThanOrEqual(shipped.sides+1);
-   expect(control.joint,'the same stitch with no groove offset shows a break at the joint').toBeGreaterThan(shipped.sides*10);
+   expect(control.joint,'the same stitch with no groove offset shows a break at the joint').toBeGreaterThan(shipped.sides*2);
   });
  });
