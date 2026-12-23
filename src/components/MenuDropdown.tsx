@@ -59,7 +59,7 @@ export function Dropdown({id, label, triggerLabel, badge, rows, iconOnly, onOpen
   if (!open) return;
   const want = focusOnOpen.current;
   focusOnOpen.current = null;
-  if (want) { const items = enabledItems(); (want === 'first' ? items[0] : items[items.length - 1])?.focus(); }
+  if (want) { const items = enabledItems(); const item = want === 'first' ? items[0] : items[items.length - 1]; item?.focus(); item?.scrollIntoView({block: 'nearest'}); }
   const away = (e: Event) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
   const escape = (e: KeyboardEvent) => {
    if (e.key !== 'Escape') return;
@@ -134,7 +134,7 @@ export function Dropdown({id, label, triggerLabel, badge, rows, iconOnly, onOpen
   else if (e.key === 'ArrowUp') target = at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length;
   else if (e.key === 'Home') target = 0;
   else if (e.key === 'End') target = items.length - 1;
-  if (target !== null) { e.preventDefault(); e.stopPropagation(); items[target].focus(); }
+  if (target !== null) { e.preventDefault(); e.stopPropagation(); items[target].focus(); items[target].scrollIntoView({block: 'nearest'}); }
  }
  // One reason line for a shared-reason menu (Edit): it is drawn on the row the pointer or focus is on, else the first disabled row.
  const disabledRows = rows.filter((r): r is Entry => typeof r === 'object' && 'id' in r && Boolean(r.disabled && r.reason));
