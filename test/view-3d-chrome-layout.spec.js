@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 // playback bar where the slot is wide enough, and above it where it is not. The desktop draws Pull as a toggle tile.
 
 const SIZES=[[360,640],[390,844],[844,390],[768,1024]];
-const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer plano','Giro']};
+const PRESETS={en:['Front ¾','Turntable'],es:['Frontal ¾','Giro']};
 
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
 const intersects=(a,b)=>a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5;

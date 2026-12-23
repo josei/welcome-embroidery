@@ -5,7 +5,7 @@ import {maxZoom} from './zoomLimit.js';
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by overlap so a thread rises only over the threads it crosses, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
 // right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button, Shift-drag, or two fingers, double-click to reset.
-// Views: front three-quarter (the default), a close-up of the design, and a turntable that spins; a loupe redraws the scene magnified under the pointer.
+// Views: front three-quarter (the default) and a turntable that spins; a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
 // Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
@@ -273,8 +273,6 @@ export function towelLoopTop(x,y){
  return (1.4+1.8*towelHash(x+59,y+59))*(1+.3*(2*towelHash(x+71,y+71)-1));
 }
 const LOUPE=150,LOUPE_ZOOM=8,LOUPE_PX=300,SPIN_STEP=.008;
-// The close-up starts zoomed in on the design's centre at this zoom, so it opens the same way every time.
-const CLOSE_ZOOM=3;
 const hex=(/** @type {any} */ c)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');
 const v=m?parseInt(m[1],16):0x527461;
 return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];
@@ -504,9 +502,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   // The camera's resting tilt: the hooped piece is seen from above.
   const REST_TILT=.95;
-  // The zoom a view starts at: the close-up opens zoomed in, the other views at the whole design.
-  const startZoom=()=>view==='close'?CLOSE_ZOOM:1;
-  const reset=()=>{yaw=0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;};
+  // Every view starts at the whole design; the pinch and wheel zoom in from there.
+  const reset=()=>{yaw=0;tilt=REST_TILT;zoom=1;panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the highest stacked top (riseTopMm), plus 0.18 of the widest ribbon for its ridge, plus the cloth
   // under it, and the cloth may rise under it. It is refreshed whenever the design or the cloth moves.
@@ -518,7 +515,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
   // so the design's projected bounds fill FRAME_FILL of the view on whichever axis is tighter: the height in landscape, the
   // width in portrait. Tilt foreshortens the design, so the solve measures the projected box rather than the design's size.
-  // The front and turntable use a 34° lens, the close-up 48°, so its perspective is stronger.
+  // The lens is 34°, for every view.
   function matrix(/** @type {any} */ aspect){
     const f=lensF();
     // The view's half-height in millimetres at this zoom: a larger zoom shows less of the design.
@@ -540,8 +537,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   const smoothstep=(/** @type {number} */ a,/** @type {number} */ b,/** @type {number} */ x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
   // The smallest distance (in the lens's units) that keeps the eye CAMERA_CLEARANCE_MM above the highest thread at this tilt.
   function clearanceRadius(/** @type {number} */ f){return (threadTopMm+CAMERA_CLEARANCE_MM)/(f*Math.cos(tilt));}
-  // The 1 / tan(half the lens angle) scale: the close-up is 48°, so its perspective is stronger.
-  function lensF(){const close=view==='close',FOV=(close?48:34)*Math.PI/180;return 1/Math.tan(FOV/2);}
+  // The 1 / tan(half the lens angle) scale for the 34° lens.
+  function lensF(){const FOV=34*Math.PI/180;return 1/Math.tan(FOV/2);}
   // The distance at zoom 1 that frames the design's projected bounds for this aspect.
   function framedRadius(/** @type {any} */ aspect){
     const f=lensF(),aim=centreAim();
@@ -956,7 +953,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     // Sets the studio backdrop behind the design: a maker that builds it on this canvas's context. The camera is not touched.
     setStage(/** @type {any} */ maker){stageMaker=maker||null;stage=null;schedule();},
     // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
-    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=startZoom();panX=0;panY=0;schedule();},
+    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=1;panX=0;panY=0;schedule();},
     // Stops or resumes the turntable's spin; the angle it holds is kept.
     setPaused(/** @type {any} */ on){paused=Boolean(on);schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},

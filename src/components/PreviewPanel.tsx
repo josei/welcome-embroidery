@@ -7,7 +7,6 @@ import {ChromeTile} from './ChromeTile';
 // Each preset's tooltip says what the view shows; its name is the word on the button.
 const VIEWS: [PreviewView, string, string][] = [
  ['front', 'Front ¾', 'Three-quarter view of the whole design'],
- ['close', 'Close-up', 'Close-up of the middle of the design, zoomed in'],
  ['turntable', 'Turntable', 'The design turning slowly; pause to stop it'],
 ];
 

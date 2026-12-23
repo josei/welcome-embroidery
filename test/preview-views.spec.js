@@ -1,17 +1,17 @@
 import {test,expect} from '@playwright/test';
 import {open3d} from './open3d.js';
 
-// The three 3D camera presets look different from each other, the close-up starts zoomed in, and the turntable can be paused.
+// The two 3D camera presets look different from each other, every view starts at the whole design, and the turntable can be paused.
 // Each preset's tooltip names what it shows, and the pause tile reads the same in both languages without hovering.
 
 // Mean difference, on a 0 to 255 luminance scale, between two captures of the canvas on a 64 by 64 grid. Two views of the same
 // design differ by far more than this; a repeated frame differs by almost nothing.
 const DIFFERENT_BY=12;
 
-const NAMES={en:{front:'Front ¾',close:'Close-up',turn:'Turntable',pause:'Pause'},es:{front:'Frontal ¾',close:'Primer plano',turn:'Giro',pause:'Pausa'}};
+const NAMES={en:{front:'Front ¾',turn:'Turntable',pause:'Pause'},es:{front:'Frontal ¾',turn:'Giro',pause:'Pausa'}};
 const TITLES={
- en:['Three-quarter view of the whole design','Close-up of the middle of the design, zoomed in','The design turning slowly; pause to stop it'],
- es:['Vista ¾ de todo el diseño','Primer plano del centro del diseño, con zoom','El diseño gira despacio; pausa para detenerlo'],
+ en:['Three-quarter view of the whole design','The design turning slowly; pause to stop it'],
+ es:['Vista ¾ de todo el diseño','El diseño gira despacio; pausa para detenerlo'],
 };
 
 test.use({hasTouch:true});
@@ -34,7 +34,7 @@ const capture=page=>page.locator('#preview3d').evaluate(c=>{
 
 const meanDiff=(a,b)=>a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length;
 
-test('1280x900 en: the three presets capture visibly different views, and the turntable is captured turned', async({page})=>{
+test('1280x900 en: the two presets capture visibly different views, and the turntable is captured turned', async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await goto(page,'en');
  await open3d(page);
@@ -45,10 +45,6 @@ test('1280x900 en: the three presets capture visibly different views, and the tu
  await expect(canvas).toHaveAttribute('data-view','front');await twoFrames(page);
  const front=await capture(page);
 
- await preset(NAMES.en.close).click();
- await expect(canvas).toHaveAttribute('data-view','close');await twoFrames(page);
- const close=await capture(page);
-
  // At yaw 0 the turntable is the same view as Front ¾, so its capture is taken once it has turned to a visible angle and paused there.
  await preset(NAMES.en.turn).click();
  await expect(canvas).toHaveAttribute('data-view','turntable');
@@ -58,28 +54,31 @@ test('1280x900 en: the three presets capture visibly different views, and the tu
  await twoFrames(page);
  const turn=await capture(page);
 
- const diffs={frontClose:meanDiff(front,close),frontTurn:meanDiff(front,turn),closeTurn:meanDiff(close,turn)};
+ const diffs={frontTurn:meanDiff(front,turn)};
  console.log('preset capture differences (mean luminance, 0-255):',JSON.stringify(diffs));
- expect(diffs.frontClose,'Front ¾ and Close-up look different').toBeGreaterThan(DIFFERENT_BY);
  expect(diffs.frontTurn,'Front ¾ and the turntable look different').toBeGreaterThan(DIFFERENT_BY);
- expect(diffs.closeTurn,'Close-up and the turntable look different').toBeGreaterThan(DIFFERENT_BY);
  expect(errors).toEqual([]);
 });
 
-test('1280x900 en: the close-up starts at zoom 3 and Front ¾ returns to zoom 1', async({page})=>{
+test('1280x900 en: each preset starts at the whole design, even after a zoom in', async({page})=>{
  await goto(page,'en');
  await open3d(page);
  const canvas=page.locator('#preview3d');
  const preset=name=>page.locator('#previewView').getByRole('button',{name,exact:true});
- await preset(NAMES.en.close).click();
- await expect(canvas).toHaveAttribute('data-view','close');
- await expect(canvas).toHaveAttribute('data-zoom','3.000');
  await preset(NAMES.en.front).click();
  await expect(canvas).toHaveAttribute('data-view','front');
  await expect(canvas).toHaveAttribute('data-zoom','1.000');
- // Choosing the close-up again also starts it at zoom 3, after a zoom in between.
- await preset(NAMES.en.close).click();
- await expect(canvas).toHaveAttribute('data-zoom','3.000');
+ // Zoom in from the default view, then choose the other preset: it starts at zoom 1 again.
+ const box=await canvas.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.wheel(0,-200);
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThan(1);
+ await preset(NAMES.en.turn).click();
+ await expect(canvas).toHaveAttribute('data-view','turntable');
+ await expect(canvas).toHaveAttribute('data-zoom','1.000');
+ await preset(NAMES.en.front).click();
+ await expect(canvas).toHaveAttribute('data-view','front');
+ await expect(canvas).toHaveAttribute('data-zoom','1.000');
 });
 
 test('1280x900 en: the turntable pauses (yaw holds across frames) and resumes', async({page})=>{
@@ -125,13 +124,13 @@ for(const lang of ['en','es']){
   const names=NAMES[lang];
   const buttons=page.locator('#previewView button');
   const found=await buttons.evaluateAll(bs=>bs.map(b=>({label:b.getAttribute('aria-label'),title:b.getAttribute('title'),text:b.textContent.trim()})));
-  expect(found.map(f=>f.text)).toEqual([names.front,names.close,names.turn]);
+  expect(found.map(f=>f.text)).toEqual([names.front,names.turn]);
   for(const [i,f] of found.entries()){
    expect(f.label,`${f.text} has an aria-label`).toBeTruthy();
    expect(f.title,`${f.text} has a title`).toBeTruthy();
    expect(f.title).toBe(TITLES[lang][i]);
   }
-  expect(new Set(found.map(f=>f.title)).size,'the three titles differ').toBe(3);
+  expect(new Set(found.map(f=>f.title)).size,'the two titles differ').toBe(2);
   await page.locator('#previewView').getByRole('button',{name:names.turn,exact:true}).click();
   const pause=page.locator('#previewTurnPause');
   await expect(pause).toBeVisible();
@@ -154,7 +153,7 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024]]){
    const lines=new Set([...range.getClientRects()].map(r=>Math.round(r.top)));
    return {text:b.textContent.trim(),lines:lines.size,clipped:b.scrollWidth>b.clientWidth+0.5};
   }));
-  expect(controls.length).toBe(4);
+  expect(controls.length).toBe(3);
   for(const c of controls){
    expect(c.lines,`${c.text} is on one line`).toBe(1);
    expect(c.clipped,`${c.text} is not cut off`).toBe(false);

@@ -61,7 +61,7 @@ for(const [w,h] of [[844,390],[390,844]]) for(const lang of ['en','es']) test(`t
  await page.setViewportSize({width:w,height:h});
  await page.goto(lang==='en'?'/':`/?lang=${lang}`);
  await open3d(page);
- const views=lang==='en'?['Front ¾','Close-up','Turntable']:['Frontal ¾','Primer plano','Giro'];
+ const views=lang==='en'?['Front ¾','Turntable']:['Frontal ¾','Giro'];
  for(const name of views){
   await page.locator('#previewView button',{hasText:name}).click();
   await page.waitForTimeout(600);

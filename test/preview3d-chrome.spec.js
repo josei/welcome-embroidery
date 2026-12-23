@@ -7,7 +7,7 @@ import {viewStep} from '../scripts/walk-helpers.mjs';
 
 const SIZES=[[1440,900],[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=['en','es'];
-const PRESET_VIEWS=['front','close','turntable'];
+const PRESET_VIEWS=['front','turntable'];
 const CHROME='#previewView button, #previewTiles button, .view-foot button, .view-foot input';
 
 test.use({hasTouch:true});

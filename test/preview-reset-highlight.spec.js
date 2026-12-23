@@ -26,11 +26,10 @@ test('1280x900 en: Reset turns the turntable off and clears the view highlight',
  await expect(canvas).toHaveAttribute('data-view','front');
  await expect(preset('Turntable')).toHaveAttribute('aria-pressed','false');
  await expect(preset('Front ¾')).toHaveAttribute('aria-pressed','false');
- await expect(preset('Close-up')).toHaveAttribute('aria-pressed','false');
  expect(await pressed()).toEqual([]);
 
  // Choosing a view again highlights it.
- await preset('Close-up').click();
- await expect(preset('Close-up')).toHaveAttribute('aria-pressed','true');
+ await preset('Turntable').click();
+ await expect(preset('Turntable')).toHaveAttribute('aria-pressed','true');
  expect(errors).toEqual([]);
 });

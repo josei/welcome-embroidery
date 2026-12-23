@@ -152,13 +152,11 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
   const where=`${w}x${h} ${lang} 3D overlay`;
   await openPreview(page,lang);
   const controls=await expectTouchTargets(page,'#previewView button, #previewTiles .chrome-tile',where);
-  expect(controls.length,`${where}: three presets and three tiles (Loupe is hover-only)`).toBe(6);
+  expect(controls.length,`${where}: two presets and three tiles (Loupe is hover-only)`).toBe(5);
 
   // The presets still change the camera.
   const canvas=page.locator('#preview3d'),presets=page.locator('#previewView button');
   await presets.nth(1).tap();
-  await expect(canvas,`${where}: Close-up moves the camera`).toHaveAttribute('data-view','close');
-  await presets.nth(2).tap();
   await expect(canvas,`${where}: Turntable moves the camera`).toHaveAttribute('data-view','turntable');
   await presets.nth(0).tap();
   await expect(canvas,`${where}: Front ¾ moves the camera`).toHaveAttribute('data-view','front');

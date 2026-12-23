@@ -9,7 +9,7 @@ import {open3d} from './open3d.js';
 test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
-const PRESETS={en:['Front ¾','Close-up','Turntable'],es:['Frontal ¾','Primer plano','Giro']};
+const PRESETS={en:['Front ¾','Turntable'],es:['Frontal ¾','Giro']};
 const VIEWS={en:['2D','Stitches','3D'],es:['2D','Puntadas','3D']};
 
 const box=async(page,sel)=>{const b=await page.locator(sel).first().boundingBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height};};
@@ -135,7 +135,7 @@ for(const lang of ['en','es']){
   await open3d(page);
   const canvas=page.locator('#preview3d');
   const front=page.locator('#previewView button').first();
-  const turntable=page.locator('#previewView button').nth(2);
+  const turntable=page.locator('#previewView button').nth(1);
   await expect(front).toHaveAttribute('aria-pressed','true');
   // A press on the fabric dents the cloth; a drag from the bare corner orbits the camera.
   const b=await canvas.boundingBox();

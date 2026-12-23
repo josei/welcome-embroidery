@@ -313,11 +313,11 @@ test('3D preview preset highlight clears when the camera is orbited and returns 
  await page.locator('button[data-view="preview"]').click();const canvas=page.locator('#preview3d');await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d+$/,{timeout:8000});
  const front=page.getByRole('button',{name:'Front ¾'});await expect(front).toHaveAttribute('aria-pressed','true');
  const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+60,box.y+box.height/2,{steps:4});await page.mouse.up();
- await expect(front).toHaveAttribute('aria-pressed','false');await expect(page.getByRole('button',{name:'Close-up'})).toHaveAttribute('aria-pressed','false');
+ await expect(front).toHaveAttribute('aria-pressed','false');
  const orbitedYaw=await canvas.getAttribute('data-yaw');expect(orbitedYaw).not.toBe('0.000');
  await page.locator('button[data-view="design"]').click();await expect(canvas).toBeHidden();await page.locator('button[data-view="preview"]').click();await expect(canvas).toBeVisible();await expect(canvas).toHaveAttribute('data-yaw',orbitedYaw);await expect(front).toHaveAttribute('aria-pressed','false');
- await page.getByRole('button',{name:'Close-up'}).click();await expect(page.getByRole('button',{name:'Close-up'})).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-yaw','0.000');
- const c2=await canvas.boundingBox();await page.mouse.move(c2.x+c2.width/2,c2.y+c2.height/2);await page.mouse.wheel(0,-200);await expect(page.getByRole('button',{name:'Close-up'})).toHaveAttribute('aria-pressed','false');
+ await front.click();await expect(front).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-yaw','0.000');
+ const c2=await canvas.boundingBox();await page.mouse.move(c2.x+c2.width/2,c2.y+c2.height/2);await page.mouse.wheel(0,-200);await expect(front).toHaveAttribute('aria-pressed','false');
  await front.click();await expect(front).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-zoom','1.000');
 });
 
@@ -1278,14 +1278,13 @@ test('3D preview drag direction: dragging right turns the fabric right, dragging
  await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx,cy+60,{steps:5});await page.mouse.up();await expect.poll(()=>num('data-tilt')).toBeLessThan(tilt0-.2);
 });
 
-test('3D preview views: close-up and turntable change the camera, the loupe magnifies under the pointer, and the fabric sets the background',async({page})=>{
+test('3D preview views: the turntable changes the camera, the loupe magnifies under the pointer, and the fabric sets the background',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await expect(page.locator('#count')).toContainText('Ready to sew');await page.locator('[data-view=preview]').click();const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();await expect(canvas).toHaveAttribute('data-instances',/\d+/);
  const view=page.locator('#previewView'),pressed=async name=>view.getByRole('button',{name}).getAttribute('aria-pressed');const loupeTile=page.locator('#showLoupe'),loupePressed=()=>loupeTile.getAttribute('aria-pressed');
  await expect(view).toBeVisible();await expect(view.getByRole('button',{name:'Front ¾'})).toHaveAttribute('aria-pressed','true');await expect(canvas).toHaveAttribute('data-view','front');
- await view.getByRole('button',{name:'Close-up'}).click();await expect(canvas).toHaveAttribute('data-view','close');expect(await pressed('Close-up')).toBe('true');expect(await pressed('Front ¾')).toBe('false');
- await view.getByRole('button',{name:'Turntable'}).click();await expect(canvas).toHaveAttribute('data-view','turntable');
+  await view.getByRole('button',{name:'Turntable'}).click();await expect(canvas).toHaveAttribute('data-view','turntable');
  const yaw0=Number(await canvas.getAttribute('data-yaw'));await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(yaw0+.05);
  await view.getByRole('button',{name:'Front ¾'}).click();await expect(canvas).toHaveAttribute('data-view','front');const still=await canvas.getAttribute('data-yaw');await page.waitForTimeout(200);expect(await canvas.getAttribute('data-yaw')).toBe(still);
  const avgBR=()=>canvas.evaluate(c=>{const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,t.width,t.height).data;let diff=0,n=0;for(let i=0;i<d.length;i+=4*16){diff+=d[i+2]-d[i];n++;}return diff/n;});
