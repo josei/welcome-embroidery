@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, SATIN_MAX_MM, needleDip, fabricPull, fabricPullPatch, FABRIC_PULL_MM, FABRIC_PULL_RANGE_MM} from '../src/threadPieces.js';
+import {splitSegment, ribbonWidths, PIECE_MM, THREAD_MM, SATIN_OVERLAP, SATIN_MAX_MM, needleDip, shoulderHeight, SHOULDER_MM, fabricPull, fabricPullPatch, FABRIC_PULL_MM, FABRIC_PULL_RANGE_MM} from '../src/threadPieces.js';
 
 // Splits one stitch and returns its pieces and their end flags.
 function split(x0, y0, x1, y1) {
@@ -96,6 +96,12 @@ test('a stitch end sinks 0.2 mm below the cloth and the sink is gone by 0.3 mm a
   assert.ok(Math.abs(needleDip(0.15) - 0.1) < 1e-12);
   assert.equal(needleDip(0.3), 0);
   assert.equal(needleDip(1), 0);
+  // A satin shoulder is a quarter-round: 0 at the end, full height by SHOULDER_MM, and above the straight ramp in between.
+  assert.equal(shoulderHeight(0), 0);
+  assert.equal(shoulderHeight(SHOULDER_MM), 1);
+  assert.equal(shoulderHeight(SHOULDER_MM * 3), 1);
+  assert.ok(shoulderHeight(SHOULDER_MM / 2) > 0.5);
+  assert.ok(shoulderHeight(0.05) < shoulderHeight(0.1));
 });
 
 test('the fabric pull is largest at the needle point and zero beyond 0.25 mm', () => {

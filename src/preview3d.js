@@ -11,6 +11,8 @@ precision highp float;
 // Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
 const float NEEDLE_DIP_TAPER=.3;
 float needleDip(float d){return .2*max(0.,1.-d/NEEDLE_DIP_TAPER);}
+// Mirrors shoulderHeight in threadPieces.js: a satin ribbon's cross-section is a quarter-round at each real end.
+float shoulderHeight(float d){float t=min(d/NEEDLE_DIP_TAPER,1.);return sqrt(max(1.-(1.-t)*(1.-t),0.));}
 layout(location=0) in vec2 a_corner;      // x: station 0..5 (the piece's start, its push past the start, the two bend points, the end, and the push past the end), y: -1/1 across it
 layout(location=1) in vec4 a_seg;          // p0.xy, p1.xy (mm)
 layout(location=2) in vec4 a_color;        // rgb, and the rise over the earlier threads this one lies on (mm)
@@ -23,7 +25,7 @@ layout(location=10) in float a_under;      // 1 where the piece is fill underlay
 layout(location=8) in float a_seq;         // the piece's sewing index: its segment's place in the order the machine sews them
 layout(location=9) in vec2 a_rest;         // rise of the piece's near and far half over the earlier threads under each (mm); equal for satin, underlay and travel
 uniform mat4 u_vp;uniform vec2 u_shadow;uniform float u_joint;uniform float u_pass;
-out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;
+out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;out float v_sat;
 void main(){
   vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
   float w=a_width*(u_shadow.x>0.?1.5:1.);
@@ -49,17 +51,21 @@ void main(){
   // a_color.a is the rise that stacks this thread on the earlier threads it overlaps (mm), set by stackRises in threadPieces.js.
   // Across the ribbon the rise runs from the near half's rest to the far half's, so each half sits on the thread under it.
   float rise=mix(a_rest.x,a_rest.y,a_corner.y*.5+.5);
-  float z=(u_shadow.x>0.?0.:rise+w*.18*(1.-ridge*a_corner.y*a_corner.y))+pe.z-dip;
+  // A satin ribbon's cross-section rounds over at each real end, so its height tapers to 0 there (the fragment shader shades the curve).
+  float dA=a_cap.x>.5?max(g,0.):1e3,dB=a_cap.y>.5?max(len-g,0.):1e3;
+  float sh=ridge>.5?shoulderHeight(min(dA,dB)):1.;
+  float z=(u_shadow.x>0.?0.:rise+w*.18*(1.-ridge*a_corner.y*a_corner.y)*sh)+pe.z-dip;
   // Distance in mm from each end of the quad, in units of the shadow's fade length (.84 of its width), so the shadow fades out at both ends.
   float quadLen=len+2.*e;v_tip=vec2(fx*quadLen,(1.-fx)*quadLen)/max(.84*w,1e-4);
-  v_across=vec2(a_corner.y,fx);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=clamp(g,0.,len);v_cap=a_cap;v_w=w;v_geo=g;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);
+  v_across=vec2(a_corner.y,fx);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=clamp(g,0.,len);v_cap=a_cap;v_w=w;v_sat=ridge;v_geo=g;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);
   // Pass 0 draws every piece, pass 1 the threads that are not under, pass 2 the ones that are (see drawScene).
   bool keep=u_pass<.5||(u_pass<1.5?a_under<.5:a_under>.5);
   gl_Position=keep?u_vp*vec4(p,z,1.):vec4(2.,2.,2.,1.);
 }`;
 const FRAG=`#version 300 es
 precision highp float;
-in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_geo;in float v_groove;
+in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_geo;in float v_groove;in float v_sat;
+const float NEEDLE_DIP_TAPER_F=.3;
 uniform float u_shadowPass;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;uniform float u_twist;uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
 out vec4 o;
 // Value noise for the thread's filaments: a hash of each cell, smoothed between cells.
@@ -82,6 +88,10 @@ void main(){
   float fw=max(fwidth(v_geo),1e-4);
   float h=sqrt(max(1.-s*s,0.));
   vec2 nn=vec2(-v_dir.y,v_dir.x);vec3 N=normalize(vec3(nn*s*.9,h+.15));
+  // Near a satin's real end the ribbon's top curves down to the cloth: tilt the normal toward that end by the curve's slope.
+  if(v_sat>.5){float dA=v_cap.x>.5?max(v_geo,0.):1e3,dB=v_cap.y>.5?max(v_len-v_geo,0.):1e3;float dd=min(dA,dB);
+    if(dd<NEEDLE_DIP_TAPER_F){float t=dd/NEEDLE_DIP_TAPER_F,q=sqrt(max(1.-(1.-t)*(1.-t),1e-3));float slope=min((1.-t)/(NEEDLE_DIP_TAPER_F*q),8.)*v_w*.18;
+      N=normalize(N+vec3(v_dir*(dA<=dB?-1.:1.)*slope,0.));}}
   // Two twisted plies, each a rounded strand one 0.45 mm period long. Where the plies meet there is a narrow dark crease,
   // and each strand's highlight breaks there. They fade in with zoom, as the fabric weave does.
   float kg=lod(.45,fw)*u_twist;

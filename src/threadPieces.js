@@ -232,6 +232,20 @@ export function needleDip(distMm) {
   return NEEDLE_DIP_MM * Math.max(0, 1 - distMm / NEEDLE_DIP_TAPER_MM);
 }
 
+// How far from a satin stitch's real end its shoulder rounds over, in millimetres. It equals the sink's taper, so the
+// shoulder's bend points fall on the same stations as the sink's.
+export const SHOULDER_MM = NEEDLE_DIP_TAPER_MM;
+
+/**
+ * Height of a satin ribbon's cross-section at `distMm` from its real end, as a share of its full height: a quarter-round
+ * profile, 0 at the end, rising to 1 at SHOULDER_MM and staying 1 beyond. The thread reaches the cloth smoothly.
+ * @param {number} distMm
+ */
+export function shoulderHeight(distMm) {
+  const t = Math.min(1, Math.max(0, distMm) / SHOULDER_MM);
+  return Math.sqrt(1 - (1 - t) * (1 - t));
+}
+
 /**
  * How far the fabric is pulled down at `distMm` from a needle point: largest at the point, tapering linearly to 0 at
  * FABRIC_PULL_RANGE_MM and staying 0 beyond. The renderer lowers the cloth by it around each stitch end (fabricPullPatch).
