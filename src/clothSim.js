@@ -15,12 +15,14 @@ export const CLOTH_RIM = 3;
 export const CLOTH_HEM = 1;
 // Wave speed on bare cloth is sqrt(TENSION) = 40 mm/s.
 const TENSION = 1600;
-// Pulls every point back to flat. With DAMP = 2*sqrt(SPRING) the cloth settles without overshoot.
-const SPRING = 16;
-const DAMP = 8;
+// Pulls every point back to flat. With DAMP = 2*sqrt(SPRING) the cloth settles without overshoot. The spring is 1.5625 times the
+// first tuning (which was 16, DAMP 8): the cloth comes back to flat within the 1.5 s a release allows. The press and the wave are
+// scaled by the same factor, so the dent's depth and a wave's swell stay as they were; only the return is quicker.
+const SPRING = 25;
+const DAMP = 10;
 // The soft tip's push, in mm/s² on each point under it, and its radius in mm. The push is a force, not a target depth, so the
 // stiffness of the cloth decides how far it dents.
-const PRESS = 1400;
+const PRESS = 2187.5;
 const PRESS_RADIUS = 3;
 // The push on a stiff point grows with the cube root of its stiffness. Thread stiffens the cloth about 6x, and with the push
 // unchanged a press on dense thread dented only 0.7 mm, under the 1 mm a press must make. A cube root lifts that to about
@@ -29,7 +31,7 @@ const PRESS_STIFFNESS_POWER = 1 / 3;
 // Fixed time step: stable for stiffness up to 6x bare cloth, where the explicit step limit is about 7 ms.
 const STEP = 1 / 500;
 // A wave is one swell of a travelling sine over WAVE_TIME seconds, pushed through the same springs as a press.
-const WAVE_TIME = 1.2, WAVE_LENGTH = 60, WAVE_FREQ = 0.8, WAVE_FORCE = 150;
+const WAVE_TIME = 1.2, WAVE_LENGTH = 60, WAVE_FREQ = 0.8, WAVE_FORCE = 234.375;
 
 /**
  * @param {{hoopW: number, hoopH: number, n?: number, margin?: number}} options
@@ -173,6 +175,12 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
       const top = z[i] * (1 - tk) + z[i + 1] * tk;
       const bottom = z[i + n] * (1 - tk) + z[i + n + 1] * tk;
       return top * (1 - tj) + bottom * tj;
+    },
+    /** Stiffness at a point of the plane, from the nearest grid point. Outside the grid it is 1, bare cloth. */
+    stiffnessAt(/** @type {number} */ px, /** @type {number} */ py) {
+      const k = Math.round((px + half) / h), j = Math.round((py + half) / h);
+      if (k < 0 || j < 0 || k >= n || j >= n) return 1;
+      return stiffness[j * n + k];
     },
     /**
      * Sets each point's stiffness from the thread laid over it. `segments` is the preview's packed list, eight numbers a

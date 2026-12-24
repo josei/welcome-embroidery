@@ -15,6 +15,7 @@ import {createCloth, clothIndices, CLOTH_RIM} from './clothSim.js';
  * @property {() => number} low The point of greatest height in mm, signed; zero when flat.
  * @property {(seconds: number) => void} step Advances the simulation by `seconds`.
  * @property {(px: number, py: number) => number} heightAt Height in mm at a point of the plane.
+ * @property {(px: number, py: number) => number} stiffnessAt Stiffness at a point of the plane: 1 is bare cloth, more is embroidered.
  * @property {(segments: ArrayLike<number>) => void} setThreadDensity Sets how stiff each part of the cloth is from the thread laid on it.
  * @property {(out: Float32Array) => Float32Array} vertices Writes six numbers per point (position and normal) into `out`.
  * @property {() => Uint32Array} indices Triangle indices for the grid, matching the order of `vertices`.
@@ -40,6 +41,7 @@ export function createTensaCloth({hoopW, hoopH}) {
     low() { return cloth.low(); },
     step(seconds) { cloth.step(seconds); },
     heightAt(px, py) { return cloth.heightAt(px, py); },
+    stiffnessAt(px, py) { return cloth.stiffnessAt(px, py); },
     setThreadDensity(segments) { cloth.setThreadDensity(segments); },
     vertices(out) { return cloth.vertices(out); },
     indices() { return clothIndices(cloth.n); },

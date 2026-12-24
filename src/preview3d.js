@@ -120,7 +120,7 @@ const FABRIC_VERT=`#version 300 es
 precision highp float;layout(location=0) in vec3 a_pos;layout(location=1) in vec3 a_normal;uniform mat4 u_vp;out vec2 v_mm;out float v_z;out vec3 v_n;
 void main(){v_mm=a_pos.xy;v_z=a_pos.z;v_n=a_normal;gl_Position=u_vp*vec4(a_pos,1.);}`;
 const FABRIC_FRAG=`#version 300 es
-precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;
+precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;uniform vec3 u_press;uniform float u_stiff;
 uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
 // Integer hash: stable at any coordinate, unlike fract(sin()) whose argument loses precision far from the origin.
 float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p))+ivec2(40000));uint h=q.x*1597334677u^q.y*3812015801u;h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h)*(1./4294967296.);}
@@ -217,19 +217,23 @@ void main(){
   // The mesh covers the hoop plus a margin; only the hoop and its 3 mm rim are drawn, as before.
   if(any(lessThan(v_mm,u_rect.xy))||any(greaterThan(v_mm,u_rect.xy+u_rect.zw)))discard;
   vec2 fw2=fwidth(v_mm);float fw=max(fw2.x,fw2.y);
+  // Pressing draws the weave toward the finger: the threads near it are read from a little further out, so they pull in. The pull
+  // fades with distance from the press and grows with the dent; embroidered cloth is stiffer and so moves less.
+  vec2 wmm=v_mm;
+  if(u_press.z>0.){vec2 dd=v_mm-u_press.xy;float f=exp(-dot(dd,dd)/32.);wmm=v_mm+dd*(.5*min(u_press.z/2.,1.)/u_stiff*f);}
   vec3 albedo=vec3(.945,.925,.875);Yarn y;float period=.5,sheen=.18;vec3 denim=vec3(0.);
-  if(u_fabric<.5){y=woven(v_mm,fw);period=.5;}
-  else if(u_fabric<1.5){y=knit(v_mm,fw);period=.4;albedo=vec3(.96,.94,.9);sheen=.12;}
-  else if(u_fabric<2.5){y=towel(v_mm,fw);period=.45;albedo=vec3(.95,.93,.88);sheen=.05;}
+  if(u_fabric<.5){y=woven(wmm,fw);period=.5;}
+  else if(u_fabric<1.5){y=knit(wmm,fw);period=.4;albedo=vec3(.96,.94,.9);sheen=.12;}
+  else if(u_fabric<2.5){y=towel(wmm,fw);period=.45;albedo=vec3(.95,.93,.88);sheen=.05;}
   else{
     // Denim keeps its own twill stripe and grain as its colour, and takes the towel's diffuse lighting and fibre normals, so its folds shade.
-    y=towel(v_mm,fw);period=.45;
-    vec2 dq=v_mm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
-    float dtw=fract((v_mm.x+v_mm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
+    y=towel(wmm,fw);period=.45;
+    vec2 dq=wmm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
+    float dtw=fract((wmm.x+wmm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
     // The twill fades to its average by its pixel footprint, from the period of one diagonal rib, so it never forms moiré arcs far away.
     float twill=mix(.9,.8+.2*ddiag,lod(.3,fw));
     // Up close each rib is a bundle of warp yarns: fibre streaks run along the yarn, and the rib's shade is a little darker in its valleys.
-    float yarnTone=1.-.06*lod(.14,fw)*(.5-.5*cos(6.2832*dtw))-.05*lod(.04,fw)*noise(vec2((v_mm.x-v_mm.y)/.04,(v_mm.x+v_mm.y)/.9));
+    float yarnTone=1.-.06*lod(.14,fw)*(.5-.5*cos(6.2832*dtw))-.05*lod(.04,fw)*noise(vec2((wmm.x-wmm.y)/.04,(wmm.x+wmm.y)/.9));
     denim=vec3(.33,.42,.58)*twill*yarnTone*(.97+.03*dgrain);
   }
   // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
@@ -248,6 +252,10 @@ void main(){
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
   // The denim tint is divided by the diffuse term a flat sheet gets under this light, so a flat view keeps the tint and folds darken or brighten it.
   if(u_fabric>2.5)base=denim*(.35+.75*diff)/max(.35+.75*normalize(u_light).z,.35);
+  // The dent is shaded from the cloth's own surface: its bowl sits in shadow, and its rim catches the light.
+  float tilt=1.-normalize(v_n).z;vec2 pd=v_mm-u_press.xy;
+  float cav=max(.6*smoothstep(0.,3.,-v_z),exp(-dot(pd,pd)/6.)*min(u_press.z/1.5,1.));
+  base*=1.-.85*cav;base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
   // The cloth past the hoop line is the same cloth: it is not darkened toward the edge, so no dark ridge or separate sheet shows at the hoop.
@@ -363,7 +371,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let endPiece=new Int32Array(0);
   /** @type {Array<{x:number,y:number,ux:number,uy:number}>} */ let endSpots=[];/** @type {any} */ let taggedEnds={objects:[],ends:[]};
   /** @type {any} */ let u=null;
-  /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;
+  /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;/** @type {any} */ let fpress=null;/** @type {any} */ let fstiff=null;
   /** @type {any} */ let fpull=null;
   /** @type {any} */ let fpullRect=null;
   /** @type {any} */ let fpullOn=null;
@@ -413,7 +421,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
     u={pass:U(threadProg,'u_pass'),vp:U(threadProg,'u_vp'),twist:U(threadProg,'u_twist'),joint:U(threadProg,'u_joint'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
-    ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
+    ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');uFlat=U(threadProg,'u_flat');uKeep=U(threadProg,'u_keep');uKeepOn=U(threadProg,'u_keepOn');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
     uploadCloth();
@@ -474,9 +482,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   }
   // Moves the cloth on by the time since the last frame, and sends its mesh again while it moves.
   let lastSimTime=0;
+  // Seconds the cloth has been simulated, as the cloth's own clock (a frame counts at most 1/30 s): what a test reads when the frame rate is low.
+  let simClock=0;
   function stepCloth(){
     const now=performance.now(),dt=lastSimTime?Math.min(1/30,(now-lastSimTime)/1000):0;lastSimTime=now;
     if(!cloth.active)return;
+    simClock+=dt;
     if(tapLeft>0&&!(drag&&drag.pressing)){tapLeft-=dt;if(tapLeft<=0){tapLeft=0;cloth.release();}}
     if(drag&&drag.pressing){const p=designUnder(drag.x,drag.y);if(p){clothPoint=p;cloth.press(p[0],p[1]);}}
     cloth.step(dt);
@@ -722,7 +733,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
       gl.uniform1f(fpullOn,pullOn?1:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.uniform1i(fdip,2);
-      gl.uniform4f(fdipRect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.activeTexture(gl.TEXTURE0);if(!flatMode)gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
+      gl.uniform4f(fdipRect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);const pressed=pressUniform();gl.uniform3f(fpress,pressed[0],pressed[1],pressed[2]);gl.uniform1f(fstiff,pressed[3]);gl.activeTexture(gl.TEXTURE0);if(!flatMode)gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn||!withThreads)return;gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(uFlat,flatMode?1:0);gl.uniform1f(uKeepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(uKeep,keepColour);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.pass,0);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
@@ -807,7 +818,15 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     },HOLD_MS);
   }
   function tapCloth(/** @type {number[]} */ p){
-    cloth.press(p[0],p[1]);tapLeft=TAP_S;schedule();
+    clothPoint=p;cloth.press(p[0],p[1]);tapLeft=TAP_S;schedule();
+  }
+  // The press point, its dent in mm (zero when flat or never pressed) and the stiffness under it, for the fabric shader. The
+  // dent keeps its point after release, so the weave springs back as the cloth does.
+  function pressUniform(){
+    if(!clothPoint)return [0,0,0,1];
+    const dent=Math.max(0,-cloth.heightAt(clothPoint[0],clothPoint[1]));
+    const stiff=cloth.stiffnessAt?cloth.stiffnessAt(clothPoint[0],clothPoint[1]):1;
+    return [clothPoint[0],clothPoint[1],dent,stiff];
   }
   // Whether a design point (mm) lies on the visible cloth: the hoop and its rim. A press beside it orbits instead.
   function onCloth(/** @type {number[]} */ p){
@@ -977,10 +996,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       schedule();
     },
     reset(){reset();schedule();},
-    /** Client-space point under a design point (mm), from the last frame's camera. */
-    projectMm(/** @type {number} */ x,/** @type {number} */ y){
+    /** Client-space point under a design point (mm) at height z (mm, zero on the cloth's rest plane), from the last frame's camera. */
+    projectMm(/** @type {number} */ x,/** @type {number} */ y,/** @type {number} */ z=0){
       if(!lastVp||!canvas)return null;const r=canvas.getBoundingClientRect(),m=lastVp;
-      const cx=m[0]*x+m[4]*y+m[12],cy=m[1]*x+m[5]*y+m[13],cw=m[3]*x+m[7]*y+m[15];
+      const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
       return {x:r.left+(cx/cw+1)/2*r.width,y:r.top+(1-cy/cw)/2*r.height};
     },
     coverage(){
@@ -1029,9 +1048,13 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       try{drawScene(lastVp,w,h,true,false);const b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);return {w,h,pixels:b};}
       finally{flatMode=false;keepColour=null;drawScene(lastVp,w,h);}
     },
+    /** The design point (mm) under a screen point inside the hoop, or null elsewhere: the cloth past the hoop is held flat, so a press there barely dents. */
+    clothUnder(/** @type {number} */ x,/** @type {number} */ y){const p=designUnder(x,y);return p&&Math.abs(p[0])<=hoop.w/2&&Math.abs(p[1])<=hoop.h/2?p:null;},
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
     objectEnds(){return {objects:taggedEnds.objects.map((/** @type {any} */ o)=>({...o,bounds:{...o.bounds}})),ends:taggedEnds.ends.map((/** @type {any} */ e)=>({...e}))};},
+    /** Seconds the cloth has been simulated. */
+    clock(){return simClock;},
     /** Sets the whole piece travelling in one swell, which then settles. */
     wave(){cloth.wave();schedule();},
   };
