@@ -1038,8 +1038,8 @@ body{height:100dvh;min-height:0;overflow:hidden}
 /* Phone and tablet lay the Export dialog out as one two-column form in a 340 px card. Field text takes the form's label size,
    as every form does. Below the desktop breakpoint only. */
 @media (max-width:1100px){
-#exportDialog{width:340px;max-width:calc(100vw - 24px)}
-#exportDialog select,#exportDialog input:not([type=checkbox]){min-height:44px}
+#exportDialog,#traceDialog{width:340px;max-width:calc(100vw - 24px)}
+#exportDialog select,#exportDialog input:not([type=checkbox]),#traceDialog select,#traceDialog input:not([type=checkbox]){min-height:44px}
 }
 
 /* Phone and tablet: the font picker is a sheet with the Properties sheet's box (set from the sheet in fontui.js), so its own
@@ -1579,7 +1579,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* The inspector's own font rule sets font:inherit on its fields, which would reset a field's size; this rule keeps the form's label size. */
 .layout>#inspector .form-field{font-size:var(--fs-body)}
 /* Numbers read against the field's right edge, so digits of different widths line up down a Properties form. */
-.layout>#inspector .form-field[inputmode=numeric],.layout>#inspector .form-field[inputmode=decimal]{text-align:right}
+.form-field[inputmode=numeric],.form-field[inputmode=decimal],.form-field[type=number]{text-align:right}
 /* A multi-line form field (the thread stock list) keeps the field's border and fill, and grows with its lines. */
 /* A multi-line form field grows with its lines; it has no resize grip, so it is never taller than its lines. */
 .form-field.form-textarea{height:auto;min-height:var(--form-h);padding:8px 10px;line-height:1.35;resize:none}
@@ -1738,21 +1738,13 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* A file picker in a form row: the browser's file input stays in the page, visually hidden. The control column holds the button at
    the form's control height, and the chosen file's name sits under it, so neither is squeezed beside the other. The name is
    read at the form's body size and wraps inside the column, so the whole name always shows; the row's label is level with the button. */
-.form-file{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;cursor:pointer}
-.form-file-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;height:var(--form-h);padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:var(--teal-deep);font:inherit;font-size:var(--fs-body);white-space:nowrap;overflow:hidden}
+.form-file{display:flex;align-items:center;gap:6px;min-width:0;width:100%;cursor:pointer}
+.form-file-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:0;height:var(--form-h);padding:0 10px;border:1px solid var(--field-line);border-radius:6px;background:#fff;color:var(--teal-deep);font:inherit;font-size:var(--fs-body);white-space:nowrap;overflow:hidden}
 .form-file:hover .form-file-button{border-color:#4d5a54}
 .form-file:focus-within .form-file-button{outline:2px solid var(--teal);outline-offset:-2px}
-/* A name wraps at word boundaries, breaks inside a word only when one word is wider than the row, and shows at most two lines:
-   a longer name ends in an ellipsis on its second line, and its full text is the element's title. */
-.form-file-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-width:0;font-size:var(--fs-body);line-height:1.3;color:var(--mute-text);overflow-wrap:anywhere}
-/* A file picker's button sits in the control column, and its chosen file name spans the whole row under the label and
-   button, so a long name wraps in two lines of the full dialog width rather than in the narrow control column. */
-.form-row:has(>.form-control>.form-file){row-gap:4px;align-items:start}
-.form-row:has(>.form-control>.form-file)>.form-control{display:contents}
-.form-row:has(>.form-control>.form-file)>.form-control>.form-file{display:contents}
-.form-row:has(>.form-control>.form-file)>.form-label{grid-column:1;grid-row:1;line-height:var(--form-h)}
-.form-row:has(>.form-control>.form-file) .form-file-button{grid-column:2;grid-row:1}
-.form-row:has(>.form-control>.form-file) .form-file-name{grid-column:1 / -1;grid-row:2;justify-self:stretch;width:auto}
+/* The chosen file's name sits beside the button on one line, in the control column. A longer name ends in an ellipsis; its full
+   text is the element's title. */
+.form-file-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-body);line-height:1.3;color:var(--mute-text)}
 /* A hint under a field: one line, cut off with an ellipsis rather than wrapped. */
 .form-hint{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-caption);color:var(--mute-text)}
 /* A code sample in a form caption (the export file name) takes the form's body family and the caption size, not the browser's monospace. */
@@ -1763,7 +1755,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 #traceDialog,#saveAsDialog{--label-share:42%;--form-control-w:54%}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
-#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
+#traceDialog .form-row>.form-control>.form-field-wrap>input.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
 /* The Save As footer is a form row with an empty label column, so its button sits in the control column with the fields. */
 #saveAsDialog .dialog-actions.form-row{display:flex;flex-wrap:wrap;gap:4px 8px}
 #saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}

@@ -55,8 +55,8 @@ async function measure(page,id){
   // A label is one line: a wrapped label leaves its row ragged.
   const wrapped=[...d.querySelectorAll('.form-label')].filter(visible).filter(el=>{const cs=getComputedStyle(el);const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2;return el.getBoundingClientRect().height>lh*1.5;}).map(el=>el.textContent.trim());
   for(const w of wrapped) clipped.push(`label wraps: "${w}"`);
-  // A file name, hint or code sample is never cut off sideways. A file name may end in an ellipsis after two lines, and its full text is its title.
-  for(const el of d.querySelectorAll('.form-file-name,.form-hint,code')){
+  // A hint or code sample is never cut off sideways. A file name ends in an ellipsis on its one line, and its full text is its title.
+  for(const el of d.querySelectorAll('.form-hint,code')){
    if(!visible(el)) continue;
    if(el.scrollWidth>el.clientWidth+1) clipped.push(`${el.className}: "${el.textContent.trim()}"`);
   }

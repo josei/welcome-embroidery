@@ -2,7 +2,8 @@ import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {useModalDialog} from './useModalDialog';
 import {useNumberInput} from './useNumberInput';
 import {CloseButton} from './CloseButton';
-import {FormNumber, FormRow, FormSelect, FormToggle} from './FormControls';
+import {FormNumberRow, FormRow, FormSelect, FormToggle} from './FormControls';
+import {useDecimalNumber} from './useDecimalInput';
 import {setTraceDialogOpen, traceDialogState} from '../traceDialogState.js';
 import {tracePicture} from '../traceCommands.js';
 import {t} from '../i18n.js';
@@ -19,6 +20,7 @@ export function TraceDialog() {
  const colorsField = useNumberInput(colorsText, setColorsText, {min: 2, max: 16}, {unit: ''});
  const [detail, setDetail] = useState('0.5');
  const [widthText, setWidthText] = useState('60');
+ const widthField = useDecimalNumber(widthText, setWidthText, {min: 10, max: 200});
  const [background, setBackground] = useState(true);
  useModalDialog(dialog, open);
  useEffect(() => {
@@ -75,8 +77,8 @@ export function TraceDialog() {
      <option value="0.5">{t('Normal')}</option>
      <option value="1.2">{t('Smooth')}</option>
     </FormSelect>
-    <FormNumber id="traceWidth" label={t('Width')} ariaLabel={t('Width')} stored={widthText} commit={setWidthText}
-     range={{min: 10, max: 200}} title={t('Width in mm')} />
+    <FormNumberRow id="traceWidth" label={t('Width')} ariaLabel={t('Width')} field={widthField}
+     suffix="mm" title={t('Width in mm')} />
     <FormToggle id="traceBg" rowId="traceBgRow" hidden={lines} label={t('Skip background')} checked={background}
      onChange={setBackground} />
     <p id="traceInfo" role="status">{info}</p>
