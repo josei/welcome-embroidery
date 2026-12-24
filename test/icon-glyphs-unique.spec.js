@@ -82,7 +82,8 @@ test('the Save and Save As, Front and Back, Messages and Issues rows each have t
  await page.locator('#barProperties').click();
  await page.locator('#posX').fill('300');
  await page.locator('#posX').press('Tab');
- await expect(page.locator('#count')).toHaveClass(/error/);
+ // The count past the hoop has no error mark of its own: the Menu badge is the one indicator.
+ await expect(page.locator('#count')).not.toHaveClass(/error/);
  await page.locator('#phoneMenu').click();
  const headings=page.locator('#phoneMenuList button.menu-section[aria-expanded="false"]');
  while(await headings.count()>0)await headings.first().click();

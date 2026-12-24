@@ -97,7 +97,7 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
   await page.evaluate(()=>localStorage.clear());
   await openDesign(page,lang,3);
   await expect(page.locator('#issuesBtn')).toHaveCount(0);
-  await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('!3');
+  await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('3');
   await expect(page.locator('#phoneMenu')).toHaveAttribute('aria-label',/\S/);
   await expect(page.locator('#phoneMenu')).toHaveAttribute('title',/\S/);
   await checkBar(page,'issues');

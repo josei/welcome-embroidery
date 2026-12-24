@@ -16,7 +16,7 @@ import {syncInspector} from './inspector.js';
 import {syncStitchPanel} from './stitchPanel.js';
 import {syncBatchInfo} from './batchExport.js';
 import {kickFontLoads, letteringTextFont, ensureFontLoaded, fitHeight} from './letteringFonts.js';
-import {sewingTips, renderSewTips} from './sewingTips.js';
+import {sewingTips, sewingTipsAll, renderSewTips} from './sewingTips.js';
 import {setStatus, statusActions} from './statusState.js';
 import {issueObjectIds} from './statusCount.js';
 import {setZoomPercent, configureZoom} from './zoomState.js';
@@ -50,7 +50,7 @@ function syncInspectorNow() {
   const tips = sewingTips();
   const plan = getPlan();
   if (plan?.planned) setSewingCounts(exportedObjectCounts(plan, exportFormatState.get().format, documentNow().doc));
-  syncInspector({plan: inspectorPlan(getPlan()), compileError: getCompileError(), tips});
+  syncInspector({plan: inspectorPlan(getPlan()), compileError: getCompileError(), tips, allTips: sewingTipsAll()});
   return tips;
 }
 

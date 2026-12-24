@@ -50,11 +50,11 @@ for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024
   await expect(ready.locator('.figure')).toHaveAttribute('title',/\S/);
   await expect(ready.locator('.figure')).toHaveAttribute('aria-label',lang==='es'?/listo para bordar/:/Ready to sew/);
 
-  // Past the hoop: the error mark, in the warning colour, still no words.
+  // Past the hoop: the count has no mark of its own (the Menu badge is the one indicator), and still no words.
   await page.evaluate(()=>localStorage.clear());
   await openDesign(page, lang, {x:300});
-  await expect(page.locator('#count')).toHaveClass(/error/);
-  await expect(page.locator('#count svg use')).toHaveAttribute('href','#i-error');
+  await expect(page.locator('#count')).not.toHaveClass(/error/);
+  await expect(page.locator('#count svg use')).toHaveCount(0);
   expect(await visibleText(page),'no visible words past the hoop').toMatch(/^[\d.,\s ]+$/);
  });
 }

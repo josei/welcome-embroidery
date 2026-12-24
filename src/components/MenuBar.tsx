@@ -328,7 +328,7 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
  return (
   <>
    <Dropdown id="phoneMenu" label={t('Menu')} triggerLabel={status.issuesHidden ? t('Menu') : `${t('Menu')} · ${status.issuesText}`} iconOnly rows={rows}
-   badge={status.issuesHidden ? null : <span className={status.issuesWarning ? 'chrome-badge warning' : 'chrome-badge'} aria-hidden="true">{status.issuesWarning ? '!' : ''}{status.issuesCount}</span>}
+   badge={status.issuesHidden ? null : <span className={status.issuesWarning ? 'chrome-badge warning' : 'chrome-badge'} aria-hidden="true">{status.issuesWarning ? <svg className="icon" aria-hidden="true" focusable="false" style={{width: 10, height: 10, display: 'inline-block', verticalAlign: -1, marginRight: 2}}><use href="#i-issues" /></svg> : null}{status.issuesCount}</span>}
    onOpen={() => setUnfolded(defaultUnfolded())} />
    <input ref={photoInput} type="file" accept="image/*" hidden id="menuPhotoFile" onChange={event => {
     const file = event.target.files?.[0];

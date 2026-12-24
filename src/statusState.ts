@@ -5,6 +5,13 @@ import {lang} from './i18n.js';
 /** The status run's design count glyph: ready to sew, compiling, nothing to sew yet, or an error. */
 export type CountGlyph = 'ready' | 'working' | 'idle' | 'error';
 
+/** One problem in the issues list: its text, the key its tip is known by (null when no tip), and whether the tip has a fix. */
+export interface IssueItem {
+  key: string | null;
+  message: string;
+  canFix: boolean;
+}
+
 /** The status run below the canvas: cursor position, design count, issues button, and playback text. app.js changes it. */
 export interface StatusRun {
   cursor: string;
@@ -22,6 +29,8 @@ export interface StatusRun {
   /** True when the design has real issues, so the issues button shows the warning triangle. Sewing tips alone do not. */
   issuesWarning: boolean;
   issuesTitle: string;
+  /** Each issue and sewing tip as the Avisos sheet lists it, with the actions that clear or hide it. */
+  issuesItems: IssueItem[];
   playback: string;
   needle: string;
 }
@@ -35,6 +44,7 @@ export const statusState = createStore<StatusRun>({
   issuesCount: 0,
   issuesWarning: false,
   issuesTitle: '',
+  issuesItems: [],
   playback: '',
   needle: '',
 });

@@ -17,6 +17,12 @@ let shownTips = new Map();
 
 /** The selected document's tips, minus the categories and individual tips the user switched off. */
 export function sewingTips() {
+  const ignored = ignoredTips();
+  return sewingTipsAll().filter(w => !ignored.has(tipKey(w)));
+}
+
+/** The selected document's tips minus the hidden categories, ignored ones included, so an ignored tip can still be looked up by key. */
+export function sewingTipsAll() {
   const doc = documentNow().doc;
   if (!tipsCache || tipsCache.doc !== doc) {
     /** @type {any[]} */
@@ -24,8 +30,7 @@ export function sewingTips() {
     try { list = designWarnings(/** @type {any} */ (doc)); } catch {}
     tipsCache = {doc, list};
   }
-  const ignored = ignoredTips();
-  return visibleTips(tipsCache.list, hiddenTips()).filter(w => !ignored.has(tipKey(w)));
+  return visibleTips(tipsCache.list, hiddenTips());
 }
 
 function buildTipsList() {
@@ -60,8 +65,9 @@ function buildTipsList() {
  * @param {any[]} tips
  */
 export function renderSewTips(tips) {
+  // The Avisos sheet answers for any object's tip, so every tip is kept by key; the card shows the selected objects' tips.
+  shownTips = new Map(tips.map(w => [tipKey(w), w]));
   const mine = tips.filter(w => selState().multi.has(w.id)).slice(0, 4);
-  shownTips = new Map(mine.map(w => [tipKey(w), w]));
   setSewTips(mine.map(w => ({key: tipKey(w), message: w.message, canFix: Boolean(w.fix)})));
 }
 

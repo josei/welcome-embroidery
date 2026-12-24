@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 
 // On a phone and a portrait tablet the issue count is a badge on the Menu button. Its states differ without hover: no issues
-// shows no badge, and an issue shows the warning pill with a "!" before the count, so the warning does not rely on colour.
+// shows no badge, and an issue shows the warning pill with a warning glyph before the count, so the warning does not rely on colour.
 
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
 
@@ -44,12 +44,12 @@ for(const lang of ['es','en']) for(const [w,h] of sizes) test(`${w}x${h} ${lang}
  await expect(trigger).toHaveAttribute('aria-label',/^(Menú|Menu)$/);
  await shot('none');
 
- // One issue: the warning pill with "!" before the count.
+ // One issue: the warning pill with a warning glyph before the count.
  await page.evaluate(()=>localStorage.clear());
  await openDesign(page,lang,1);
  await expect(badge).toBeVisible();
  await expect(badge).toHaveClass(/warning/);
- await expect(badge).toHaveText('!1');
+ await expect(badge).toHaveText('1');
  await inside();
  await expect(trigger).toHaveAttribute('aria-label',/\S/);
  await expect(trigger).toHaveAttribute('title',/\S/);
@@ -58,7 +58,7 @@ for(const lang of ['es','en']) for(const [w,h] of sizes) test(`${w}x${h} ${lang}
  // Several issues: the same pill with the count.
  await page.evaluate(()=>localStorage.clear());
  await openDesign(page,lang,3);
- await expect(badge).toHaveText('!3');
+ await expect(badge).toHaveText('3');
  await inside();
  await shot('several');
 });

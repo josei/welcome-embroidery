@@ -77,7 +77,8 @@ for(const [width,height] of [[390,844],[768,1024]]) {
   const chip=page.locator('#phoneMenu .chrome-badge');
   await expect(chip).toBeVisible();
   await expect(chip).toHaveClass(/warning/);
-  await expect(chip).toHaveText(/^!\d+$/);
+  await expect(chip).toHaveText(/^\d+$/);
+  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-issues');
   const box=await chip.boundingBox();
   expect(box.x+box.width,'chip inside the screen').toBeLessThanOrEqual(width);
   expect(box.y+box.height,'chip inside the screen').toBeLessThanOrEqual(height);

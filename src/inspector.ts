@@ -11,7 +11,8 @@ import {pivotActions, pivotState} from './pivotState.js';
 import {setStatus} from './statusState.js';
 import {designCountGlyph, designCountState, issueCount, listedSewingTips} from './statusCount.js';
 import {syncTextInspector} from './letteringFonts.js';
-import {sewTime} from './appHelpers.js';
+import {sewTime, tipKey} from './appHelpers.js';
+import {ignoredTips} from './storedPrefs.js';
 import {t, lang} from './i18n.js';
 import {fieldText, formatCount, formatNumber} from './decimalText.js';
 import {viewMode} from './viewMode.js';
@@ -65,7 +66,8 @@ export interface PlanInfo {
 interface SewingTip {
   id: string;
   message: string;
-  category?: string;
+  category: string;
+  fix?: unknown;
 }
 
 /** What the inspector needs from the editor, supplied by app.js. */
@@ -118,7 +120,7 @@ function sourceInfo(o: InspectorObject | undefined): SourceInfo | null {
  * Writes everything the inspector shows for this render: the selected object's transform and lettering fields, a stitch
  * layer's source details, and the status run's count, issues and design summary.
  */
-export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null; compileError: string; tips: SewingTip[]}) {
+export function syncInspector({plan, compileError, tips, allTips = tips}: {plan: PlanInfo | null; compileError: string; tips: SewingTip[]; allTips?: SewingTip[]}) {
   const o = selectedObject();
   setInspectorText({source: sourceInfo(o)});
   if (o) {
@@ -156,7 +158,13 @@ export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null
   const countValue = hasObjects && (plan || !compileError) ? lastCountValue : '';
   if (countText !== null) setStatus({count: countText, countFigure: {text: countText, value: countValue, glyph}});
   setStatus({countError: countState.error});
-  const errs = plan?.issues || [];
+  // A past-the-hoop issue is cleared from the list when its hoop tip is ignored: the compile still reports it, so the list is the only place to hide it.
+  const ignored = ignoredTips();
+  const hoopTipOf = (issue: {id: string}) => allTips.find(w => w.id === issue.id && w.category === 'hoop');
+  const errs = (plan?.issues || []).filter(issue => {
+    const tip = hoopTipOf(issue);
+    return !(tip && ignored.has(tipKey(tip)));
+  });
   const listedTips = listedSewingTips({issues: errs, tips});
   setStatus({
     issuesHidden: issueCount({issues: errs, tips: listedTips}) === 0,
@@ -169,6 +177,14 @@ export function syncInspector({plan, compileError, tips}: {plan: PlanInfo | null
       .filter(Boolean)
       .join(' · '),
     issuesTitle: [...errs, ...listedTips].map(i => t(i.message)).join('\n'),
+    // A past-the-hoop issue lists its object's hoop tip as its actions, so Corregir and Ignorar are the same as on the card.
+    issuesItems: [
+      ...errs.map(issue => {
+        const tip = hoopTipOf(issue);
+        return {key: tip ? tipKey(tip) : null, message: t(issue.message), canFix: Boolean(tip?.fix)};
+      }),
+      ...listedTips.map(tip => ({key: tipKey(tip), message: t(tip.message), canFix: Boolean(tip.fix)})),
+    ],
   });
   // The figures show only for a compiled design with no errors; any other state shows the sentence in summary.
   const facts: SummaryFact[] | null = plan && hasObjects && !compileError && !plan.errors.length

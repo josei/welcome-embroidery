@@ -46,7 +46,8 @@ for(const lang of ['en','es']) test(`768x1024 ${lang}: the Menu badge shows the 
  const badge=page.locator('#phoneMenu .chrome-badge');
  await expect(badge).toBeVisible();
  const text=(await badge.textContent()).trim();
- expect(text,'badge text is the warning mark and a count').toMatch(/^!\d+$/);
+ expect(text,'badge text is a count').toMatch(/^\d+$/);
+ await expect(badge.locator('svg use'),'the warning glyph sits beside the count').toHaveAttribute('href','#i-issues');
  expect(words(text),'badge text is at most two words').toBeLessThanOrEqual(2);
  const label=await page.locator('#phoneMenu').getAttribute('aria-label');
  expect(label,'the accessible name does not start with a text glyph').not.toMatch(/^⚠/);
@@ -84,7 +85,7 @@ for(const [w,h] of [[390,844],[768,1024]]) test(`${w}x${h} es: one object past t
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:w,height:h});
  await openSquareOutsideHoop(page,'es');
- await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('!1');
+ await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('1');
  await page.locator('#phoneMenu').click();
  await page.locator('#menuIssues').click();
  await expect(page.locator('#issuesSheet[open]')).toHaveCount(1);

@@ -8,6 +8,8 @@ import {useCompactLayout} from '../compactLayout';
 import {usePhoneMenu} from '../phoneSheetState.js';
 import {useTabletPortrait} from '../tabletLayoutState.js';
 import {MeasureReadout} from './MeasureReadout';
+import {t} from '../i18n.js';
+import {sewTipActions} from '../sewTipsState';
 
 // The status run below the canvas. Its text and the issues button come from statusState. On a tablet the issues button shows its
 // count with the warning triangle when the design has issues, or a lightbulb when it has only sewing tips; the full text stays as
@@ -82,9 +84,14 @@ export function TopStatusLine() {
  const figure = s.countFigure && s.countFigure.text === s.count ? s.countFigure : null;
  // Over the hoop in Stitches view an error count stays empty, because the playback bar names the stitch count there.
  const hideOverHoop = stitchView && s.countError;
+ // A design past the hoop has one indicator on a phone: the Menu badge, which counts its issues. So its count is the plain number,
+ // with no error mark beside it. A failed compile keeps the error mark.
+ const hoopIssue = Boolean(figure && figure.glyph === 'error' && s.issuesWarning);
  return (
   <span className="name-count">
-   {hideOverHoop ? <span id="count" className="error" /> : figure ? <CountFigure figure={figure} error={s.countError} /> : (
+   {hideOverHoop ? <span id="count" className="error" /> : hoopIssue && figure ? (
+    <span id="count" className="count-figure" title={figure.text}><span className="figure" role="img" aria-label={figure.text} title={figure.text}><span aria-hidden="true">{figure.value}</span></span></span>
+   ) : figure ? <CountFigure figure={figure} error={s.countError} /> : (
     <span id="count" className={s.countError ? 'error' : undefined}>{s.count}</span>
    )}
   </span>
@@ -98,13 +105,22 @@ export function IssuesSheet() {
  const open = useSyncExternalStore(issuesSheetState.subscribe, issuesSheetState.get);
  const ref = useRef<HTMLDialogElement>(null);
  useModalDialog(ref, open);
- const lines = s.issuesTitle ? s.issuesTitle.split('\n') : [];
  return (
   <dialog id={"issuesSheet"} ref={ref} aria-labelledby={"issuesSheetTitle"} onClose={() => issuesSheetState.set(false)}>
    <form method={"dialog"}>
     <div className={"dialog-head"}><h2 id={"issuesSheetTitle"}>{s.issuesText}</h2><CloseButton type={"submit"} /></div>
     <ul id={"issuesSheetList"} className={"issues-sheet-list"}>
-     {lines.map((line, i) => <li key={i}>{line}</li>)}
+     {open && s.issuesItems.map((item, i) => (
+      <li key={item.key ?? i} className={"issue-item"}>
+       <p>{item.message}</p>
+       {item.key !== null && (
+        <div className={"tip-actions"}>
+         {item.canFix && <button type={"button"} className={"tip-fix"} onClick={() => sewTipActions.fix(item.key as string)}>{t('Fix tip')}</button>}
+         <button type={"button"} className={"tip-ignore"} onClick={() => sewTipActions.ignore(item.key as string)}>{t('Ignore')}</button>
+        </div>
+       )}
+      </li>
+     ))}
     </ul>
    </form>
   </dialog>

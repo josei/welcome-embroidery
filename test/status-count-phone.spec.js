@@ -33,19 +33,21 @@ async function assertFits(locator,maxHeight=34){
 }
 
 for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024]]){
- test(`${w}x${h} ${lang}: an object past the hoop shows the count with the error mark and the Menu badge with the warning mark`,async({page})=>{
+ test(`${w}x${h} ${lang}: an object past the hoop shows the count with no error mark, and the Menu badge with the warning glyph and count`,async({page})=>{
   page.on('dialog',d=>d.accept());
   await page.setViewportSize({width:w,height:h});
   await openDesign(page, lang, true);
   const count=page.locator('#count');
-  await expect(count).toHaveClass(/count-figure error/);
-  await expect(count.locator('svg use')).toHaveAttribute('href','#i-error');
+  // The Menu badge is the one indicator of the problem, so the count carries no error mark of its own.
+  await expect(count).not.toHaveClass(/error/);
+  await expect(count.locator('svg use')).toHaveCount(0);
   const label=await count.locator('.figure').getAttribute('aria-label');
   expect(label).toMatch(lang==='es'?/sobrepasa/:/past the hoop/);
   const chip=page.locator('#phoneMenu .chrome-badge');
   await expect(chip).toBeVisible();
   await expect(chip).toHaveClass(/warning/);
-  expect((await chip.textContent()).trim()).toMatch(/^!\d+$/);
+  expect((await chip.textContent()).trim()).toMatch(/^\d+$/);
+  await expect(chip.locator('svg use')).toHaveAttribute('href','#i-issues');
   await assertFits(count);
   await showStitchView(page);
   // In Stitches view the playback bar names the count, so the status count stays empty over the hoop.

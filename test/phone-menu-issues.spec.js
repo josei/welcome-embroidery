@@ -35,7 +35,7 @@ for (const [w,h] of [[390,844],[360,640]]) {
   page.on('dialog',d=>d.accept());
   await page.setViewportSize({width:w,height:h});
   await openSquareOutsideHoop(page,'es');
-  await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('!1');
+  await expect(page.locator('#phoneMenu .chrome-badge')).toHaveText('1');
   await expect(page.locator('#issuesBtn')).toHaveCount(0);
   await page.locator('#phoneMenu').click();
   await page.locator('#menuIssues').click();
