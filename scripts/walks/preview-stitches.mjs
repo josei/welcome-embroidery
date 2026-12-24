@@ -35,8 +35,8 @@ async function zoomToViewHeight(page, viewHmm) {
   await page.waitForTimeout(120);
 }
 
-// The point on the 3D canvas farthest from every stitch end, so a press there lands on bare fabric and a dent shows. Returns
-// the screen point and the distance in pixels to the nearest stitch end.
+// The point of cloth on the 3D canvas farthest from every stitch end, so a press there lands on bare fabric and a dent shows.
+// Returns the screen point and the distance in pixels to the nearest stitch end.
 async function bareFabricSpot(page) {
   return page.locator('#preview3d').evaluate((c) => {
     const {ends} = c.threadPreview.objectEnds();
@@ -49,9 +49,13 @@ async function bareFabricSpot(page) {
     }
     // Keep the press far enough from the canvas edge that its 100 px square stays on the canvas.
     const m = 50;
+    // Only a point that is cloth counts: the canvas must be the topmost element there (so no preset tile, view button or
+    // Properties sheet covers it), and the cloth must be under it (so the wooden table and the hoop's bare surround are skipped).
     let best = null;
     for (let x = r.left + m; x <= r.right - m; x += 8) {
       for (let y = r.top + m; y <= r.bottom - m; y += 8) {
+        if (document.elementFromPoint(x, y) !== c) continue;
+        if (!c.threadPreview.clothUnder(x, y)) continue;
         let d = Infinity;
         for (const p of pts) d = Math.min(d, (p.x - x) ** 2 + (p.y - y) ** 2);
         if (!best || d > best.d) best = {x, y, d};
