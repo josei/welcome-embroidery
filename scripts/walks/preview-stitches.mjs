@@ -280,6 +280,7 @@ export default {
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
     ...fabricSteps('towel'),
+    ...fabricSteps('denim'),
     {name: 'back-to-2d', run: async page => {
       // Back to 2D leaves no Menu open over the design: the walk fails here if the Menu is still drawn after the view changes.
       await viewStep(page, 'design');

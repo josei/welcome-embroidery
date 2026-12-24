@@ -101,11 +101,12 @@ const PASS={
 };
 
 // The woven and knit structure must read at each phone and tablet size. The towel check runs at the phone size only.
-// The denim bands are 0.02 either side of the reading at rest on main (mean tone 0.364, contrast 0.078), so a shader change that
-// shifts the blue or the twill fails the test, and a run-to-run difference in the pixels does not.
 // The woven measure reads a fixed 3 mm central window at 256 samples: about 43 samples per 0.5 mm pitch at every size.
 const WOVEN={viewHmm:6,N:256,windowHmm:3};
-const DENIM={mean:[0.344,0.384],contrast:[0.058,0.098]};
+// The denim bands are 0.02 either side of the reading once denim is drawn as indigo and white twill yarns (mean tone 0.465,
+// contrast 0.545; the flat stripe it replaces read 0.364 and 0.078), so a shader change that shifts the blue or the weave fails
+// the test, and a run-to-run difference in the pixels does not.
+const DENIM={mean:[0.445,0.485],contrast:[0.525,0.565]};
 const SIZES=[{width:360,height:640},{width:390,height:640},{width:390,height:844},{width:844,height:390},{width:768,height:1024}];
 for(const fabric of ['woven','knit']){
  for(const size of SIZES){
@@ -170,6 +171,19 @@ function frameKey(c){
  return [...x.getImageData(0,0,32,32).data].join(',');
 }
 
+// Share of the canvas's central square that is indigo, and share that is near-white weft. Each is read from the rendered colours,
+// so a flat blue with no yarns, or a white-only plane, would fail one of them.
+function denimPopulations(c){
+ const side=Math.min(c.width,c.height),sx=(c.width-side)/2,sy=(c.height-side)/2;
+ const t=document.createElement('canvas');t.width=t.height=256;const x=t.getContext('2d');
+ x.drawImage(c,sx,sy,side,side,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
+ let blue=0,white=0;const n=256*256;
+ for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];
+  if(b>r+40&&b>g+15)blue++;
+  if(r>200&&g>200&&b>195)white++;}
+ return {blue:+(blue/n).toFixed(3),white:+(white/n).toFixed(3)};
+}
+
 test('denim reads as its twill tone and contrast from above at a 6 mm view',async({page})=>{
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
  test.setTimeout(90000);
@@ -182,6 +196,16 @@ test('denim reads as its twill tone and contrast from above at a 6 mm view',asyn
  expect(m.mean,'mean tone of the denim').toBeLessThanOrEqual(DENIM.mean[1]);
  expect(m.contrast,'denim twill contrast').toBeGreaterThanOrEqual(DENIM.contrast[0]);
  expect(m.contrast,'denim twill contrast').toBeLessThanOrEqual(DENIM.contrast[1]);
+});
+
+test('denim shows an indigo population and a white population from above at a 6 mm view',async({page})=>{
+ const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
+ test.setTimeout(90000);
+ const canvas=await topDownPreview(page,'denim',6);
+ const m=await canvas.evaluate(denimPopulations);
+ console.log('fabric-denim-populations',JSON.stringify(m));
+ expect(m.blue,'share of indigo pixels').toBeGreaterThanOrEqual(0.15);
+ expect(m.white,'share of near-white weft pixels').toBeGreaterThanOrEqual(0.15);
 });
 
 // The woven weave at the zoom limit. At the limit the camera stays put and the lens narrows, so the view is 2 × distance ÷ lens tall.

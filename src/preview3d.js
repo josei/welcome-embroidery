@@ -178,6 +178,28 @@ Yarn knit(vec2 mm,float fw){
   y.tone*=mix(.55,1.,smoothstep(-.16,.12,y.h));
   return y;
 }
+// Denim, 3/1 twill: indigo warp yarns run along y and white weft along x. A warp floats over three weft yarns and under one, and
+// the float steps one place along each row, so the diagonal comes from the yarns themselves. Both are round crimped tubes, the same
+// geometry as the plain weave; the yarn on top sets the colour of each point.
+// Warp-on-top state at diagonal position u: 1 on three steps of four, 0 on the fourth, blended over the second half of each step.
+float tw(float u){float k=floor(u),f=fract(u);return mix(step(1.,mod(k,4.)),step(1.,mod(k+1.,4.)),smoothstep(.5,1.,f));}
+Yarn denim(vec2 mm,float fw,out vec3 c){
+  const float P=.5,RW=.21,TH=.07,A=.05;vec2 g=mm/P;vec2 a=(fract(g)-.5)*P;
+  // The warp is on top in three steps of four along the diagonal u = x - y (in cells). tw() gives that state for any u, and blends
+  // across each step over half a cell, so the bands of warp and weft cross along continuous diagonals rather than cell edges.
+  Yarn y=Yarn(-A-TH,vec3(0,0,1),vec3(1,0,0),.8);c=vec3(.86,.88,.87);
+  // Warp: its column is centred at x = (id.x+.5) and its state changes as it runs along y, so the crimp follows the diagonal.
+  float wy=tw(floor(g.x)+.5-g.y);
+  float zw=mix(-A,A,wy);float cw=a.x/RW;
+  if(abs(cw)<1.){float tb=sqrt(max(1.-cw*cw,.04));float h=zw+TH*tb;
+    if(h>y.h){y.h=h;y.t=vec3(0,1,0);y.n=normalize(vec3(TH*cw/tb/RW,0.,1.));y.tone=1.;c=vec3(.20,.30,.52);plies(y,mm.y,a.x,.12,fw,.4);}}
+  // Weft is on top where the warp is not, so its state is the complement of the warp's along its own row.
+  float wx=1.-tw(g.x-floor(g.y)-.5);
+  float zf=mix(-A,A,wx);float cf=a.y/RW;
+  if(abs(cf)<1.){float tb=sqrt(max(1.-cf*cf,.04));float h=zf+TH*tb;
+    if(h>y.h){y.h=h;y.t=vec3(1,0,0);y.n=normalize(vec3(0.,TH*cf/tb/RW,1.));y.tone=1.;c=vec3(.86,.88,.87);plies(y,mm.x,a.y,.12,fw,.4);}}
+  return y;
+}
 // Terry pile: one loop per 1 mm cell, moved up to 0.3 mm off the cell's centre, turned at random and leaning by a random amount,
 // so from above each loop is a ring 0.9 mm across and 0.25 to 0.8 mm deep, of a 0.34 mm two-ply yarn. Loops 2.2 to 3.2 mm tall
 // overlap their neighbours; the highest one at a point is seen, and the deeper a point sits in the pile the darker it is.
@@ -221,23 +243,16 @@ void main(){
   // fades with distance from the press and grows with the dent; embroidered cloth is stiffer and so moves less.
   vec2 wmm=v_mm;
   if(u_press.z>0.){vec2 dd=v_mm-u_press.xy;float f=exp(-dot(dd,dd)/32.);wmm=v_mm+dd*(.5*min(u_press.z/2.,1.)/u_stiff*f);}
-  vec3 albedo=vec3(.945,.925,.875);Yarn y;float period=.5,sheen=.18;vec3 denim=vec3(0.);
+  vec3 albedo=vec3(.945,.925,.875);Yarn y;float period=.5,sheen=.18;
   if(u_fabric<.5){y=woven(wmm,fw);period=.5;}
   else if(u_fabric<1.5){y=knit(wmm,fw);period=.4;albedo=vec3(.96,.94,.9);sheen=.12;}
   else if(u_fabric<2.5){y=towel(wmm,fw);period=.45;albedo=vec3(.95,.93,.88);sheen=.05;}
-  else{
-    // Denim keeps its own twill stripe and grain as its colour, and takes the towel's diffuse lighting and fibre normals, so its folds shade.
-    y=towel(wmm,fw);period=.45;
-    vec2 dq=wmm/.62;float dgrain=fract(sin(dot(floor(dq*3.),vec2(12.9898,78.233)))*43758.5453);
-    float dtw=fract((wmm.x+wmm.y)/.42);float ddiag=smoothstep(0.,.5,dtw)*(1.-smoothstep(.5,1.,dtw));
-    // The twill fades to its average by its pixel footprint, from the period of one diagonal rib, so it never forms moiré arcs far away.
-    float twill=mix(.9,.8+.2*ddiag,lod(.3,fw));
-    // Up close each rib is a bundle of warp yarns: fibre streaks run along the yarn, and the rib's shade is a little darker in its valleys.
-    float yarnTone=1.-.06*lod(.14,fw)*(.5-.5*cos(6.2832*dtw))-.05*lod(.04,fw)*noise(vec2((wmm.x-wmm.y)/.04,(wmm.x+wmm.y)/.9));
-    denim=vec3(.33,.42,.58)*twill*yarnTone*(.97+.03*dgrain);
-  }
+  else{y=denim(wmm,fw,albedo);period=.5;sheen=.1;}
   // Far away the structure fades to its average so it never shimmers; it comes in as each period spans enough pixels.
   float s=lod(period,fw)*u_weave;
+  // Denim's indigo and white switch within a pixel once the twill is small on screen, which would alias into moiré arcs, so its colour
+  // fades to the average of the two as the structure does.
+  if(u_fabric>2.5)albedo=mix(vec3(.53,.59,.7),albedo,s);
   vec3 L=normalize(u_light),V=normalize(u_eye-vec3(v_mm,v_z)),H=normalize(L+V);
   vec3 N=normalize(mix(normalize(v_n),y.n,s));
   // Each sewn stitch end sinks into the cloth: its dip is read per pixel from a texture of the hoop, so the slope tilts the
@@ -250,8 +265,6 @@ void main(){
   float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
   float tone=mix(avgTone,y.tone,s);
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
-  // The denim tint is divided by the diffuse term a flat sheet gets under this light, so a flat view keeps the tint and folds darken or brighten it.
-  if(u_fabric>2.5)base=denim*(.35+.75*diff)/max(.35+.75*normalize(u_light).z,.35);
   // The dent is shaded from the cloth's own surface: its bowl sits in shadow, and its rim catches the light.
   float tilt=1.-normalize(v_n).z;vec2 pd=v_mm-u_press.xy;
   float cav=max(.6*smoothstep(0.,3.,-v_z),exp(-dot(pd,pd)/6.)*min(u_press.z/1.5,1.));
