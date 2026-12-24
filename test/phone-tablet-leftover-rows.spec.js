@@ -4,6 +4,9 @@ import {test,expect} from '@playwright/test';
 // Layout leftovers on phone and tablet: an empty status row under the dock in the phone Stitches and 3D views, a Layers row cut
 // under the count on a portrait tablet, and a phone Layers sheet that hides the lower half of the design.
 
+// A tablet is a touch device, so its Layers rows take the touch layout, as they do on hardware.
+test.use({hasTouch:true});
+
 test.beforeEach(async({page})=>{
  await page.addInitScript(()=>{delete window.showSaveFilePicker;});
  page.on('dialog',d=>d.accept());

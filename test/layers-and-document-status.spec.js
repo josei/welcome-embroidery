@@ -39,7 +39,7 @@ test('Spanish Layers heading is at most two lines tall on desktop (1440x900)',as
   await expect(page.locator('.object-row'),'the shape is added').toHaveCount(i);
  }
  await expect(page.locator('.layers-head .layers-count')).toContainText('objetos');
- await expect(page.locator('.layers-head .layers-count')).toContainText('usado');
+ await expect(page.locator('.layers-head .layers-count')).toContainText('color');
  // Count the lines the text actually occupies: the distinct tops of its text boxes.
  const lines=await page.locator('.layers-head .layers-count').evaluate(el=>{
   const range=document.createRange();

@@ -2,6 +2,8 @@
 // Spanish table entries that did not fit in src/i18n.js under its 500-line limit. i18n.js spreads these into ES
 // first, so an entry in i18n.js wins over one here with the same key.
 export const ES_ADDITIONS={
+// The Layers header's short colour count on a desktop, where the header has one line for the object and colour counts.
+'{m} colors':'{m} colores','1 color':'1 color',
 // The Settings switch that checks for a newer desktop editor at startup, and the editor's build commit.
 'Updates':'Actualizaciones','Check for editor updates':'Buscar actualizaciones del editor','Editor version':'Versión del editor',
 // The Texto and Lote form rows of the phone and tablet sheet, and the export dialog's per-name option.

@@ -46,7 +46,8 @@ try {
       // WELCOME_CHROME_PATH, when set, is a Chromium executable to use instead of the one Playwright downloads.
       const browser = await chromium.launch({headless: true, ...(process.env.WELCOME_CHROME_PATH ? {executablePath: process.env.WELCOME_CHROME_PATH} : {})});
       // Touch input, as on a real phone or tablet: phone sizes also emulate a mobile device, so hover-only controls show as they do on a touch screen.
-      const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: true, isMobile: w < 768});
+      // Sizes wider than a tablet's landscape are desktops with a mouse, so they get no touch input and show the mouse design.
+      const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: w <= 1024, isMobile: w < 768});
       const page = await context.newPage();
       page.setDefaultTimeout(10000); // a step that cannot find its control fails, rather than waiting for ever
       const errors = [];

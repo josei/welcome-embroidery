@@ -43,7 +43,7 @@ function rowPaddingRightValues(source) {
 }
 
 test('Layers row keeps its icon width reserved in every state', () => {
-  const desktop = blockAt(css, '@media (min-width:1101px) and (hover:hover){');
+  const desktop = blockAt(css, '@media (hover:hover) and (pointer:fine){');
   const inDesktop = rules(desktop).filter(
     ({selector, body}) => selector.includes('.object-row') && /padding-right\s*:/.test(body),
   );

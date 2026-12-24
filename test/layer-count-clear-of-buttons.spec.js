@@ -26,12 +26,13 @@ async function drawLargeAndRename(page,lang){
  await expect(page.locator('.object-row.selected').first()).toBeAttached();
  await expect(page.locator('.object-row').first()).toBeVisible();
  // Wait for the first compile to add the count line, so the list stops moving before the double-click.
- await expect(page.locator('.object-row').first().locator('.row-count')).toBeVisible();
+ await expect(page.locator('.object-row').first().locator('.row-count')).toBeAttached();
  await page.locator('.object-row').first().locator('.row-name').dblclick();
  await page.locator('.row-rename').fill(LONG_NAME);
  await page.locator('.row-rename').press('Enter');
  await expect(page.locator('.object-row').first().locator('.row-name')).toHaveText(LONG_NAME);
- await expect(page.locator('.object-row').first().locator('.row-count')).toBeVisible();
+ // The count sits in the trailing slot, which the pointer is over after the rename: it is attached, and hidden while hovered.
+ await expect(page.locator('.object-row').first().locator('.row-count')).toBeAttached();
 }
 
 // For every visible layer row: the boxes of its count and of its Hide and Lock buttons, in pixels.
@@ -42,12 +43,15 @@ function countAndButtons(){
   const eye=l.querySelector('.row-eye').getBoundingClientRect();
   const lock=l.querySelector('.row-lock').getBoundingClientRect();
   const box=count?count.getBoundingClientRect():null;
+  // The count and the buttons share one trailing slot: at rest the count shows and the buttons are transparent, and on hover or
+  // focus, or while a layer is hidden or locked, the buttons show and the count is hidden. Only a shown pair can collide.
+  const shown=el=>{const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&Number(cs.opacity)>0;};
   return {
    name:row.querySelector('.row-name').textContent,
    selected:row.classList.contains('selected'),
-   count:box&&{left:box.left,right:box.right,top:box.top,bottom:box.bottom},
-   eye:{left:eye.left,right:eye.right,top:eye.top,bottom:eye.bottom},
-   lock:{left:lock.left,right:lock.right,top:lock.top,bottom:lock.bottom},
+   count:box&&{left:box.left,right:box.right,top:box.top,bottom:box.bottom,shown:shown(count)},
+   eye:{left:eye.left,right:eye.right,top:eye.top,bottom:eye.bottom,shown:shown(l.querySelector('.row-eye'))},
+   lock:{left:lock.left,right:lock.right,top:lock.top,bottom:lock.bottom,shown:shown(l.querySelector('.row-lock'))},
   };
  });
 }
@@ -65,8 +69,8 @@ for(const lang of ['en','es']){
   const selected=rows.find(r=>r.selected);
   expect(selected,'a row is selected').toBeTruthy();
   expect(selected.count,'the selected row shows its count').toBeTruthy();
-  expect(overlaps(selected.count,selected.eye),`count overlaps Hide in ${lang}`).toBe(false);
-  expect(overlaps(selected.count,selected.lock),`count overlaps Lock in ${lang}`).toBe(false);
+  expect(overlaps(selected.count,selected.eye)&&selected.count.shown&&selected.eye.shown,`count overlaps Hide in ${lang}`).toBe(false);
+  expect(overlaps(selected.count,selected.lock)&&selected.count.shown&&selected.lock.shown,`count overlaps Lock in ${lang}`).toBe(false);
  });
 
  test(`the count of a long-named layer stays clear of Hide and Lock when hovered, selected, or hidden and locked in ${lang} at 1440x900`,async({page})=>{
@@ -86,8 +90,8 @@ for(const lang of ['en','es']){
   for(const [state,rows] of states){
    const r=rows[0];
    expect(r.count,`count shown in ${state}`).toBeTruthy();
-   expect(overlaps(r.count,r.eye),`count overlaps Hide when ${state} in ${lang}`).toBe(false);
-   expect(overlaps(r.count,r.lock),`count overlaps Lock when ${state} in ${lang}`).toBe(false);
+   expect(overlaps(r.count,r.eye)&&r.count.shown&&r.eye.shown,`count overlaps Hide when ${state} in ${lang}`).toBe(false);
+   expect(overlaps(r.count,r.lock)&&r.count.shown&&r.lock.shown,`count overlaps Lock when ${state} in ${lang}`).toBe(false);
   }
  });
 }

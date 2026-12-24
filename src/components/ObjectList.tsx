@@ -109,7 +109,7 @@ export function ObjectListHead() {
      {totals ? <Figure icon="i-colours" value={String(colours)} label={coloursText} /> : null}
     </span>
    ) : (
-    <span className="layers-count">{objectsText}{totals ? <><br />{coloursText}</> : null}</span>
+    <span className="layers-count">{totals ? `${objectsText} · ${colours === 1 ? t('1 color') : t('{m} colors', {m: colours})}` : objectsText}</span>
    )}
    <button type="button" className="inspector-toggle chrome-state" aria-expanded={open} aria-pressed={open} aria-controls="inspector" title={t('Properties')} aria-label={t('Properties')} onClick={toggle}>
     <svg className="icon" aria-hidden="true" focusable="false"><use href="#i-sliders" /></svg>

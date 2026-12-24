@@ -4,6 +4,9 @@ import {revealMenuRow} from './menu-reveal.js';
 // On a phone the Layers sheet scrolls as a whole. When its rows run past the bottom edge, the edge fades (data-more="true"),
 // so the cut-off row reads as more to reach by scrolling; once the list is read to its end, the fade goes.
 
+// Phones are touch devices, so the Layers rows take the touch layout, as they do on hardware.
+test.use({hasTouch:true});
+
 test.beforeEach(async({page})=>{
  await page.addInitScript(()=>{delete window.showSaveFilePicker;});
  page.on('dialog',d=>d.accept());
