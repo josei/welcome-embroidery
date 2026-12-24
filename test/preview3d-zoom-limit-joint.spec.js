@@ -21,7 +21,6 @@ async function openPreview(page){
 }
 
 async function zoomToLimitAt(page,canvas,x,y){
- await page.locator('#previewView button').first().click();await page.waitForTimeout(100);
  await page.locator('#previewReset').click();await page.waitForTimeout(100);
  const p=await canvas.evaluate((c,e)=>c.threadPreview.projectMm(e.x,e.y),{x,y});
  expect(p,'the joint projects on screen').not.toBeNull();

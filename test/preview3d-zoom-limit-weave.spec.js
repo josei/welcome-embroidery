@@ -21,7 +21,6 @@ async function openPreview(page){
 // Zooms to the limit with the pointer on the Stem's satin end the shared rule picks: the same spot the walk's zoom-limit step uses.
 async function zoomToLimitOnSatin(page,canvas,label){
  // The turntable's angle moves the limit every frame, so the view is held at its first preset, Front, before the end is chosen.
- await page.locator('#previewView button').first().click();await page.waitForTimeout(100);
  await page.locator('#previewReset').click();await page.waitForTimeout(100);
  const spot=await stemSatinEndSpot(page);expect(spot,'a Stem satin end on screen').not.toBeNull();
  test.info().annotations.push({type:'aim',description:`${label} object=${spot.object} bounds=${JSON.stringify(spot.bounds)} stitch=${spot.stitch} design=${JSON.stringify(spot.design)} screen=${spot.x.toFixed(1)},${spot.y.toFixed(1)}`});

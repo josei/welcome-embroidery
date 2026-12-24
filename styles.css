@@ -434,7 +434,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 
 #blendPaletteRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#blendPaletteRow label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}#blendPaletteRow .thread-btn{width:100%;min-width:0}
 
-.canvas-top{position:absolute;top:10px;left:12px;right:12px;z-index:6;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"presets . views";gap:8px;align-items:start;pointer-events:none}.canvas-top>*{pointer-events:auto}.canvas-top .canvas-views{grid-area:views}.canvas-top>.segmented{grid-area:presets}.canvas-top>.preview-choices{grid-area:presets;display:flex;flex-wrap:wrap;gap:8px;min-width:0}.preview-choices[hidden]{display:none}
+.canvas-top{position:absolute;top:10px;left:12px;right:12px;z-index:6;display:grid;grid-template-columns:1fr auto;grid-template-areas:". views";gap:8px;align-items:start;pointer-events:none}.canvas-top>*{pointer-events:auto}.canvas-top .canvas-views{grid-area:views}
 
 .floating button[hidden]{display:none}
 
@@ -776,7 +776,7 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .canvas .tool-rail .chrome-tile{width:100%;flex:none}
 .canvas #art{inset:0 0 0 78px;width:calc(100% - 78px)!important}
 .canvas #rulerTop,.canvas #rulerLeft,.canvas .ruler-corner{left:78px}
-/* The pull estimate sits under the camera presets, which are below the switch, so it never covers a preset. */
+/* The pull estimate sits under the 2D / Stitches / 3D switch's row, so it never covers the canvas-top slot. */
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
    small; the element's box is the hit area. The status line grows from 28 to 44 px so its controls fit its height. */
 .layout main>footer{height:44px;min-height:44px}
@@ -1080,8 +1080,8 @@ body{height:100dvh;min-height:0;overflow:hidden}
 #settingsDialog{width:min(480px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 }
 
-/* Phone and tablet: the 3D overlay's four camera presets and the Show pull row are 44 px touch targets. The pull panel
-   starts below the taller preset row, so the two never overlap. The tick's visual stays small; its row is the target. */
+/* Phone and tablet: the 3D overlay's tiles and the Show pull row are 44 px touch targets. The pull panel
+   starts below the taller switch row, so the two never overlap. The tick's visual stays small; its row is the target. */
 /* Short landscape screens (a phone on its side, 390 px tall): the 1 px top rule is drawn as an inset line, so the 44 px status line
    keeps its full height for its controls. A border would take 1 px and centre the 44 px button half a pixel past the
    footer, which clips its bottom edge. */
@@ -1500,24 +1500,21 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 }
 
 /* The 3D view's chrome sits in two layout slots, and nothing inside a slot positions itself. The canvas-top slot holds the
-   2D / Stitches / 3D switch and the camera presets. The view-foot slot holds the playback bar and the 3D tiles: stacked, with the
+   2D / Stitches / 3D switch. The view-foot slot holds the playback bar and the 3D tiles: stacked, with the
    tiles above the bar, and beside it (tiles at the right end) once the slot is wide enough. The bar comes first in the markup. The slot measures its own width,
-   not the viewport. Tiles and presets are drawn at the size of the shared controls on every screen. */
+   not the viewport. Tiles are drawn at the size of the shared controls on every screen. */
 @media (max-width:1024px){
-.canvas-top{top:8px;left:8px;right:8px;grid-template-columns:1fr auto;grid-template-areas:". views" "presets presets"}
+.canvas-top{top:8px;left:8px;right:8px;grid-template-columns:1fr auto;grid-template-areas:". views"}
 .canvas-top .segmented button{min-height:44px;padding:0 12px}
 /* The switch's words are short, so its segments get wider padding: "2D" then reaches the 44 px touch width. */
 .canvas-top .canvas-views .segmented button{padding:0 15px}
 }
 @media (max-width:600px) and (orientation:portrait){
-.canvas-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"presets"}
-}
-@media (max-height:500px){
-.canvas-top{grid-template-columns:auto 1fr;grid-template-areas:"presets ."}
+.canvas-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"views"}
 }
 .view-foot{container:view-foot / inline-size;display:block;flex:1 1 100%;width:100%;min-width:0}
 .view-foot-row{display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px;min-width:0}
-.view-foot-row>.context-tiles{flex:none;align-self:center}
+.view-foot-row>.context-tiles{flex:none;align-self:center;max-width:100%}
 .view-foot-row .playback-bar{flex:1 1 0;width:100%;min-width:0}
 /* Beside the bar only when the slot is wide enough for the bar's own minimum (its readout, track and counts) and the tile row:
    at a 714 px canvas (1280 px desktop) the track ran under the Pull tile. Stacked, the tiles and the bar are taller than the
@@ -1728,7 +1725,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .canvas .zoombar>.chrome-state:active:not(:disabled){background:#cde7de}
 
 
-/* The camera presets: a selected preset keeps its white pill and its edge on hover; the hover shows as a darker text colour and a teal edge, not a grey fill. */
+/* A selected segment of the view switch keeps its white pill and its edge on hover; the hover shows as a darker text colour and a teal edge, not a grey fill. */
 .segmented button[aria-pressed=true]:hover{background:#fff;color:var(--teal-deep);box-shadow:0 1px 2px #1d29251f,inset 0 0 0 1px var(--teal)}
 .segmented button[aria-pressed=true]:active{background:#cde7de}
 .segmented button:active:not([aria-pressed=true]){background:#d3ddd3}

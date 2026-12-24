@@ -120,11 +120,11 @@ for(const lang of ['en','es']){
   await expectPressedFill(page,page.locator('[data-view=preview]'));
  });
 
- test(`the 3D presets show their pressed fill under touch (${lang})`,async({page})=>{
+ test(`the 3D Turntable tile shows its pressed fill under touch (${lang})`,async({page})=>{
   await openEditor(page,lang);
   await page.locator('[data-view=preview]').click();
-  await expect(page.locator('#previewView')).toBeVisible();
-  await expectPressedFill(page,page.locator('#previewView button').nth(1));
+  await expect(page.locator('#previewTurn')).toBeVisible();
+  await expectPressedFill(page,page.locator('#previewTurn'));
  });
 
  test(`Play and Restart show their pressed fill under touch (${lang})`,async({page})=>{

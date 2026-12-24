@@ -71,10 +71,10 @@ test('the 3D frame cost on the turntable and on a pinch is measured and written 
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
 
- // Turntable: the spin runs on its own frame loop. Wait for TURN_FRAMES, or until the time limit, whichever comes first;
+ // Turntable: the spin runs on its own frame loop once the Turntable tile starts it. Wait for TURN_FRAMES, or until the time limit, whichever comes first;
  // a loaded machine can be slower than the target, so the numbers cover whatever frames arrived in that time.
- await page.locator('#previewView').getByRole('button',{name:/^(Turntable|Giro)$/}).click();
- await expect(canvas).toHaveAttribute('data-view','turntable');
+ await page.locator('#previewTurn').click();
+ await expect(canvas).toHaveAttribute('data-turn','on');
  await takeSamples(page);
  const deadline=Date.now()+150000;
  while(Date.now()<deadline){
@@ -85,7 +85,7 @@ test('the 3D frame cost on the turntable and on a pinch is measured and written 
 
  // Pinch: the fingers spread apart and come back together, a few times, centred on the canvas.
  await page.locator('#previewReset').click();
- await expect(canvas).toHaveAttribute('data-view','front');
+ await expect(canvas).toHaveAttribute('data-turn','off');
  const box=await canvas.boundingBox();const cx=box.x+box.width/2,cy=box.y+box.height/2;
  await takeSamples(page);
  for(let cycle=0;cycle<PINCH_CYCLES;cycle++){

@@ -6,7 +6,6 @@ import {revealMenuRow} from './menu-reveal.js';
 // rule that is overridden or never painted fails here. The Menu's open state is also checked through aria-expanded.
 const VIEW={width:768,height:1024};
 const LANGS=['es','en'];
-const PRESETS={es:'Frontal ¾',en:'Front ¾'};
 // A pixel counts as changed when its channels move by at least this much in total (0-765).
 const PIXEL_MOVE=12;
 // A state is visible when at least this share of the control's pixels changed: a fill covers most of a box, a glyph does not.
@@ -204,7 +203,7 @@ for(const lang of LANGS) test.describe(`tablet chrome open, hover and selected s
   expect(share,'design name field hover share').toBeGreaterThanOrEqual(SHARE);
  });
 
- test(`a selected 2D segment and a selected camera preset keep their white pill and border on hover`,async({page})=>{
+ test(`a selected 2D segment keeps its white pill and border on hover`,async({page})=>{
   await openPage(page,lang);
   const seg2d=page.locator('[role="group"]:has(> button[data-view]) button[data-view="design"]');
   await expect(seg2d).toHaveAttribute('aria-pressed','true');
@@ -217,21 +216,6 @@ for(const lang of LANGS) test.describe(`tablet chrome open, hover and selected s
   const bb=await seg2d.boundingBox();
   const px=await pixelAt(page,seg2d,bb.width/2,3);
   expect(Math.min(...px),'2D segment still reads as a white pill on hover').toBeGreaterThanOrEqual(250);
-  await away(page);
-
-  await page.locator('[role="group"]:has(> button[data-view]) button[data-view="preview"]').click();
-  await page.waitForTimeout(300);
-  const preset=page.locator('.segmented button',{hasText:PRESETS[lang]}).first();
-  await preset.click();
-  await expect(preset).toHaveAttribute('aria-pressed','true');
-  const presetShadow=await preset.evaluate(el=>getComputedStyle(el).boxShadow);
-  await preset.hover();
-  await settle(page);
-  const pr=await preset.evaluate(el=>getComputedStyle(el).boxShadow);
-  expect(pr,'selected preset keeps its pill edge on hover').toContain(presetShadow);
-  const pb=await preset.boundingBox();
-  const pp=await pixelAt(page,preset,pb.width/2,3);
-  expect(Math.min(...pp),'selected preset still reads as a white pill on hover').toBeGreaterThanOrEqual(250);
   await away(page);
  });
 });

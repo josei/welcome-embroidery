@@ -1,35 +1,14 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {previewActions, previewState, type PreviewView} from '../previewState.js';
+import {previewActions, previewState} from '../previewState.js';
 import {touchPointer} from '../canvasGeometry.js';
 import {ChromeTile} from './ChromeTile';
-
-// Each preset's tooltip says what the view shows; its name is the word on the button.
-const VIEWS: [PreviewView, string, string][] = [
- ['front', 'Front ¾', 'Three-quarter view of the whole design'],
- ['turntable', 'Turntable', 'The design turning slowly; pause to stop it'],
-];
-
-// The 3D view's chrome, in two layout slots (see the canvas-top and view-foot rules in styles.css). The camera presets go in the
-// canvas's top slot, the tiles in the slot under the canvas. No sentence sits in the chrome: the pull estimate is the Pull tile's tooltip.
-export function PreviewViews() {
- const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
- return (
-  <div id="previewChoices" className="preview-choices" hidden={!preview.threeD}>
-   <div id="previewView" className="segmented" hidden={!preview.threeD} role="group" aria-label={t('3D view')}>
-    {VIEWS.map(([view, label, hint]) => (
-     <button key={view} type="button" aria-label={t(label)} title={t(hint)} aria-pressed={preview.view === view && !preview.orbited && !preview.parked}
-      onClick={() => previewActions.chooseView(view)}>{t(label)}</button>
-    ))}
-   </div>
-  </div>
- );
-}
 
 // Read once at load: a device with a coarse pointer is a touch screen, whatever input was used last.
 const COARSE_POINTER = touchPointer();
 
-// The 3D tiles: Pull and Loupe (toggles; Loupe is for devices with a hovering pointer, since a finger never hovers), Wave and Reset.
+// The 3D tiles, in the slot under the canvas: Pull and Loupe (toggles; Loupe is for devices with a hovering pointer, since a finger
+// never hovers), Wave, Turntable (a toggle: it starts the spin, pauses it, and resumes it) and Reset.
 export function PreviewTiles() {
  const preview = useSyncExternalStore(previewState.subscribe, previewState.get);
  const pullLabel = t('Show pull for the fabric');
@@ -45,11 +24,10 @@ export function PreviewTiles() {
     onClick={() => previewActions.choosePull(!preview.pull)} />
    <ChromeTile id="showLoupe" className="hover-only" icon="loupe" label={t('Loupe')} name={loupeLabel} selected={preview.loupe} pressed={preview.loupe}
     onClick={() => previewActions.chooseLoupe(!preview.loupe)} />
-   {preview.view === 'turntable' ? (
-    <ChromeTile id="previewTurnPause" icon="turn-pause" label={t('Pause')} name={t('Pause the turntable')} selected={preview.turnPaused}
-     pressed={preview.turnPaused} onClick={() => previewActions.chooseTurnPaused(!preview.turnPaused)} />
-   ) : null}
    <ChromeTile id="previewWave" icon="wave" label={t('Wave')} name={waveLabel} onClick={() => previewActions.waveCloth()} />
+   <ChromeTile id="previewTurn" icon="turntable" label={t('Turntable')} name={t('Turntable')}
+    title={t('Turn the design slowly; press again to pause it')} selected={preview.turning} pressed={preview.turning}
+    onClick={() => previewActions.chooseTurn(!preview.turning)} />
    <ChromeTile id="previewReset" icon="view-cube" label={t('Reset')} name={resetLabel}
     title={resetHint} onClick={() => previewActions.resetCamera()} />
   </div>

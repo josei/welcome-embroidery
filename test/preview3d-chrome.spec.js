@@ -1,14 +1,13 @@
 import {test,expect} from '@playwright/test';
 import {viewStep} from '../scripts/walk-helpers.mjs';
 
-// The 3D view's chrome: the camera presets in the canvas's top slot, the tile row (Pull, Loupe where a pointer hovers,
-// Wave, Reset) and the playback bar under the canvas. At every size and in both languages each visible control in that chrome
-// is the element on top at its own centre, a click on it changes the view, and each camera preset sets the view.
+// The 3D view's chrome: the tile row (Pull, Loupe where a pointer hovers, Wave, Turntable, Reset) and the playback bar under the
+// canvas. At every size and in both languages each visible control in that chrome is the element on top at its own centre, and a
+// click on it changes something.
 
 const SIZES=[[1440,900],[360,640],[390,844],[844,390],[768,1024]];
 const LANGS=['en','es'];
-const PRESET_VIEWS=['front','turntable'];
-const CHROME='#previewView button, #previewTiles button, .view-foot button, .view-foot input';
+const CHROME='#previewTiles button, .view-foot button, .view-foot input';
 
 test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
@@ -27,14 +26,14 @@ async function tagControls(page){
    return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&!el.disabled;
   });
   shown.forEach((el,i)=>{el.dataset.probe=String(i);});
-  return shown.map((el,i)=>({probe:i,preset:el.closest('#previewView')?Array.from(el.parentElement.children).indexOf(el):-1,label:el.getAttribute('aria-label')||el.textContent.trim()}));
+  return shown.map((el,i)=>({probe:i,label:el.getAttribute('aria-label')||el.textContent.trim()}));
  });
 }
 
 // The chrome's state and the camera's readings, so a click that changes anything shows up as a difference.
 const snapshot=page=>page.evaluate(()=>{
  const canvas=document.querySelector('#preview3d');
- const controls=[...document.querySelectorAll('#previewView button,#previewTiles button,.view-foot button,.view-foot input')]
+ const controls=[...document.querySelectorAll('#previewTiles button,.view-foot button,.view-foot input')]
   .map(el=>[el.id,el.className,el.getAttribute('aria-pressed'),el.getAttribute('aria-label'),el.value]);
  return JSON.stringify({camera:{...canvas.dataset},controls});
 });
@@ -82,9 +81,6 @@ for(const [width,height] of SIZES) for(const lang of LANGS){
    await page.mouse.click(point.x,point.y);
    await page.waitForTimeout(150);
    expect(await snapshot(page),`clicking ${control.label} changes something`).not.toBe(before);
-   if(control.preset>=0){
-    await expect(page.locator('#preview3d'),`${control.label} sets the camera view`).toHaveAttribute('data-view',PRESET_VIEWS[control.preset]);
-   }
   }
  });
 

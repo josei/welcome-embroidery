@@ -131,7 +131,7 @@ for(const [locale,lang] of LOCALES){
 // Stitches, the Export dialog, and the Properties fields. Each state runs the same three checks as the sidebar check, plus the
 // covered-text check below.
 const DESKTOP_SIZES=[[1280,800],[1024,768]];
-const DESKTOP_VIEW_REGIONS='header.top, .floating, .tool-rail, .layout > aside, footer, .view-foot, #previewView, #previewTiles, #pullLegend, #playbackSummary';
+const DESKTOP_VIEW_REGIONS='header.top, .floating, .tool-rail, .layout > aside, footer, .view-foot, #previewTiles, #pullLegend, #playbackSummary';
 const DESKTOP_SELECTS='.layout > aside select, .footer.hoop-edit select, #exportDialog select';
 
 // Runs in the page: every interactive control and every text node inside the regions gets sample points (its text's rectangles,
@@ -221,18 +221,15 @@ async function openDesktop(page,width,height,lang='es'){
 }
 
 for(const [width,height] of DESKTOP_SIZES){
- test(`es-ES 3D view at ${width}x${height}: labels fit and nothing is covered for each camera preset, Tracción on, and after playback`,async({page})=>{
+ test(`es-ES 3D view at ${width}x${height}: labels fit and nothing is covered with the turntable on and off, Tracción on, and after playback`,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await openDesktop(page,width,height);
   await open3d(page);
   const lines=[];
-  const presets=page.locator('#previewView button');
-  const count=await presets.count();
-  for(let i=0;i<count;i++){
-   const name=await presets.nth(i).textContent();
-   await presets.nth(i).click();
-   lines.push(...await stateProblems(page,`3D preset "${name.trim()}"`));
-  }
+  await page.locator('#previewTurn').click();
+  lines.push(...await stateProblems(page,'3D with the turntable spinning'));
+  await page.locator('#previewTurn').click();
+  lines.push(...await stateProblems(page,'3D with the turntable stopped'));
   await page.locator('#showPull').click();
   await expect(page.locator('#showPull')).toHaveAttribute('aria-pressed','true');
   lines.push(...await stateProblems(page,'3D with Tracción on'));

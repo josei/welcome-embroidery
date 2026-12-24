@@ -124,20 +124,16 @@ function refreshPull() {
 
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
-  preview3d = createThreadPreview(document.getElementById('preview3d'), atStart => setPreviewState({orbited: !atStart, parked: false}), createTensaCloth);
+  // A double-click resets the camera, so it stops the turntable too, as the Reset tile does.
+  preview3d = createThreadPreview(document.getElementById('preview3d'), () => setPreviewState({turning: false}), createTensaCloth);
   previewActions.choosePull = checked => { setPreviewState({pull: checked}); refreshPull(); };
-  previewActions.chooseView = view => {
-    // Choosing the view you are on puts the camera back at its start, so the highlight comes back with it. The turntable keeps its angle.
-    const state = previewState.get();
-    if (view === state.view && view !== 'turntable' && preview3d.available) preview3d.reset();
-    setPreviewState({view, orbited: false, parked: false, turnPaused: view === state.view ? state.turnPaused : false});
-  };
-  previewActions.chooseTurnPaused = paused => setPreviewState({turnPaused: paused});
+  // The turntable keeps its angle when it stops, and resumes from it when it starts again.
+  previewActions.chooseTurn = on => setPreviewState({turning: on});
   previewActions.chooseLoupe = on => setPreviewState({loupe: on});
-  // Reset returns to the default view and turns the turntable off, so no view stays highlighted.
+  // Reset returns the camera to its start pose and stops the turntable.
   previewActions.resetCamera = () => {
     if (preview3d.available) preview3d.reset();
-    setPreviewState({view: 'front', orbited: false, turnPaused: false, parked: true});
+    setPreviewState({turning: false});
   };
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };
   // Every 3D view is drawn in the studio: its backdrop is the same whatever the camera or the view.
@@ -145,9 +141,8 @@ export function mountSimulation() {
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();
-    preview3d.setView(state.view);
     preview3d.setLoupe(state.loupe);
-    preview3d.setPaused(state.turnPaused);
+    preview3d.setSpinning(state.turning);
   });
 }
 

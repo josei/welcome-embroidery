@@ -40,8 +40,8 @@ export const ES={...ES_ADDITIONS,
 '3D thread preview. Drag to turn, scroll to zoom, right-drag to pan, tap the cloth to press it, double-click to reset.':
   'Vista previa 3D del hilo. Arrastra para girar, rueda para zoom, arrastra con el botón derecho para mover la vista, toca la tela para presionarla, doble clic para restablecer.',
 '3D thread preview. Drag to turn, pinch to zoom, drag with two fingers to pan, tap the cloth to press it, double-tap to reset.':
-  'Vista previa 3D del hilo. Arrastra para girar, pellizca para zoom, arrastra con dos dedos para mover la vista, toca la tela para presionarla, doble toque para restablecer.','Front ¾':'Frontal ¾','Turntable':
-  'Giro','Three-quarter view of the whole design':'Vista ¾ de todo el diseño','The design turning slowly; pause to stop it':'El diseño gira despacio; pausa para detenerlo','Pause':'Pausa','Pause the turntable':'Pausar el giro','Loupe 8×':'Lupa 8×','3D view':'Vista 3D',
+  'Vista previa 3D del hilo. Arrastra para girar, pellizca para zoom, arrastra con dos dedos para mover la vista, toca la tela para presionarla, doble toque para restablecer.','Turntable':
+  'Giro','Turn the design slowly; press again to pause it':'Gira el diseño despacio; pulsa de nuevo para pausarlo','Loupe 8×':'Lupa 8×','3D view':'Vista 3D',
 'Design canvas':'Lienzo de diseño','empty':'vacío','1 object':'1 objeto','{n} objects':'{n} objetos',
 'Stitch {n} of {m}':'Puntada {n} de {m}','{n} of {m} stitches':'{n} de {m} puntadas','1 color change':'1 cambio de color','{n} color changes':
   '{n} cambios de color','1 trim':'1 corte','{n} trims':'{n} cortes','Changes':'Cambios','Trims':'Cortes','{m} m thread':'{m} m de hilo',

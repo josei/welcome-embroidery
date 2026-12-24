@@ -151,15 +151,19 @@ for(const [w,h] of SIZES) for(const lang of ['en','es']){
   await page.setViewportSize({width:w,height:h});
   const where=`${w}x${h} ${lang} 3D overlay`;
   await openPreview(page,lang);
-  const controls=await expectTouchTargets(page,'#previewView button, #previewTiles .chrome-tile',where);
-  expect(controls.length,`${where}: two presets and three tiles (Loupe is hover-only)`).toBe(5);
+  const controls=await expectTouchTargets(page,'#previewTiles .chrome-tile',where);
+  // Loupe is hover-only, so a touch screen draws four tiles; the count is the tiles drawn, and Loupe is checked only where it is.
+  const drawn=await page.locator('#previewTiles .chrome-tile').evaluateAll(bs=>bs.filter(b=>b.getBoundingClientRect().width>0).map(b=>b.id));
+  expect(controls.length,`${where}: every tile drawn is a touch target`).toBe(drawn.length);
+  expect(drawn,`${where}: Turntable sits immediately before Reset`).toContain('previewTurn');
+  expect(drawn.indexOf('previewTurn')+1,`${where}: Reset follows Turntable`).toBe(drawn.indexOf('previewReset'));
 
-  // The presets still change the camera.
-  const canvas=page.locator('#preview3d'),presets=page.locator('#previewView button');
-  await presets.nth(1).tap();
-  await expect(canvas,`${where}: Turntable moves the camera`).toHaveAttribute('data-view','turntable');
-  await presets.nth(0).tap();
-  await expect(canvas,`${where}: Front ¾ moves the camera`).toHaveAttribute('data-view','front');
+  // The Turntable tile still starts and stops the spin, and Reset stops it.
+  const canvas=page.locator('#preview3d'),turn=page.locator('#previewTurn');
+  await turn.tap();
+  await expect(canvas,`${where}: Turntable starts the spin`).toHaveAttribute('data-turn','on');
+  await turn.tap();
+  await expect(canvas,`${where}: Turntable stops the spin`).toHaveAttribute('data-turn','off');
 
   // The tick still turns the pull display on and off.
   const tick=page.locator('#showPull');

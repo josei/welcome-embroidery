@@ -1,18 +1,11 @@
 import {test,expect} from '@playwright/test';
 import {open3d} from './open3d.js';
 
-// The two 3D camera presets look different from each other, every view starts at the whole design, and the turntable can be paused.
-// Each preset's tooltip names what it shows, and the pause tile reads the same in both languages without hovering.
+// The 3D view has one set of camera controls: the Turntable tile starts, pauses and resumes the spin, and Reset returns the camera
+// to its start pose and stops the spin. Each tile sits in the tile row, and the canvas top has no camera presets.
 
-// Mean difference, on a 0 to 255 luminance scale, between two captures of the canvas on a 64 by 64 grid. Two views of the same
-// design differ by far more than this; a repeated frame differs by almost nothing.
-const DIFFERENT_BY=12;
-
-const NAMES={en:{front:'Front ¾',turn:'Turntable',pause:'Pause'},es:{front:'Frontal ¾',turn:'Giro',pause:'Pausa'}};
-const TITLES={
- en:['Three-quarter view of the whole design','The design turning slowly; pause to stop it'],
- es:['Vista ¾ de todo el diseño','El diseño gira despacio; pausa para detenerlo'],
-};
+const TILE_NAMES={en:{turn:'Turntable',reset:'Reset the camera'},es:{turn:'Giro',reset:'Restablecer la cámara'}};
+const TURN_TITLES={en:'Turn the design slowly; press again to pause it',es:'Gira el diseño despacio; pulsa de nuevo para pausarlo'};
 
 test.use({hasTouch:true});
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{delete window.showSaveFilePicker;});});
@@ -23,140 +16,87 @@ async function goto(page,lang='en',width=1280,height=900){
  await page.locator('#preview3d').waitFor({state:'attached'});
 }
 
-// Two animation frames: the view's state change and its redraw have both run once this resolves.
-const twoFrames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(null)))));
-
-// A 64 by 64 luminance grid of the canvas as drawn now.
-const capture=page=>page.locator('#preview3d').evaluate(c=>{
- const n=64,t=document.createElement('canvas');t.width=n;t.height=n;const x=t.getContext('2d');x.drawImage(c,0,0,n,n);
- const d=x.getImageData(0,0,n,n).data,out=[];for(let i=0;i<d.length;i+=4)out.push(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);return out;
+test('1280x900 en: the turntable starts stopped, then pauses, holds its angle and resumes', async({page})=>{
+ test.setTimeout(120000);
+ await goto(page,'en');
+ await open3d(page);
+ const canvas=page.locator('#preview3d');
+ const turn=page.locator('#previewTurn');
+ await expect(turn).toHaveAttribute('aria-pressed','false');
+ await expect(canvas).toHaveAttribute('data-turn','off');
+ await turn.click();
+ await expect(turn).toHaveAttribute('aria-pressed','true');
+ await expect(canvas).toHaveAttribute('data-turn','on');
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(0.05);
+ await turn.click();
+ await expect(turn).toHaveAttribute('aria-pressed','false');
+ await expect(canvas).toHaveAttribute('data-turn','off');
+ const held=await canvas.getAttribute('data-yaw');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(null)))));
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(null)))));
+ expect(await canvas.getAttribute('data-yaw'),'yaw holds while paused').toBe(held);
+ await turn.click();
+ await expect(turn).toHaveAttribute('aria-pressed','true');
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw'))).toBeGreaterThan(Number(held)+0.02);
 });
 
-const meanDiff=(a,b)=>a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length;
-
-test('1280x900 en: the two presets capture visibly different views, and the turntable is captured turned', async({page})=>{
+test('1280x900 en: Reset returns the camera to its start pose and stops the turntable', async({page})=>{
+ test.setTimeout(120000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await goto(page,'en');
  await open3d(page);
  const canvas=page.locator('#preview3d');
- const preset=name=>page.locator('#previewView').getByRole('button',{name,exact:true});
-
- await preset(NAMES.en.front).click();
- await expect(canvas).toHaveAttribute('data-view','front');await twoFrames(page);
- const front=await capture(page);
-
- // At yaw 0 the turntable is the same view as Front ¾, so its capture is taken once it has turned to a visible angle and paused there.
- await preset(NAMES.en.turn).click();
- await expect(canvas).toHaveAttribute('data-view','turntable');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(0.5);
- await page.locator('#previewTurnPause').click();
- await expect(page.locator('#previewTurnPause')).toHaveAttribute('aria-pressed','true');
- await twoFrames(page);
- const turn=await capture(page);
-
- const diffs={frontTurn:meanDiff(front,turn)};
- console.log('preset capture differences (mean luminance, 0-255):',JSON.stringify(diffs));
- expect(diffs.frontTurn,'Front ¾ and the turntable look different').toBeGreaterThan(DIFFERENT_BY);
- expect(errors).toEqual([]);
-});
-
-test('1280x900 en: each preset starts at the whole design, even after a zoom in', async({page})=>{
- await goto(page,'en');
- await open3d(page);
- const canvas=page.locator('#preview3d');
- const preset=name=>page.locator('#previewView').getByRole('button',{name,exact:true});
- await preset(NAMES.en.front).click();
- await expect(canvas).toHaveAttribute('data-view','front');
- await expect(canvas).toHaveAttribute('data-zoom','1.000');
- // Zoom in from the default view, then choose the other preset: it starts at zoom 1 again.
+ const turn=page.locator('#previewTurn');
+ await turn.click();
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(0.05);
+ // Zoom in while the cloth turns, then reset: the camera is back at zoom 1 and the spin is stopped.
  const box=await canvas.boundingBox();
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
  await page.mouse.wheel(0,-200);
  await expect.poll(async()=>Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThan(1);
- await preset(NAMES.en.turn).click();
- await expect(canvas).toHaveAttribute('data-view','turntable');
+ await page.locator('#previewReset').click();
  await expect(canvas).toHaveAttribute('data-zoom','1.000');
- await preset(NAMES.en.front).click();
- await expect(canvas).toHaveAttribute('data-view','front');
- await expect(canvas).toHaveAttribute('data-zoom','1.000');
+ await expect(canvas).toHaveAttribute('data-yaw','0.000');
+ await expect(canvas).toHaveAttribute('data-turn','off');
+ await expect(turn).toHaveAttribute('aria-pressed','false');
+ const still=await canvas.getAttribute('data-yaw');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(null)))));
+ expect(await canvas.getAttribute('data-yaw'),'the spin stays stopped after a reset').toBe(still);
+ expect(errors).toEqual([]);
 });
 
-test('1280x900 en: the turntable pauses (yaw holds across frames) and resumes', async({page})=>{
+test('1280x900 en: a double-click resets the camera and stops the turntable', async({page})=>{
+ test.setTimeout(120000);
  await goto(page,'en');
  await open3d(page);
  const canvas=page.locator('#preview3d');
- const pause=page.locator('#previewTurnPause');
- await page.locator('#previewView').getByRole('button',{name:NAMES.en.turn,exact:true}).click();
- await expect(canvas).toHaveAttribute('data-turn','on');
- await expect(pause).toHaveAttribute('aria-pressed','false');
- await pause.click();
- await expect(pause).toHaveAttribute('aria-pressed','true');
- await expect(canvas).toHaveAttribute('data-turn','paused');
- const held=await canvas.getAttribute('data-yaw');
- await twoFrames(page);await twoFrames(page);
- expect(await canvas.getAttribute('data-yaw'),'yaw holds while paused').toBe(held);
- await pause.click();
- await expect(pause).toHaveAttribute('aria-pressed','false');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw'))).toBeGreaterThan(Number(held)+0.02);
+ const turn=page.locator('#previewTurn');
+ await turn.click();
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(0.05);
+ await canvas.dblclick();
+ await expect(canvas).toHaveAttribute('data-yaw','0.000');
+ await expect(canvas).toHaveAttribute('data-turn','off');
+ await expect(turn).toHaveAttribute('aria-pressed','false');
 });
 
-test('1280x900 en: choosing the turntable again keeps a pause, but another view resumes it', async({page})=>{
- await goto(page,'en');
- await open3d(page);
- const canvas=page.locator('#preview3d');
- const view=page.locator('#previewView');
- await view.getByRole('button',{name:NAMES.en.turn,exact:true}).click();
- await page.locator('#previewTurnPause').click();
- await expect(page.locator('#previewTurnPause')).toHaveAttribute('aria-pressed','true');
- await view.getByRole('button',{name:NAMES.en.turn,exact:true}).click();
- await expect(page.locator('#previewTurnPause')).toHaveAttribute('aria-pressed','true');
- await view.getByRole('button',{name:NAMES.en.front,exact:true}).click();
- await expect(page.locator('#previewTurnPause')).toBeHidden();
- await view.getByRole('button',{name:NAMES.en.turn,exact:true}).click();
- await expect(page.locator('#previewTurnPause')).toHaveAttribute('aria-pressed','false');
- await expect(canvas).toHaveAttribute('data-turn','on');
-});
-
+// The 3D tile row holds Pull, Loupe, Wave, Turntable and Reset, in that order, with Turntable immediately before Reset. The canvas
+// top holds no camera presets, and no element in the 3D view reads Front ¾ or Frontal ¾.
 for(const lang of ['en','es']){
- test(`${lang}: each preset has its own aria-label and tooltip, and the pause tile is named`, async({page})=>{
-  await goto(page,lang);
-  await open3d(page);
-  const names=NAMES[lang];
-  const buttons=page.locator('#previewView button');
-  const found=await buttons.evaluateAll(bs=>bs.map(b=>({label:b.getAttribute('aria-label'),title:b.getAttribute('title'),text:b.textContent.trim()})));
-  expect(found.map(f=>f.text)).toEqual([names.front,names.turn]);
-  for(const [i,f] of found.entries()){
-   expect(f.label,`${f.text} has an aria-label`).toBeTruthy();
-   expect(f.title,`${f.text} has a title`).toBeTruthy();
-   expect(f.title).toBe(TITLES[lang][i]);
-  }
-  expect(new Set(found.map(f=>f.title)).size,'the two titles differ').toBe(2);
-  await page.locator('#previewView').getByRole('button',{name:names.turn,exact:true}).click();
-  const pause=page.locator('#previewTurnPause');
-  await expect(pause).toBeVisible();
-  const fullName=lang==='en'?'Pause the turntable':'Pausar el giro';
-  await expect(pause).toHaveText(names.pause);
-  await expect(pause).toHaveAttribute('aria-label',fullName);
-  await expect(pause).toHaveAttribute('title',fullName);
-  await expect(pause.locator('use')).toHaveAttribute('href','#i-turn-pause');
- });
-}
-
-// Every preset word and the pause word sit on one line at the four sizes the chrome standard names, in Spanish too.
-for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024]]){
- test(`${width}x${height} es: preset and pause labels stay on one line and inside their buttons`,async({page})=>{
-  await goto(page,'es',width,height);
-  await open3d(page);
-  await page.locator('#previewView').getByRole('button',{name:NAMES.es.turn,exact:true}).click();
-  const controls=await page.locator('#previewView button, #previewTurnPause').evaluateAll(bs=>bs.map(b=>{
-   const range=document.createRange();range.selectNodeContents(b.querySelector('.tile-word')||b);
-   const lines=new Set([...range.getClientRects()].map(r=>Math.round(r.top)));
-   return {text:b.textContent.trim(),lines:lines.size,clipped:b.scrollWidth>b.clientWidth+0.5};
-  }));
-  expect(controls.length).toBe(3);
-  for(const c of controls){
-   expect(c.lines,`${c.text} is on one line`).toBe(1);
-   expect(c.clipped,`${c.text} is not cut off`).toBe(false);
-  }
- });
+ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1280,900]]){
+  test(`${width}x${height} ${lang}: the tile row ends Turntable then Reset, and no top view control or Front ¾ remains`, async({page})=>{
+   await goto(page,lang,width,height);
+   await open3d(page);
+   const names=TILE_NAMES[lang];
+   await expect(page.locator('#previewView')).toHaveCount(0);
+   const text=await page.locator('body').innerText();
+   expect(text).not.toMatch(/Front ¾|Frontal ¾/);
+   const tiles=await page.locator('#previewTiles .chrome-tile').evaluateAll(bs=>bs.map(b=>b.id));
+   expect(tiles.filter(id=>id!=='showLoupe'),'the tile row, without the touch-hidden Loupe').toEqual(['showPull','previewWave','previewTurn','previewReset']);
+   const siblingAfterTurn=await page.locator('#previewTurn').evaluate(b=>b.nextElementSibling?.id);
+   expect(siblingAfterTurn,'Turntable sits immediately before Reset').toBe('previewReset');
+   await expect(page.locator('#previewTurn')).toHaveAttribute('aria-label',names.turn);
+   await expect(page.locator('#previewTurn')).toHaveAttribute('title',TURN_TITLES[lang]);
+   await expect(page.locator('#previewReset')).toHaveAttribute('aria-label',names.reset);
+  });
+ }
 }

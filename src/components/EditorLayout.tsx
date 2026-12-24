@@ -12,7 +12,7 @@ import {sewingCountsState} from '../sewingCountsState.js';
 import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
-import {PreviewTiles, PreviewViews, PullLegend} from './PreviewPanel';
+import {PreviewTiles, PullLegend} from './PreviewPanel';
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {CanvasHint} from './CanvasHint';
 import {ActionButton} from './ActionButton';
@@ -401,7 +401,6 @@ export function EditorLayout() {
               <ViewSwitch />
             </div>
             )}
-            <PreviewViews />
           </div>
           <canvas id={"rulerTop"} aria-hidden={"true"}>
           </canvas>

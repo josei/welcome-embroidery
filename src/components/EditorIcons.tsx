@@ -146,8 +146,9 @@ export function EditorIcons() {
         <symbol id={"i-wave"} viewBox={"0 0 24 24"}>
           <path d={"M2 8c2.5-3 5-3 7 0s4.5 3 7 0 4-2.5 6 0M2 16c2.5-3 5-3 7 0s4.5 3 7 0 4-2.5 6 0"} />
         </symbol>
-        <symbol id={"i-turn-pause"} viewBox={"0 0 24 24"}>
-          <path d={"M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4M10 9.5v5M14 9.5v5"} />
+        <symbol id={"i-turntable"} viewBox={"0 0 24 24"}>
+          <ellipse cx={"12"} cy={"12.5"} rx={"8"} ry={"2.6"} />
+          <path d={"M4 12.5v3.5c0 1.44 3.58 2.6 8 2.6s8-1.16 8-2.6v-3.5M12 5.2c2.6 0 4.6.6 5.2 1.6M12 5.2l-1.7-1.3M12 5.2l-1.2 1.9"} />
         </symbol>
         <symbol id={"i-pull"} viewBox={"0 0 24 24"}>
           <path d={"M7 7h10v10H7ZM3 12h4M17 12h4M5 10l-2 2 2 2M19 10l2 2-2 2"} />

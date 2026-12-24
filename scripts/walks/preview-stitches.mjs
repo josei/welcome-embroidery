@@ -103,7 +103,7 @@ function fabricSteps(fabric) {
     }},
     {name: `fabric-${fabric}-zoom-limit-on-satin`, run: async page => {
       // Resets the camera, then zooms with the pointer on the Stem's satin end the shared rule picks, so the limit shows
-      // satin and not the text fill. The turntable is off here (Front is held still).
+      // satin and not the text fill. The turntable is off here.
       await holdStillView(page);
       await page.locator('#previewReset').click();
       await page.waitForTimeout(100);
@@ -138,9 +138,10 @@ async function waitAtZoomLimit(page, canvas) {
 }
 
 // The zoom limit depends on the turntable's angle, so it moves on every frame while the turntable spins. The limit steps
-// choose the first preset, Front, which holds still, so the zoom can settle on the limit the view reports.
+// stop the turntable first, so the zoom can settle on the limit the view reports.
 async function holdStillView(page) {
-  await page.locator('#previewView button').first().click();
+  const turn = page.locator('#previewTurn');
+  if ((await turn.getAttribute('aria-pressed')) === 'true') await turn.click();
   await page.waitForTimeout(100);
 }
 
@@ -237,16 +238,14 @@ export default {
       }
       await waitAtZoomLimit(page, canvas);
     }},
-    {name: 'choose-turntable', run: async page => {
-      // The preset is chosen by its name, which is Turntable or Giro depending on the language.
-      const lang = await page.evaluate(() => document.documentElement.lang);
-      await page.locator('#previewView').getByRole('button', {name: lang === 'es' ? 'Giro' : 'Turntable', exact: true}).click();
-      await page.waitForTimeout(300);
+    {name: 'start-turntable', run: async page => {
+      // The Turntable tile starts the spin; the wait lets the spin reach a visible angle first.
+      await page.locator('#previewTurn').click();
+      await page.waitForTimeout(400);
     }},
     {name: 'pause-turntable', run: async page => {
-      // The turntable's pause tile holds the angle the turntable has reached; the wait lets the spin reach a visible angle first.
-      await page.waitForTimeout(400);
-      await page.locator('#previewTurnPause').click();
+      // Pressing the Turntable tile again holds the angle the cloth has reached.
+      await page.locator('#previewTurn').click();
       await page.waitForTimeout(200);
     }},
     {name: 'toggle-pull', run: async page => {

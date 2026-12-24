@@ -20,17 +20,22 @@ async function openView(page,width,height,view){
 
 // Compares the bottom 30 rows of the 3D canvas as they appear on screen with the same rows read back from its WebGL
 // buffer. A band the page background shows through differs from the buffer, so this fails when the canvas is not painted
-// to its edge. The camera is held still with a pointer press (a drag stops the turntable spinning) and the tiles are hidden,
-// since they sit over those rows.
+// to its edge. The turntable is stopped first, so the camera holds still, and the tiles are hidden since they sit over those rows.
 async function bottomRowsMismatch(page){
- const pause=page.locator('#previewTurnPause');
- if(await pause.count()&&await pause.getAttribute('aria-pressed')!=='true') await pause.evaluate(el=>el.click());
- await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
+ const turn=page.locator('#previewTurn');
+ if(await turn.getAttribute('aria-pressed')==='true') await turn.click();
+ const hide=await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
  const canvas=page.locator('#preview3d');
- await expect(canvas).toHaveAttribute('data-active','off',{timeout:15000});
- await page.waitForTimeout(100);
- const box=await canvas.boundingBox();
- const png=(await page.screenshot()).toString('base64');
+ let png,box;
+ try{
+  await expect(canvas).toHaveAttribute('data-active','off',{timeout:15000});
+  await page.waitForTimeout(100);
+  box=await canvas.boundingBox();
+  png=(await page.screenshot()).toString('base64');
+ }finally{
+  // Show the tiles again so the caller can drive them.
+  await hide.evaluate(n=>n.remove());
+ }
  const result=await page.evaluate(async([data,x,y,w,h])=>{
   const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
@@ -61,12 +66,15 @@ for(const [w,h] of [[844,390],[390,844]]) for(const lang of ['en','es']) test(`t
  await page.setViewportSize({width:w,height:h});
  await page.goto(lang==='en'?'/':`/?lang=${lang}`);
  await open3d(page);
- const views=lang==='en'?['Front ¾','Turntable']:['Frontal ¾','Giro'];
- for(const name of views){
-  await page.locator('#previewView button',{hasText:name}).click();
+ // The view at rest, then after the turntable has turned and been stopped at its angle.
+ for(const turned of [false,true]){
+  if(turned){
+   await page.locator('#previewTurn').click();
+   await page.waitForTimeout(600);
+  }
   await page.waitForTimeout(600);
   const r=await bottomRowsMismatch(page);
-  expect(r.badRows,`${name}: bottom rows of the 3D view that differ from its WebGL buffer`).toBe(0);
+  expect(r.badRows,`${turned?'after the turntable turned':'at rest'}: bottom rows of the 3D view that differ from its WebGL buffer`).toBe(0);
  }
 });
 

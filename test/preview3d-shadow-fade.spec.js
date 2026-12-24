@@ -18,7 +18,6 @@ async function openPreview(page){
 }
 
 async function zoomToLimitOnSatin(page,canvas){
- await page.locator('#previewView button').first().click();await page.waitForTimeout(100);
  await page.locator('#previewReset').click();await page.waitForTimeout(100);
  const spot=await stemSatinEndSpot(page);expect(spot,'a Stem satin end on screen').not.toBeNull();
  await page.mouse.move(spot.x,spot.y);

@@ -5,7 +5,7 @@ import {maxZoom} from './zoomLimit.js';
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by overlap so a thread rises only over the threads it crosses, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
 // right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button, Shift-drag, or two fingers, double-click to reset.
-// Views: front three-quarter (the default) and a turntable that spins; a loupe redraws the scene magnified under the pointer.
+// The camera starts at the whole design, three-quarter from above; a turntable can spin it, and a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
 // Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
@@ -328,8 +328,8 @@ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)
 return p;
 }
 
-// onCamera(atStart) runs when the user moves the camera: false once it is orbited or zoomed, true when a double-click puts it back at the view's start.
-export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atStart: boolean) => void} */ onCamera, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
+// onReset() runs when a double-click puts the camera back at its start, so the caller can stop the turntable as Reset does.
+export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => void} */ onReset, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
   /** @type {WebGL2RenderingContext} */
   let gl=/** @type {WebGL2RenderingContext} */(/** @type {unknown} */(null));
   try{gl=/** @type {WebGL2RenderingContext} */(canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,stencil:true}));
@@ -502,7 +502,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let viewAspect=1;
   /** @type {number[]} */
   let segEnd=[];
-  let widestRibbonMm=THREAD_MM,view='front',spin=false,paused=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
+  let widestRibbonMm=THREAD_MM,spin=false,design={cx:0,cy:0,size:110,x0:-55,x1:55,y0:-55,y1:55},fabricKey='woven',loupeOn=false;
   /** @type {{x: number, y: number}|null} */
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
@@ -513,7 +513,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   // The camera's resting tilt: the hooped piece is seen from above.
   const REST_TILT=.95;
-  // Every view starts at the whole design; the pinch and wheel zoom in from there.
+  // The camera starts at the whole design; the pinch and wheel zoom in from there.
   const reset=()=>{yaw=0;tilt=REST_TILT;zoom=1;panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the highest stacked top (riseTopMm), plus 0.18 of the widest ribbon for its ridge, plus the cloth
@@ -526,7 +526,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
   // so the design's projected bounds fill FRAME_FILL of the view on whichever axis is tighter: the height in landscape, the
   // width in portrait. Tilt foreshortens the design, so the solve measures the projected box rather than the design's size.
-  // The lens is 34°, for every view.
+  // The lens is 34°.
   function matrix(/** @type {any} */ aspect){
     const f=lensF();
     // The view's half-height in millimetres at this zoom: a larger zoom shows less of the design.
@@ -700,17 +700,17 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
   let weaveShown=1,keyFabric=false,twistShown=1,jointShown=1;
   function draw(){
     raf=0;if(!visible||lost)return;
-    // A paused turntable holds its angle and stops the frame loop; a gesture or a change still draws it through schedule().
-    const turning=spin&&!paused;if(turning&&!drag)yaw+=SPIN_STEP;
-    stepCloth();if(turning||cloth.active)raf=requestAnimationFrame(draw);
+    // A stopped turntable holds its angle and stops the frame loop; a gesture or a change still draws it through schedule().
+    if(spin&&!drag)yaw+=SPIN_STEP;
+    stepCloth();if(spin||cloth.active)raf=requestAnimationFrame(draw);
     const dpr=Math.min(MAX_DPR,devicePixelRatio||1),w=Math.max(2,Math.round(canvas.clientWidth*dpr)),h=Math.max(2,Math.round(canvas.clientHeight*dpr));
     viewAspect=w/h;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastVp=matrix(w/h);
     canvas.dataset.zoomLimit=zoomCap(w/h).toFixed(3);drawScene(lastVp,w,h);
-    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?(paused?'paused':'on'):'off';canvas.dataset.tilt=tilt.toFixed(3);
+    canvas.dataset.pull=pullOn?'on':'off';canvas.dataset.instances=String(count);canvas.dataset.yaw=yaw.toFixed(3);canvas.dataset.turn=spin?'on':'off';canvas.dataset.tilt=tilt.toFixed(3);
       canvas.dataset.zoom=zoom.toFixed(3);const [tx,ty]=target();canvas.dataset.targetX=tx.toFixed(3);canvas.dataset.targetY=ty.toFixed(3);canvas.dataset.distance=camDist.toFixed(3);canvas.dataset.lens=camLens.toFixed(4);canvas.dataset.cameraHeight=(camDist*Math.cos(tilt)).toFixed(3);canvas.dataset.threadTop=threadTopMm.toFixed(3);const span=designSpan(lastVp);canvas.dataset.designSpan=span.w.toFixed(3);canvas.dataset.designHeight=span.h.toFixed(3);
-      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.view=view;canvas.dataset.stage=stage?'drawn':'none';canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
+      canvas.dataset.designFill=(Math.max(span.w*w,span.h*h)/Math.min(w,h)).toFixed(3);canvas.dataset.stage=stage?'drawn':'none';canvas.dataset.fabric=fabricKey;canvas.dataset.loupe=loupeOn?'on':'off';canvas.dataset.dent=cloth.low().toFixed(3);canvas.dataset.active=cloth.active?'on':'off';canvas.dataset.dip=endXY.length&&(shown<0?count:Math.min(shown,count))>0?'on':'off';showLoupe();
   }
   // The studio backdrop behind the design: a maker that builds it on this context (see setStage). It is drawn with the same camera
   // as the design, so the camera, the cloth and the thread are the same whatever is behind them.
@@ -865,7 +865,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     let px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
     if(pinch&&pressed.size===2){
       const [a,b]=[...pressed.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dist=Math.hypot(b.x-a.x,b.y-a.y);
-      onCamera(false);
       const k=!gesturing&&pinch.dist>0&&dist>0?dist/pinch.dist:1;
       moveView(pinch.x,pinch.y,mx,my,k);
       pinch={dist,x:mx,y:my};schedule();return;
@@ -878,7 +877,6 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
       drag.moved=true;endPress();px=drag.sx;py=drag.sy;
     }
     const dx=e.clientX-px,dy=e.clientY-py;
-    if(dx||dy)onCamera(false);
     if(drag.pan)moveView(px,py,e.clientX,e.clientY,1);
     else{yaw-=dx*.008;tilt=Math.max(0,Math.min(1.3,tilt-dy*.006));}
     drag.x=e.clientX;drag.y=e.clientY;schedule();
@@ -908,16 +906,15 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     if(!gesturing||!(e.scale>0))return;
     const k=e.scale/gestureScale;gestureScale=e.scale;
     if(k===1)return;
-    onCamera(false);
     const c=scaleCentre();moveView(c.x,c.y,c.x,c.y,k);schedule();
   },{passive:false});
   canvas.addEventListener('gestureend',(/** @type {any} */ e)=>{e.preventDefault();gesturing=false;},{passive:false});
   canvas.addEventListener('pointerleave',()=>{hover=null;hideLoupe();});
   canvas.addEventListener('wheel',(/** @type {any} */ e)=>{
-    e.preventDefault();onCamera(false);
+    e.preventDefault();
     const k=Math.exp(-e.deltaY*.0015);moveView(e.clientX,e.clientY,e.clientX,e.clientY,k);schedule();
   },{passive:false});
-  canvas.addEventListener('dblclick',()=>{reset();onCamera(true);schedule();});
+  canvas.addEventListener('dblclick',()=>{reset();onReset();schedule();});
   new ResizeObserver(schedule).observe(canvas);
   const api={
     available:true,
@@ -971,10 +968,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {(atSta
     show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
     // Sets the studio backdrop behind the design: a maker that builds it on this canvas's context. The camera is not touched.
     setStage(/** @type {any} */ maker){stageMaker=maker||null;stage=null;schedule();},
-    // Changing the view resets the camera to that view's start; the turntable keeps the angle it is at.
-    setView(/** @type {any} */ next){if(next===view)return;view=next;spin=next==='turntable';yaw=spin?yaw:0;tilt=REST_TILT;zoom=1;panX=0;panY=0;schedule();},
-    // Stops or resumes the turntable's spin; the angle it holds is kept.
-    setPaused(/** @type {any} */ on){paused=Boolean(on);schedule();},
+    // Starts or stops the turntable's spin. Stopping holds the angle it is at, and starting again resumes from it.
+    setSpinning(/** @type {any} */ on){spin=Boolean(on);schedule();},
     setLoupe(/** @type {any} */ on){if(on===loupeOn)return;loupeOn=on;if(!on){hover=null;hideLoupe();}else showLoupe();schedule();},
     setFabric(/** @type {any} */ key){const next=key in FABRIC_INDEX?key:'woven';if(next===fabricKey)return;fabricKey=next;schedule();},
     setPull(/** @type {any} */ grid){
