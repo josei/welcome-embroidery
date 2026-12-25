@@ -1,4 +1,4 @@
-import {useRef, useSyncExternalStore} from 'react';
+import {useEffect, useRef, useSyncExternalStore} from 'react';
 import {statusActions, statusState} from '../statusState.js';
 import {viewMode} from '../viewMode.js';
 import {issuesSheetState} from '../issuesSheetState';
@@ -9,7 +9,7 @@ import {usePhoneMenu} from '../phoneSheetState.js';
 import {useTabletPortrait} from '../tabletLayoutState.js';
 import {MeasureReadout} from './MeasureReadout';
 import {t} from '../i18n.js';
-import {sewTipActions} from '../sewTipsState';
+import {IssueList} from './IssueList';
 
 // The status run below the canvas. Its text and the issues button come from statusState. On a tablet the issues button shows its
 // count with the warning triangle when the design has issues, or a lightbulb when it has only sewing tips; the full text stays as
@@ -105,23 +105,15 @@ export function IssuesSheet() {
  const open = useSyncExternalStore(issuesSheetState.subscribe, issuesSheetState.get);
  const ref = useRef<HTMLDialogElement>(null);
  useModalDialog(ref, open);
+ // Once the last issue or tip is cleared there is nothing to show, so the sheet closes itself rather than stay open and empty.
+ useEffect(() => {
+  if (open && s.issuesHidden) issuesSheetState.set(false);
+ }, [open, s.issuesHidden]);
  return (
   <dialog id={"issuesSheet"} ref={ref} aria-labelledby={"issuesSheetTitle"} onClose={() => issuesSheetState.set(false)}>
    <form method={"dialog"}>
     <div className={"dialog-head"}><h2 id={"issuesSheetTitle"}>{s.issuesText}</h2><CloseButton type={"submit"} /></div>
-    <ul id={"issuesSheetList"} className={"issues-sheet-list"}>
-     {open && s.issuesItems.map((item, i) => (
-      <li key={item.key ?? i} className={"issue-item"}>
-       <p>{item.message}</p>
-       {item.key !== null && (
-        <div className={"tip-actions"}>
-         {item.canFix && <button type={"button"} className={"tip-fix"} onClick={() => sewTipActions.fix(item.key as string)}>{t('Fix tip')}</button>}
-         <button type={"button"} className={"tip-ignore"} onClick={() => sewTipActions.ignore(item.key as string)}>{t('Ignore')}</button>
-        </div>
-       )}
-      </li>
-     ))}
-    </ul>
+    {open && <IssueList id={"issuesSheetList"} items={s.issuesItems} />}
    </form>
   </dialog>
  );

@@ -52,9 +52,15 @@ export function designWarnings(doc){
   for(const o of doc.objects){
     if(o.visible===false||o.mask||o.kind==='stitch_layer')continue;/** @type {number[]} */ let b;try{b=objectBounds(o);}catch{continue;}const bw=b[2]-b[0],
       bh=b[3]-b[1],label=objectLabel(o);
-    if(b[0]<-hoopW/2||b[1]<-hoopH/2||b[2]>hoopW/2||b[3]>hoopH/2){
+    // The compile measures a fill with its pull compensation added on every side, so the hoop check measures the same outline. Without
+    // it a fix that moves the object to the hoop's edge would leave the compile reporting the compensation as an overrun.
+    const pad=o.stitch==='fill'&&o.kind!=='text'?(/** @type {any} */ (o).compensation??/** @type {any} */ (doc).settings?.compensation??0):0,hb=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
+    if(hb[0]<-hoopW/2||hb[1]<-hoopH/2||hb[2]>hoopW/2||hb[3]>hoopH/2){
       // The fix moves the object inside the hoop, when it is no bigger than the hoop.
-      const fits=bw<=hoopW&&bh<=hoopH,dx=b[0]<-hoopW/2?-hoopW/2-b[0]:b[2]>hoopW/2?hoopW/2-b[2]:0,dy=b[1]<-hoopH/2?-hoopH/2-b[1]:b[3]>hoopH/2?hoopH/2-b[3]:0;
+      // A filled outline that the compile pads stops a hair inside the edge: exactly on it, the compile's rounding can still count a
+      // sliver past the hoop. Any other object goes exactly to the edge.
+      const inset=pad?.01:0,fits=hb[2]-hb[0]<=hoopW&&hb[3]-hb[1]<=hoopH,dx=hb[0]<-hoopW/2?-hoopW/2+inset-hb[0]:hb[2]>hoopW/2?hoopW/2-inset-hb[2]:0,
+        dy=hb[1]<-hoopH/2?-hoopH/2+inset-hb[1]:hb[3]>hoopH/2?hoopH/2-inset-hb[3]:0;
       w(o,`${label} reaches outside the ${hoopW}×${hoopH} mm hoop.`,'hoop',fits?[{op:'translate',ids:[o.id],dx:+dx.toFixed(3),dy:+dy.toFixed(3)}]:undefined);
     }
     const key=[o.kind,o.stitch,o.thread,Math.round(b[0]),Math.round(b[1]),Math.round(b[2]),Math.round(b[3])].join('|');

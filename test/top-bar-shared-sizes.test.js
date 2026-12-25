@@ -38,6 +38,7 @@ const PARTS = {
  'save-status': new Set(['icon']),
  'hugs-name': new Set(['input']),
  'segmented': new Set(['button']),
+ 'chrome-badge': new Set(['icon']),
 };
 // What lives in the bar, so a rule that does not say .top is still caught (#name{...}, .logo-mark{...}).
 const BAR_IDS = ['name', 'export', 'exportReason', 'new', 'open', 'importMachine', 'save', 'undo', 'redo', 'duplicate', 'remove',

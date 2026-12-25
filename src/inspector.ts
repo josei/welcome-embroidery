@@ -83,6 +83,8 @@ export interface InspectorApi {
 let api: InspectorApi | null = null;
 // The last count the design showed, kept while a recompile is in progress (see the status figure below).
 let lastCountValue = '';
+/** The issues of the last finished compile: the badge keeps them while the next compile runs. */
+let lastIssues: Array<{id: string; message: string}> = [];
 
 /** The wired editor commands. app.js calls configureInspector before the first render. */
 function wired(): InspectorApi {
@@ -158,10 +160,14 @@ export function syncInspector({plan, compileError, tips, allTips = tips}: {plan:
   const countValue = hasObjects && (plan || !compileError) ? lastCountValue : '';
   if (countText !== null) setStatus({count: countText, countFigure: {text: countText, value: countValue, glyph}});
   setStatus({countError: countState.error});
+  // While the design compiles there is no plan, so the last plan's issues stay on the badge until a finished compile replaces
+  // them. A design with nothing in it has no issues to keep.
+  if (plan) lastIssues = plan.issues || [];
+  if (!hasObjects) lastIssues = [];
   // A past-the-hoop issue is cleared from the list when its hoop tip is ignored: the compile still reports it, so the list is the only place to hide it.
   const ignored = ignoredTips();
   const hoopTipOf = (issue: {id: string}) => allTips.find(w => w.id === issue.id && w.category === 'hoop');
-  const errs = (plan?.issues || []).filter(issue => {
+  const errs = lastIssues.filter(issue => {
     const tip = hoopTipOf(issue);
     return !(tip && ignored.has(tipKey(tip)));
   });
@@ -177,13 +183,14 @@ export function syncInspector({plan, compileError, tips, allTips = tips}: {plan:
       .filter(Boolean)
       .join(' · '),
     issuesTitle: [...errs, ...listedTips].map(i => t(i.message)).join('\n'),
-    // A past-the-hoop issue lists its object's hoop tip as its actions, so Corregir and Ignorar are the same as on the card.
+    // One row per problem, in the compile's wording. A past-the-hoop issue's hoop tip supplies its Corregir and Ignorar, so the
+    // card and the Avisos list show the same row; the tip's own wording is left out of the list.
     issuesItems: [
       ...errs.map(issue => {
         const tip = hoopTipOf(issue);
-        return {key: tip ? tipKey(tip) : null, message: t(issue.message), canFix: Boolean(tip?.fix)};
+        return {key: tip ? tipKey(tip) : null, id: issue.id, message: t(issue.message), canFix: Boolean(tip?.fix), issue: true};
       }),
-      ...listedTips.map(tip => ({key: tipKey(tip), message: t(tip.message), canFix: Boolean(tip.fix)})),
+      ...listedTips.map(tip => ({key: tipKey(tip), id: tip.id, message: t(tip.message), canFix: Boolean(tip.fix), issue: false})),
     ],
   });
   // The figures show only for a compiled design with no errors; any other state shows the sentence in summary.

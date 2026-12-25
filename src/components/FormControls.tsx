@@ -326,8 +326,10 @@ export function FormButton({id, rowId, hidden, label = '', onClick, title, disab
  * A full-width or half-width command button at the field height. Its colours are the desktop button's: a white fill, the field
  * line for its border and the hover edge. The half width leaves the gap a button pair needs; a row's own column uses full.
  */
-export function FormCommand({id, label, onClick, title, disabled = false, pressed, width = 'full', glyph, children}: {
+export function FormCommand({id, className, label, onClick, title, disabled = false, pressed, width = 'full', glyph, children}: {
   id?: string;
+  /** An extra class for the caller's own hooks; the button's look comes from form-command. */
+  className?: string;
   onClick?: () => void;
   title?: string;
   disabled?: boolean;
@@ -341,7 +343,7 @@ export function FormCommand({id, label, onClick, title, disabled = false, presse
   children?: ReactNode;
 }) {
   return (
-    <button id={id} type="button" className={`form-command form-command-${width}`} title={title} disabled={disabled} aria-pressed={pressed} onClick={onClick}>
+    <button id={id} type="button" className={`form-command form-command-${width}${className ? ` ${className}` : ''}`} title={title} disabled={disabled} aria-pressed={pressed} onClick={onClick}>
       {glyph && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`#${glyph}`} /></svg>}
       {label ?? children}
     </button>
@@ -351,6 +353,7 @@ export function FormCommand({id, label, onClick, title, disabled = false, presse
 /** One half of a FormButtonPair: a command, and whether it stays pressed while it is armed. */
 interface PairHalf {
   id?: string;
+  className?: string;
   label: ReactNode;
   onClick?: () => void;
   title?: string;

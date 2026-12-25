@@ -2,11 +2,10 @@
 // Sewing tips: plain-language advice from the same design checks the MCP agents get. One cache keyed on the document
 // object, the settings list that hides categories, and the per-object ignore list kept in this browser.
 import {documentNow} from './documentState.js';
-import {selState} from './selectionState.js';
 import {TIP_CATEGORIES, designWarnings, visibleTips} from './engine.js';
 import {hiddenTips, ignoredTips, ignoredTipsKey, TIPS_KEY} from './storedPrefs.js';
 import {tipKey} from './appHelpers.js';
-import {setSewTips, sewTipActions} from './sewTipsState.js';
+import {sewTipActions} from './sewTipsState.js';
 import {t} from './i18n.js';
 import {editor} from './editorContext.js';
 
@@ -61,14 +60,12 @@ function buildTipsList() {
 }
 
 /**
- * Shows the selected objects' tips (at most four). The card's buttons come back here by key.
+ * Keeps every tip by key, so the issue list's Fix tip and Ignore buttons can answer for any object's tip. The list itself
+ * comes from the inspector.
  * @param {any[]} tips
  */
-export function renderSewTips(tips) {
-  // The Avisos sheet answers for any object's tip, so every tip is kept by key; the card shows the selected objects' tips.
+export function rememberSewTips(tips) {
   shownTips = new Map(tips.map(w => [tipKey(w), w]));
-  const mine = tips.filter(w => selState().multi.has(w.id)).slice(0, 4);
-  setSewTips(mine.map(w => ({key: tipKey(w), message: w.message, canFix: Boolean(w.fix)})));
 }
 
 /** Mounts the settings list and wires the tip card's Fix and Ignore buttons. */

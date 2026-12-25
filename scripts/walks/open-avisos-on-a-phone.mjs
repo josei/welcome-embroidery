@@ -1,5 +1,5 @@
 // Open Avisos on a phone: a design with an object past the hoop shows one problem badge on the Menu, and the sheet it opens
-// offers Corregir and Ignorar. The step checks the badge and the actions, then closes the sheet with its × control.
+// offers Corregir and Ignorar. Corregir clears the problem, and the badge and the Avisos row go with it.
 import {closePanel} from '../walk-helpers.mjs';
 
 // A 20 mm square placed past the 40 mm hoop's edge, saved as the tab's autosave so the walk starts with that design.
@@ -21,6 +21,8 @@ export default {
     {name: 'start', run: seedPastTheHoop},
     {name: 'menu-badge', run: async page => {
       const badge = page.locator('#phoneMenu .chrome-badge');
+      // The problem's badge appears when the first compile finishes, so wait for its warning mark before reading it.
+      await badge.locator('svg use[href="#i-issues"]').waitFor();
       if (await badge.textContent() !== '1') throw new Error(`badge reads "${await badge.textContent()}", not "1"`);
       if (await page.locator('#issuesBtn').count()) throw new Error('a second issues indicator is on screen');
     }},
@@ -33,6 +35,16 @@ export default {
       await page.locator('#issuesSheet .tip-fix', {hasText: fix}).waitFor();
       await page.locator('#issuesSheet .tip-ignore', {hasText: ignore}).waitFor();
     }},
-    {name: 'close-avisos', run: page => closePanel(page, '#issuesSheet')},
+    // Corregir moves the object inside the hoop. That clears the problem, so the badge goes and the sheet closes itself.
+    {name: 'press-corregir', run: async page => {
+      const es = await page.evaluate(() => document.documentElement.lang === 'es');
+      await page.locator('#issuesSheet .tip-fix', {hasText: es ? 'Corregir' : 'Fix tip'}).click();
+      await page.locator('#phoneMenu .chrome-badge').waitFor({state: 'detached'});
+      await page.locator('#issuesSheet[open]').waitFor({state: 'detached'});
+    }},
+    {name: 'avisos-cleared', run: async page => {
+      if (await page.locator('#menuIssues').count()) throw new Error('the Avisos row is still in the Menu');
+      await closePanel(page, '#issuesSheet');
+    }},
   ],
 };

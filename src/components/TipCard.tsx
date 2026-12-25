@@ -1,21 +1,21 @@
 import {useSyncExternalStore} from 'react';
 import {t} from '../i18n.js';
-import {sewTipActions, sewTipsState} from '../sewTipsState.js';
-// The sewing tips card under the selection heading, rendered by React. Ids match the markup it replaced, because the tests and styles use them.
+import {selectionState} from '../selectionState.js';
+import {statusState} from '../statusState.js';
+import {IssueList} from './IssueList';
+
+// The issues and sewing tips card under the selection heading. It lists the rows of the issues list that belong to the selected
+// objects, at most four, so the card and the phone's Avisos dialog give the same wording for a problem. Its heading is Avisos when
+// a row is a problem, and Consejos de bordado when it holds tips alone. Ids match the markup it replaced, because the tests and styles use them.
 export function TipCard() {
- const {tips} = useSyncExternalStore(sewTipsState.subscribe, sewTipsState.get);
+ const s = useSyncExternalStore(statusState.subscribe, statusState.get);
+ const selection = useSyncExternalStore(selectionState.subscribe, selectionState.get);
+ const items = s.issuesItems.filter(item => selection.multi.has(item.id)).slice(0, 4);
+ const heading = items.some(item => item.issue) ? t('Issues') : t('Sewing tips');
  return (
-  <div id="sewTips" className="sew-tips" role="status" hidden={tips.length === 0}>
-   {tips.length > 0 && <b>{t('Sewing tips')}</b>}
-   {tips.map(tip => (
-    <div className="tip-item" key={tip.key}>
-     <p>{t(tip.message)}</p>
-     <div className="tip-actions">
-      {tip.canFix && <button type="button" className="tip-fix" onClick={() => sewTipActions.fix(tip.key)}>{t('Fix tip')}</button>}
-      <button type="button" className="tip-ignore" onClick={() => sewTipActions.ignore(tip.key)}>{t('Ignore')}</button>
-     </div>
-    </div>
-   ))}
+  <div id="sewTips" className="sew-tips" role="status" hidden={items.length === 0}>
+   {items.length > 0 && <b>{heading}</b>}
+   <IssueList items={items} />
   </div>
  );
 }

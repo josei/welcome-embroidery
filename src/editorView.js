@@ -16,7 +16,7 @@ import {syncInspector} from './inspector.js';
 import {syncStitchPanel} from './stitchPanel.js';
 import {syncBatchInfo} from './batchExport.js';
 import {kickFontLoads, letteringTextFont, ensureFontLoaded, fitHeight} from './letteringFonts.js';
-import {sewingTips, sewingTipsAll, renderSewTips} from './sewingTips.js';
+import {sewingTips, sewingTipsAll, rememberSewTips} from './sewingTips.js';
 import {setStatus, statusActions} from './statusState.js';
 import {issueObjectIds} from './statusCount.js';
 import {setZoomPercent, configureZoom} from './zoomState.js';
@@ -77,7 +77,7 @@ export function render() {
   canvas?.drawScene();
   canvas?.drawControls();
   const tips = syncInspectorNow();
-  renderSewTips(tips);
+  rememberSewTips(tips);
   syncStitchPanel();
   renderSimulation();
   canvas?.refresh();

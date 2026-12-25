@@ -5,11 +5,16 @@ import {lang} from './i18n.js';
 /** The status run's design count glyph: ready to sew, compiling, nothing to sew yet, or an error. */
 export type CountGlyph = 'ready' | 'working' | 'idle' | 'error';
 
-/** One problem in the issues list: its text, the key its tip is known by (null when no tip), and whether the tip has a fix. */
+/**
+ * One row in the issues list: its text, the object it is about, the key its tip is known by (null when no tip), whether
+ * the tip has a fix, and whether it is a problem (true) or a sewing tip (false).
+ */
 export interface IssueItem {
   key: string | null;
+  id: string;
   message: string;
   canFix: boolean;
+  issue: boolean;
 }
 
 /** The status run below the canvas: cursor position, design count, issues button, and playback text. app.js changes it. */
