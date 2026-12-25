@@ -5,7 +5,7 @@ import {maxZoom} from './zoomLimit.js';
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by overlap so a thread rises only over the threads it crosses, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
 // right, drag down to look more from above), zoom with the wheel or a pinch, pan with the right button, Shift-drag, or two fingers, double-click to reset.
-// The camera starts at the whole design, three-quarter from above; a turntable can spin it, and a loupe redraws the scene magnified under the pointer.
+// The camera starts at the hoop's centre, three-quarter from above, so the cloth sits centred on the table; a turntable can spin it, and a loupe redraws the scene magnified under the pointer.
 const VERT=`#version 300 es
 precision highp float;
 // Mirrors needleDip in threadPieces.js: 0.2 mm deep at a real stitch end, tapering to 0 over 0.3 mm.
@@ -590,13 +590,13 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   let hover=null;
   /** @type {HTMLCanvasElement|null} */
   let loupeCanvas=null;
-  // The camera's target is the design's centre moved by a pan, in mm. Gestures find the design point under a finger from the
+  // The camera's target is the hoop's centre moved by a pan, in mm. Gestures find the design point under a finger from the
   // camera itself, so the point stays under the finger at any zoom, orbit or tilt.
   let panX=0,panY=0;
   // Zoom stops where the view is three thread diameters tall, so a single stitch fills it. The limit follows the thread's width.
   // The camera's resting tilt: the hooped piece is seen from above.
   const REST_TILT=.95;
-  // The camera starts at the whole design; the pinch and wheel zoom in from there.
+  // The camera starts at the hoop's centre; the pinch and wheel zoom in from there.
   const reset=()=>{yaw=0;tilt=REST_TILT;zoom=1;panX=0;panY=0;};
   // The camera never drops below the highest thread in the design plus CAMERA_CLEARANCE_MM, so every thread is seen from above.
   // threadTopMm is the highest thread's top: the highest stacked top (riseTopMm), plus 0.18 of the widest ribbon for its ridge, plus the cloth
@@ -608,7 +608,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   let tubeWidestMm=0;
   let camDist=200,camLens=1;
   let pullOn=false,pullRect=[0,0,1,1];
-  // The camera orbits the design's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
+  // The camera orbits the hoop's centre (yaw around Z, tilt around X) from a distance set by the lens. The distance is solved
   // so the design's projected bounds fill FRAME_FILL of the view on whichever axis is tighter: the height in landscape, the
   // width in portrait. Tilt foreshortens the design, so the solve measures the projected box rather than the design's size.
   // The lens is 34°.
@@ -653,8 +653,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const r=framedRadius(aspect),f=lensF();
     return Math.min(maxZoom(r,widestRibbonMm),r/clearanceRadius(f));
   }
-  // The view-projection matrix for a camera at distance f*r from the design's centre.
-  // The aim defaults to the current target (the pan included); framing passes the design's centre so it does not move with the pan.
+  // The view-projection matrix for a camera at distance f*r from the aim point.
+  // The aim defaults to the current target (the pan included); framing passes the hoop's centre so it does not move with the pan.
   function cameraFor(/** @type {number} */ f,/** @type {number} */ aspect,/** @type {number} */ r,/** @type {number[]} */ aim=target()){
     const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
     const [tx,ty,tz]=aim;
@@ -665,8 +665,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-tx,-ty,-tz,1]);
     return mul(proj,mul(back,mul(rx,mul(rz,shift))));
   }
-  function target(){return [design.cx+panX,design.cy+panY,0];}
-  // The design's centre with no pan: the aim that framing uses, so the zoom limit depends on the design and viewport only.
+  // The camera aims at the hoop's centre (the origin, where the cloth and the table are centred) plus the pan.
+  function target(){return [panX,panY,0];}
+  // The aim that framing solves the distance around: the design's centre with no pan, so the framing and zoom limit are the
+  // same as before the camera moved to the hoop's centre. The camera itself still orbits target().
   function centreAim(){return [design.cx,design.cy,0];}
   // The design point (mm, on the fabric plane) drawn under a client-space spot, or null when the spot's ray misses the plane.
   // The camera maps the plane to clip space with a 3x3 homography: each clip coordinate is linear in the design x and y, so
@@ -1143,6 +1145,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     clothUnder(/** @type {number} */ x,/** @type {number} */ y){const p=designUnder(x,y);return p&&Math.abs(p[0])<=hoop.w/2&&Math.abs(p[1])<=hoop.h/2?p:null;},
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
+    /** The design's centre (mm): the middle of its stitch points, which is where the default view used to aim. */
+    designCentre(){return [design.cx,design.cy];},
     objectEnds(){return {objects:taggedEnds.objects.map((/** @type {any} */ o)=>({...o,bounds:{...o.bounds}})),ends:taggedEnds.ends.map((/** @type {any} */ e)=>({...e}))};},
     /** Seconds the cloth has been simulated. */
     clock(){return simClock;},

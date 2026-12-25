@@ -151,8 +151,28 @@ async function barePoint(canvas){
  return at;
 }
 
+// The default view aims at the hoop's centre. The design's centre is moved to the middle of the canvas first, so the zoom looks
+// at the design as it did before the default view moved.
+async function centreDesign(page,canvas){
+ for(let i=0;i<2;i++){
+  const d=await canvas.evaluate(c=>{
+   const r=c.getBoundingClientRect(),[cx,cy]=c.threadPreview.designCentre();
+   const q=c.threadPreview.projectMm(cx,cy);
+   if(!q)return null;
+   return {from:{x:q.x,y:q.y},to:{x:r.left+r.width/2,y:r.top+r.height/2}};
+  });
+  if(!d||Math.hypot(d.from.x-d.to.x,d.from.y-d.to.y)<2)return;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(d.from.x,d.from.y);await page.mouse.down();
+  await page.mouse.move(d.to.x,d.to.y,{steps:8});await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await page.waitForTimeout(100);
+ }
+}
+
 // Turns the view to look straight down and zooms in until the view is viewHmm mm tall, as the 3D fabric checks do.
 async function closeUp(page,canvas,viewHmm){
+ await centreDesign(page,canvas);
  const box=await canvas.boundingBox();
  await page.mouse.move(box.x+4,box.y+4);await page.mouse.down();await page.mouse.move(box.x+4,box.y+204,{steps:4});await page.mouse.up();
  await page.waitForTimeout(60);

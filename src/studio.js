@@ -7,8 +7,11 @@
 
 // Every drawn point is in millimetres, the same space as the plan. The table is level at z = TABLE_Z; the cloth lies on it.
 const TABLE_Z = -2;
+// The table is centred on the origin, where the hoop is centred, and extends the same distance on every side, so the cloth
+// has the same margin of table at each edge.
 const TABLE_HALF = 700;
-const TABLE_BACK = 40;
+/** The work table's bounds in mm: level at z, and centred on the hoop's centre (the origin). */
+export const STUDIO_TABLE = Object.freeze({z: TABLE_Z, x0: -TABLE_HALF, x1: TABLE_HALF, y0: -TABLE_HALF, y1: TABLE_HALF});
 const FALLBACK_THREAD = '#527461';
 
 // The materials of the design, generated in code (no texture file). Lengths are millimetres; the shader reads these values as
@@ -231,7 +234,8 @@ function pushQuad(verts, index, a, b, c, d, n, col, mat, uvs = [ZERO2, ZERO2, ZE
 function studioSet() {
   const verts = /** @type {number[]} */ ([]), index = /** @type {number[]} */ ([]);
   const up = [0, 0, 1];
-  pushQuad(verts, index, [-TABLE_HALF, -TABLE_HALF, TABLE_Z], [TABLE_HALF, -TABLE_HALF, TABLE_Z], [TABLE_HALF, TABLE_BACK, TABLE_Z], [-TABLE_HALF, TABLE_BACK, TABLE_Z], up, [0, 0, 0], 0);
+  const {x0, x1, y0, y1, z} = STUDIO_TABLE;
+  pushQuad(verts, index, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], up, [0, 0, 0], 0);
   return {verts: new Float32Array(verts), index: new Uint32Array(index)};
 }
 

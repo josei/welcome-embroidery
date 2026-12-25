@@ -17,8 +17,28 @@ async function openPreview(page){
  return canvas;
 }
 
+// The default view aims at the hoop's centre, so the design's centre is moved to the middle of the canvas, where the satin end
+// is picked and zoomed from. The views these checks measure are then the same as before the default view moved.
+async function centreDesign(page,canvas){
+ for(let i=0;i<2;i++){
+  const d=await canvas.evaluate(c=>{
+   const r=c.getBoundingClientRect(),[cx,cy]=c.threadPreview.designCentre();
+   const q=c.threadPreview.projectMm(cx,cy);
+   if(!q)return null;
+   return {from:{x:q.x,y:q.y},to:{x:r.left+r.width/2,y:r.top+r.height/2}};
+  });
+  if(!d||Math.hypot(d.from.x-d.to.x,d.from.y-d.to.y)<2)return;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(d.from.x,d.from.y);await page.mouse.down();
+  await page.mouse.move(d.to.x,d.to.y,{steps:8});await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await page.waitForTimeout(100);
+ }
+}
+
 async function zoomToLimitOnSatin(page,canvas){
  await page.locator('#previewReset').click();await page.waitForTimeout(100);
+ await centreDesign(page,canvas);
  const spot=await stemSatinEndSpot(page);expect(spot,'a Stem satin end on screen').not.toBeNull();
  await page.mouse.move(spot.x,spot.y);
  for(let k=0;k<20;k++){
