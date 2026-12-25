@@ -39,7 +39,7 @@ export function ArrayPanel() {
  const angle = useDecimalNumber(fields.angle, text => setArrayFields({angle: text}), undefined, {unit: '°'});
   // The array fields as a form, then the batch export under its own heading.
   return (
-   <Fold id="secArray" className="sec-fold" dataSec hidden={layout.secArray} summary="Array">
+   <Fold id="secArray" className="sec-fold" dataSec dataScope="object" hidden={layout.secArray} summary="Array">
     <div className="form-group">
      <FormSection>
       {touch

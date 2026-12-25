@@ -10,7 +10,7 @@ export function SewingOrder() {
  const layout = useSyncExternalStore(layoutState.subscribe, layoutState.get);
  // Two pairs of moves and the sort, as the form's command rows.
  return (
-  <Fold id="secOrder" className="sec-fold" dataSec hidden={layout.secOrder} summary={t('Sewing order')}>
+  <Fold id="secOrder" className="sec-fold" dataSec dataScope="object" hidden={layout.secOrder} summary={t('Sewing order')}>
    <div className="form-group">
     <FormButtonPair
      first={{id: 'ordBackward', label: t('Earlier'), title: t('Sew earlier'), onClick: () => moveSelection('backward')}}

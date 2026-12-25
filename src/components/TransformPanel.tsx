@@ -32,7 +32,7 @@ export function TransformPanel() {
   <FormNumberRow id={id} label={label} ariaLabel={ariaLabel} field={field} step={step} title={title} suffix={suffix} />
  );
  return (
-  <section id="secTransform" data-sec="" hidden={layout.secTransform}><SectionHeading name="Transform" unit="mm" />
+  <section id="secTransform" data-sec="" data-scope="object" hidden={layout.secTransform}><SectionHeading name="Transform" unit="mm" />
    {numberRow('posX', 'X', posX, '0.1')}
    {numberRow('posY', 'Y', posY, '0.1')}
    {numberRow('sizeW', t('Width'), sizeW, '0.1')}

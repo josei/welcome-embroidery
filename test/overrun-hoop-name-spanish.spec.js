@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 
 // On a phone in Spanish, an object past the hoop is named in the UI language: the count's accessible name and tooltip, and
-// the Properties summary, read "Flor silvestre sobrepasa el bastidor en 86,5 mm." The visible count keeps only the figure.
+// the object's Properties figures, as a "Bastidor" row reading "86,5 mm fuera". The visible count keeps only the figure.
 // Screenshots of the status line and the Properties summary at 390 by 844 are written to the test-results folder.
 const SHOTS=process.env.OVERRUN_SHOTS||'test-results/overrun-hoop-name-spanish';
 
@@ -26,7 +26,7 @@ test('an object past the hoop is named in Spanish on a 390 by 844 phone: status 
  await page.setViewportSize({width:390,height:844});
  await openOverrunDesign(page);
  const figure=page.locator('#count .figure');
- const sentence='Flor silvestre sobrepasa el bastidor en 86,5 mm.';
+ const sentence='86,5 mm fuera';
  await expect(figure).toHaveAttribute('aria-label',new RegExp('Flor silvestre.*86,5 mm'));
  await expect(figure).toHaveAttribute('title',new RegExp('Flor silvestre.*86,5 mm'));
  await expect(figure).not.toHaveAttribute('aria-label',/Wildflower/);
@@ -39,9 +39,10 @@ test('an object past the hoop is named in Spanish on a 390 by 844 phone: status 
  // With an object selected the Properties route is the context bar's tile (the Menu has no Properties row then).
  await page.locator('#barProperties').click();
  await expect(page.locator('#inspector')).toHaveClass(/sheet-open/);
- const stats=page.locator('#stats');
- await expect(stats).toContainText(sentence);
- await expect(stats).not.toContainText('Wildflower');
- await stats.screenshot({path:`${SHOTS}/properties-summary-390x844-es.png`});
+ const facts=page.locator('#objStats');
+ await expect(facts).toContainText(sentence);
+ await expect(facts).toContainText('Bastidor');
+ await expect(facts).not.toContainText('Wildflower');
+ await facts.screenshot({path:`${SHOTS}/properties-summary-390x844-es.png`});
  await page.screenshot({path:`${SHOTS}/properties-sheet-390x844-es.png`});
 });

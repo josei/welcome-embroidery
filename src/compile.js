@@ -30,6 +30,15 @@ const round = n => Math.round(n * 10) / 10 + 0; // + 0 turns -0 into 0 so the pl
 function outsideHoop(b,hoop){return b[0]<-hoop.w/2||b[1]<-hoop.h/2||b[2]>hoop.w/2||b[3]>hoop.h/2;}
 
 /**
+ * How far sewable bounds [x0,y0,x1,y1] overrun the hoop, in mm, rounded up to 0.1 mm and never below 0.1.
+ * @param {number[]} b
+ * @param {{w: number, h: number}} hoop
+ */
+function hoopOverrunMm(b,hoop){
+  const over=Math.max(-hoop.w/2-b[0],-hoop.h/2-b[1],b[2]-hoop.w/2,b[3]-hoop.h/2);
+  return Math.max(.1,Math.ceil(over*10-1e-6)/10);
+}
+/**
  * The refusal for an object that reaches past the hoop: its name and how far it overruns, rounded up to 0.1 mm. The export
  * dialog shows it as the reason an export cannot start.
  * @param {any} o
@@ -37,9 +46,7 @@ function outsideHoop(b,hoop){return b[0]<-hoop.w/2||b[1]<-hoop.h/2||b[2]>hoop.w/
  * @param {{w: number, h: number}} hoop
  */
 function hoopMessage(o,b,hoop){
-  const over=Math.max(-hoop.w/2-b[0],-hoop.h/2-b[1],b[2]-hoop.w/2,b[3]-hoop.h/2);
-  const mm=Math.max(.1,Math.ceil(over*10-1e-6)/10);
-  return `${objectLabel(o)} extends ${mm} mm past the hoop. Move it or choose a larger hoop.`;
+  return `${objectLabel(o)} extends ${hoopOverrunMm(b,hoop)} mm past the hoop. Move it or choose a larger hoop.`;
 }
 
 
@@ -81,7 +88,7 @@ export function compile(doc,legacyPlacement=false) {
         const b=[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))];
         overall=[Math.min(overall[0],b[0]),Math.min(overall[1],b[1]),Math.max(overall[2],b[2]),Math.max(overall[3],b[3])];
         if(outsideHoop(b,hoop)){const m=hoopMessage(o,b,hoop);
-        errors.push(m);issues.push({id:o.id,message:m});};records.push({o,stitchLayer:true});complexity+=o.stitches.length;continue;
+        errors.push(m);issues.push({id:o.id,message:m,overrunMm:hoopOverrunMm(b,hoop)});};records.push({o,stitchLayer:true});complexity+=o.stitches.length;continue;
     }
     const satin=o.stitch==='satin'&&o.kind==='path',rails=satin?railsFromCenterline(o):null,lines=
       satin?(rails?[[...rails.a,...rails.b].map(([x,y])=>[x,y])]:[]):geometry(o,o.stitch==='fill'&&o.kind!=='text'?comp:0),points=lines.flat();
@@ -90,7 +97,7 @@ export function compile(doc,legacyPlacement=false) {
     const b=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];
     overall=[Math.min(overall[0],b[0]),Math.min(overall[1],b[1]),Math.max(overall[2],b[2]),Math.max(overall[3],b[3])];
     if(outsideHoop(b,hoop)){const m=hoopMessage(o,b,hoop);
-      errors.push(m);issues.push({id:o.id,message:m});};
+      errors.push(m);issues.push({id:o.id,message:m,overrunMm:hoopOverrunMm(b,hoop)});};
     if(o.stitch==='fill'&&o.kind!=='text')complexity+=Math.ceil((b[3]-b[1])/spacing)*points.length;
     const clippedFill=maskRings&&o.stitch==='fill'&&o.kind!=='text'&&(o.kind!=='path'||o.closed),useLines=clippedFill?
       clipLines(/** @type {any} */(lines),maskRings):lines;

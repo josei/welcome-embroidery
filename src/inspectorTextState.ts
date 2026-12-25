@@ -21,6 +21,8 @@ export interface InspectorText {
   summary: string;
   /** The summary as name and value rows, for a compiled design with no errors; null shows the sentence in `summary` instead. */
   facts: SummaryFact[] | null;
+  /** The selected object's own figures ("Este objeto"), or null when there is no selection or no compiled count for it. */
+  objectFacts: SummaryFact[] | null;
   source: SourceInfo | null;
 }
 
@@ -34,6 +36,7 @@ export const inspectorTextState = createStore<InspectorText>({
   heading: 'Select an object',
   summary: 'No generated stitches.',
   facts: null,
+  objectFacts: null,
   source: null,
 });
 

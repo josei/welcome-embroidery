@@ -12,6 +12,8 @@ import {setStatus} from './statusState.js';
 import {designCountGlyph, designCountState, issueCount, listedSewingTips} from './statusCount.js';
 import {syncTextInspector} from './letteringFonts.js';
 import {sewTime, tipKey} from './appHelpers.js';
+import {sewingSeconds} from './sewingTime.js';
+import {sewingCountsState} from './sewingCountsState.js';
 import {ignoredTips} from './storedPrefs.js';
 import {t, lang} from './i18n.js';
 import {fieldText, formatCount, formatNumber} from './decimalText.js';
@@ -56,7 +58,7 @@ export interface PlanInfo {
   /** The export format the count is for, when the count is what that export decodes to (an imported layer). */
   exportFormat?: string;
   errors: string[];
-  issues: Array<{id: string; message: string}>;
+  issues: Array<{id: string; message: string; overrunMm?: number}>;
   /** The thread totals of the plan: colours sewn, colour changes and thread length, the same figures the other views show. */
   threads: ThreadTotals;
   colors: string[];
@@ -116,6 +118,24 @@ function sourceInfo(o: InspectorObject | undefined): SourceInfo | null {
     ],
     warnings: s.warnings,
   };
+}
+
+/**
+ * The selected object's own figures: its stitches in the last compiled plan and the share of the sewing time they take.
+ * Null while there is no selection, no compiled plan, or the object has no stitches. A hoop error elsewhere in the design does not hide it.
+ * When this object itself reaches past the hoop, its overrun is the second row, as a short figure; the full sentence is the compile's message.
+ */
+function objectFacts(o: {id: string} | undefined, plan: PlanInfo | null, compiled: boolean): SummaryFact[] | null {
+  if (!o || !plan || !compiled || !plan.count) return null;
+  const count = sewingCountsState.get()[o.id];
+  if (count === undefined) return null;
+  const seconds = sewingSeconds(plan as unknown as Parameters<typeof sewingSeconds>[0]) * count / plan.count;
+  const m = Math.max(1, Math.round(seconds / 60));
+  const time = m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  const facts: SummaryFact[] = [{name: t('This object'), value: t('{n} stitches · {t}', {n: formatCount(count, lang), t: time})}];
+  const overrun = plan.issues?.find(i => i.id === o.id);
+  if (overrun?.overrunMm !== undefined) facts.push({name: t('Hoop'), value: t('{n} mm outside', {n: formatNumber(overrun.overrunMm, lang, 1)})});
+  return facts;
 }
 
 /**
@@ -204,6 +224,7 @@ export function syncInspector({plan, compileError, tips, allTips = tips}: {plan:
     : null;
   setInspectorText({
     facts,
+    objectFacts: objectFacts(o, plan, hasObjects && !compileError),
     summary: plan
       ? countLabel(plan, plan.count) +
           ' · ' +

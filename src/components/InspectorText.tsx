@@ -22,6 +22,13 @@ export function DesignSummary() {
  return <p id="stats">{summary}</p>;
 }
 
+// The selected object's own figures, the last row of its Properties. Nothing is drawn until the design has compiled.
+export function ObjectSummary() {
+ const {objectFacts} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
+ if (!objectFacts) return null;
+ return <FormFacts id="objStats" facts={objectFacts} />;
+}
+
 export function SourceInfo() {
  const {source} = useSyncExternalStore(inspectorTextState.subscribe, inspectorTextState.get);
  return (

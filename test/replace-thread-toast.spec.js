@@ -10,6 +10,8 @@ async function clearDialogs(page){
 async function replaceFromPlan(page,rects){
  await page.locator('#rect').click();
  for(let i=1;i<rects;i++)await page.locator('#rect').click();
+ // The thread plan is a document section: the objects are deselected before it is opened.
+ await page.keyboard.press('Escape');
  await page.locator('#secPlan summary').click();
  await page.locator('.plan-thread-btn').first().click();
  await page.locator('#threadPop .thread-grid').first().locator('button').nth(2).click();

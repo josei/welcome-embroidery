@@ -48,15 +48,15 @@ useLayoutEffect(() => {
  // Why bold and italic are off, said in the buttons' titles rather than under them.
  const styleTitle = (name: string) => [name, l.styleOffWhy === 'select' ? t('Select lettering on the canvas, or add some, to set bold and italic.') : l.styleOffWhy ? t('Bold and italic need an outline or satin font. This font is single-line: choose another under Font.') : ''].filter(Boolean).join('. ');
  return (
-  <section id="secText" data-sec="" hidden={layout.secText}><SectionHeading name="Lettering" unit="mm" />
-<FormSelect id="followPath" hidden={rows.followRow} label={t('Follow path')} ariaLabel={t('Follow path')} value={panel.followPathValue}
-  onChange={v => stitchPanelActions.chooseFollowPath(v)}>
-  {panel.followPathOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-</FormSelect>
-<FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
+  <section id="secText" data-sec="" data-scope="object" hidden={layout.secText}><SectionHeading name="Lettering" unit="mm" />
 <FormSection>
   <FormText id="letteringText" label={t('Text')} ariaLabel={t('Text content')} rows={2} maxLength={120} textRef={textRef} value={text.value}
     onChange={v => text.onChange({target: {value: v}} as ChangeEvent<HTMLTextAreaElement>)} onFocus={text.onFocus} onKeyDown={text.onKeyDown} onBlur={text.onBlur} disabled={l.textOff} />
+  <FormSelect id="followPath" hidden={rows.followRow} label={t('Follow path')} ariaLabel={t('Follow path')} value={panel.followPathValue}
+    onChange={v => stitchPanelActions.chooseFollowPath(v)}>
+    {panel.followPathOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+  </FormSelect>
+  <FormNumberRow id="alongOffset" hidden={rows.alongRow} label={t('Offset along path')} ariaLabel={t('Offset along path')} field={along} step="0.5" />
   <FormRow label={t('Font')} htmlFor="fontButton" control={<>
     <button id="fontButton" type="button" className="form-field form-choice-button form-select font-button" aria-haspopup="dialog"
       aria-expanded="false" aria-controls="fontPanel" title={[t('Font'), l.fontInfoHidden ? '' : l.fontInfoText].filter(Boolean).join('. ')}><svg id="fontButtonPreview" className="font-preview" aria-hidden="true"></svg>

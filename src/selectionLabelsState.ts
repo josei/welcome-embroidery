@@ -4,11 +4,14 @@ import {createStore} from './store.js';
 export interface SelectionLabels {
   hintHidden: boolean;
   stitchTitle: string;
+  /** Which order table the object sections follow: lettering or any other selection. */
+  selectionKind: 'text' | 'shape';
 }
 
 export const selectionLabelsState = createStore<SelectionLabels>({
   hintHidden: false,
   stitchTitle: 'Stitching',
+  selectionKind: 'shape',
 });
 
 /** Changes some of the selection labels. */

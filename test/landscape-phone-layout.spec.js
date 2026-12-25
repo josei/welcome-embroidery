@@ -111,11 +111,11 @@ for(const lang of ['en','es']){
   expect(overlaps(R.rail,R.sheet)).toBe(false);
  });
 
- test(`Properties opens as a 320 px right-edge sheet clear of the rail (${lang})`,async({page})=>{
+ test(`Properties opens as a 380 px right-edge sheet clear of the rail (${lang})`,async({page})=>{
   await openEditor(page,...LANDSCAPE,lang);
   await openSheet(page,'properties');
   const R=await regions(page);
-  expect(Math.round(R.sheet.r-R.sheet.l)).toBe(320);
+  expect(Math.round(R.sheet.r-R.sheet.l)).toBe(380);
   expect(R.sheet.r).toBeCloseTo(844,0);
   expect(R.sheet.t).toBeGreaterThanOrEqual(44);
   expect(overlaps(R.rail,R.sheet)).toBe(false);

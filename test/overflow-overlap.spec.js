@@ -92,7 +92,7 @@ for(const [w,h] of viewports){
    if(!(await page.locator('#inspector').isVisible())){
     if(await page.locator('#barProperties').isVisible()){await page.locator('#layersSheet .close-control').click();await page.locator('#barProperties').click();}else await openSheet('properties');
    }
-   await expect(page.locator('#stats')).toBeVisible();
+   await expect(page.locator('#objStats')).toBeVisible();
    const o=await overflowOf(page);
    expect(o.scrollWidth,`scrollWidth with Layers and Properties open at ${w}x${h} ${lang}: ${o.out.join('; ')}`).toBeLessThanOrEqual(o.innerWidth);
    expect(await topBarOverlaps(page),'top-bar boxes overlap').toEqual([]);

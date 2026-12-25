@@ -22,8 +22,8 @@ for(const width of [1920,1024,760]){
   // The object list heading and the list below it.
   await expectAligned(page.locator('.layers-head'),page.locator('#objects'),`layers head at ${width}px`);
   // The inspector: its heading and the Sewing order fold line up with the inspector's body text. A portrait tablet shows it in its own column.
-  await expectAligned(page.locator('#selected'),page.locator('#stats'),`inspector heading at ${width}px`);
-  await expectAligned(page.locator('#secOrder > summary'),page.locator('#stats'),`sewing order header at ${width}px`);
+  await expectAligned(page.locator('#selected'),page.locator('#objStats'),`inspector heading at ${width}px`);
+  await expectAligned(page.locator('#secOrder > summary'),page.locator('#objStats'),`sewing order header at ${width}px`);
   expect(errors).toEqual([]);
  });
 }
@@ -216,6 +216,8 @@ for(const lang of ['en','es']){
   await page.evaluate(()=>document.querySelectorAll('#inspector details').forEach(d=>d.open=true));
   await check('nothing selected, sections open');
   for(const [a,b,c,d] of [[400,300,600,450],[250,500,380,600]]){await page.locator('#rect').click();await page.mouse.move(a,b);await page.mouse.down();await page.mouse.move(c,d,{steps:5});await page.mouse.up();}
+  // The thread plan is a document section, so the drawn objects are deselected before it is read.
+  await page.keyboard.press('Escape');
   await expect(page.locator('.plan-thread-btn').first()).toHaveCount(1);
   await page.evaluate(()=>{document.getElementById('secPlan').open=true;});
   const replace=await boxIn(page,'.plan-thread-btn'),fabric=await boxIn(page,'#fabric');

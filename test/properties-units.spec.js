@@ -56,6 +56,8 @@ test('Vectorizar dialog has no section headings to check (es-ES, desktop)',async
 
 test('Desktop Document panel shows no Compilando sentence (es-ES, 1440x900)',async({page})=>{
  const errors=await openRectangle(page,1440,900,'es');
+ // The design summary is the document's; it shows with nothing selected, so the rectangle is deselected first.
+ await page.keyboard.press('Escape');
  await expect(page.locator('#count')).not.toHaveText(/Compilando/);
  await expect(page.locator('#stats')).not.toContainText('Compilando');
  expect(errors).toEqual([]);

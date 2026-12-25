@@ -181,5 +181,7 @@ export const ES_ADDITIONS={
 'Include the sheet':'Incluir la hoja','More formats…':'Más formatos…',
 '{n} stitches (the preview shows {p})':'{n} puntadas (la vista previa muestra {p})',
 'Not yet sewn on a real machine. Exporting does not save the project.':'Aún sin probar en una máquina real. Exportar no guarda el proyecto.',
+// The last row of an object's Properties: its own stitches and the share of the sewing time they take.
+'{n} stitches · {t}':'{n} puntadas · {t}',
 };
 

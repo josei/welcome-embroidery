@@ -33,7 +33,7 @@ export function PathPanel() {
   // The value rows take the form's Apply action, the area limits sit under their own caption, and the
   // commands are pairs or full rows.
   return (
-   <Fold id="secPath" className="sec-fold" dataSec hidden={layout.secPath} summary={t('Shape & path tools')}>
+   <Fold id="secPath" className="sec-fold" dataSec dataScope="object" hidden={layout.secPath} summary={t('Shape & path tools')}>
     <FormSection>
      <FormNumberRow id="offsetMm" label={t('Offset')} ariaLabel={t('Offset')} field={offsetField} step="0.5"
       action={<FormAction id="offsetBtn" name={t('Apply: Offset')} glyph="i-apply" disabled={panel.pathOffset} onClick={() => shapePathActions.offset(offsetMm)} />} />

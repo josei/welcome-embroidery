@@ -13,10 +13,13 @@ import {shortcutLabel} from '../shortcutLabels.js';
 import {shortcutFor} from '../shortcutTable.js';
 import {CanvasTextEditor} from './CanvasTextEditor';
 import {PreviewTiles, PullLegend} from './PreviewPanel';
-import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {Fragment, useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import type {ReactNode} from 'react';
 import {CanvasHint} from './CanvasHint';
 import {ActionButton} from './ActionButton';
-import {DesignSummary, SelectionHeading, SourceInfo} from './InspectorText';
+import {DesignSummary, ObjectSummary, SelectionHeading, SourceInfo} from './InspectorText';
+import {objectSectionOrder} from '../sectionOrder';
+import type {ObjectSection} from '../sectionOrder';
 import {AlignButtons} from './AlignButtons';
 import {ArrayPanel} from './ArrayPanel';
 import {DocumentSettings, FabricSection} from './DocumentSettings';
@@ -309,7 +312,7 @@ export function EditorLayout() {
   );
   // The object stitch rows. With nothing selected they set the defaults for new objects and sit in the Document section.
   const stitchSection = (
-    <section id={"secStitch"} data-sec={""} hidden={layout.secStitch}>
+    <section id={"secStitch"} data-sec={""} data-scope={"object"} hidden={layout.secStitch}>
       <StitchTypeRows />
       <StitchBlingRows />
       <StitchFillRows />
@@ -323,13 +326,19 @@ export function EditorLayout() {
       {" "}
     </section>
   );
-  // The thread plan and reference image: in the Document section with nothing selected, after the object rows otherwise.
-  const designFolds = (
-    <>
-      <ThreadPlan />
-      <ReferencePicture />
-    </>
-  );
+  // Each object section by key. Properties draws them in the order objectSectionOrder gives for the selection's kind.
+  const objectSections: Record<ObjectSection, ReactNode> = {
+    text: <LetteringPanel />,
+    transform: <><SourceInfo /><TransformPanel /></>,
+    // The stitch rows only mount under a selection: with nothing selected the document's defaults hold the same ids.
+    stitch: selectionLabels.hintHidden ? stitchSection : null,
+    path: <PathPanel />,
+    array: <ArrayPanel />,
+    order: <SewingOrder />,
+  };
+  // Every section stays mounted, so the panels' controls are wired once. The kind's order comes first; the rest follow, hidden by their own rules.
+  const objectOrder = objectSectionOrder(selectionLabels.selectionKind);
+  const objectKeys: ObjectSection[] = [...objectOrder, ...(Object.keys(objectSections) as ObjectSection[]).filter(k => !objectOrder.includes(k))];
  return (
   <>
     <div className={"layout"}>
@@ -348,12 +357,11 @@ export function EditorLayout() {
         </div>
         <SelectionHeading />
         <TipCard />
-        {/* One Document section. With nothing selected it holds the design's settings in order: fabric, the object defaults, the advanced
-            stitch settings, the thread plan and the reference image. With an object selected it sits at the end of the panel instead.
-            On a phone or tablet the Document form is the nothing-selected view only, so it is a form section there; the design summary
-            stays at the end of object Properties, where the selected object's own notes read. */}
+        {/* With nothing selected Properties is the document: its fabric, object defaults, thread plan, reference image and
+            settings. With an object selected it shows that object's sections only, in the order its kind sets (sectionOrder.ts),
+            and the document is not drawn. Both are the same list at every size. */}
         {selectionLabels.hintHidden ? null : (
-          <section id={"secDocument"} data-sec={""} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
+          <section id={"secDocument"} data-sec={""} data-scope={"document"} className={"scope-document"} aria-labelledby={"secDocumentHeading"}>
             <h3 id={"secDocumentHeading"} className={"section-heading scope-heading"}>
               {unitCaption('Document')}
             </h3>
@@ -361,33 +369,16 @@ export function EditorLayout() {
             <FabricSection />
             <DesignSummary />
             <DocumentStitchDefaults />
-            {designFolds}
+            <ThreadPlan />
+            <ReferencePicture />
             <DocumentSettings />
           </section>
         )}
-        {/* Properties shows the selection or the document, never both: the object panels leave when nothing is selected. */}
         {/* Hidden rather than unmounted: the panels' controls are wired once at startup, so they stay in the page. */}
         <div hidden={!selectionLabels.hintHidden}>
-          <SourceInfo />
-          <TransformPanel />
-          {selectionLabels.hintHidden ? stitchSection : null}
-          <LetteringPanel />
-          <PathPanel />
-          <ArrayPanel />
-          <SewingOrder />
+          {objectKeys.map(key => <Fragment key={key}>{objectSections[key]}</Fragment>)}
+          <ObjectSummary />
         </div>
-        {selectionLabels.hintHidden && !stacked ? designFolds : null}
-        {selectionLabels.hintHidden && !stacked ? (
-          <div className={"scope-document"}>
-            <h3 className={"section-heading scope-heading"}>
-              {unitCaption('Document')}
-            </h3>
-            <DesignSummary />
-            <FabricSection />
-            <DocumentSettings />
-          </div>
-        ) : null}
-        {selectionLabels.hintHidden && stacked ? <DesignSummary /> : null}
       </aside>
       {/* Properties follows Layers in the DOM so Tab reads Layers, then Properties. The stylesheet keeps it in the right-hand column (order). */}
       <main className={view === 'design' ? 'design-view' : undefined}>

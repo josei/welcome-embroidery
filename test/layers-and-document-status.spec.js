@@ -82,6 +82,8 @@ test('Document panel shows Compiling… after an undo, not the empty-design mess
  const errors=await openEmptyEditor(page,1440,900,'en');
  await page.locator('#rect').click();
  await expect(page.locator('.object-row'),'the rectangle is added').toHaveCount(1);
+ // The Document panel shows only with nothing selected, so the rectangle is deselected first.
+ await page.keyboard.press('Escape');
  await expect(page.locator('#stats')).not.toContainText('No generated stitches.');
  // Record every state the two panels show from the undo on, not only the one a later read happens to catch.
  await page.evaluate(()=>{
@@ -125,6 +127,7 @@ test('Document panel shows the compile error, not Compiling…, when a compile f
  await page.locator('#rect').click();
  await expect(page.locator('.object-row'),'the rectangle is added').toHaveCount(1);
  await expect(page.locator('#count'),'the status line shows the compile error').toContainText('Forced compile failure');
+ await page.keyboard.press('Escape');
  await expect(page.locator('#stats'),'the Document panel shows the same error').toContainText('Forced compile failure');
  await expect(page.locator('#stats')).not.toContainText('Compiling…');
  expect(errors).toEqual([]);

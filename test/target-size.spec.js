@@ -38,10 +38,14 @@ test('checkboxes draw a 24px box at 1280 and 1024 px wide',async({page})=>{
  // The five named boxes: export dialog and Document stitch settings
   await page.locator('#export').click();
   for(const id of ['withWorksheet']){const b=await page.locator(`#${id}`).boundingBox();expect(b.width,`#${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`#${id} ${width} height`).toBeGreaterThanOrEqual(24);}
+  // The first Escape closes the export dialog; the second clears the object, so the document sections show.
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.locator('#secDoc summary').click();
   for(const id of ['ties','trims','underlayType']){const b=await page.locator(`#${id}`).boundingBox();expect(b.width,`#${id} ${width} width`).toBeGreaterThanOrEqual(24);expect(b.height,`#${id} ${width} height`).toBeGreaterThanOrEqual(24);}
   await page.locator('#secDoc summary').click();
+  // Select the rectangle again, so the next width starts with the same selected state.
+  await page.locator('.object-row').first().click();
  }
  expect(errors).toEqual([]);
 });

@@ -5,6 +5,7 @@ import {setLayout} from './layoutState.js';
 import {angleLayout} from './angleLayout.js';
 import {MIXED_THREAD, mixedStitchTypes, mixedThreads} from './mixedSelection.js';
 import {setSelectionLabels} from './selectionLabelsState.js';
+import {selectionKindOf} from './sectionOrder.js';
 import {setInspectorText} from './inspectorTextState.js';
 import {setStitchRow, stitchRowsState} from './stitchRowsState.js';
 import {setStitchChoices} from './stitchChoicesState.js';
@@ -183,7 +184,7 @@ export function syncStitchPanel() {
   setLayout({secPath: !picked.some(v => ['rect', 'ellipse', 'path'].includes(v.kind))});
   setLayout({secArray: !(n >= 1)});
   setLayout({secOrder: !(n >= 1)});
-  setSelectionLabels({hintHidden: n >= 1});
+  setSelectionLabels({hintHidden: n >= 1, selectionKind: selectionKindOf(kind)});
   setSelectionLabels({stitchTitle: n ? 'Stitching' : t('Default for objects without their own value')});
   setLayout({objectHeadingHidden: n === 0});
   setLayout({typeHidden: n === 0 || (n >= 1 && picked.every(v => ['text', 'stitch_layer'].includes(v.kind)))});

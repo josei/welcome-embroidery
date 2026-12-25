@@ -149,7 +149,7 @@ test('opening a project fits the real geometry (rotated stitches, text outlines)
 });
 
 test('oversized imported bounds stay visible and block machine export with an explicit hoop diagnostic',async({page})=>{page.on('dialog',d=>d.accept());
- const steps=12,offset=124,source=Buffer.alloc(offset+steps*2+4);source.writeUInt32LE(offset,0);source.writeUInt32LE(1,24);source.writeUInt32LE(steps,28);source.writeUInt32LE(1,116);for(let i=0;i<steps;i++)source[offset+i*2]=127;source[offset+steps*2]=0x80;source[offset+steps*2+1]=0x10;await page.goto('/');await newDesign(page);await page.locator('#machineFile').setInputFiles({name:'oversized.jef',mimeType:'application/octet-stream',buffer:source});await expect(page.locator('#stats')).toContainText('past the hoop');expect(await page.locator('#art').getAttribute('viewBox')).not.toBe('-60 -60 120 120');await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#stitches path')).not.toHaveCount(0);let downloaded=false;page.on('download',()=>{downloaded=true;});await page.locator('#export').click();await pickFormat(page,'jef');await expect(page.locator('#download')).toBeDisabled();await expect(page.locator('#exportError')).toContainText('past the hoop');expect(downloaded).toBe(false);
+ const steps=12,offset=124,source=Buffer.alloc(offset+steps*2+4);source.writeUInt32LE(offset,0);source.writeUInt32LE(1,24);source.writeUInt32LE(steps,28);source.writeUInt32LE(1,116);for(let i=0;i<steps;i++)source[offset+i*2]=127;source[offset+steps*2]=0x80;source[offset+steps*2+1]=0x10;await page.goto('/');await newDesign(page);await page.locator('#machineFile').setInputFiles({name:'oversized.jef',mimeType:'application/octet-stream',buffer:source});await expect(page.locator('#objStats')).toContainText('mm outside');expect(await page.locator('#art').getAttribute('viewBox')).not.toBe('-60 -60 120 120');await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#stitches path')).not.toHaveCount(0);let downloaded=false;page.on('download',()=>{downloaded=true;});await page.locator('#export').click();await pickFormat(page,'jef');await expect(page.locator('#download')).toBeDisabled();await expect(page.locator('#exportError')).toContainText('past the hoop');expect(downloaded).toBe(false);
 });
 
 test('worker load failure reports a recoverable editor error instead of leaving requests pending',async({page})=>{
@@ -305,7 +305,7 @@ test('subtract makes a hole (even-odd render, fewer stitches) and ties add lock 
  await page.locator('button[data-view="stitches"]').click();await expect.poll(n).toBeGreaterThan(0);const before=await n();
  await page.locator('#subtract').click();await expect(page.locator('.object-row')).toHaveCount(1);await expect(page.locator('#shapes path.shape')).toHaveAttribute('fill-rule','evenodd');
  await page.locator('button[data-view="stitches"]').click();await page.locator('#playbackStitches').click();await expect.poll(async()=>{const v=await n();return v>0&&v<before;}).toBe(true);const holed=await n();
- await page.locator('#secDoc summary').click();await page.locator('#ties').check();await page.locator('#playbackStitches').click();await expect.poll(async()=>(await n())>holed).toBe(true);expect(errors).toEqual([]);
+ await page.keyboard.press('Escape');await page.locator('#secDoc summary').click();await page.locator('#ties').check();await page.locator('#playbackStitches').click();await expect.poll(async()=>(await n())>holed).toBe(true);expect(errors).toEqual([]);
 });
 
 test('3D orbit and zoom leave the turntable stopped, and Reset returns the camera to its start',async({page})=>{
@@ -716,7 +716,7 @@ test.describe('language detection',()=>{
   await expect(page.locator('#undo')).toHaveAttribute('aria-label','No hay nada que deshacer');
   await page.locator('#rect').click();
   await expect(page.locator('#secStitch h4')).toContainText(/PUNTADAS/);
-  await expect(page.locator('#stats')).toContainText(/puntadas/i);
+  await expect(page.locator('#objStats')).toContainText(/puntadas/i);
   await page.locator('#settingsBtn').click();await expect(page.locator('#settingsDialog')).toBeVisible();await expect(page.locator('#langEs')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#langEn')).toHaveAttribute('aria-pressed','false');
   await page.locator('#langEn').click();
   await expect(page.locator('#export')).toHaveText('Export');
@@ -1180,7 +1180,8 @@ test('reference image: load a picture, draw on top of it, adjust, move, hide, re
  await page.locator('#refOpacity').fill('80');await expect(page.locator('#refLayer image')).toHaveAttribute('opacity','0.8');
  // drawing on top works and the picture adds no stitches
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(1);await expect.poll(async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''))).toBeGreaterThan(0);
- // move on canvas
+ // move on canvas; the picture's controls live in the document section, so the rectangle is deselected first
+ await page.keyboard.press('Escape');
  const x0=Number(await page.locator('#refX').inputValue());await page.locator('#refMove').click();const m=await ctm(page),a=toScreen(m,0,-50);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(a.x+60,a.y+20,{steps:5});await page.mouse.up();
  await expect.poll(async()=>Number(await page.locator('#refX').inputValue())).toBeGreaterThan(x0+3);await page.locator('#refMove').click();
  await page.locator('#refW').fill('50');await page.locator('#refW').press('Tab');await expect(page.locator('#refLayer image')).toHaveAttribute('width','50');
@@ -1200,7 +1201,7 @@ test('agents can see the reference picture: annotated view with grid, hoop and s
   await expect(page.locator('#agentState')).toHaveText('Waiting for agent');await expect(page.locator('#settingsBtn')).toHaveClass(/agent-on/);
   const client=new Client({name:'ref-agent',version:'1'});await client.connect(new StreamableHTTPClientTransport(new URL(link)));const call=(name,args)=>client.callTool({name,arguments:args});
   const none=await call('reference_image',{documentId:'live'});expect(none.content[0].text).toContain('no reference picture');
-  await page.locator('#secRef summary').click();await page.locator('#refFile').setInputFiles({name:'sketch.png',mimeType:'image/png',buffer:pngBytes(120,80,(x,y)=>(x+y)%20<3?[30,30,30]:[240,230,210])});await expect(page.locator('#refLayer image')).toHaveCount(1);
+  await page.keyboard.press('Escape');await page.locator('#secRef summary').click();await page.locator('#refFile').setInputFiles({name:'sketch.png',mimeType:'image/png',buffer:pngBytes(120,80,(x,y)=>(x+y)%20<3?[30,30,30]:[240,230,210])});await expect(page.locator('#refLayer image')).toHaveCount(1);
   const inspect=await call('document_inspect',{documentId:'live'});expect(inspect.structuredContent.reference.w).toBeGreaterThan(80);expect(JSON.stringify(inspect.structuredContent)).not.toContain('data:image');
   const doc=await call('document_apply',{documentId:'live',expectedRevision:inspect.structuredContent.revision,operations:[{op:'add_shape',id:'ref-rect',kind:'rect',x:-10,y:-10,width:20,height:20,thread:'#d9897e'}]});expect(doc.isError,JSON.stringify(doc.content)).toBeFalsy();
   const ann=await call('reference_image',{documentId:'live'});const meta=JSON.parse(ann.content[0].text);expect(meta.imageBox.pixelsPerMm).toBeGreaterThan(3);expect(meta.placement.w).toBeGreaterThan(80);expect(ann.content[1].type).toBe('image');expect(ann.content[1].mimeType).toBe('image/png');
@@ -1260,7 +1261,7 @@ test('3D preview pull view: the estimate is on the fabric, and it changes with t
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
  await newDesign(page);await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,-15],[20,-15],[20,15],[-20,15],[-20,-15]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
- await page.locator('#type').selectOption('fill');await page.locator('#secDoc').evaluate(d=>{d.open=true;});
+ await page.locator('#type').selectOption('fill');await page.locator("#type").evaluate(e=>e.blur());await page.keyboard.press("Escape");await page.keyboard.press("Escape");await page.locator("#secDoc").evaluate(d=>{d.open=true;});
  const peak=async()=>Number(((await page.locator('#showPull').getAttribute('title')||'').match(/(\d+)%/)||[,'0'])[1]);
  await page.locator('button[data-view="preview"]').click();const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
  await expect(page.locator('#showPull')).toBeVisible();await expect(page.locator('#showPull')).not.toHaveAttribute('title',/\d+%/);await expect(canvas).toHaveAttribute('data-pull','off');
@@ -1288,7 +1289,7 @@ test('3D preview views: the turntable spins the camera, the loupe magnifies unde
  await page.locator('#previewReset').click();await expect(canvas).toHaveAttribute('data-turn','off');const still=await canvas.getAttribute('data-yaw');await page.waitForTimeout(200);expect(await canvas.getAttribute('data-yaw')).toBe(still);
  const avgBR=()=>canvas.evaluate(c=>{const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,t.width,t.height).data;let diff=0,n=0;for(let i=0;i<d.length;i+=4*16){diff+=d[i+2]-d[i];n++;}return diff/n;});
  const woven=await avgBR();
- await page.locator('button[data-view="design"]').click();await page.locator('#secDoc').evaluate(d=>{d.open=true;});await page.locator('#fabric').selectOption('denim');await page.locator('button[data-view="preview"]').click();await expect(canvas).toHaveAttribute('data-fabric','denim');
+ await page.locator('button[data-view="design"]').click();await page.keyboard.press('Escape');await page.locator('#secDoc').evaluate(d=>{d.open=true;});await page.locator('#fabric').selectOption('denim');await page.locator('button[data-view="preview"]').click();await expect(canvas).toHaveAttribute('data-fabric','denim');
  expect(await avgBR()).toBeGreaterThan(woven+20);
  await loupeTile.click();expect(await loupePressed()).toBe('true');
  const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2,{steps:3});
@@ -1309,6 +1310,7 @@ test('thread colors: swatch palette, custom color, recent colors, None for blend
  await btn.click();await expect(page.locator('#threadPop .thread-name')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#threadPop')).toBeHidden();
  // None for the blend colour
  await openFold(page,'blendRow');const blend=page.locator('#blendThread + .thread-btn');await expect(blend).toContainText('None');await blend.click();await page.locator('#threadPop .thread-grid button[title="Gold"]').click();await expect(page.locator('#blendThread')).toHaveValue('#c9962b');await blend.click();await page.locator('#threadPop .none-btn').click();await expect(page.locator('#blendThread')).toHaveValue('');
+ await page.keyboard.press('Escape');// Sewing time is a document figure: the object is deselected first.
  await expect(page.locator('#stats')).toContainText('Sewing time');
  expect(errors).toEqual([]);
 });
@@ -1360,7 +1362,7 @@ test('keyboard shortcut list opens with ? and the listed tool keys really work; 
  await page.keyboard.press('?');await expect(page.locator('#keysDialog')).toBeVisible();await expect(page.locator('#keysList')).toContainText(APPLE_KEYS?/⌘G/:/Ctrl\+G/);await expect(page.locator('#keysList')).toContainText(APPLE_KEYS?/⇧⌘G/:/Ctrl\+Shift\+G/);await page.keyboard.press('Escape');await expect(page.locator('#keysDialog')).toBeHidden();
  await page.locator('#helpBtn').click();await expect(page.locator('#keysDialog')).toBeVisible();await page.keyboard.press('Escape');
  for(const [key,id] of [['n','path'],['p','pen'],['l','line'],['g','polygon'],['s','star'],['v','select']]){await page.locator('#art').hover();await page.keyboard.press(key);await expect(page.locator('#'+id)).toHaveClass(/active-tool/);}
- await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(10);await expect(page.locator('#planList .plan-row').first()).toContainText('Color 1');await expect(page.locator('#planEmpty')).toBeHidden();
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(10);await expect(page.locator('#planList .plan-row').first()).toContainText('Color 1');await expect(page.locator('#planEmpty')).toBeHidden();
  expect(errors).toEqual([]);
 });
 
@@ -1369,7 +1371,7 @@ test('the thread plan downloads a sewing worksheet as text or SVG',async({page})
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await page.locator('#thread').selectOption('#d9897e');
  await page.locator('#ellipse').click();await page.locator('#thread').selectOption('#527461');
- await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(2);
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();await expect(page.locator('#planList .plan-row')).toHaveCount(2);
  const [txt]=await Promise.all([page.waitForEvent('download'),page.locator('#worksheetDownload').click()]);
  expect(txt.suggestedFilename()).toMatch(/-worksheet\.txt$/);
  const text=readFileSync(await txt.path(),'utf8');
@@ -1431,7 +1433,7 @@ test('no business logic needs the server: design, compile, export JEF/VP3/DST/SV
  const png=pngBytes(80,60,(x,y)=>Math.hypot(x-40,y-30)<20?[200,30,30]:[255,255,255]);
  await page.locator('#traceBtn').click();await page.locator('#traceFile').setInputFiles({name:'a.png',mimeType:'image/png',buffer:png});await page.locator('#traceGo').click();await expect(page.locator('#traceDialog')).toBeHidden();
  await page.locator('#photoFile').setInputFiles({name:'p.png',mimeType:'image/png',buffer:png});await expect(page.locator('.object-row').first()).toBeVisible();
- await page.locator('#secRef summary').click();await page.locator('#refFile').setInputFiles({name:'r.png',mimeType:'image/png',buffer:png});await expect(page.locator('#refLayer image')).toHaveCount(1);
+ await page.keyboard.press('Escape');await page.locator('#secRef summary').click();await page.locator('#refFile').setInputFiles({name:'r.png',mimeType:'image/png',buffer:png});await expect(page.locator('#refLayer image')).toHaveCount(1);
  await page.locator('#machineFile').setInputFiles({name:'x.jef',mimeType:'application/octet-stream',buffer:got.jef});await expect(page.locator('#sourceInfo')).toBeAttached();
  // nothing but static files was ever requested
  const apiCalls=requests.filter(p=>p.startsWith('/api/')||p.startsWith('/mcp')||p.startsWith('/artifacts/'));expect(apiCalls).toEqual([]);
@@ -1689,8 +1691,8 @@ test('fabric select sets the document stitch settings and changes the stitch pla
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,-15],[20,-15],[20,15],[-20,15],[-20,-15]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
  const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- await page.locator('#type').selectOption('fill');await expect.poll(count).toBeGreaterThan(0);const woven=await count();
- await page.locator('#secDoc').evaluate(d=>{d.open=true;});
+ await page.locator('#type').selectOption('fill');await page.locator('#type').evaluate(e=>e.blur());await page.keyboard.press('Escape');await expect.poll(count).toBeGreaterThan(0);const woven=await count();
+ await page.keyboard.press('Escape');await page.locator('#secDoc').evaluate(d=>{d.open=true;});
  await expect(page.locator('#fabric')).toHaveValue('woven');
  await page.locator('#fabric').selectOption('towel');await expect(page.locator('#comp')).toHaveValue('0.4');await expect(page.locator('#spacing')).toHaveValue('0.5');
  await expect.poll(count).not.toBe(woven);
@@ -2197,7 +2199,7 @@ test('copy worksheet puts the text worksheet on the clipboard after compiling',a
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();
  await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(page.url()).origin});
- await page.locator('#secPlan summary').click();await page.locator('#worksheetCopy').click();
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();await page.locator('#worksheetCopy').click();
  await expect(page.locator('#toast')).toContainText('copied to the clipboard');
  const text=await page.evaluate(()=>navigator.clipboard.readText());expect(text).toContain('Sewing worksheet');expect(text).toContain('Threads:');
  expect(errors).toEqual([]);
@@ -2207,7 +2209,7 @@ test('my threads: a stock list saved in this browser gives each color block its 
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.addInitScript(()=>localStorage.setItem('welcome.threadStock','#ff0000\n#00ff00\nnot-a-colour'));
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();
- await page.locator('#secPlan summary').click();
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();
  await expect(page.locator('#threadStock')).toHaveCount(0);
  await expect(page.locator('#planList .plan-row').first()).toContainText('Closest of your threads');
  await expect(page.locator('#planList .stock-match .sw').first()).toHaveCSS('background-color',/rgb\((255, 0, 0|0, 255, 0)\)/);
@@ -2268,6 +2270,8 @@ test('trim jumps from: the length field takes 10 mm and keeps it after reloading
  await page.locator('#trimMm').fill('10');await page.locator('#trimMm').press('Enter');
  await expect(page.locator('#trimMm')).toHaveValue('10.0');
  await page.locator('#rect').click();await page.locator('.object-row').first().click();
+ // Trim is a document setting: it shows with nothing selected, so the object is deselected first.
+ await page.keyboard.press('Escape');
  await expect(page.locator('#trimMm')).toHaveValue('10.0');
  expect(errors).toEqual([]);
 });
@@ -2275,7 +2279,7 @@ test('trim jumps from: the length field takes 10 mm and keeps it after reloading
 test('sewing time per thread: the Thread plan row shows each color block as m:ss',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();
- await page.locator('#secPlan summary').click();
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();
  await expect(page.locator('.plan-row .plan-caption').first()).toContainText(/\d+:\d{2}$/);
  expect(errors).toEqual([]);
 });
@@ -2385,7 +2389,7 @@ test('U01 (Barudan) export downloads a .u01 file with the 256-byte header and th
 test('replace thread: a Thread plan row picks a color, and every object in that thread changes',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();await page.locator('#rect').click();
- await page.locator('#secPlan summary').click();await expect(page.locator('.plan-row')).toHaveCount(1);
+ await page.keyboard.press('Escape');await page.locator('#secPlan summary').click();await expect(page.locator('.plan-row')).toHaveCount(1);
  await page.locator('.plan-thread-btn').first().click();await page.locator('#threadPop .thread-grid').first().locator('button').nth(2).click();
  await expect(page.locator('#toast')).toContainText('Replaced Forest in 2 objects.');
  await expect(page.locator('.plan-row')).toHaveCount(1);
@@ -2775,7 +2779,7 @@ test('fill angle handle: dragging it turns the rows as one undo step, the Angle 
  expect(errors).toEqual([]);
 });
 
-test('pull compensation is a slider that shows the document value until the object gets its own, and the fabric choice sits at the bottom of the inspector',async({page})=>{
+test('pull compensation is a slider that shows the document value until the object gets its own, and the fabric choice sits in the document settings',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();
@@ -2785,6 +2789,8 @@ test('pull compensation is a slider that shows the document value until the obje
  await expect(field).toHaveValue('0.25');await expect(reset).toBeVisible();
  await reset.click();
  await expect(field).toHaveValue('');await expect(reset).toBeHidden();
+ // The fabric choice is a document setting, so it shows once the object is deselected.
+ await page.keyboard.press('Escape');
  await expect(page.locator('#fabric')).toBeVisible();await expect(page.locator('#fabric')).toHaveAttribute('title',/Sets density/);
  expect(errors).toEqual([]);
 });

@@ -68,7 +68,8 @@ for(const [lang,query] of LANGS){
     for(const [bw,bh] of sizes){expect(bw).toBeGreaterThanOrEqual(40);expect(bh).toBeGreaterThanOrEqual(40);}
    });
 
-   const COLUMNS={'390x844':7,'844x390':6};
+   // The landscape phone sheet is 380 px wide, which fits seven swatches a row.
+   const COLUMNS={'390x844':7,'844x390':7};
    if(COLUMNS[`${w}x${h}`]){
     test('the palette grid has the expected number of swatches per row',async({page})=>{
      await openThreadPicker(page);

@@ -221,6 +221,15 @@ export default {
       await page.locator('#fontButton').scrollIntoViewIfNeeded();
     }},
     {name: 'close-texto', run: page => closePanel(page, '#inspector')},
+    // Bloom's Properties end at its own sections and its figures: the design total does not follow the object down the panel.
+    {name: 'bloom-scroll-to-end', run: async page => {
+      await openPanel(page, 'layers');
+      await page.locator('.object-row[data-id="letters"]').click();
+      await closePanel(page, '#layersSheet');
+      await page.locator('.sel-box').waitFor();
+      await openPanel(page, 'properties');
+      await page.locator('#inspector').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    }},
     // New lettering typed as "Ana" keeps its casing. It runs last because clicking #letter selects the new object,
     // which would change the selection the steps above rely on. The field reads the stored text back after the commit.
     {name: 'type-lettering-ana', run: async page => {
