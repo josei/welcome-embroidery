@@ -382,6 +382,23 @@ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)
 return p;
 }
 
+// The thread shadows alone: the same vertex shader as the threads, and a fragment shader that only computes the shadow's alpha.
+// It mirrors the thread shader's flat readout and its end cuts, so the shadow pass draws the same pixels as the thread shader's shadow branch.
+const SHADOW_FRAG=`#version 300 es
+precision highp float;
+in vec2 v_across;in vec3 v_color;in float v_len;in float v_geo;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_tube;
+uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
+out vec4 o;
+void main(){
+  float s=v_across.x;
+  float hw=v_w*.5,toEnd=v_len-v_geo;
+  if(v_tube<.5){
+    if(v_cap.x>.5&&v_geo<hw&&length(vec2(v_geo-hw,s*hw))>hw)discard;
+    if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
+  }
+  if(u_flat>.5){float edge=v_tube>.5?1.:1.-smoothstep(.9,1.,abs(s));if(u_keepOn>.5&&distance(v_color,u_keep)>.002)discard;if(edge<.5)discard;o=vec4(v_color,1.);return;}
+  o=vec4(0.,0.,0.,.22*(1.-smoothstep(.2,1.,abs(s)))*clamp(min(v_tip.x,v_tip.y),0.,1.));
+}`;
 // onReset() runs when a double-click puts the camera back at its start, so the caller can stop the turntable as Reset does.
 export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => void} */ onReset, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
   /** @type {WebGL2RenderingContext} */
@@ -391,6 +408,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   if(!gl)return {available:false};
   // The GL objects below are rebuilt by initGl, so they are held untyped here.
   /** @type {any} */ let threadProg=null;
+  /** @type {any} */ let shadowProg=null;
   /** @type {any} */ let fabricProg=null;
   /** @type {any} */ let dipTex=null;
   /** @type {any} */ let quadBuf=null;
@@ -429,6 +447,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   let endPiece=new Int32Array(0);
   /** @type {Array<{x:number,y:number,ux:number,uy:number}>} */ let endSpots=[];/** @type {any} */ let taggedEnds={objects:[],ends:[]};
   /** @type {any} */ let u=null;
+  /** @type {any} */ let su=null;
+  /** Set by a test: draws the shadows with the thread shader's shadow branch, to compare against the shadow shader. */
+  let shadowLegacy=false;
   /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;/** @type {any} */ let fpress=null;/** @type {any} */ let fstiff=null;
   /** @type {any} */ let fpull=null;
   /** @type {any} */ let fpullRect=null;
@@ -449,6 +470,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // Creates the programs, buffers, vertex arrays, uniform locations and textures. It runs again when the browser restores a lost context.
   function initGl(){
     threadProg=/** @type {WebGLProgram} */(program(gl,VERT,FRAG));
+    shadowProg=/** @type {WebGLProgram} */(program(gl,VERT,SHADOW_FRAG));
     fabricProg=/** @type {WebGLProgram} */(program(gl,FABRIC_VERT,FABRIC_FRAG));
     // Twelve vertices make a strip across six stations: the two pushes past a piece's ends, its start, its two bend points and its end, one row each side.
     quadBuf=gl.createBuffer();instBuf=gl.createBuffer();rideBuf=gl.createBuffer();capBuf=gl.createBuffer();widthBuf=gl.createBuffer();grooveBuf=gl.createBuffer();seqBuf=gl.createBuffer();underBuf=gl.createBuffer();restBuf=gl.createBuffer();ringBuf=gl.createBuffer();fabBuf=gl.createBuffer();dipTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fabIdx=gl.createBuffer();
@@ -480,6 +502,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
     u={pass:U(threadProg,'u_pass'),vp:U(threadProg,'u_vp'),twist:U(threadProg,'u_twist'),joint:U(threadProg,'u_joint'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
+    su={vp:U(shadowProg,'u_vp'),pass:U(shadowProg,'u_pass'),shadow:U(shadowProg,'u_shadow'),flat:U(shadowProg,'u_flat'),keep:U(shadowProg,'u_keep'),keepOn:U(shadowProg,'u_keepOn')};
     ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');uFlat=U(threadProg,'u_flat');uKeep=U(threadProg,'u_keep');uKeepOn=U(threadProg,'u_keepOn');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
@@ -800,9 +823,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn||!withThreads)return;const drawnIdx=pieceIndexEnd[Math.min(drawn,pieceIndexEnd.length-1)];// Threads are wound so their visible side is clockwise: a satin tube's far half and a ribbon's underside face away and are not drawn.
       gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(uFlat,flatMode?1:0);gl.uniform1f(uKeepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(uKeep,keepColour);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.pass,0);gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.pass,0);
+      if(shadowLegacy){gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);}
+      else{gl.useProgram(shadowProg);gl.uniformMatrix4fv(su.vp,false,vp);gl.uniform1f(su.pass,0);gl.uniform2f(su.shadow,.14,.2);gl.uniform1f(su.flat,flatMode?1:0);gl.uniform1f(su.keepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(su.keep,keepColour);}
       // The stencil marks each pixel once: the first shadow at a pixel marks it and later shadows fail the test, so overlapping threads shade it once.
       if(withShadows){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.drawElements(gl.TRIANGLES,drawnIdx,gl.UNSIGNED_INT,0);}
+    gl.useProgram(threadProg);
     gl.disable(gl.STENCIL_TEST);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.shadowPass,0);gl.uniform2f(u.shadow,0,0);
       // Threads are drawn in sewing order and each one that is not under lies at or above every earlier one it overlaps, so the sewing
       // order decides which shows where two sit at the same height: no depth test, which two equal depths would fight over. The under
@@ -1078,9 +1104,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       return {thread:thread/n,fabric:1-thread/n,weave:fabric?shown/fabric:0,mask};
     },
     /** The cloth with only the thread shadows on it (or, with shadows false, the bare cloth), as RGBA pixels, bottom row first. */
-    shadowAlone(shadows=true){
-      if(!lastVp||!canvas)return null;const w=canvas.width,h=canvas.height;shadowOnly=true;try{drawScene(lastVp,w,h,true,shadows);}finally{shadowOnly=false;}
+    shadowAlone(shadows=true,legacy=false){
+      if(!lastVp||!canvas)return null;const w=canvas.width,h=canvas.height;shadowOnly=true;shadowLegacy=legacy;try{drawScene(lastVp,w,h,true,shadows);}finally{shadowOnly=false;shadowLegacy=false;}
       const b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);drawScene(lastVp,w,h);return {w,h,pixels:b};
+    },
+    /** The whole frame as RGBA pixels, bottom row first, with the shadows drawn by the shadow shader (or by the thread shader when legacy). */
+    framePixels(legacy=false){
+      if(!lastVp||!canvas)return null;const w=canvas.width,h=canvas.height;shadowLegacy=legacy;try{drawScene(lastVp,w,h);}finally{shadowLegacy=false;}
+      const b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);return {w,h,pixels:b};
     },
     /**
      * The thread's twist is measured as a pair of frames of the same view: the shipped frame, then the same frame with the thread's
