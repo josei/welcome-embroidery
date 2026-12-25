@@ -5,7 +5,6 @@ import {setSettingsOpen, settingsState} from '../settingsState.js';
 import {stitchRowsState} from '../stitchRowsState.js';
 import {agentLinkState, agentLinkActions} from '../agentLinkState.js';
 import {CloseButton} from './CloseButton';
-import {PressToggle} from './PressToggle';
 import {setUpdateCheckOn, updateCheckOn} from '../storedPrefs.js';
 // The settings dialog, rendered by React. It holds the language and the AI agent link, which the header used to show.
 // It opens and closes through settingsState, the same way the shortcuts dialog does.
@@ -46,7 +45,10 @@ export function SettingsDialog() {
      </section>
      <section className="settings-group" aria-labelledby="settingsUpdates">
       <h3 id="settingsUpdates" className="section-heading">{t('Updates')}</h3>
-      <PressToggle id="checkUpdates" label={t('Check for editor updates')} pressed={checkUpdates} onToggle={toggleUpdates} />
+      <div className="form-row form-row-switch" id="checkUpdatesRow">
+       <label className="form-label" htmlFor="checkUpdates">{t('Check for editor updates')}</label>
+       <input id="checkUpdates" type="checkbox" role="switch" className="form-switch" checked={checkUpdates} onChange={(e) => toggleUpdates(e.target.checked)} />
+      </div>
       <p id="editorVersion" className="agent-state">{t('Editor version')} {__APP_COMMIT__}</p>
      </section>
      <section className="settings-group" hidden={rows.copyEndpoint} aria-labelledby="settingsAgent">
