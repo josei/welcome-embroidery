@@ -1,10 +1,9 @@
 // @ts-check
-// The studio backdrop: a work table in a photo studio set, drawn behind the 3D preview's design, in every 3D view. The table is a procedural
-// wood surface. Behind it, a studio environment fills the view: a soft sweep of light with three softboxes and a painted room (a clothing
-// rail with garments, and dress forms), sampled by view direction
-// on an infinitely far sphere, so it reads as a blurred room behind the set and never sits between the camera and the design. A
-// contact shadow sits under the hoop. The 3D preview owns the camera, the cloth and the thread; this module only draws the set through
-// the preview's own view-projection matrix. It is imported with the 3D view (see simulation.js).
+// The studio backdrop: a work table in a fashion studio, drawn behind the 3D preview's design, in every 3D view. The table is a
+// procedural wood surface, the room behind it is a painted equirectangular panorama, sampled by view direction at a coarse mip
+// level so it stays soft at every zoom, and a contact shadow sits under the hoop. The 3D preview owns the camera, the cloth and the
+// thread; this module only draws the set through the preview's own view-projection matrix. It is imported with the 3D view (see
+// simulation.js).
 
 // Every drawn point is in millimetres, the same space as the plan. The table is level at z = TABLE_Z; the cloth lies on it.
 const TABLE_Z = -2;
@@ -14,6 +13,12 @@ const TABLE_HALF = 700;
 /** The work table's bounds in mm: level at z, and centred on the hoop's centre (the origin). */
 export const STUDIO_TABLE = Object.freeze({z: TABLE_Z, x0: -TABLE_HALF, x1: TABLE_HALF, y0: -TABLE_HALF, y1: TABLE_HALF});
 const FALLBACK_THREAD = '#527461';
+
+// The room is painted on a 2:1 equirectangular canvas (longitude across, latitude down, zenith at the top row). Its mip level is
+// fixed, so every zoom sees the same soft room.
+const PANO_W = 2048;
+const PANO_H = 1024;
+const PANO_LOD = 0;
 
 // The materials of the design, generated in code (no texture file). Lengths are millimetres; the shader reads these values as
 // uniforms, so this object is the one place to tune them. The thread is a three-ply twist with a soft sheen that moves with the
@@ -145,124 +150,204 @@ void main(){
   outColor=vec4(pow(c,vec3(1.0/2.2)),1.0);
 }`;
 
-// The studio environment, drawn as a full-screen pass that reads each pixel's view direction. The far plane is at depth 1 and the pass
-// does not write depth, so the table and the design, drawn after it, always sit in front of it. The sweep is a smooth function of
-// the direction, so it is blurred at every zoom; the softboxes are wide lobes at the key light's directions, and a faint hash dither
-// keeps the gradient from banding into flat rows.
-const SKY_VERT = `#version 300 es
-layout(location=0) in vec2 aNdc;
+// The room: a full-screen pass drawn first, with no depth write. Each pixel's view ray is the line between the near and far points
+// its clip position unprojects to, so the room is sampled by direction and sits at infinity behind every object.
+const BG_VERT = `#version 300 es
 out vec2 vNdc;
 void main(){
-  vNdc=aNdc;
-  gl_Position=vec4(aNdc,1.0,1.0);
+  // One oversized triangle covers the screen; no vertex buffer is needed.
+  vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.0-1.0;
+  vNdc=p;
+  gl_Position=vec4(p,1.0,1.0);
 }`;
 
-const SKY_FRAG = `#version 300 es
+const BG_FRAG = `#version 300 es
 precision highp float;
 in vec2 vNdc;
 uniform mat4 uInvVP;
-uniform vec3 uEye;
+uniform sampler2D uRoom;
 out vec4 outColor;
-float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-// A soft mask: 1 inside an edge at x<0, 0 outside, blurred over about three pixels of the view.
-float soft(float x,float w){return 1.0-smoothstep(-w,w,x);}
-// The room's painted set, in angles (ae.x azimuth, ae.y elevation). Returns the colour and the coverage (a). Everything is blurred by
-// about three pixels, so the rails and the forms read as soft shapes at any zoom and never as hard-edged cut-outs.
-vec4 roomPaint(vec2 ae){
-  vec2 w=max(fwidth(ae)*3.0,vec2(1e-4));
-  // Everything painted lies within a band of elevations (the rail, the garments' hems, the forms' stands). Above or below it the
-  // room is bare sweep, so the rest of the view skips the painting entirely; the derivatives are taken above, before this branch.
-  if(ae.y<-0.1||ae.y>0.07)return vec4(0.0);
-  // The rail: a bar across the room at about the height of the table's far edge and the garments' shoulders.
-  float rail=soft(abs(ae.y-0.02)-0.005,w.y);
-  vec3 col=vec3(0.0);float cov=0.0;
-  // Garments hang from the rail in cells of 0.13 radians; each cell has its own colour, width and length.
-  float cw=0.11;
-  float u=ae.x/cw;float id=floor(u+0.5);float fx=(u-id)*cw;
-  float h1=hash(vec2(id,1.7)),h2=hash(vec2(id,4.3)),h3=hash(vec2(id,9.1));
-  float top=0.02,len=0.075+0.02*h2;
-  // v runs from 0 at the rail to 1 at the hem. A shirt has shoulders at the top and a straight hem; a dress flares from the waist.
-  float v=clamp((top-ae.y)/len,0.0,1.0);
-  float dress=step(0.5,h1);
-  float wShirt=(0.6+0.4*smoothstep(0.0,0.2,v))*(0.022+0.004*h3);
-  float wDress=(0.45+0.55*smoothstep(0.0,0.35,v))*(0.02+0.004*h3)*(1.0+0.5*v);
-  float wHang=mix(wShirt,wDress,dress);
-  float gBody=soft(abs(fx)-wHang,w.x)*soft(top-len-ae.y,w.y)*soft(ae.y-top-0.012,w.y);
-  vec3 gCol=mix(vec3(0.20,0.22,0.25),mix(vec3(0.80,0.76,0.70),vec3(0.58,0.44,0.42),step(0.5,h2)),step(0.35,h1));
-  gCol*=0.92+0.08*sin(fx*120.0+h3*6.0);
-  col=mix(col,gCol,gBody);cov=max(cov,gBody*0.85);
-  // Dress forms: a torso on a stand with a head, one in every few cells of a wider pitch. They stand on the floor beyond the table.
-  float fu=ae.x/0.42;float fid=floor(fu+0.5);float ffx=(fu-fid)*0.42;
-  float fp=step(0.45,hash(vec2(fid,2.9)));
-  float t=(ae.y+0.035)/0.05;
-  float shoulder=smoothstep(0.78,0.84,t)*(1.0-smoothstep(0.9,0.96,t));
-  float torsoHalf=mix(0.010,0.016,smoothstep(0.1,0.5,t))*(1.0-smoothstep(0.7,0.9,t))+0.006*shoulder;
-  float torso=soft(abs(ffx)-torsoHalf,w.x)*soft(-t,w.y)*soft(t-0.9,w.y);
-  float head=soft(length(vec2(ffx,ae.y-0.024))-0.0065,w.x);
-  float stand=soft(abs(ffx)-0.003,w.x)*soft(ae.y+0.035,w.y)*soft(-(ae.y+0.04),w.y);
-  float foot=soft(abs(ffx)-0.03,w.x)*soft(abs(ae.y+0.035)-0.004,w.y);
-  float form=max(max(torso,head),max(stand,foot))*fp;
-  col=mix(col,vec3(0.62,0.58,0.53),form);cov=max(cov,form*0.8);
-  // The rail is a dark bar; it reads as metal and sits behind the hanging garments.
-  col=mix(col,vec3(0.22,0.22,0.23),rail);cov=max(cov,rail*0.9);
-  return vec4(col,cov);
-}
+const float PI=3.14159265;
 void main(){
-  vec4 far=uInvVP*vec4(vNdc,1.0,1.0);
-  vec3 d=normalize(far.xyz/far.w-uEye);
-  float up=d.z;
-  // The sweep runs down through the whole view without a plateau, so no band of rows has one luminance.
-  vec3 low=vec3(0.36,0.35,0.33), mid=vec3(0.70,0.68,0.65), top=vec3(0.44,0.44,0.43);
-  vec3 c=mix(low,mid,smoothstep(-1.0,0.7,up));
-  c=mix(c,top,smoothstep(0.2,1.0,up));
-  // The room behind the set: a clothing rail with garments hanging from it, and dress forms standing on the floor beyond the table.
-  // az is the angle round the vertical axis (0 is straight into the room) and el the elevation; both are in radians.
-  vec4 room=roomPaint(vec2(atan(d.x,-d.y),asin(clamp(up,-1.0,1.0))));
-  // The painted things take the room's light: their colour is scaled by how bright the sweep is here.
-  c=mix(c,room.rgb*(0.55+0.6*c.g),room.a);
-  // Softboxes at the key, fill and back lights' directions, in the same set coordinates as the table's light.
-  c+=vec3(1.0,0.97,0.92)*0.55*pow(max(dot(d,normalize(vec3(-320.0,-380.0,420.0))),0.0),5.0);
-  c+=vec3(0.85,0.9,1.0)*0.30*pow(max(dot(d,normalize(vec3(380.0,-260.0,260.0))),0.0),5.0);
-  c+=vec3(1.0)*0.25*pow(max(dot(d,normalize(vec3(120.0,420.0,320.0))),0.0),7.0);
-  c+=(hash(gl_FragCoord.xy)-0.5)/255.0;
-  outColor=vec4(clamp(c,0.0,1.0),1.0);
+  vec4 n=uInvVP*vec4(vNdc,-1.0,1.0);
+  vec4 f=uInvVP*vec4(vNdc,1.0,1.0);
+  vec3 d=normalize(f.xyz/f.w-n.xyz/n.w);
+  // World up is +z, the work table's normal. Longitude runs around the room; latitude runs from the zenith (top row) to the nadir.
+  float lon=atan(d.y,d.x);
+  float lat=asin(clamp(d.z,-1.0,1.0));
+  vec2 uv=vec2(lon/(2.0*PI)+0.5,0.5-lat/PI);
+  // An explicit level keeps the room soft at every zoom and avoids a seam where the longitude wraps.
+  outColor=vec4(textureLod(uRoom,uv,${PANO_LOD}.0).rgb,1.0);
 }`;
 
-// Inverts a 4x4 matrix stored column-major. Returns null when it is singular.
-/** @param {Float32Array} m */
-function invertMat4(m) {
+// A small, fixed, seeded generator, so the room is the same picture on every load.
+function mulberry32(/** @type {number} */ seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The room's layout in degrees: longitude around the table's normal (the far wall's centre is 0, the 3D view's default look is -90)
+// and latitude above the table's plane. At its lowest orbit the 3D view sees only two strips of the room (see the studio room test):
+// a horizon strip just above the table's far edge, and a near strip below the cloth. Windows put their sill in the first and a
+// softbox face in the second.
+export const STUDIO_ROOM = {
+  windows: [-90, 0, 90, 180].map((lon) => ({ lon, half: 20, top: 12, bottom: -34, sillTop: -1, sillBottom: -3 })),
+  softboxes: [{ lon: -90, half: 15, top: 2, bottom: -1 }],
+};
+
+// Paints the fashion studio as an equirectangular picture: a pale room with windows, clothing rails, dress forms, shelves, softboxes,
+// pendant lamps and a plant. The shapes are then softened by a down-and-up pass, so the room reads as out of focus.
+function paintStudioRoom() {
+  const W = PANO_W, H = PANO_H;
+  const c = /** @type {HTMLCanvasElement} */ (document.createElement('canvas'));
+  c.width = W; c.height = H;
+  const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  // Longitude and latitude in degrees to canvas pixels. The table is seen from above, so the room that shows is mostly the wall and
+  // the floor below the horizon (latitude 0 down to -60), and the set is laid out there. Shapes are drawn one copy either side, so
+  // the ones at the seam wrap.
+  const L = (/** @type {number} */ lon) => (lon + 180) / 360 * W;
+  const T = (/** @type {number} */ lat) => (90 - lat) / 180 * H;
+  const copies = (/** @type {() => void} */ draw) => { for (const dx of [-W, 0, W]) { x.save(); x.translate(dx, 0); draw(); x.restore(); } };
+  const box = (/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {string} */ fill) =>
+    copies(() => { x.fillStyle = fill; x.fillRect(x0, y0, x1 - x0, y1 - y0); });
+  const blob = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r, /** @type {string} */ rgb, /** @type {number} */ a) =>
+    copies(() => {
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    });
+  const oval = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {string} */ fill) =>
+    copies(() => { x.fillStyle = fill; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill(); });
+  const rand = mulberry32(1366);
+
+  // The room: a pale ceiling, a warm wall, and a darker floor that starts at the skirting.
+  const room = x.createLinearGradient(0, 0, 0, H);
+  room.addColorStop(0, '#ebe8e2'); room.addColorStop(0.38, '#dcd7ce'); room.addColorStop(0.5, '#d0cabf');
+  room.addColorStop(0.58, '#b9b0a3'); room.addColorStop(0.64, '#9d9386'); room.addColorStop(0.85, '#7d7367'); room.addColorStop(1, '#5e564d');
+  x.fillStyle = room; x.fillRect(0, 0, W, H);
+  // Uneven light across the room, so no band of it is one flat tone.
+  for (let i = 0; i < 140; i++) {
+    const v = rand() < 0.5 ? '255,255,255' : '60,55,50';
+    blob(rand() * W, T(rand() * 140 - 70), 120 + rand() * 300, v, 0.05 + rand() * 0.06);
+  }
+
+  // Windows on the far wall. Each has glass, a grid of narrow dark mullions, a transom and a sill. The sill sits in the horizon strip
+  // the 3D view sees above the table, so the windows read at the lowest orbit, not only at higher ones.
+  for (const w of STUDIO_ROOM.windows) {
+    const l0 = w.lon - w.half, l1 = w.lon + w.half;
+    box(L(l0), T(w.top), L(l1), T(w.bottom), '#f7f5ef');
+    // The sill is a lighter ledge, and the dark mullions are drawn over it, so no row across the sill is one flat tone.
+    box(L(l0 - 1), T(w.sillTop), L(l1 + 1), T(w.sillBottom), '#b8b0a2');
+    box(L(l0), T(-14), L(l1), T(-16.5), '#7a7267');
+    box(L(l0 - 2), T(w.bottom), L(l1 + 2), T(w.bottom - 2), '#7a7267');
+    for (let k = -3; k <= 3; k++) box(L(w.lon + k * 5.5 - 0.65), T(w.top), L(w.lon + k * 5.5 + 0.65), T(w.bottom), '#7a7267');
+    blob(L(w.lon), T(-10), 260, '255,252,244', 0.35);
+  }
+
+  // Softboxes: a lit panel with a dark rim and a stand, in the near strip the 3D view sees below the cloth.
+  for (const s of STUDIO_ROOM.softboxes) {
+    box(L(s.lon - s.half - 0.6), T(s.top + 0.6), L(s.lon + s.half + 0.6), T(s.bottom - 0.6), '#3c3a37');
+    // The panel is a soft light: brightest at its centre and falling off toward its edges and foot, as a diffuser does. There is no
+    // grid on the face, because a grid of bars reads as window mullions and the panel would not read as a light.
+    copies(() => {
+      const px0 = L(s.lon - s.half), pw = L(s.lon + s.half) - px0, py0 = T(s.top), ph = T(s.bottom) - py0;
+      const fall = x.createLinearGradient(0, py0, 0, py0 + ph);
+      fall.addColorStop(0, '#fffdf8'); fall.addColorStop(1, '#cfc8bb');
+      x.fillStyle = fall; x.fillRect(px0, py0, pw, ph);
+      x.save();
+      x.beginPath(); x.rect(px0, py0, pw, ph); x.clip();
+      const glow = x.createRadialGradient(px0 + pw / 2, py0 + ph / 2, 0, px0 + pw / 2, py0 + ph / 2, Math.max(pw, ph) / 2);
+      glow.addColorStop(0, 'rgba(255,255,255,0)'); glow.addColorStop(0.7, 'rgba(120,112,100,0)'); glow.addColorStop(1, 'rgba(120,112,100,0.45)');
+      x.fillStyle = glow; x.fillRect(px0, py0, pw, ph);
+      x.restore();
+    });
+    box(L(s.lon - 0.8), T(s.bottom), L(s.lon + 0.8), T(s.bottom - 16), '#3c3a37');
+  }
+
+  // Clothing rails: a heavy bar with long garments hanging from it, each one a clear block of colour. They hang in the gaps between
+  // the windows, so they do not cover the glass.
+  const garments = ['#b9a58f', '#7e8a8f', '#d8cfc2', '#6f6258', '#9aa39a', '#c7b2a4', '#4f5660'];
+  for (const [from, to] of [[-68, -22], [112, 158]]) {
+    box(L(from), T(-6), L(to), T(-9), '#3d3a36');
+    for (let lon = from + 2; lon < to - 3; lon += 9) {
+      const h = 22 + rand() * 12;
+      box(L(lon), T(-9), L(lon + 7), T(-9 - h), garments[Math.floor(rand() * garments.length)]);
+    }
+  }
+
+  // Shelves on the wall, with boxes and bolts of cloth.
+  for (const lat of [-22, -34]) {
+    box(L(24), T(lat), L(66), T(lat - 1.6), '#7d7060');
+    for (let lon = 26; lon < 64; lon += 10) box(L(lon), T(lat + 7), L(lon + 8), T(lat), garments[Math.floor(rand() * garments.length)]);
+  }
+
+  // Dress forms standing on the floor between the windows: a dark stand, a pale body about 40% of the panorama's height, and a head.
+  for (const lon of [-135, -45, 45, 135]) {
+    box(L(lon - 0.8), T(-40), L(lon + 0.8), T(-60), '#4f4740');
+    oval(L(lon), T(-22), 30, 72, '#ece6dc');
+    oval(L(lon), T(-2), 14, 14, '#ece6dc');
+  }
+
+  // Pendant lamps hanging from the top of the room, between the windows.
+  for (const lon of [-45, 45, 135]) {
+    box(L(lon - 0.2), T(60), L(lon + 0.2), T(40), '#3c3a37');
+    blob(L(lon), T(36), 160, '255,250,236', 0.7);
+  }
+
+  // A plant in a pot on the floor, with leaves.
+  box(L(-156), T(-30), L(-144), T(-40), '#6b5a4c');
+  for (let i = 0; i < 26; i++) {
+    const shade = ['95,125,80', '77,107,67', '115,144,101'][Math.floor(rand() * 3)];
+    blob(L(-150 + (rand() - 0.5) * 12), T(-18 - rand() * 14), 40 + rand() * 30, shade, 0.85);
+  }
+
+  // Soften the whole room: down to half size, then back up. The blur is light enough that windows, rails and forms keep their edges,
+  // so the room reads as out of focus rather than as a flat wash.
+  const small = /** @type {HTMLCanvasElement} */ (document.createElement('canvas'));
+  small.width = W / 2; small.height = H / 2;
+  const sx = /** @type {CanvasRenderingContext2D} */ (small.getContext('2d'));
+  sx.imageSmoothingQuality = 'high';
+  sx.drawImage(c, 0, 0, small.width, small.height);
+  x.clearRect(0, 0, W, H);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(small, 0, 0, W, H);
+  return c;
+}
+
+// Inverts a 4x4 matrix given column-major, as the preview's view-projection is. Returns null when it is singular.
+export function invert4(/** @type {Float32Array} */ m) {
   const inv = new Float64Array(16);
-  inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
-  inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
-  inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
-  inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
-  inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
-  inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
-  inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
-  inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
-  inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
-  inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
-  inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
-  inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
-  inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
-  inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
-  inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
-  inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
-  const det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+  inv[0] = m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+  inv[4] = -m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+  inv[8] = m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+  inv[12] = -m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+  inv[1] = -m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+  inv[5] = m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+  inv[9] = -m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+  inv[13] = m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+  inv[2] = m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+  inv[6] = -m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+  inv[10] = m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+  inv[14] = -m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+  inv[3] = -m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+  inv[7] = m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+  inv[11] = -m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+  inv[15] = m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+  const det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
   if (!det || !Number.isFinite(det)) return null;
   const out = new Float32Array(16);
   for (let i = 0; i < 16; i++) out[i] = inv[i] / det;
   return out;
 }
 
-function hexToRgb(/** @type {string} */ hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  const v = m ? parseInt(m[1], 16) : parseInt(FALLBACK_THREAD.slice(1), 16);
-  return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255];
-}
-
-// Vertex layout: position (3), normal (3), colour (3), material (1), uv (2), across (2). Material 0 is the table, 1 the
-// backdrop, 2 the cloth, 3 the thread. A thread's uv is (across the ribbon, along it in mm); its across is the ribbon's unit
+// Vertex layout: position (3), normal (3), colour (3), material (1), uv (2), across (2). Material 0 is the table, 1 is
+// unused, 2 the cloth, 3 the thread. A thread's uv is (across the ribbon, along it in mm); its across is the ribbon's unit
 // direction across the stitch in the cloth plane.
 const STRIDE = 14;
 const ZERO2 = [0, 0];
@@ -279,7 +364,8 @@ function pushQuad(verts, index, a, b, c, d, n, col, mat, uvs = [ZERO2, ZERO2, ZE
   index.push(base, base + 1, base + 2, base, base + 2, base + 3);
 }
 
-// The work table: a level floor at z = TABLE_Z, the wood's material 0.
+// The work table: a level top centred on the hoop, with the cloth lying on it. The room is not geometry: it is the
+// painted panorama behind the table, so the table's far edge simply meets the room.
 function studioSet() {
   const verts = /** @type {number[]} */ ([]), index = /** @type {number[]} */ ([]);
   const up = [0, 0, 1];
@@ -287,8 +373,6 @@ function studioSet() {
   pushQuad(verts, index, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], up, [0, 0, 0], 0);
   return {verts: new Float32Array(verts), index: new Uint32Array(index)};
 }
-
-
 
 /**
  * Creates the studio set's GL objects on the 3D preview's WebGL 2 context. The set is uploaded once. The caller draws it with its
@@ -310,26 +394,27 @@ export function createStudioStage(gl) {
   const uVP = gl.getUniformLocation(prog, 'uVP');
   const uHoop = gl.getUniformLocation(prog, 'uHoop');
   const uEye = gl.getUniformLocation(prog, 'uEye');
+  const room = gl.createProgram();
+  gl.attachShader(room, compile(gl.VERTEX_SHADER, BG_VERT));
+  gl.attachShader(room, compile(gl.FRAGMENT_SHADER, BG_FRAG));
+  gl.linkProgram(room);
+  if (!gl.getProgramParameter(room, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(room) || 'room program');
+  const uInvVP = gl.getUniformLocation(room, 'uInvVP');
+  // The room is painted once and uploaded with its mip chain; the shader reads a fixed mip level.
+  const roomTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, roomTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, paintStudioRoom());
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  const roomVao = gl.createVertexArray();
   gl.useProgram(prog);
   gl.uniform2f(gl.getUniformLocation(prog, 'uTwist'), STUDIO_MATERIALS.thread.twistPitch, STUDIO_MATERIALS.thread.twistStrength);
   gl.uniform2f(gl.getUniformLocation(prog, 'uSheen'), STUDIO_MATERIALS.thread.sheen, STUDIO_MATERIALS.thread.shininess);
   gl.uniform2f(gl.getUniformLocation(prog, 'uWeave'), STUDIO_MATERIALS.fabric.weavePitch, STUDIO_MATERIALS.fabric.weaveStrength);
-
-  const skyProg = /** @type {WebGLProgram} */ (gl.createProgram());
-  gl.attachShader(skyProg, compile(gl.VERTEX_SHADER, SKY_VERT));
-  gl.attachShader(skyProg, compile(gl.FRAGMENT_SHADER, SKY_FRAG));
-  gl.linkProgram(skyProg);
-  if (!gl.getProgramParameter(skyProg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(skyProg) || 'program');
-  const sInvVP = gl.getUniformLocation(skyProg, 'uInvVP');
-  const sEye = gl.getUniformLocation(skyProg, 'uEye');
-  // One triangle that covers the screen: every pixel's view direction comes from the inverse view-projection matrix.
-  const skyVao = gl.createVertexArray();
-  gl.bindVertexArray(skyVao);
-  const skyVbo = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, skyVbo);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindVertexArray(null);
 
   const set = studioSet();
   const vao = gl.createVertexArray();
@@ -351,9 +436,8 @@ export function createStudioStage(gl) {
 
   return {
     /**
-     * Draws the set. The environment is drawn first, at the far plane without writing depth; then the table, with depth tested and
-     * written. Blending and the stencil are off, so the set sits behind whatever is drawn after it. The caller restores its own
-     * state afterwards.
+     * Draws the set. Depth is tested and written, and blending and the stencil are off, so the set sits behind whatever is drawn
+     * after it. The caller restores its own state afterwards.
      * @param {Float32Array} vp view-projection matrix, column-major
      * @param {number[]} eye camera position in mm
      * @param {{w: number, h: number}} hoop
@@ -361,18 +445,21 @@ export function createStudioStage(gl) {
     draw(vp, eye, hoop) {
       gl.disable(gl.BLEND);
       gl.disable(gl.STENCIL_TEST);
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LEQUAL);
-      const inv = invertMat4(vp);
+      // The room first, at infinity: it passes every depth test and writes none, so the table and everything after it draw over it.
+      const inv = invert4(vp);
       if (inv) {
-        gl.depthMask(false);
-        gl.useProgram(skyProg);
-        gl.uniformMatrix4fv(sInvVP, false, inv);
-        gl.uniform3f(sEye, eye[0], eye[1], eye[2]);
-        gl.bindVertexArray(skyVao);
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(room);
+        gl.uniformMatrix4fv(uInvVP, false, inv);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, roomTex);
+        gl.bindVertexArray(roomVao);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.bindVertexArray(null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
       }
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
       gl.useProgram(prog);
       gl.uniformMatrix4fv(uVP, false, vp);

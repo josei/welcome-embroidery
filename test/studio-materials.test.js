@@ -27,7 +27,10 @@ test('the settings cannot be changed at run time', () => {
   assert.ok(Object.isFrozen(STUDIO_MATERIALS.fabric));
 });
 
-test('the Studio module reads no texture file', () => {
+// The room is painted in code and uploaded from that canvas, so the only texture the module uploads is the painted room.
+test('the Studio module reads no image file and makes no network call', () => {
   const src = readFileSync(new URL('../src/studio.js', import.meta.url), 'utf8');
-  assert.ok(!/sampler2D|texImage2D|\.png|\.jpg|fetch\(/.test(src), 'no texture sampler, image upload or network call');
+  assert.ok(!/\.png|\.jpg|\.webp|fetch\(/.test(src), 'no image file or network call');
+  const uploads = src.match(/texImage2D\([^;]*\)/g) || [];
+  assert.ok(uploads.length > 0 && uploads.every((u) => u.includes('paintStudioRoom()')), 'every texture upload is the painted room');
 });
