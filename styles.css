@@ -92,7 +92,7 @@ nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].activ
 .hoop{fill:#f8f6f0;stroke:#d7d3c7;stroke-width:.45;stroke-dasharray:none}
 .linen{fill:url(#linen);stroke:#e5e1d6;stroke-width:.16;pointer-events:none}
 .shape{stroke-width:.28}.shape.selected{stroke:var(--teal)!important;stroke-width:.55}
-.layout main>footer{height:92px;background:#fff;border-color:#e3e6e1;gap:16px;padding:0 18px;color:#66726c}
+.layout main>footer{height:44px;background:#fff;border-color:#e3e6e1;gap:16px;padding:0 18px;color:#66726c}
 #seek{accent-color:var(--teal)}#play,#resetPlayback{border-color:var(--field-line);color:#66726c}
 /* One field treatment for every editable text input and single-choice select in the panel: same border, fill, radius and height. */
 .panel input:not([type=checkbox]):not(.form-field),.panel select:not(.form-field){border-color:var(--field-line);background:#f6f7f5;border-radius:6px;min-height:32px}
@@ -1094,6 +1094,9 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .close-control{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;padding:0;margin:0;border:1px solid transparent;border-radius:8px;background:none;color:#66726c;cursor:pointer}
 .close-control:hover{background:#eef1ec}
 .close-control:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+/* The dialog's × is focused when the dialog opens. A mouse or touch opening draws no ring on it; keyboard focus keeps the ring (data-input is
+   "keyboard" after a key press, see inputMode.js). */
+html:not([data-input="keyboard"]) .close-control:focus-visible{outline:none}
 /* On a dark surface, such as a toast, the × takes the surface's text colour. */
 .close-control.on-dark{color:inherit}
 .close-control.on-dark:hover{background:#ffffff22}
@@ -1702,6 +1705,9 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .panel .fold>summary.fold-summary::-webkit-details-marker{display:none}
 .panel .fold>summary.fold-summary .fold-chevron{width:14px;height:14px;flex:none;transition:transform .12s}
 .panel .fold[open]>summary.fold-summary .fold-chevron{transform:rotate(90deg)}
+/* Every fold heading (Properties sections, the colour gradient, the thread plan) takes the teal of the other hovered controls on a mouse,
+   as text and chevron inside its own row. The row's box does not change. */
+@media (hover:hover){.panel .sec-fold>summary:hover,.panel .blend-fold>summary:hover,.panel .doc-settings>summary:hover,.panel .fold>summary.fold-summary:hover{color:var(--teal)}}
 
 /* The Pull key on the 3D canvas: the title, a swatch from the rest colour to the peak colour, and the two ends. */
 .pull-legend{position:absolute;left:12px;bottom:12px;z-index:6;display:grid;gap:4px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.92);font-size:12px;line-height:1.2;pointer-events:none}
