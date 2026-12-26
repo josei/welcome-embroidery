@@ -27,6 +27,11 @@ export interface StatusRun {
    */
   countFigure?: {text: string; value: string; glyph: CountGlyph};
   countError: boolean;
+  /**
+   * The design count alone, without the problem sentence, while the issues button carries that problem. The desktop bar
+   * shows this so each problem appears once; empty when there is no such count (a failed compile, or no plan).
+   */
+  countStitches: string;
   issuesHidden: boolean;
   issuesText: string;
   /** How many issues and sewing tips the issues button counts; the phone and tablet status run shows only this number. */
@@ -44,6 +49,7 @@ export const statusState = createStore<StatusRun>({
   cursor: `x ${formatNumber(0, lang, 1)} mm · y ${formatNumber(0, lang, 1)} mm`,
   count: 'Compile the design',
   countError: false,
+  countStitches: '',
   issuesHidden: true,
   issuesText: '',
   issuesCount: 0,

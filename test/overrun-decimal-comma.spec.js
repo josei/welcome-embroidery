@@ -24,11 +24,28 @@ const CASES=[
 ];
 
 for(const [lang,sentence] of CASES){
- test(`${lang}: the over-hoop sentence shows 120.2 mm with the ${lang} decimal separator on the desktop`,async({page})=>{
+ test(`${lang}: the desktop over-hoop sentence appears once, in the issues button, with the ${lang} decimal separator`,async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await openOverrunDesign(page,lang);
-  await expect(page.locator('#count')).toHaveText(sentence);
   await expect(page.locator('#issuesBtn')).toHaveAttribute('title',sentence);
+  await expect(page.locator('#count')).not.toContainText(sentence);
+  await expect(page.locator('#count')).toHaveText(lang==='es'?/puntadas/:/stitches/);
+  // The indicator is one row, and it is drawn in the warning colour without hover.
+  const chip=await page.locator('#issuesBtn').evaluate(el=>{const r=el.getBoundingClientRect();return {h:r.height,color:getComputedStyle(el).color};});
+  expect(chip.h).toBeLessThan(30);
+  const warnColour=await page.locator('#count').evaluate(el=>getComputedStyle(el).color);
+  expect(chip.color).toBe(warnColour);
+ });
+
+ test(`${lang}: in the Stitches view the desktop footer names the problem once, in one row`,async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await openOverrunDesign(page,lang);
+  await page.locator('[data-view=stitches]').click();
+  await expect(page.locator('#issuesBtn')).toHaveAttribute('title',sentence);
+  await expect(page.locator('#count')).not.toContainText(sentence);
+  await expect(page.locator('#count')).toHaveText(lang==='es'?/puntadas/:/stitches/);
+  const chip=await page.locator('#issuesBtn').evaluate(el=>el.getBoundingClientRect().height);
+  expect(chip).toBeLessThan(30);
  });
 
  test(`${lang}: the over-hoop count's accessible name shows 120.2 mm on a phone`,async({page})=>{

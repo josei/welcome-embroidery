@@ -180,6 +180,8 @@ export function syncInspector({plan, compileError, tips, allTips = tips}: {plan:
   const countValue = hasObjects && (plan || !compileError) ? lastCountValue : '';
   if (countText !== null) setStatus({count: countText, countFigure: {text: countText, value: countValue, glyph}});
   setStatus({countError: countState.error});
+  // A design past the hoop keeps its problem in the issues button, so the desktop count leaves the sentence out in both views.
+  setStatus({countStitches: plan && hasObjects && !compileError && plan.errors.length ? countLabel(plan, plan.count) : ''});
   // While the design compiles there is no plan, so the last plan's issues stay on the badge until a finished compile replaces
   // them. A design with nothing in it has no issues to keep.
   if (plan) lastIssues = plan.issues || [];

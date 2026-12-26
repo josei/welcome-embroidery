@@ -49,6 +49,8 @@ export function StatusRun() {
  const stitchView = useSyncExternalStore(viewMode.subscribe, viewMode.get) !== 'design';
  const figure = compact && s.countFigure && s.countFigure.text === s.count ? s.countFigure : null;
  const hideOverHoop = compact && stitchView && s.countError;
+ // A problem the issues button already names is not repeated as a sentence in the count: the count is the stitch count alone.
+ const desktopCount = s.issuesWarning && s.countError && s.countStitches ? s.countStitches : s.count;
  return (
   <>
    <span id="cursorPosition">{s.cursor}</span>
@@ -58,7 +60,7 @@ export function StatusRun() {
    ) : figure ? (
     <CountFigure figure={figure} error={s.countError} onClick={() => statusActions.compile()} />
    ) : (
-    <span id="count" className={s.countError ? 'error' : undefined} onClick={() => statusActions.compile()}>{s.count}</span>
+    <span id="count" className={s.countError ? 'error' : undefined} onClick={() => statusActions.compile()}>{desktopCount}</span>
    )}
    {topBar ? null : compact ? (
     <button type="button" id="issuesBtn" className={s.issuesWarning ? 'issues-btn issues-indicator warning' : 'issues-btn issues-indicator'}
