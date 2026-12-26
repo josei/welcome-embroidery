@@ -1,6 +1,7 @@
 // @ts-check
 // The studio backdrop: a work table in a photo studio set, drawn behind the 3D preview's design, in every 3D view. The table is a procedural
-// wood surface. Behind it, a studio environment fills the view: a soft sweep of light with three softboxes, sampled by view direction
+// wood surface. Behind it, a studio environment fills the view: a soft sweep of light with three softboxes and a painted room (a clothing
+// rail with garments, and dress forms), sampled by view direction
 // on an infinitely far sphere, so it reads as a blurred room behind the set and never sits between the camera and the design. A
 // contact shadow sits under the hoop. The 3D preview owns the camera, the cloth and the thread; this module only draws the set through
 // the preview's own view-projection matrix. It is imported with the 3D view (see simulation.js).
@@ -163,6 +164,49 @@ uniform mat4 uInvVP;
 uniform vec3 uEye;
 out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+// A soft mask: 1 inside an edge at x<0, 0 outside, blurred over about three pixels of the view.
+float soft(float x,float w){return 1.0-smoothstep(-w,w,x);}
+// The room's painted set, in angles (ae.x azimuth, ae.y elevation). Returns the colour and the coverage (a). Everything is blurred by
+// about three pixels, so the rails and the forms read as soft shapes at any zoom and never as hard-edged cut-outs.
+vec4 roomPaint(vec2 ae){
+  vec2 w=max(fwidth(ae)*3.0,vec2(1e-4));
+  // Everything painted lies within a band of elevations (the rail, the garments' hems, the forms' stands). Above or below it the
+  // room is bare sweep, so the rest of the view skips the painting entirely; the derivatives are taken above, before this branch.
+  if(ae.y<-0.1||ae.y>0.07)return vec4(0.0);
+  // The rail: a bar across the room at about the height of the table's far edge and the garments' shoulders.
+  float rail=soft(abs(ae.y-0.02)-0.005,w.y);
+  vec3 col=vec3(0.0);float cov=0.0;
+  // Garments hang from the rail in cells of 0.13 radians; each cell has its own colour, width and length.
+  float cw=0.11;
+  float u=ae.x/cw;float id=floor(u+0.5);float fx=(u-id)*cw;
+  float h1=hash(vec2(id,1.7)),h2=hash(vec2(id,4.3)),h3=hash(vec2(id,9.1));
+  float top=0.02,len=0.075+0.02*h2;
+  // v runs from 0 at the rail to 1 at the hem. A shirt has shoulders at the top and a straight hem; a dress flares from the waist.
+  float v=clamp((top-ae.y)/len,0.0,1.0);
+  float dress=step(0.5,h1);
+  float wShirt=(0.6+0.4*smoothstep(0.0,0.2,v))*(0.022+0.004*h3);
+  float wDress=(0.45+0.55*smoothstep(0.0,0.35,v))*(0.02+0.004*h3)*(1.0+0.5*v);
+  float wHang=mix(wShirt,wDress,dress);
+  float gBody=soft(abs(fx)-wHang,w.x)*soft(top-len-ae.y,w.y)*soft(ae.y-top-0.012,w.y);
+  vec3 gCol=mix(vec3(0.20,0.22,0.25),mix(vec3(0.80,0.76,0.70),vec3(0.58,0.44,0.42),step(0.5,h2)),step(0.35,h1));
+  gCol*=0.92+0.08*sin(fx*120.0+h3*6.0);
+  col=mix(col,gCol,gBody);cov=max(cov,gBody*0.85);
+  // Dress forms: a torso on a stand with a head, one in every few cells of a wider pitch. They stand on the floor beyond the table.
+  float fu=ae.x/0.42;float fid=floor(fu+0.5);float ffx=(fu-fid)*0.42;
+  float fp=step(0.45,hash(vec2(fid,2.9)));
+  float t=(ae.y+0.035)/0.05;
+  float shoulder=smoothstep(0.78,0.84,t)*(1.0-smoothstep(0.9,0.96,t));
+  float torsoHalf=mix(0.010,0.016,smoothstep(0.1,0.5,t))*(1.0-smoothstep(0.7,0.9,t))+0.006*shoulder;
+  float torso=soft(abs(ffx)-torsoHalf,w.x)*soft(-t,w.y)*soft(t-0.9,w.y);
+  float head=soft(length(vec2(ffx,ae.y-0.024))-0.0065,w.x);
+  float stand=soft(abs(ffx)-0.003,w.x)*soft(ae.y+0.035,w.y)*soft(-(ae.y+0.04),w.y);
+  float foot=soft(abs(ffx)-0.03,w.x)*soft(abs(ae.y+0.035)-0.004,w.y);
+  float form=max(max(torso,head),max(stand,foot))*fp;
+  col=mix(col,vec3(0.62,0.58,0.53),form);cov=max(cov,form*0.8);
+  // The rail is a dark bar; it reads as metal and sits behind the hanging garments.
+  col=mix(col,vec3(0.22,0.22,0.23),rail);cov=max(cov,rail*0.9);
+  return vec4(col,cov);
+}
 void main(){
   vec4 far=uInvVP*vec4(vNdc,1.0,1.0);
   vec3 d=normalize(far.xyz/far.w-uEye);
@@ -171,6 +215,11 @@ void main(){
   vec3 low=vec3(0.36,0.35,0.33), mid=vec3(0.70,0.68,0.65), top=vec3(0.44,0.44,0.43);
   vec3 c=mix(low,mid,smoothstep(-1.0,0.7,up));
   c=mix(c,top,smoothstep(0.2,1.0,up));
+  // The room behind the set: a clothing rail with garments hanging from it, and dress forms standing on the floor beyond the table.
+  // az is the angle round the vertical axis (0 is straight into the room) and el the elevation; both are in radians.
+  vec4 room=roomPaint(vec2(atan(d.x,-d.y),asin(clamp(up,-1.0,1.0))));
+  // The painted things take the room's light: their colour is scaled by how bright the sweep is here.
+  c=mix(c,room.rgb*(0.55+0.6*c.g),room.a);
   // Softboxes at the key, fill and back lights' directions, in the same set coordinates as the table's light.
   c+=vec3(1.0,0.97,0.92)*0.55*pow(max(dot(d,normalize(vec3(-320.0,-380.0,420.0))),0.0),5.0);
   c+=vec3(0.85,0.9,1.0)*0.30*pow(max(dot(d,normalize(vec3(380.0,-260.0,260.0))),0.0),5.0);
