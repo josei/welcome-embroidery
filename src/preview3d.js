@@ -405,6 +405,12 @@ void main(){
   if(u_flat>.5){float edge=v_tube>.5?1.:1.-smoothstep(.9,1.,abs(s));if(u_keepOn>.5&&distance(v_color,u_keep)>.002)discard;if(edge<.5)discard;o=vec4(v_color,1.);return;}
   o=vec4(0.,0.,0.,.22*(1.-smoothstep(.2,1.,abs(s)))*clamp(min(v_tip.x,v_tip.y),0.,1.));
 }`;
+// The warm-up's plan: a jump and two stitches, one of them satin, so every thread pass has geometry. Its hoop, view and size are
+// fixed; only the pipelines it builds are kept, and the view is never shown.
+const WARM_PLAN={colors:['#527461'],objects:[],stitches:[{cmd:'jump',x:-4,y:0},{cmd:'stitch',x:4,y:0},{cmd:'stitch',x:4,y:6,satin:true}]};
+const WARM_HOOP={w:110,h:110};
+const WARM_PX=64;
+const WARM_VP=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 // onReset() runs when a double-click puts the camera back at its start, so the caller can stop the turntable as Reset does.
 export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => void} */ onReset, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
   /** @type {WebGL2RenderingContext} */
@@ -591,6 +597,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   return {available:false};
   }
   let count=0,shown=-1,hoop={w:110,h:110},extent=120,yaw=0,tilt=.95,zoom=1,visible=false,raf=0;
+  // Set once the view has been shown: the warm-up is only for a view that has never been drawn. planArgs is the last real plan.
+  let everShown=false;
+  /** @type {{plan: any, hoopSize: any}|null} */ let planArgs=null;
   // The share of the view's tighter axis the design's bounds fill at rest: a 14 % margin to each edge.
   const FRAME_FILL=.72;
   let viewAspect=1;
@@ -1029,7 +1038,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   }).observe(canvas);
   const api={
     available:true,
-    setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize){
+    setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize,remember=true){
+      if(remember)planArgs={plan,hoopSize};
       hoop=hoopSize;const segStitch=/** @type {number[]} */([]);const segs=[],satinFlags=/** @type {boolean[]} */ ([]),segGroup=[],segUnder=[];let runId=-1,lastSat=-2,pieces=/** @type {number[]} */ ([]),caps=/** @type {number[]} */ ([]);let last=null,color=plan.colors?.[0]||'#527461',n=plan.stitches.length;
       segEnd=new Array(n);
         // Segments are collected first and split after, because a satin segment's width depends on the stitches beside it.
@@ -1077,7 +1087,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
         lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);uploadPieces();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
-    show(/** @type {any} */ on){visible=on;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
+    show(/** @type {any} */ on){visible=on;if(on)everShown=true;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},
     // Sets the studio backdrop behind the design: a maker that builds it on this canvas's context. The camera is not touched.
     setStage(/** @type {any} */ maker){stageMaker=maker||null;stage=null;schedule();},
     // Starts or stops the turntable's spin. Stopping holds the angle it is at, and starting again resumes from it.
@@ -1167,6 +1177,35 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     /** The design's centre (mm): the middle of its stitch points, which is where the default view used to aim. */
     designCentre(){return [design.cx,design.cy];},
     objectEnds(){return {objects:taggedEnds.objects.map((/** @type {any} */ o)=>({...o,bounds:{...o.bounds}})),ends:taggedEnds.ends.map((/** @type {any} */ e)=>({...e}))};},
+    /**
+     * Builds every pass's GPU pipeline (studio sky and set, cloth, shadows, both thread passes) by drawing a tiny plan through them on this
+     * canvas, then flushes. It runs only before the view has been shown, never draws the design, and restores the real plan if one was
+     * set. Resolves with the milliseconds until the GPU has finished, polled without blocking the page (null if it cannot run).
+     */
+    warmUp(){
+      if(everShown||visible||lost||!gl)return Promise.resolve(null);
+      const saved=planArgs,savedShown=shown;
+      api.setPlan(WARM_PLAN,WARM_HOOP,false);
+      shown=-1;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      drawScene(WARM_VP,WARM_PX,WARM_PX);
+      shown=savedShown;
+      if(saved)api.setPlan(saved.plan,saved.hoopSize,false);
+      // The dip texture was written for the warm-up's plan, so it is rebuilt for the next real draw.
+      dipKey='';
+      gl.flush();
+      const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      if(!sync)return Promise.resolve(null);
+      const t0=performance.now();
+      return new Promise(resolve=>{
+        let polls=0;
+        const poll=()=>{
+          polls++;
+          if(gl.getSyncParameter(sync,gl.SYNC_STATUS)===gl.SIGNALED){gl.deleteSync(sync);const ms=performance.now()-t0;canvas.dataset.warmMs=ms.toFixed(1);canvas.dataset.warmPolls=String(polls);resolve(ms);}
+          else setTimeout(poll,8);
+        };
+        poll();
+      });
+    },
     /** Seconds the cloth has been simulated. */
     clock(){return simClock;},
     /** Sets the whole piece travelling in one swell, which then settles. */

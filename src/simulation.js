@@ -122,6 +122,19 @@ function refreshPull() {
     {n: Math.round(grid.peak * 100), fabric: t(grid.label)})});
 }
 
+/**
+ * Runs a task once the page has loaded and the browser is idle, or after a short pause where idle callbacks are not supported.
+ * @param {() => void} task
+ */
+function whenIdle(task) {
+  const start = () => {
+    if (window.requestIdleCallback) window.requestIdleCallback(task, {timeout: 4000});
+    else setTimeout(task, 1500);
+  };
+  if (document.readyState === 'complete') setTimeout(start, 1000);
+  else window.addEventListener('load', () => setTimeout(start, 1000), {once: true});
+}
+
 /** Mounts the 3D preview canvas and wires the preview controls. */
 export function mountSimulation() {
   // A double-click resets the camera, so it stops the turntable too, as the Reset tile does.
@@ -138,6 +151,8 @@ export function mountSimulation() {
   previewActions.waveCloth = () => { if (preview3d.available) preview3d.wave(); };
   // Every 3D view is drawn in the studio: its backdrop is the same whatever the camera or the view.
   preview3d.setStage(createStudioStage);
+  // The first open of the 3D view would otherwise build every pass's GPU pipeline in one frozen task, so the build runs once the editor is idle.
+  if (preview3d.available) whenIdle(() => preview3d.warmUp());
   previewState.subscribe(() => {
     if (!preview3d.available) return;
     const state = previewState.get();

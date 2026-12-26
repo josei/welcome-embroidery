@@ -14,7 +14,8 @@ import {open3d} from './open3d.js';
 // CDP, read before and after the open). That work is the same on a quiet machine and a busy one, so it is what the budget checks.
 //
 // Each run's numbers, and the machine's 1-minute load average, are appended to out/first-open.jsonl. The assertion is the budget:
-// the median GPU-process CPU time per open is at most GPU_CPU_CEILING_MS.
+// the median GPU-process CPU time per open is at most GPU_CPU_CEILING_MS, and the median main-thread JavaScript (setPlan plus the
+// frame callback) is at most JS_CEILING_MS.
 
 const SIZES=[[360,640],[390,844]];
 const LANGS=['en','es'];
@@ -22,6 +23,7 @@ const RUNS=5;
 // Measured on this branch: per-size medians 1690-1892 ms, largest single open 2057 ms. The ceiling leaves room
 // above that for the machine's load.
 const GPU_CPU_CEILING_MS=2500;
+const JS_CEILING_MS=150;
 
 // Runs before the editor loads: records each longtask, and while a timed open is armed, the setPlan and draw-frame durations.
 const instrument=()=>{
@@ -120,7 +122,7 @@ for(const [w,h] of SIZES) for(const lang of LANGS) {
    const row={size:`${w}x${h}`,lang,run,gpuCpuMs:Number((gpu1-gpu0).toFixed(1)),loadAverage1m:Number(loadavg()[0].toFixed(1)),
     longestTaskMs:Number(max(result.longTasks).toFixed(1)),
     jsSetPlanMs:Number(max(result.setPlan).toFixed(1)),jsFrameMs:Number(max(result.frames).toFixed(1)),
-    warmMs:hasWarm?await canvas.getAttribute('data-warm-ms'):null};
+    warmMs:hasWarm?await canvas.getAttribute('data-warm-ms'):null,warmPolls:hasWarm?await canvas.getAttribute('data-warm-polls'):null};
    runs.push(row);
    mkdirSync('out',{recursive:true});
    appendFileSync('out/first-open.jsonl',JSON.stringify(row)+'\n');
@@ -134,5 +136,6 @@ for(const [w,h] of SIZES) for(const lang of LANGS) {
   appendFileSync('out/first-open.jsonl',JSON.stringify({summary})+'\n');
   console.log(JSON.stringify(summary));
   expect(summary.medianGpuCpuMs).toBeLessThanOrEqual(GPU_CPU_CEILING_MS);
+  expect(summary.medianJsMs).toBeLessThanOrEqual(JS_CEILING_MS);
  });
 }
