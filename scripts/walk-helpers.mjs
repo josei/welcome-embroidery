@@ -103,3 +103,40 @@ export async function stemSatinEndSpot(page) {
     };
   });
 }
+
+// A point on thread that is drawn at the playback position the walk is at, for the 3D zoom steps to aim at. Only stitches the
+// playback has already sewn count: the position is read from the playback slider, and everything counts once it is at its
+// end. Each candidate is the midpoint of two consecutive stitch ends of one object, which lies on the thread. Points are
+// projected onto the cloth's rest plane and kept only where the 3D canvas is the topmost element.
+// mode 'nearest' picks the candidate nearest the canvas centre; 'latest' picks the one on the most recently drawn stitch,
+// where the needle stopped. Returns the screen point, design point and stitch index, or null.
+export async function drawnStitchSpot(page, mode) {
+  return page.evaluate(([mode]) => {
+    const canvas = document.querySelector('#preview3d');
+    const seek = document.querySelector('#seek');
+    if (!canvas || !seek) return null;
+    const shown = Number(seek.value);
+    const all = Number(seek.max) === shown;
+    const {ends} = canvas.threadPreview.objectEnds();
+    const r = canvas.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let best = null;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const a = ends[i];
+      const b = ends[i + 1];
+      if (a.object !== b.object || b.stitch !== a.stitch + 1) continue;
+      if (!all && b.stitch >= shown) continue;
+      const m = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+      const p = canvas.threadPreview.projectMm(m.x, m.y);
+      if (!p || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) continue;
+      if (document.elementFromPoint(p.x, p.y) !== canvas) continue;
+      const d = Math.hypot(p.x - cx, p.y - cy);
+      const better = !best
+        || (mode === 'latest' ? b.stitch > best.stitch || (b.stitch === best.stitch && d < best.d)
+                              : d < best.d || (d === best.d && b.stitch < best.stitch));
+      if (better) best = {x: p.x, y: p.y, design: m, stitch: b.stitch, d};
+    }
+    return best ? {x: best.x, y: best.y, design: best.design, stitch: best.stitch} : null;
+  }, [mode]);
+}

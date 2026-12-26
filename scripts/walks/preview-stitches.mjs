@@ -1,7 +1,7 @@
 // Preview the stitches: open Stitches, play and pause, open 3D, orbit and pinch, pan to another part of the design with two fingers, pan down,
 // pinch in, pinch to the full zoom, zoom in to the limit, choose the turntable, pause it, toggle Pull, reset the camera, press the cloth,
 // wave it, go back to 2D.
-import {viewStep, openPanel, closePanel, stemSatinEndSpot} from '../walk-helpers.mjs';
+import {viewStep, openPanel, closePanel, stemSatinEndSpot, drawnStitchSpot} from '../walk-helpers.mjs';
 
 // Sends one touch event with a point per finger, ids in the order given, over the browser's DevTools session.
 async function touch(cdp, type, points) {
@@ -262,27 +262,32 @@ export default {
       await twoFingers(page, from, [{x: c.x - 220, y: c.y}, {x: c.x + 220, y: c.y}], 16);
     }},
     {name: 'pinch-to-full-zoom', run: async page => {
-      // Reset the camera to the default view, then pinch on a Stem satin stitch end in view, again and again until the camera reads its
-      // limit, the closest a single stitch fills the view, then pan the stitch into the middle of the view.
+      // Reset the camera to the default view, then pinch about a point on thread that is already drawn: the drawn stitch
+      // midpoint nearest the canvas centre. Pinch there again and again until the camera reaches its zoom limit, the closest
+      // a view can get to the thread.
       await page.locator('#previewReset').click();
       await page.waitForTimeout(100);
-      const shape = await stemSatinEndSpot(page);
-      if (!shape) throw new Error('no Stem satin end in view to pinch on');
+      const spot = await drawnStitchSpot(page, 'nearest');
+      if (!spot) throw new Error('no drawn thread on the 3D canvas to pinch on');
+      const shape = {x: spot.x, y: spot.y};
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 12; i++) {
         if (await atLimit(canvas)) break;
         await twoFingers(page, [{x: shape.x - 30, y: shape.y}, {x: shape.x + 30, y: shape.y}], [{x: shape.x - 220, y: shape.y}, {x: shape.x + 220, y: shape.y}], 12);
         await page.waitForTimeout(60);
       }
-      // At the limit the stitch's top is drawn above the cloth it is sewn on, so the view is panned to bring it to the middle.
-      if (!await panStemThreadToCentre(page)) throw new Error('no Stem satin stitch in view to pan to at the zoom limit');
+      // When a Stem satin stitch is drawn, the view is panned to bring its top to the middle. Playback may not have sewn it yet.
+      await panStemThreadToCentre(page);
     }},
     {name: 'zoom-in-to-the-limit', run: async page => {
-      // The wheel zooms toward the pointer, so the pointer goes to the stitch in the middle of the view. Wheel until the camera reads its
-      // limit, 100x, so the screenshot shows the closest zoom rather than a partial one.
-      // The pinch panned the stitch to the middle of the view, so the wheel goes there.
-      const c = await canvasCentre(page);
-      await page.mouse.move(c.x, c.y);
+      // Reset the camera, then wheel toward the drawn thread of the latest stitch, where the needle stopped. The wheel zooms
+      // toward the pointer. Wheel until the camera reaches its zoom limit, so the screenshot shows the closest zoom rather than
+      // a partial one.
+      await page.locator('#previewReset').click();
+      await page.waitForTimeout(100);
+      const spot = await drawnStitchSpot(page, 'latest');
+      if (!spot) throw new Error('no drawn thread on the 3D canvas to zoom toward');
+      await page.mouse.move(spot.x, spot.y);
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 20; i++) {
         if (await atLimit(canvas)) break;
