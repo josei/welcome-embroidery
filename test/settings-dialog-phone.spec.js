@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {revealMenuRow} from './menu-reveal.js';
 
-// The Settings dialog on phones and tablets: in landscape the card is capped at 480 px and centred, its title and Close
+// The Settings dialog on phones and tablets: in landscape the card is Export's 340 px wide and centred, its title and Close
 // stay in view while the groups scroll, a tap on the backdrop closes it, and the groups and language pair use the same
 // border and control styles as the desktop dialog.
 
@@ -24,11 +24,11 @@ const PHONE_PORTRAIT={width:390,height:844};
 const TABLET_PORTRAIT={width:768,height:1024};
 
 for(const lang of ['en','es']){
- test(`landscape phone ${lang}: the card is 480 px wide, centred, with title and Close in view`,async({page})=>{
+ test(`landscape phone ${lang}: the card is 340 px wide, centred, with title and Close in view`,async({page})=>{
   await page.setViewportSize(PHONE_LANDSCAPE);
   await openSettings(page,lang);
   const box=await page.locator('#settingsDialog').boundingBox();
-  expect(Math.abs(box.width-480),'width is about 480 px').toBeLessThanOrEqual(1);
+  expect(Math.abs(box.width-340),'width is 340 px').toBeLessThanOrEqual(1);
   expect(Math.abs(box.x+box.width/2-PHONE_LANDSCAPE.width/2),'centred horizontally').toBeLessThanOrEqual(2);
   const view=await page.evaluate(()=>{
    const d=document.getElementById('settingsDialog');

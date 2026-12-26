@@ -1035,10 +1035,12 @@ body{height:100dvh;min-height:0;overflow:hidden}
 #exportDialog{padding:0}
 #exportDialog form{padding:24px}
 
-/* Phone and tablet lay the Export dialog out as one two-column form in a 340 px card. Field text takes the form's label size,
+/* Phone and tablet lay the dialogs out as one two-column form in a 340 px card, Export's. Field text takes the form's label size,
    as every form does. Below the desktop breakpoint only. */
 @media (max-width:1100px){
-#exportDialog,#traceDialog,#issuesSheet{width:340px;max-width:calc(100vw - 24px)}
+/* Every dialog except the command palette takes this one width, Export's, so the dialogs read as one family. The palette is a
+   search list opened from the keyboard, not a form. No dialog gets a size of its own here. */
+dialog:not(#commandPalette){width:340px;max-width:calc(100vw - 24px)}
 #exportDialog select,#exportDialog input:not([type=checkbox]),#traceDialog select,#traceDialog input:not([type=checkbox]){min-height:44px}
 }
 
@@ -1765,9 +1767,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
 #traceDialog .form-row>.form-control>.form-field-wrap>input.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
-/* The Save As footer is a form row with an empty label column, so its button sits in the control column with the fields. */
-#saveAsDialog .dialog-actions.form-row{display:flex;flex-wrap:wrap;gap:4px 8px}
-#saveAsDialog .dialog-actions.form-row>button{flex:1 1 calc(100% - var(--label-share) - 4px);min-width:0}
 #traceDialog .dialog-actions button,#saveAsDialog .dialog-actions button{background:var(--primary-fill);color:#fff;border:0;border-radius:6px;padding:10px;min-height:44px;cursor:pointer;font:inherit}
 /* Desktop Export is the same form in a 460 px card: a 160 px label column, and every control fills the rest of the content width.
    The action note sits in the same column as the labels. */
