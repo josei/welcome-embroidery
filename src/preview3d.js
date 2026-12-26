@@ -1015,7 +1015,13 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const k=Math.exp(-e.deltaY*.0015);moveView(e.clientX,e.clientY,e.clientX,e.clientY,k);schedule();
   },{passive:false});
   canvas.addEventListener('dblclick',()=>{reset();onReset();schedule();});
-  new ResizeObserver(schedule).observe(canvas);
+  // The observer calls back once when it starts watching, and again whenever the box changes size. A draw already leaves the
+  // backing store at the box's size, so a callback that finds it there has nothing new to show and must not draw the scene again.
+  new ResizeObserver(()=>{
+    const dpr=Math.min(MAX_DPR,devicePixelRatio||1);
+    if(canvas.width===Math.max(2,Math.round(canvas.clientWidth*dpr))&&canvas.height===Math.max(2,Math.round(canvas.clientHeight*dpr)))return;
+    schedule();
+  }).observe(canvas);
   const api={
     available:true,
     setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize){
