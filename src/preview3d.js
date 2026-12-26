@@ -134,7 +134,7 @@ const FABRIC_VERT=`#version 300 es
 precision highp float;layout(location=0) in vec3 a_pos;layout(location=1) in vec3 a_normal;uniform mat4 u_vp;out vec2 v_mm;out float v_z;out vec3 v_n;
 void main(){v_mm=a_pos.xy;v_z=a_pos.z;v_n=a_normal;gl_Position=u_vp*vec4(a_pos,1.);}`;
 const FABRIC_FRAG=`#version 300 es
-precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;uniform vec3 u_press;uniform float u_stiff;
+precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;uniform vec3 u_press;uniform float u_stiff;uniform float u_held;
 uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
 // Integer hash: stable at any coordinate, unlike fract(sin()) whose argument loses precision far from the origin.
 float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p))+ivec2(40000));uint h=q.x*1597334677u^q.y*3812015801u;h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h)*(1./4294967296.);}
@@ -281,7 +281,9 @@ void main(){
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
   // The dent is shaded from the cloth's own surface: its bowl sits in shadow, and its rim catches the light.
   float tilt=1.-normalize(v_n).z;vec2 pd=v_mm-u_press.xy;
-  float cav=max(.6*smoothstep(0.,3.,-v_z),exp(-dot(pd,pd)/6.)*min(u_press.z/1.5,1.));
+  // It also fades with u_held, which is 1 while a press is held and falls to 0 as the dent relaxes after release, so a wave that
+  // later passes the old press point does not bring the dent's shade back.
+  float cav=u_held*max(.6*smoothstep(0.,3.,-v_z),exp(-dot(pd,pd)/6.)*min(u_press.z/1.5,1.));
   base*=1.-.85*cav;base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
@@ -450,7 +452,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   /** @type {any} */ let su=null;
   /** Set by a test: draws the shadows with the thread shader's shadow branch, to compare against the shadow shader. */
   let shadowLegacy=false;
-  /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;/** @type {any} */ let fpress=null;/** @type {any} */ let fstiff=null;
+  /** @type {any} */ let ffabric=null;let fweave=null;let fkey=null;/** @type {any} */ let fdip=null;/** @type {any} */ let fdipRect=null;/** @type {any} */ let fdipTexel=null;/** @type {any} */ let fdipStep=null;/** @type {any} */ let fpress=null;/** @type {any} */ let fstiff=null;/** @type {any} */ let fheld=null;
   /** @type {any} */ let fpull=null;
   /** @type {any} */ let fpullRect=null;
   /** @type {any} */ let fpullOn=null;
@@ -503,7 +505,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     u={pass:U(threadProg,'u_pass'),vp:U(threadProg,'u_vp'),twist:U(threadProg,'u_twist'),joint:U(threadProg,'u_joint'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
     su={vp:U(shadowProg,'u_vp'),pass:U(shadowProg,'u_pass'),shadow:U(shadowProg,'u_shadow'),flat:U(shadowProg,'u_flat'),keep:U(shadowProg,'u_keep'),keepOn:U(shadowProg,'u_keepOn')};
-    ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
+    ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fheld=U(fabricProg,'u_held');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');uFlat=U(threadProg,'u_flat');uKeep=U(threadProg,'u_keep');uKeepOn=U(threadProg,'u_keepOn');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
     uploadCloth();
@@ -565,11 +567,17 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   }
   // Moves the cloth on by the time since the last frame, and sends its mesh again while it moves.
   let lastSimTime=0;
+  // How far the dent's shade is held: 1 while a press or tap is held, falling to 0 over the cloth's release time after it.
+  let pressHold=0;
+  // The cloth's release time, in cloth seconds: the same 1.5 s a release allows for the dent to spring back.
+  const RELEASE_S=1.5;
   // Seconds the cloth has been simulated, as the cloth's own clock (a frame counts at most 1/30 s): what a test reads when the frame rate is low.
   let simClock=0;
   function stepCloth(){
     const now=performance.now(),dt=lastSimTime?Math.min(1/30,(now-lastSimTime)/1000):0;lastSimTime=now;
-    if(!cloth.active)return;
+    // At rest the dent is zero, so the shade is cleared then: a later wave never finds a stale hold.
+    if(!cloth.active){pressHold=0;return;}
+    pressHold=(drag&&drag.pressing)||tapLeft>0?1:Math.max(0,pressHold-dt/RELEASE_S);
     simClock+=dt;
     if(tapLeft>0&&!(drag&&drag.pressing)){tapLeft-=dt;if(tapLeft<=0){tapLeft=0;cloth.release();}}
     if(drag&&drag.pressing){const p=designUnder(drag.x,drag.y);if(p){clothPoint=p;cloth.press(p[0],p[1]);}}
@@ -821,7 +829,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
       gl.uniform1f(fpullOn,pullOn?1:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.uniform1i(fdip,2);
-      gl.uniform4f(fdipRect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);const pressed=pressUniform();gl.uniform3f(fpress,pressed[0],pressed[1],pressed[2]);gl.uniform1f(fstiff,pressed[3]);gl.activeTexture(gl.TEXTURE0);if(!flatMode)gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
+      gl.uniform4f(fdipRect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);const pressed=pressUniform();gl.uniform3f(fpress,pressed[0],pressed[1],pressed[2]);gl.uniform1f(fstiff,pressed[3]);gl.uniform1f(fheld,pressHold);gl.activeTexture(gl.TEXTURE0);if(!flatMode)gl.drawElements(gl.TRIANGLES,clothIdxCount,gl.UNSIGNED_INT,0);
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn||!withThreads)return;const drawnIdx=pieceIndexEnd[Math.min(drawn,pieceIndexEnd.length-1)];// Threads are wound so their visible side is clockwise: a satin tube's far half and a ribbon's underside face away and are not drawn.
       gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);gl.useProgram(threadProg);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(uFlat,flatMode?1:0);gl.uniform1f(uKeepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(uKeep,keepColour);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
