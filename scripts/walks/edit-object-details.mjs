@@ -232,9 +232,18 @@ export default {
     }},
     // New lettering typed as "Ana" keeps its casing. It runs last because clicking #letter selects the new object,
     // which would change the selection the steps above rely on. The field reads the stored text back after the commit.
+    // On a phone Texto opens the on-canvas box instead of the Properties field, so the step types into whichever box is shown.
     {name: 'type-lettering-ana', run: async page => {
       await page.keyboard.press('Escape');
       await page.locator('#letter').first().click();
+      const canvasBox = page.locator('#canvasText');
+      if (await canvasBox.count()) {
+        await canvasBox.fill('Ana');
+        if ((await canvasBox.inputValue()) !== 'Ana') throw new Error('typed "Ana" was not kept as "Ana"');
+        await canvasBox.press('Enter');
+        await canvasBox.waitFor({state: 'detached'});
+        return;
+      }
       await page.locator('#letteringText').fill('Ana');
       await page.locator('#letteringText').press('Tab');
       if ((await page.locator('#letteringText').inputValue()) !== 'Ana') throw new Error('typed "Ana" was not kept as "Ana"');

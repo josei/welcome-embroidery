@@ -4,6 +4,7 @@ import {interactionState} from '../interactionState.js';
 import {finishCanvasText, liveCanvasText} from '../canvasText.js';
 import {t} from '../i18n.js';
 import {pressMode} from '../inputMode.js';
+import {touchPointer} from '../canvasGeometry.js';
 import {selectAllInField} from './selectAllKey';
 
 // The lettering text box over the canvas. interactionState.canvasText says which object is being edited and where its
@@ -42,7 +43,8 @@ export function CanvasTextEditor() {
   const {canvasText} = useSyncExternalStore(interactionState.subscribe, interactionState.get);
   // A phone has no Enter or Escape key, so after a tap the caption names the tap that saves the text instead. Keyed to the
   // last press rather than the last key, since typing on a phone's keyboard counts as a key press.
-  const touch = useSyncExternalStore(pressMode.subscribe, pressMode.get) === 'touch';
+  // Touch wording shows after a touch press, and on any coarse-pointer device, so a phone is never told to click or press Enter.
+  const touch = useSyncExternalStore(pressMode.subscribe, pressMode.get) === 'touch' || touchPointer();
   const box = useRef<HTMLTextAreaElement>(null);
   const finished = useRef(false);
   useEffect(() => {
