@@ -35,34 +35,84 @@ async function zoomToViewHeight(page, viewHmm) {
   await page.waitForTimeout(120);
 }
 
-// The point of cloth on the 3D canvas farthest from every stitch end, so a press there lands on bare fabric and a dent shows.
-// Returns the screen point and the distance in pixels to the nearest stitch end.
-async function bareFabricSpot(page) {
-  return page.locator('#preview3d').evaluate((c) => {
-    const {ends} = c.threadPreview.objectEnds();
+// Every point the walk aims at keeps at least this share of the canvas height from each canvas edge, so a press or a
+// pinch never sits on the edge of the view.
+const EDGE_SHARE = 0.15;
+// A press keeps this many pixels from the nearest stitch end, so the dent lands on cloth beside the stitching, not on a thread.
+const PRESS_CLEARANCE = 40;
+// The press's footprint: the press point and the points around it at this radius must all be the canvas's own pixels, so
+// no chip, legend or sheet sits under the dent.
+const PRESS_RADIUS = 40;
+
+// The press point: cloth on the 3D canvas, near the middle of the framed stitches, at least PRESS_CLEARANCE from any stitch
+// end, at least EDGE_SHARE of the canvas height from each edge, and with its footprint on the canvas itself (no chip, legend
+// or sheet over it). Among those, the point nearest the middle of the stitches wins, so the dent sits on the design.
+// Returns the screen point, its distance to the nearest stitch end and its distance to the nearest canvas edge.
+async function pressSpot(page) {
+  return page.locator('#preview3d').evaluate((c, [edgeShare, clearance, radius]) => {
     const r = c.getBoundingClientRect();
+    const inset = edgeShare * r.height;
+    const {ends} = c.threadPreview.objectEnds();
     const stride = Math.max(1, Math.ceil(ends.length / 2000));
-    const pts = [];
+    const all = [];
     for (let i = 0; i < ends.length; i += stride) {
       const p = c.threadPreview.projectMm(ends[i].x, ends[i].y);
-      if (p) pts.push(p);
+      if (p) all.push(p);
     }
-    // Keep the press far enough from the canvas edge that its 100 px square stays on the canvas.
-    const m = 50;
-    // Only a point that is cloth counts: the canvas must be the topmost element there (so no preset tile, view button or
-    // Properties sheet covers it), and the cloth must be under it (so the wooden table and the hoop's bare surround are skipped).
+    const onView = all.filter(p => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom);
+    if (!onView.length) return null;
+    const cx = onView.reduce((s, p) => s + p.x, 0) / onView.length;
+    const cy = onView.reduce((s, p) => s + p.y, 0) / onView.length;
+    const footprint = [[0, 0]];
+    for (let k = 0; k < 8; k++) footprint.push([radius * Math.cos(k * Math.PI / 4), radius * Math.sin(k * Math.PI / 4)]);
     let best = null;
-    for (let x = r.left + m; x <= r.right - m; x += 8) {
-      for (let y = r.top + m; y <= r.bottom - m; y += 8) {
-        if (document.elementFromPoint(x, y) !== c) continue;
+    for (let x = r.left + inset; x <= r.right - inset; x += 4) {
+      for (let y = r.top + inset; y <= r.bottom - inset; y += 4) {
+        const score = (x - cx) ** 2 + (y - cy) ** 2;
+        if (best && score >= best.score) continue;
         if (!c.threadPreview.clothUnder(x, y)) continue;
         let d = Infinity;
-        for (const p of pts) d = Math.min(d, (p.x - x) ** 2 + (p.y - y) ** 2);
-        if (!best || d > best.d) best = {x, y, d};
+        for (const p of all) d = Math.min(d, (p.x - x) ** 2 + (p.y - y) ** 2);
+        if (Math.sqrt(d) < clearance) continue;
+        if (footprint.some(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) !== c)) continue;
+        best = {x, y, score, clearance: Math.sqrt(d)};
       }
     }
-    return best ? {x: best.x, y: best.y, clearance: Math.sqrt(best.d)} : null;
+    if (!best) return null;
+    const edge = Math.min(best.x - r.left, r.right - best.x, best.y - r.top, r.bottom - best.y);
+    return {x: best.x, y: best.y, clearance: best.clearance, edge, edgeShare: edge / r.height};
+  }, [EDGE_SHARE, PRESS_CLEARANCE, PRESS_RADIUS]);
+}
+
+// Two-finger drag that carries the view so the drawn top of a Stem satin stitch end lands at the canvas centre. The
+// zoom anchors on the cloth under the finger, and a stitch stands above the cloth, so at the zoom limit the stitch is drawn
+// off the view until the view is panned to it. Returns false when no stitch end is found.
+async function panStemThreadToCentre(page) {
+  const move = await page.locator('#preview3d').evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    const zTop = Number(c.dataset.threadTop) || 0;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const {ends} = c.threadPreview.objectEnds();
+    let best = null;
+    for (const e of ends) {
+      if (e.object !== 'stem' || !e.satin) continue;
+      const p = c.threadPreview.projectMm(e.x, e.y, zTop);
+      if (!p) continue;
+      const d = (p.x - cx) ** 2 + (p.y - cy) ** 2;
+      if (!best || d < best.d) best = {x: p.x, y: p.y, d};
+    }
+    if (!best) return null;
+    // The drag carries the design by (dx, dy); the thread top at (best.x, best.y) lands on the centre.
+    const dx = cx - best.x, dy = cy - best.y;
+    if (Math.hypot(dx, dy) > r.height * 0.8) return null;
+    return {startX: cx - dx / 2, startY: cy - dy / 2, dx, dy};
   });
+  if (!move) return false;
+  const from = [{x: move.startX - 30, y: move.startY}, {x: move.startX + 30, y: move.startY}];
+  await twoFingers(page, from, [{x: from[0].x + move.dx, y: from[0].y + move.dy}, {x: from[1].x + move.dx, y: from[1].y + move.dy}]);
+  // The stitches are drawn a few frames after the drag, so the view is given time to draw before the step is shot.
+  await page.waitForTimeout(800);
+  return true;
 }
 
 // Chooses a fabric in Properties, then looks at it in the 3D view at a 10 mm view and at the zoom limit.
@@ -212,22 +262,25 @@ export default {
       await twoFingers(page, from, [{x: c.x - 220, y: c.y}, {x: c.x + 220, y: c.y}], 16);
     }},
     {name: 'pinch-to-full-zoom', run: async page => {
-      // Reset the camera to the default view, where the stitched shape sits right of and above the view's centre. Pinch there
-      // again and again until the camera reads its 100x limit, the closest a single stitch fills the view.
+      // Reset the camera to the default view, then pinch on a Stem satin stitch end in view, again and again until the camera reads its
+      // limit, the closest a single stitch fills the view, then pan the stitch into the middle of the view.
       await page.locator('#previewReset').click();
       await page.waitForTimeout(100);
-      const c = await canvasCentre(page);
-      const shape = {x: c.x + c.w * 0.1, y: c.y - c.h * 0.12};
+      const shape = await stemSatinEndSpot(page);
+      if (!shape) throw new Error('no Stem satin end in view to pinch on');
       const canvas = page.locator('#preview3d');
       for (let i = 0; i < 12; i++) {
         if (await atLimit(canvas)) break;
         await twoFingers(page, [{x: shape.x - 30, y: shape.y}, {x: shape.x + 30, y: shape.y}], [{x: shape.x - 220, y: shape.y}, {x: shape.x + 220, y: shape.y}], 12);
         await page.waitForTimeout(60);
       }
+      // At the limit the stitch's top is drawn above the cloth it is sewn on, so the view is panned to bring it to the middle.
+      if (!await panStemThreadToCentre(page)) throw new Error('no Stem satin stitch in view to pan to at the zoom limit');
     }},
     {name: 'zoom-in-to-the-limit', run: async page => {
-      // The wheel zooms toward the pointer, so the pointer goes to the centre first. Wheel until the camera reads its limit,
-      // 100x, so the screenshot shows the closest zoom rather than a partial one.
+      // The wheel zooms toward the pointer, so the pointer goes to the stitch in the middle of the view. Wheel until the camera reads its
+      // limit, 100x, so the screenshot shows the closest zoom rather than a partial one.
+      // The pinch panned the stitch to the middle of the view, so the wheel goes there.
       const c = await canvasCentre(page);
       await page.mouse.move(c.x, c.y);
       const canvas = page.locator('#preview3d');
@@ -237,6 +290,8 @@ export default {
         await page.waitForTimeout(100);
       }
       await waitAtZoomLimit(page, canvas);
+      // The 3D view draws the stitches a few frames after the camera settles; the screenshot waits for that frame.
+      await page.waitForTimeout(800);
     }},
     {name: 'start-turntable', run: async page => {
       // The Turntable tile starts the spin; the wait lets the spin reach a visible angle first.
@@ -255,17 +310,18 @@ export default {
       await page.locator('#previewReset').click();
     }},
     {name: 'press-cloth', run: async page => {
-      // A press dents the fabric under the finger. Pull is switched off first, since Pull moves the stitches and hides the dent,
-      // and the press goes on bare fabric, away from every stitch, so the dent is visible in the screenshot.
+      // A press dents the fabric under the finger. Pull is switched off first, since Pull moves the stitches and hides the dent.
+      // The press goes on cloth beside the framed stitches, clear of every overlay, and is held long enough for the ring to
+      // settle before the screenshot, so the dent shows.
       const pull = page.locator('#showPull');
       if ((await pull.getAttribute('aria-pressed')) === 'true') await pull.click();
       await page.waitForTimeout(100);
-      const spot = await bareFabricSpot(page);
+      const spot = await pressSpot(page);
       if (!spot) throw new Error('no point on the 3D canvas to press');
-      console.log(`press-cloth: screen=${spot.x.toFixed(1)},${spot.y.toFixed(1)} clearance=${spot.clearance.toFixed(1)}`);
+      console.log(`press-cloth: screen=${spot.x.toFixed(1)},${spot.y.toFixed(1)} clearance=${spot.clearance.toFixed(1)} edge=${spot.edgeShare.toFixed(3)}`);
       await page.mouse.move(spot.x, spot.y);
       await page.mouse.down();
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(1200);
     }},
     {name: 'release-cloth', run: async page => {
       // Releasing lets the cloth ripple back to flat; the wait lets the ripple show before the screenshot.
