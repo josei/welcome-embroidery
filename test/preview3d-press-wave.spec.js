@@ -26,20 +26,23 @@ async function openPreview(page){
 
 // A point of bare cloth inside the hoop, farthest from every stitch end, so no stitch shadow lies in the box.
 async function bareClothPoint(canvas){
- const at=await canvas.evaluate((c,m)=>{
+ const at=await canvas.evaluate((c,{m,BOXPX})=>{
   const {ends}=c.threadPreview.objectEnds();
   const r=c.getBoundingClientRect();
   const stride=Math.max(1,Math.ceil(ends.length/2000));
   const pts=[];
   for(let i=0;i<ends.length;i+=stride){const p=c.threadPreview.projectMm(ends[i].x,ends[i].y);if(p)pts.push(p);}
   let best=null;
+  const half=BOXPX/2;
+  // The whole box must be bare cloth: its edges, not only its centre, lie inside the hoop, so no hoop edge or backdrop is read.
+  const onCloth=(x,y)=>{for(let k=-half;k<=half;k+=8){if(!c.threadPreview.clothUnder(x+k,y-half)||!c.threadPreview.clothUnder(x+k,y+half)||!c.threadPreview.clothUnder(x-half,y+k)||!c.threadPreview.clothUnder(x+half,y+k))return false;}return true;};
   for(let x=r.left+m;x<=r.right-m;x+=8)for(let y=r.top+m;y<=r.bottom-m;y+=8){
-   const mm=c.threadPreview.clothUnder(x,y);if(!mm)continue;
+   if(!onCloth(x,y))continue;
    let d=Infinity;for(const p of pts)d=Math.min(d,(p.x-x)**2+(p.y-y)**2);
-   if(!best||d>best.d)best={x,y,d,mm};
+   if(!best||d>best.d)best={x,y,d};
   }
-  return best?{x:best.x,y:best.y,clearance:Math.sqrt(best.d),mm:best.mm}:null;
- },BOX/2+4);
+  return best?{x:best.x,y:best.y,clearance:Math.sqrt(best.d)}:null;
+ },{m:BOX/2+4,BOXPX:BOX});
  expect(at,'bare cloth is visible on the canvas').not.toBeNull();
  expect(at.clearance,'clearance from the nearest stitch end').toBeGreaterThan(BOX/2);
  return at;

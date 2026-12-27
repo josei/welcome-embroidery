@@ -294,12 +294,38 @@ void main(){
   float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
   float tone=mix(avgTone,y.tone,s);
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
+  // A wave is shaded in the fabric's own colour from how its slopes face the light: the flank turned away is darkest, the
+  // tops take a middle shade and the flank facing the light the least. Nothing is lifted toward white. The shade is measured
+  // from the cloth's rest look, at the weave detail the cloth has at rest, so a flank that only looks more oblique on screen
+  // does not fade toward the darker far-off average. A held press keeps its own shading: this is off while a press is held
+  // and back within a quarter of the release. The rolled hem past the hoop is tilted at rest, so it is left out.
+  {
+    vec3 nn=normalize(v_n);float slope=length(nn.xy)/max(nn.z,1e-3);
+    vec2 past=abs(v_mm)-(-u_rect.xy-3.);
+    float gate=clamp((1.-u_held)*4.,0.,1.)*(1.-smoothstep(1.5,2.,max(past.x,past.y)));
+    float wave=clamp(max(slope/.15,abs(v_z)/.4),0.,1.);
+    float facing=clamp(dot(nn.xy,normalize(L.xy))/.15,-1.,1.);
+    vec3 hue=mix(vec3(1.),albedo/max(albedo.r,max(albedo.g,albedo.b)),.6);
+    float fwr=fw*abs(dot(nn,V))/max(abs(V.z),.05);float sr=lod(period,fwr)*u_weave;
+    vec3 alb=albedo;if(u_fabric>2.5&&s>.01)alb=mix(vec3(.53,.59,.7),(albedo-(1.-s)*vec3(.53,.59,.7))/s,sr);
+    float tr=mix(avgTone,y.tone,sr);float kr=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*sr;
+    vec3 N0=normalize(mix(vec3(0.,0.,1.),y.n,sr));N0=normalize(mix(N0,dN,smoothstep(0.,.4,dip)));
+    vec3 rest=alb*tr*(.35+.75*max(dot(N0,L),0.))+vec3(1.,.97,.92)*kr*tr;
+    float restLum=dot(rest,vec3(.2126,.7152,.0722));
+    float shade=wave*min(.08/max(restLum,.05),.2)*(.6-.4*facing);
+    base=mix(base,rest*(vec3(1.)-shade*(2.-hue)),gate);
+  }
   // The dent is shaded from the cloth's own surface: its bowl sits in shadow, and its rim catches the light.
   float tilt=1.-normalize(v_n).z;vec2 pd=v_mm-u_press.xy;
+  // The dent shade belongs to a press's dent only: it is gated by the press's own footprint, so a wave's troughs (several mm
+  // deep but broad) stay bright cloth instead of reading as dark blotches.
   // It also fades with u_held, which is 1 while a press is held and falls to 0 as the dent relaxes after release, so a wave that
   // later passes the old press point does not bring the dent's shade back.
-  float cav=u_held*max(.6*smoothstep(0.,3.,-v_z),exp(-dot(pd,pd)/6.)*min(u_press.z/1.5,1.));
-  base*=1.-.85*cav;base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
+  // A broad shade of 22 % carries the dent's soft fall of light; a narrow core of 50 % under the fingertip sets its deepest point.
+  // Both stay in the cloth's own colour, never a near-black spot.
+  float pw=u_held*min(u_press.z/1.5,1.);float r2=dot(pd,pd);
+  base*=(1.-.22*pw*exp(-r2/80.))*(1.-.5*pw*exp(-r2/2.));
+  base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
   // The cloth past the hoop line is the same cloth: it is not darkened toward the edge, so no dark ridge or separate sheet shows at the hoop.
