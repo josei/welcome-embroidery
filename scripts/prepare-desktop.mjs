@@ -10,35 +10,45 @@ for(const file of ['index.html','styles.css','server.js','server-relay.js','serv
 for(const dir of ['src','fonts','dist'])await fs.cp(dir,`${stage}/${dir}`,{recursive:true});
 // On Windows npm is npm.cmd, which only runs through a shell; the arguments are fixed, so the shell is safe here.
 execFileSync(process.platform==='win32'?'npm.cmd':'npm',['ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],{cwd:stage,stdio:'inherit',shell:process.platform==='win32'});
+// The desktop app always bundles this Node.js release, whatever Node runs the build. 22 is the newest LTS line
+// whose macOS builds still run on macOS 11; 24 and later need macOS 13.5. Line 22 is supported until April 2027.
+const NODE_VERSION='v22.24.0';
 const runtime=`${stage}/runtime`;
 await fs.mkdir(runtime,{recursive:true});
 const nodeName=process.platform==='win32'?'node.exe':'node';
-await fs.copyFile(process.execPath,`${runtime}/${nodeName}`);
-await fs.chmod(`${runtime}/${nodeName}`,0o755);
-// A universal macOS app (Apple silicon and Intel) needs a universal Node: this machine's binary joined with the
-// official build of the same version for the other architecture, checked against its published SHA-256.
+const binary=`${runtime}/${nodeName}`;
 const universal=process.platform==='darwin'&&process.env.WELCOME_DESKTOP_UNIVERSAL==='1';
-if(universal)await makeUniversal(`${runtime}/${nodeName}`);
-await fs.writeFile(`${runtime}/NODE-NOTICE.txt`,`Bundled Node.js ${process.version} (${process.platform}-${universal?'universal':process.arch}).\nNode.js is distributed under the MIT licence; see https://github.com/nodejs/node/blob/main/LICENSE and the notices in the Node.js release for ${process.version}.\n`);
-console.log(`Staged the local Welcome server with production dependencies in ${stage}/.`);
+let label=`${process.platform}-${process.arch}`;
+if(process.platform==='darwin'){
+  // macOS: the official builds from nodejs.org, checked against their published SHA-256. A universal app
+  // (Apple silicon and Intel) joins the two architectures into one binary.
+  const archs=universal?['arm64','x64']:[process.arch];
+  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'welcome-node-'));
+  try{
+    const parts=[];
+    for(const arch of archs)parts.push(await downloadNode(arch,tmp));
+    if(parts.length>1)execFileSync('lipo',['-create',...parts,'-output',binary]);
+    else await fs.copyFile(parts[0],binary);
+  }finally{await fs.rm(tmp,{recursive:true,force:true});}
+  if(universal)label='darwin-universal';
+}else{
+  // Elsewhere the build bundles the Node that runs it, so it must be the pinned release.
+  if(process.version!==NODE_VERSION)throw new Error(`The desktop app bundles Node.js ${NODE_VERSION}; run the build with that version (this is ${process.version}).`);
+  await fs.copyFile(process.execPath,binary);
+}
+await fs.chmod(binary,0o755);
+await fs.writeFile(`${runtime}/NODE-NOTICE.txt`,`Bundled Node.js ${NODE_VERSION} (${label}).\nNode.js is distributed under the MIT licence; see https://github.com/nodejs/node/blob/main/LICENSE and the notices in the Node.js release for ${NODE_VERSION}.\n`);
+console.log(`Staged the local Welcome server with production dependencies and Node.js ${NODE_VERSION} (${label}) in ${stage}/.`);
 
-async function makeUniversal(binary){
-  const archs=execFileSync('lipo',['-archs',binary]).toString();
-  if(archs.includes('arm64')&&archs.includes('x86_64'))return;
-  const other=process.arch==='arm64'?'x64':'arm64';
-  const name=`node-${process.version}-darwin-${other}`;
-  const base=`https://nodejs.org/dist/${process.version}`;
+async function downloadNode(arch,dir){
+  const name=`node-${NODE_VERSION}-darwin-${arch}`;
+  const base=`https://nodejs.org/dist/${NODE_VERSION}`;
   const sums=await(await fetch(`${base}/SHASUMS256.txt`)).text();
   const expected=sums.split('\n').find(line=>line.endsWith(`  ${name}.tar.gz`))?.split(' ')[0];
   if(!expected)throw new Error(`No published checksum for ${name}.tar.gz`);
   const tarball=Buffer.from(await(await fetch(`${base}/${name}.tar.gz`)).arrayBuffer());
   if(createHash('sha256').update(tarball).digest('hex')!==expected)throw new Error(`${name}.tar.gz does not match its published checksum`);
-  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'welcome-node-'));
-  try{
-    await fs.writeFile(path.join(tmp,`${name}.tar.gz`),tarball);
-    execFileSync('tar',['-xzf',path.join(tmp,`${name}.tar.gz`),'-C',tmp,`${name}/bin/node`]);
-    execFileSync('lipo',['-create',binary,path.join(tmp,name,'bin','node'),'-output',`${binary}.universal`]);
-    await fs.rename(`${binary}.universal`,binary);
-    await fs.chmod(binary,0o755);
-  }finally{await fs.rm(tmp,{recursive:true,force:true});}
+  await fs.writeFile(path.join(dir,`${name}.tar.gz`),tarball);
+  execFileSync('tar',['-xzf',path.join(dir,`${name}.tar.gz`),'-C',dir,`${name}/bin/node`]);
+  return path.join(dir,name,'bin','node');
 }

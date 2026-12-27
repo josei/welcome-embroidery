@@ -64,7 +64,9 @@ This starts the same server as `npm start` (`PORT` and `HOST` apply) and builds 
 
 The desktop app is a Tauri shell in `src-tauri/`. `npm run desktop:build` builds it.
 
-On macOS the build is universal: one app runs on Apple silicon and Intel Macs with macOS 11 (Big Sur) or later. It needs both Rust targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and network access during the build, which downloads the official Node.js build for the other architecture and checks it against its published SHA-256.
+The app bundles a fixed Node.js release to run its local server: `NODE_VERSION` in `scripts/prepare-desktop.mjs`, currently 22.24.0.
+
+On macOS the build is universal: one app runs on Apple silicon and Intel Macs with macOS 11 (Big Sur) or later. It needs both Rust targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and network access during the build, which downloads that Node.js release for both architectures from nodejs.org and checks each against its published SHA-256. On other platforms, run the build with that Node.js version: the build bundles the Node that runs it, and stops if the version differs.
 
 When it starts, the desktop app checks josei.github.io for a newer editor and sends nothing about you or your designs. Settings has a "Check for editor updates" switch, on by default, that turns this check off.
 
