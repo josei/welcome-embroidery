@@ -11,6 +11,7 @@
     "test:mcp": "node scripts/test-mcp.mjs",
     "test:server": "npm run build && node scripts/test-server-page.mjs",
     "test:e2e": "playwright test",
+    "test:e2e:safari": "node node_modules/playwright-webkit/cli.js test -c playwright.webkit.config.js",
     "test:e2e:webkit": "PW_BROWSER=webkit playwright test",
     "walk": "node scripts/walk.mjs",
     "build": "node scripts/build-static.mjs",
@@ -41,6 +42,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "^4.14.1",
+    "playwright-webkit": "npm:@playwright/test@1.61.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.5"
   },

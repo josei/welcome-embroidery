@@ -1,5 +1,28 @@
-import {test,expect} from '@playwright/test';
-import {open3d} from './open3d.js';
+import {test,expect} from 'playwright-webkit';
+
+// This spec runs on its own Playwright install (see playwright.webkit.config.js). A second @playwright/test in one run
+// is refused, so test/open3d.js (which imports the main install) can't be loaded here. These are its steps, unchanged.
+const readyText=page=>page.evaluate(()=>{
+ const c=document.querySelector('#count');
+ if(!c) return '';
+ const labels=[...c.querySelectorAll('.figure[aria-label]')].map(e=>e.getAttribute('aria-label'));
+ return [c.textContent,...labels].join(' ');
+});
+async function open3d(page){
+ await expect.poll(()=>readyText(page),{timeout:15000}).toMatch(/Ready to sew|listo para bordar/);
+ const views=page.locator('[data-view=preview]');
+ let clicked=false;
+ for(let i=0;i<await views.count();i++){
+  if(await views.nth(i).isVisible()){await views.nth(i).click();clicked=true;break;}
+ }
+ if(!clicked){
+  await page.locator('#phoneMenu').click();
+  const view=page.locator('#menuSection-View');
+  if(await view.getAttribute('aria-expanded')==='false') await view.click();
+  await page.locator('#menuView-preview').click();
+ }
+ await expect(page.locator('#preview3d')).toHaveAttribute('data-instances',/^[1-9]\d*$/,{timeout:8000});
+}
 
 // WebKit's own pinch: Safari sends gesturestart, gesturechange and gestureend with a scale, and the preview zooms about the
 // canvas centre (no pointers are pressed). The spot under the centre must stay put. Needs a WebKit build to run.
