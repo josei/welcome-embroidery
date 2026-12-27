@@ -57,6 +57,8 @@ body{background:#f6f7f5;min-height:580px}
 @media (min-width:1101px){
 .top .chrome-field{display:contents}
 .top .chrome-field>input{min-width:80px;width:auto;height:auto;overflow:visible}
+/* The desktop name's focus ring is drawn inside the box, so the name keeps 8 px of padding at rest and the ring (2 px in) never touches the text. Its corners use the bar's 8 px control radius. */
+.top #name{padding:0 8px;border-radius:8px}
 }
 @media (max-width:600px){.top .chrome-field::after{display:none}}
 /* The hugs-name variant (phones and tablets up to 1024 px): a hidden copy of the name sizes a box inside the field, so the save
