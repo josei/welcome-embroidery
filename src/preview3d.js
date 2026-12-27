@@ -730,23 +730,50 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // The design point (mm, on the fabric plane) drawn under a client-space spot, or null when the spot's ray misses the plane.
   // The camera maps the plane to clip space with a 3x3 homography: each clip coordinate is linear in the design x and y, so
   // the spot's NDC gives two linear equations, solved here for x and y.
-  function designUnder(/** @type {number} */ clientX,/** @type {number} */ clientY){
+  // At height z (mm) the same holds: the plane is z above the fabric, so the z terms move into the constants.
+  function designUnder(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number} */ z=0){
     const r=canvas.getBoundingClientRect(),vp=matrix(r.width/Math.max(1,r.height));
     const u=2*(clientX-r.left)/Math.max(1,r.width)-1,v=1-2*(clientY-r.top)/Math.max(1,r.height);
-    const a0=vp[0]-u*vp[3],b0=vp[4]-u*vp[7],c0=vp[12]-u*vp[15];
-    const a1=vp[1]-v*vp[3],b1=vp[5]-v*vp[7],c1=vp[13]-v*vp[15];
+    const a0=vp[0]-u*vp[3],b0=vp[4]-u*vp[7],c0=vp[12]+z*vp[8]-u*(vp[15]+z*vp[11]);
+    const a1=vp[1]-v*vp[3],b1=vp[5]-v*vp[7],c1=vp[13]+z*vp[9]-v*(vp[15]+z*vp[11]);
     const det=a0*b1-b0*a1;
     if(Math.abs(det)<1e-12)return null;
     const x=(b0*c1-c0*b1)/det,y=(a1*c0-a0*c1)/det;
     // A point behind the camera (w <= 0) is the mirror image of the ray's hit, not the point under the spot.
-    if(!(vp[3]*x+vp[7]*y+vp[15]>0))return null;
+    if(!(vp[3]*x+vp[7]*y+vp[11]*z+vp[15]>0))return null;
     return [x,y];
+  }
+  // The height (mm) of the drawn thread under a client-space spot: each thread's top is projected with the current camera, and the
+  // thread whose drawn line is nearest the spot is the one under it. Its top is the cloth under it, plus the piece's rise and its
+  // top above the rise (a satin tube's diameter, a plain thread's ridge). Null when no thread is drawn. A zoom anchors there, so the
+  // thread stays under the pointer. Searching on screen, not on the fabric plane, finds the thread that is drawn under the spot.
+  function threadHeightUnder(/** @type {number} */ clientX,/** @type {number} */ clientY){
+    if(!lastSegs||!lastRests||!lastWidths||!lastTubes)return null;
+    const r=canvas.getBoundingClientRect(),vp=matrix(r.width/Math.max(1,r.height));
+    // Projects a design point at height z to client pixels, or null when it is behind the camera.
+    const toClient=(/** @type {number} */ x,/** @type {number} */ y,/** @type {number} */ z)=>{
+      const w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(!(w>0))return null;
+      return [r.left+(1+(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w)/2*r.width,r.top+(1-(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w)/2*r.height];
+    };
+    let bestZ=null,bestD=Infinity;
+    for(let p=0;p<lastSegs.length/8;p++){
+      const o=p*8,ax=lastSegs[o],ay=lastSegs[o+1],bx=lastSegs[o+2],by=lastSegs[o+3];
+      const w=lastWidths[p];
+      const z=cloth.heightAt((ax+bx)/2,(ay+by)/2)+(lastRests[2*p]+lastRests[2*p+1])/2+(lastTubes[p]?w:.18*w);
+      const A=toClient(ax,ay,z),B=toClient(bx,by,z);
+      if(!A||!B)continue;
+      const dx=B[0]-A[0],dy=B[1]-A[1],l2=dx*dx+dy*dy;
+      const t=l2>0?Math.max(0,Math.min(1,((clientX-A[0])*dx+(clientY-A[1])*dy)/l2)):0;
+      const d=Math.hypot(A[0]+dx*t-clientX,A[1]+dy*t-clientY);
+      if(d<bestD){bestD=d;bestZ=z;}
+    }
+    return bestZ;
   }
   // Moves the target until the design point X is drawn under the spot. The camera is not linear in the target, so the move
   // repeats until the point lands; each pass only corrects what perspective left over.
-  function keepUnder(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number[]} */ X){
+  function keepUnder(/** @type {number} */ clientX,/** @type {number} */ clientY,/** @type {number[]} */ X,/** @type {number} */ z=0){
     for(let i=0;i<4;i++){
-      const Q=designUnder(clientX,clientY);
+      const Q=designUnder(clientX,clientY,z);
       if(!Q)return;
       const ex=X[0]-Q[0],ey=X[1]-Q[1];
       if(Math.abs(ex)<1e-7&&Math.abs(ey)<1e-7)return;
@@ -756,11 +783,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // One camera move: the design point under (fromX, fromY) is found, the zoom is multiplied by k, and the target is moved so
   // that point sits under (toX, toY). A drag, a pinch and a wheel step are all this move: k = 1 pans, a pinch's k zooms about
   // its midpoint while the midpoint moves. The zoom is clamped; if the point is off the plane, only the zoom changes.
+  // A zoom holds the point at the height of the thread under it, where the thread is drawn; a pan holds it on the cloth.
   function moveView(/** @type {number} */ fromX,/** @type {number} */ fromY,/** @type {number} */ toX,/** @type {number} */ toY,/** @type {number} */ k){
-    const X=designUnder(fromX,fromY);
+    // The zoom holds the point where the spot's ray meets the top of the thread drawn under the spot.
+    let X=designUnder(fromX,fromY),z=0;
+    if(k!==1&&X){const h=threadHeightUnder(fromX,fromY);if(h!==null){const at=designUnder(fromX,fromY,h);if(at){z=h;X=at;}}}
     // The cap is the one the frame reports: the same aspect the draw uses, so a zoom can land exactly on the limit.
     zoom=Math.max(.5,Math.min(zoomCap(viewAspect),zoom*k));
-    if(X)keepUnder(toX,toY,X);
+    if(X)keepUnder(toX,toY,X,z);
   }
   // The spot a pinch or a gesture scales about: the midpoint of the pressed pointers, or the canvas centre without them.
   function scaleCentre(){
@@ -1150,6 +1180,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       schedule();
     },
     reset(){reset();schedule();},
+    /** The height (mm) of the drawn thread under a client-space spot, or null when none is drawn; a zoom held there keeps it under the pointer. */
+    threadHeightAt(/** @type {number} */ clientX,/** @type {number} */ clientY){return threadHeightUnder(clientX,clientY);},
     /** Client-space point under a design point (mm) at height z (mm, zero on the cloth's rest plane), from the last frame's camera. */
     projectMm(/** @type {number} */ x,/** @type {number} */ y,/** @type {number} */ z=0){
       if(!lastVp||!canvas)return null;const r=canvas.getBoundingClientRect(),m=lastVp;
