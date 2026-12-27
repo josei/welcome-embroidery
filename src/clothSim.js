@@ -32,6 +32,10 @@ const PRESS_STIFFNESS_POWER = 1 / 3;
 const STEP = 1 / 500;
 // A wave is one swell of a travelling sine over WAVE_TIME seconds, pushed through the same springs as a press.
 const WAVE_TIME = 1.2, WAVE_LENGTH = 60, WAVE_FREQ = 0.8, WAVE_FORCE = 234.375;
+// The wave dies away over this many mm inside the hoop's edge, so the swell never reaches the hoop line. Without it the whole
+// hooped piece rose as one slab against the flat cloth outside, and a straight lit edge ran along each side for the swell's length.
+// At the hoop line the cloth stays at its rest height for every amplitude, so the edge matches the rest look.
+const WAVE_FADE = 40;
 
 /**
  * @param {{hoopW: number, hoopH: number, n?: number, margin?: number}} options
@@ -87,6 +91,13 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
   }
   let waveAge = -1;
   const acc = new Float32Array(count);
+  // How much of the wave reaches each point: 0 at the hoop's edge, rising smoothly to 1 WAVE_FADE mm inside it.
+  const waveFade = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const inside = Math.min(hx - Math.abs(x[i]), hy - Math.abs(y[i]));
+    const t = Math.min(1, Math.max(0, inside / WAVE_FADE));
+    waveFade[i] = t * t * (3 - 2 * t);
+  }
   function substep(/** @type {number} */ dt) {
     const r2 = PRESS_RADIUS * PRESS_RADIUS;
     const env = waveAge >= 0 ? Math.sin(Math.PI * waveAge / WAVE_TIME) : 0;
@@ -100,7 +111,7 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
         const dx = x[i] - tip.x, dy = y[i] - tip.y, d2 = dx * dx + dy * dy;
         if (d2 < r2) force -= PRESS * Math.pow(s, PRESS_STIFFNESS_POWER) * (1 - d2 / r2);
       }
-      if (env) force += WAVE_FORCE * env * Math.sin((2 * Math.PI * x[i]) / WAVE_LENGTH - 2 * Math.PI * WAVE_FREQ * waveAge) / s;
+      if (env) force += WAVE_FORCE * env * waveFade[i] * Math.sin((2 * Math.PI * x[i]) / WAVE_LENGTH - 2 * Math.PI * WAVE_FREQ * waveAge) / s;
       acc[i] = force;
     }
     for (let j = 1; j < n - 1; j++) for (let k = 1; k < n - 1; k++) {
