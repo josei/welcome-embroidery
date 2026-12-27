@@ -54,7 +54,7 @@ test('thread middle samples follow the rippled cloth, not the flat lift', () => 
   assert.ok(maxMid > 0.05, `largest middle height ${maxMid} mm`);
 });
 
-test('the outer 1 mm of the visible rim drops below the cloth plane with normals pointing outward and down', () => {
+test('the outer 1 mm of the visible rim drops below the cloth plane with normals pointing outward and up', () => {
   const cloth = createCloth(hoop);
   const out = cloth.vertices(new Float32Array(cloth.count * 6));
   let checked = 0;
@@ -67,7 +67,7 @@ test('the outer 1 mm of the visible rim drops below the cloth plane with normals
     const o = i * 6;
     const z = out[o + 2], nx = out[o + 3], ny = out[o + 4], nz = out[o + 5];
     assert.ok(z < 0, `point ${i} at ${m.toFixed(2)} mm past the hoop has height ${z}`);
-    assert.ok(nz <= 1e-9, `point ${i} normal z ${nz}`);
+    assert.ok(nz > 0, `point ${i} normal z ${nz}`);
     const outward = ax >= ay ? nx * Math.sign(cloth.x[i]) : ny * Math.sign(cloth.y[i]);
     assert.ok(outward >= -1e-9, `point ${i} normal points inward`);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);

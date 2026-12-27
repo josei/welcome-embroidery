@@ -62,8 +62,10 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
 
   // Every acceleration is worked out from the heights at the start of the step, then all points move together. Updating in
   // place would let each point see its neighbours' new heights, which made stiff cloth blow up.
-  // The hem: the outer HEM mm of the visible rim, 2 to 3 mm past the hoop, curls down and under as a quarter circle of radius
-  // HEM. Its outer face therefore points outward and down. Returns [x, y, z, nx, ny, nz] or null for points elsewhere.
+  // The hem: the outer HEM mm of the visible rim, 2 to 3 mm past the hoop, rolls over as a quarter circle of radius HEM, down from the
+  // flat cloth and out to its edge. Its shading normal leans outward and up from the start of the roll (straight up) to the edge
+  // (45 degrees up and out), so the roll catches the key light rather than dropping to a dark line at the lip. Returns
+  // [x, y, z, nx, ny, nz] or null for points elsewhere.
   const rimInner = CLOTH_RIM - CLOTH_HEM;
   /** @param {number} px @param {number} py */
   function hemVertex(px, py) {
@@ -77,8 +79,11 @@ export function createCloth({hoopW, hoopH, n = CLOTH_POINTS, margin = CLOTH_MARG
     const reach = (alongX ? hx : hy) + rimInner + CLOTH_HEM * sinT;
     const sg = alongX ? Math.sign(px) : Math.sign(py);
     const drop = -CLOTH_HEM * (1 - cosT);
-    if (alongX) return [sg * reach, py, drop, sg * sinT, 0, -cosT];
-    return [px, sg * reach, drop, 0, sg * sinT, -cosT];
+    // Outward and up: the normal is (sinT, 0, 1 + cosT), normalised. It is never level, so the lip is lit.
+    const len = Math.hypot(sinT, 1 + cosT);
+    const ox = sinT / len, uz = (1 + cosT) / len;
+    if (alongX) return [sg * reach, py, drop, sg * ox, 0, uz];
+    return [px, sg * reach, drop, 0, sg * ox, uz];
   }
   let waveAge = -1;
   const acc = new Float32Array(count);

@@ -1,6 +1,7 @@
 // @ts-check
 import {splitSegment,ribbonWidths,stackRises,THREAD_MM,needleDip} from './threadPieces.js';
 import {maxZoom} from './zoomLimit.js';
+import {CLOTH_HEM} from './clothSim.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
 // (diffuse + Kajiya-Kay sheen along the thread), stacked by overlap so a thread rises only over the threads it crosses, with
 // soft thread shadows on a fabric plane whose texture follows the fabric (woven, knit, towel, denim). Orbit by dragging the fabric (drag right to turn it
@@ -139,8 +140,14 @@ void main(){
 }`;
 // The fabric is a mesh of points the cloth simulation moves (see clothSim.js): each vertex carries its height and normal.
 const FABRIC_VERT=`#version 300 es
-precision highp float;layout(location=0) in vec3 a_pos;layout(location=1) in vec3 a_normal;uniform mat4 u_vp;out vec2 v_mm;out float v_z;out vec3 v_n;
-void main(){v_mm=a_pos.xy;v_z=a_pos.z;v_n=a_normal;gl_Position=u_vp*vec4(a_pos,1.);}`;
+precision highp float;layout(location=0) in vec3 a_pos;layout(location=1) in vec3 a_normal;uniform mat4 u_vp;uniform vec4 u_rect;out vec2 v_mm;out float v_z;out vec3 v_n;
+void main(){
+  // Points past the visible cloth are moved onto its edge, at the hem's full drop, with the hem's outward, upward normal. The silhouette is
+  // then made by triangles, which multisampling smooths; a fragment shader discard cannot be smoothed, so it is only a backstop.
+  vec2 q=clamp(a_pos.xy,u_rect.xy,u_rect.xy+u_rect.zw);
+  if(any(notEqual(q,a_pos.xy))){vec2 e=normalize(a_pos.xy-q);
+    v_mm=q;v_z=-${CLOTH_HEM}.;v_n=normalize(vec3(e,1.));gl_Position=u_vp*vec4(q,v_z,1.);return;}
+  v_mm=a_pos.xy;v_z=a_pos.z;v_n=a_normal;gl_Position=u_vp*vec4(a_pos,1.);}`;
 const FABRIC_FRAG=`#version 300 es
 precision highp float;in vec2 v_mm;in float v_z;in vec3 v_n;uniform vec4 u_rect;uniform sampler2D u_dip;uniform vec4 u_dipRect;uniform vec2 u_dipTexel;uniform vec2 u_dipStep;uniform sampler2D u_pull;uniform sampler2D u_pullDir;uniform vec4 u_pullRect;uniform float u_pullOn;uniform float u_fabric;uniform float u_weave;uniform float u_key;uniform vec3 u_press;uniform float u_stiff;uniform float u_held;
 uniform vec3 u_light;uniform vec3 u_eye;out vec4 o;
