@@ -89,7 +89,7 @@ function expectNoBlackSpot(rest,after,what,minVisible=MIN_VISIBLE){
  const worst=worstRatio(rest,after);
  console.log(`${what}: worst block ratio ${worst.toFixed(3)}, mean change ${(meanOf(after)-meanOf(rest)).toFixed(3)}`);
  expect(worst,`${what}: lowest block as a share of its rest luminance (floor ${LUMA_FLOOR})`).toBeGreaterThanOrEqual(MIN_RATIO);
- expect(Math.abs(meanOf(after)-meanOf(rest)),`${what}: change in the touched area's mean luminance`).toBeGreaterThanOrEqual(MIN_VISIBLE);
+ expect(Math.abs(meanOf(after)-meanOf(rest)),`${what}: change in the touched area's mean luminance`).toBeGreaterThanOrEqual(minVisible);
 }
 
 for(const viewport of VIEWPORTS){
@@ -133,4 +133,13 @@ test('the ratio check fails a near-black spot and passes an unchanged area',()=>
  const spot=rest.map((v,i)=>i<9?0.05:v);
  expect(worstRatio(rest,spot)).toBeLessThan(MIN_RATIO);
  expect(worstRatio(rest,rest)).toBeGreaterThanOrEqual(MIN_RATIO);
+});
+
+test('a press\'s darkest visible share is held to the limit its caller passes',()=>{
+ const rest=Array.from({length:36},(_,i)=>0.5+(i%5)*0.01);
+ // Every block drops by the same amount, so the mean change equals the drop and the ratio stays above MIN_RATIO.
+ // The drop sits between the press limit (0.025) and the default (0.03), so only the caller's limit decides.
+ const dimmed=rest.map(v=>v-0.027);
+ expect(()=>expectNoBlackSpot(rest,dimmed,'synthetic press',MIN_VISIBLE_PRESS)).not.toThrow();
+ expect(()=>expectNoBlackSpot(rest,dimmed,'synthetic press at the default limit',MIN_VISIBLE)).toThrow();
 });
