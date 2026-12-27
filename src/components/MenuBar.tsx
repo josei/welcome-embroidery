@@ -24,7 +24,6 @@ import {zoomActions} from '../zoomState';
 import {toastActions} from '../toastState.js';
 import {snapObjActions, snapObjState} from '../snapObjState.js';
 import {statusState} from '../statusState.js';
-import {openExportDialog} from '../exportCommands';
 import {setSettingsOpen} from '../settingsState';
 import {issuesSheetState} from '../issuesSheetState';
 import {setShortcutsOpen} from '../shortcutsState';
@@ -221,7 +220,7 @@ export function PhoneMenu() {
  const selectAdd = useSyncExternalStore(multiSelectState.subscribe, multiSelectState.get);
  const reasonCtx = useReasonContext();
  // Which groups are unfolded when the Menu opens. With an object selected, View (Layers and the view switch) and Arrange open, since
- // Arrange's rows act on the selection. With nothing selected only File opens, so New, Open and Export are visible at once on every
+ // Arrange's rows act on the selection. With nothing selected only File opens, so New and Open are visible at once on every
  // phone size, including landscape where a second open group would push New below the fold. View stays one tap away.
  // A tap on a heading shows or hides its rows.
  // File is the only group open by default, in both states: at 844×390 the list is 345 px tall, and New must show without a scroll.
@@ -298,10 +297,9 @@ const defaultUnfolded = (): Record<string, boolean> => ({File: true});
     {id: 'menuOpen', label: t('Open'), icon: 'i-open', run: () => document.getElementById('file')?.click()},
     {id: 'menuImport', label: t('Import'), icon: 'i-import', run: () => document.getElementById('machineFile')?.click()},
    ]),
-   // On a tablet Save and Export are in the bar, so only Save As stays here.
+   // On a tablet Save is in the bar, so only Save As stays here. Export is in the top bar at every size, so the Menu never lists it.
    ...saveRows().filter((r): r is Entry => typeof r === 'object' && 'id' in r && (!tablet || r.id !== 'menuSave'))
     .map(r => ({...r, label: r.id === 'menuSave' ? t('Save') : t('Save As'), icon: r.id === 'menuSave' ? 'i-save' : 'i-save-as', hint: undefined})),
-   ...(tablet ? [] : [{id: 'menuExport', label: t('Export'), icon: 'i-export', run: () => openExportDialog()}]),
   ], {
    // The save status is an indicator on the File heading, not a row: its glyph shows the state and its label gives the sentence.
    icon: saveStatusIcon(saveDoc.dirty, saveMark.savedAt, saveMark.savedFileName),

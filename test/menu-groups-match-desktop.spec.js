@@ -58,12 +58,12 @@ async function phoneGroups(page){
 }
 
 // The phone Menu shows the command palette once, at the top, instead of in the File and Edit groups. The phone File group
-// also holds the New, Open, Import and Export rows, which the desktop keeps in its toolbar rather than in the File menu.
+// also holds the New, Open and Import rows, which the desktop keeps in its toolbar rather than in the File menu. Export is in the top bar.
 const PALETTE='menuCommandPalette';
 // The drawing tools and node commands sit under their own Tools and Nodes headings, so the Edit group is the desktop Edit menu.
 // The Arrange group holds the group, clip and text-on-path commands of the canvas bar. The desktop keeps them on its toolbars.
 const PHONE_ONLY={
- File:['menuNew','menuOpen','menuImport','menuExport'],
+ File:['menuNew','menuOpen','menuImport'],
  Edit:[],
  Arrange:['menuGroup','menuUngroup','menuClip','menuUnclip','menuTextOnPath','menuTextOffPath'],
 };

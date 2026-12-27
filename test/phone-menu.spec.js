@@ -65,7 +65,7 @@ for(const [width,height] of SIZES) for(const lang of ['en','es']){
    expect(row.h,`${row.id} is at least 44 px tall`).toBeGreaterThanOrEqual(44);
    expect(row.lines,`${row.id} label is one box`).toBe(1);
   }
-  for(const id of ['menuNew','menuOpen','menuImport','menuSave','menuSaveAs','menuExport','menuUndo','menuRedo','menuCut','menuCopy','menuPaste','menuDuplicate','menuSelectAll','menuRepeat','menuGrid','menuSnap','menuFitHoop','menuSettings','menuMessages','menuHelp','menuAlignLeft','menuFlipH','menuToFront','menuUnion','menuDelete',
+  for(const id of ['menuNew','menuOpen','menuImport','menuSave','menuSaveAs','menuUndo','menuRedo','menuCut','menuCopy','menuPaste','menuDuplicate','menuSelectAll','menuRepeat','menuGrid','menuSnap','menuFitHoop','menuSettings','menuMessages','menuHelp','menuAlignLeft','menuFlipH','menuToFront','menuUnion','menuDelete',
    // The canvas bar and the More tools panel used to hold these on a phone; the Menu is their one home now.
    'menuEditNodes','menuNodeAdd','menuNodeDelete','menuNodeSmooth','menuNodeCorner','menuGroup','menuUngroup','menuClip','menuUnclip','menuTextOnPath','menuTextOffPath','menuEllipse','menuPolygon','menuStar','menuPen','menuTrace','menuPhoto','menuLayers'])
    // On a landscape phone the rail carries Ellipse, so the Menu leaves its row out there.

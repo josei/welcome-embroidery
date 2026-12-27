@@ -20,7 +20,7 @@ const DIALOGS=[
 // Dialogs this spec does not check yet. Their openers need a sign-in, a file or a live session, or they are not part of this redesign.
 // Listed so that a new dialog still fails the check above.
 const NOT_YET_CHECKED=['agentDialog','fontsDialog','messagesDialog','restoreDialog','commandPalette','settingsDialog','keysDialog'];
-// On phones Export and Vectorize sit behind the Menu, so a dialog without its button on screen is opened as the dialog itself.
+// On phones Vectorize sits behind the Menu, and Export is in the top bar. A dialog without its button on screen is opened as the dialog itself.
 async function opener(page,sel,dialogId){
  const has=await page.evaluate(s=>!!document.querySelector(s),sel);
  if(has) await page.evaluate(s=>document.querySelector(s).click(),sel);

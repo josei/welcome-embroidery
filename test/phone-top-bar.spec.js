@@ -48,7 +48,7 @@ test('each command that left the bar is one tap to open the Menu and one to choo
 
  // Save, Save As, Open and Import: each row exists and is enabled; Open and Import open their file pickers.
  await open();
- for(const id of ['menuCommandPalette','menuNew','menuSave','menuSaveAs','menuOpen','menuImport','menuExport','menuSettings','menuDuplicate']){
+ for(const id of ['menuCommandPalette','menuNew','menuSave','menuSaveAs','menuOpen','menuImport','menuSettings','menuDuplicate']){
   await expect(await revealMenuRow(list,id),`${id} is in the Menu`).toBeVisible();
  }
  expect(await list.locator('.menu-heading').evaluateAll(headingNames)).toEqual(['View','File','Edit','Tools','Nodes','Arrange','Grid and zoom','Settings and Help']);

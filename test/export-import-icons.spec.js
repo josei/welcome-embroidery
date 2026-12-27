@@ -31,8 +31,7 @@ test('Export and Import have different sprite symbols and path data',async({page
  const hrefOf=id=>page.locator(`#${id} use`).getAttribute('href');
  const barHref=await page.locator('#export use').getAttribute('href');
  expect(barHref,'bar Export href').toBe('#i-export');
- expect(await hrefOf('menuExport'),'Menu Export href').toBe('#i-export');
  expect(await hrefOf('menuImport'),'Menu Import href').toBe('#i-import');
- expect(await hrefOf('menuExport'),'Export and Import hrefs differ').not.toBe(await hrefOf('menuImport'));
+ expect(barHref,'Export and Import hrefs differ').not.toBe(await hrefOf('menuImport'));
  expect(errors).toEqual([]);
 });

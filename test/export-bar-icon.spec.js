@@ -32,7 +32,7 @@ for(const lang of ['en','es']){
  });
 }
 
-test('the bar icon and the Menu entry both open the export dialog at 390x844',async({page})=>{
+test('the bar icon opens the export dialog, and the phone Menu lists Export once, in the bar, at 390x844',async({page})=>{
  const errors=await openEditor(page,390,844,'en');
  await page.locator('#export').click();
  await expect(page.locator('#exportDialog[open]')).toBeVisible();
@@ -45,8 +45,7 @@ test('the bar icon and the Menu entry both open the export dialog at 390x844',as
   if(!(await folded.count())) break;
   await folded.click();
  }
- await page.locator('#menuExport').click();
- await expect(page.locator('#exportDialog[open]')).toBeVisible();
+ await expect(page.locator('#menuExport')).toHaveCount(0);
  expect(errors).toEqual([]);
 });
 
