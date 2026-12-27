@@ -315,7 +315,7 @@ export const ES={...ES_ADDITIONS,
   'Vectorizar una imagen en formas rellenas','Trace a picture':'Vectorizar una imagen','More tools':'Más herramientas',
   'Turns a logo, drawing or clip art into filled shapes, one per color region. For photographs use the photo stitch tool instead.':
   'Convierte un logotipo, dibujo o clip art en formas rellenas, una por región de color. Para fotografías usa la herramienta de punto foto.','Picture':'Imagen',
-  'Colors':'Colores','Detail':'Detalle','Fine':'Fino','Normal':'Normal','Smooth':'Suave','Width (mm)':'Ancho (mm)','Skip background':'Omitir fondo','Trace':'Vectorizar','Vectorize image':'Vectorizar imagen','Choose file':'Elegir','No file chosen':'Ningún archivo','No file':'Ningún archivo','Choose a picture first.':'Elige primero una imagen.','Tracing…':'Vectorizando…',
+  'Colors':'Colores','Detail':'Detalle','Fine':'Fino','Normal':'Normal','Smooth':'Suave','Width (mm)':'Ancho (mm)','Skip background':'Omitir fondo','Trace':'Vectorizar','Vectorize image':'Vectorizar imagen','Choose file':'Elegir archivo','No file chosen':'Ningún archivo','No file':'Ningún archivo','Choose a picture first.':'Elige primero una imagen.','Tracing…':'Vectorizando…',
   'Nothing to trace: only the background color was found.':'Nada que vectorizar: solo se encontró el color de fondo.',
   'The document would exceed 100 objects; trace with fewer colors or delete some objects first.':
   'El documento superaría los 100 objetos; vectoriza con menos colores o elimina objetos antes.','Traced {n} shapes in {c} colors.':

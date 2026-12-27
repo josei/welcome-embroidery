@@ -1765,7 +1765,10 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* The three form dialogs share one layout: a narrower label column so a select's value fits, form-field controls at the
    full column width, and one primary button in the footer. */
-#traceDialog,#saveAsDialog{--label-share:42%;--form-control-w:54%}
+/* Vectorize's control column is wide enough for the picture picker's button and file name in es-ES, so every row in the dialog
+   shares that width and the controls keep one left edge. */
+#traceDialog{--label-share:42%;--form-control-w:66%}
+#saveAsDialog{--label-share:42%;--form-control-w:54%}
 /* Every dialog footer is the Export footer: a form row whose buttons sit in the control column at one height, radius and
    padding. The primary button takes the control column's width. */
 #traceDialog .form-row>.form-control>.form-field-wrap>input.form-field,#traceDialog .form-row>.form-control>select.form-field,#saveAsDialog .form-row>.form-control>select.form-field,#traceDialog .form-row>.form-control>input.form-field,#saveAsDialog .form-row>.form-control>input.form-field{width:100%}
