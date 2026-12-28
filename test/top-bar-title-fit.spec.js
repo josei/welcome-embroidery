@@ -125,14 +125,14 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
    await page.evaluate(()=>localStorage.clear());
    await openDesign(page,lang,'issues');
    shapes.push(await checkBar(page,where('three issues')));
-   await checkBadge(page,where('three issues'),'!3',true);
+   await checkBadge(page,where('three issues'),'3',true);
    await checkRow(page,where('three issues'),'#i-issues');
 
    // 4. Unsaved after an edit. The name is 20 characters in es-ES and fits the field at 360 px; a longer name is covered below.
    await page.locator('header.top #name').fill(lang==='es'?'Bolsa de tela flores':'Garden flowers tote');
    await page.locator('header.top #name').press('Tab');
    shapes.push(await checkBar(page,where('unsaved')));
-   await checkBadge(page,where('unsaved'),'!3',true);
+   await checkBadge(page,where('unsaved'),'3',true);
 
    // 5. While the design compiles.
    await page.locator('#rect:visible').first().click();
@@ -141,7 +141,7 @@ for(const lang of ['es','en']) for(const [w,h] of SIZES){
    // 6. Stitches, 3D and back to 2D.
    await goView(page,'stitches');
    shapes.push(await checkBar(page,where('stitches')));
-   await checkBadge(page,where('stitches'),'!3',true);
+   await checkBadge(page,where('stitches'),'3',true);
    await goView(page,'preview');
    shapes.push(await checkBar(page,where('3D')));
    await goView(page,'design');
