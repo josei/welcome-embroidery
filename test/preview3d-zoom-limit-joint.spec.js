@@ -6,7 +6,7 @@ import {viewStep} from '../scripts/walk-helpers.mjs';
 // either side of it. A control render with the groove offset forced to zero must show the phase break the check looks for.
 // Needs a browser with WebGL2 and Playwright.
 
-const VIEWPORTS=[{width:390,height:844,deviceScaleFactor:3},{width:768,height:1024,deviceScaleFactor:2}];
+const VIEWPORTS=[{width:390,height:844,deviceScaleFactor:3},{width:1440,height:900,deviceScaleFactor:1}];
 const JOINT_PLAN={colors:['#2f7d4f'],stitches:[{cmd:'jump',x:0,y:0},{cmd:'stitch',x:0,y:0,satin:true},{cmd:'stitch',x:2.4,y:0,satin:true}]};
 
 async function openPreview(page){
@@ -68,7 +68,10 @@ for(const locale of ['es-ES','en-US'])for(const viewport of VIEWPORTS)
    await zoomToLimitAt(page,canvas,1.2,0);
    const shipped=await jointReport(canvas,1);
    const control=await jointReport(canvas,0);
-   test.info().annotations.push({type:'joint',description:JSON.stringify({shipped,control})});
+   const changed=await canvas.evaluate((c)=>{const tp=c.threadPreview;const a=tp.twistPair(1),b=tp.twistPair(0);let n=0;for(let i=0;i<a.on.length;i++)if(Math.abs(a.on[i]-b.on[i])>=1)n++;return n;});
+   test.info().annotations.push({type:'joint',description:JSON.stringify({shipped,control,changedPixels:changed})});
+   // The groove offset moves the twist phase of the piece right of the joint, so the shipped and control frames differ in many pixels.
+   expect(changed,'pixels that differ between the shipped and the no-offset frame').toBeGreaterThan(500);
    expect(shipped.jointColumnPixels,'thread pixels at the joint').toBeGreaterThan(0);
    // The thread is as wide at the joint as beside it: 5 joint columns against 50 side columns.
    expect(shipped.jointColumnPixels/5,'thread pixels a column at the joint, against the sides').toBeGreaterThanOrEqual(.9*shipped.sidePixels/50);
