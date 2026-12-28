@@ -1242,9 +1242,15 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    sized by the input type, not by the window, so every desktop width gets the same row. The buttons take the background of the row's
    state so the icon reads cleanly. A group's caret is not floated. */
 .object-row .row-count-icon{display:none}
-@media (hover:hover) and (pointer:fine){
+/* Only the desktop layout takes this row: a mouse on a phone or tablet keeps the touch row, so its 44 px buttons are never laid over the
+   desktop's 28 px slot. */
+@media (min-width:1101px) and (hover:hover) and (pointer:fine){
 .object-line:not(.group-line){display:block;position:relative}
 .object-line:not(.group-line) .row-btn{position:absolute;top:50%;translate:0 -50%;width:28px;height:28px;background:#fff}
+/* At rest the buttons are hidden, so they take no pointer or focus and never sit over the stitch count. They appear on hover or focus, and
+   stay while the layer is hidden or locked. */
+.object-line:not(.group-line) .row-btn{visibility:hidden}
+.object-line:not(.group-line):hover .row-btn,.object-line:not(.group-line):focus-within .row-btn,.object-line:has(>.object-row.is-hidden) .row-eye,.object-line:has(>.object-row.is-locked) .row-lock{visibility:visible}
 .object-line:not(.group-line) .row-eye{right:28px}
 .object-line:not(.group-line) .row-lock{right:0}
 .object-line:not(.group-line):hover .row-btn,.object-line:not(.group-line):focus-within .row-btn{background:#f1f5f1}

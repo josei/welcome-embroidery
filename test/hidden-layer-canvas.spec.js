@@ -54,11 +54,14 @@ for(const [w,h,touch] of SIZES){
    await expect.poll(()=>shapeOpacity(page,id)).toEqual({attr:null,classed:false});
 
    const eye=page.locator(`.object-row[data-id="${id}"]`).locator('xpath=..').locator('.row-eye');
+   // The Hide button shows on hover, as it does for a mouse user, so the row is hovered before the click.
+   await page.locator(`.object-row[data-id="${id}"]`).hover();
    await eye.click();
    await expect(eye).toHaveAttribute('aria-pressed','true');
    // Hidden: the shape is ghosted and marked as hidden.
    await expect.poll(()=>shapeOpacity(page,id)).toEqual({attr:'0.3',classed:true});
 
+   await page.locator(`.object-row[data-id="${id}"]`).hover();
    await eye.click();
    await expect(eye).toHaveAttribute('aria-pressed','false');
    // Shown again: back to full strength.
