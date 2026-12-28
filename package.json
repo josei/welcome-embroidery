@@ -11,6 +11,7 @@
     "test:mcp": "node scripts/test-mcp.mjs",
     "test:server": "npm run build && node scripts/test-server-page.mjs",
     "test:e2e": "playwright test",
+    "test:full": "node scripts/test-full.mjs",
     "test:e2e:safari": "node node_modules/playwright-webkit/cli.js test -c playwright.webkit.config.js",
     "test:e2e:webkit": "PW_BROWSER=webkit playwright test",
     "walk": "node scripts/walk.mjs",

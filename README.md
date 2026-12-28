@@ -89,6 +89,7 @@ The hash check shows that a download matches its manifest. It does not show who 
 ```sh
 npm run test:engine   # engine, readers, fonts, relay (node:test)
 CI=1 npm run test:e2e # Chromium scenarios
+npm run test:full     # whole Chromium suite, desktop shell staged; exits non-zero on any failed or timed-out test
 npm run test:mcp      # MCP smoke test against a local server
 npm run test:dist     # static build served from dist/ only
 ```
