@@ -371,8 +371,9 @@ o[c*4+r]=s;
 // A satin stitch is a round tube: the same six stations, with eight corners round each (x: station, y: cos of the angle).
 const STATIONS=6,RING=8,RIBBON_CORNERS=12;
 const CORNERS_PER_PIECE=STATIONS*RING;
-// A ribbon is ten triangles, thirty indices. A tube has 32 triangles (8 at each end, 16 along its middle), so 96 indices.
-const RIBBON_INDICES=(RIBBON_CORNERS-2)*3,TUBE_INDICES=96;
+// A ribbon is ten triangles, thirty indices. A tube's grid is three bands of eight quads, two triangles each: 48 triangles at most,
+// 144 indices. A tube with a real end at a station has fewer (its fan is one triangle a ring); see trianglesFor.
+const RIBBON_INDICES=(RIBBON_CORNERS-2)*3,TUBE_INDICES=(STATIONS-3)*RING*6;
 const STRIP_CORNERS=new Float32Array([0,-1,0,1,1,-1,1,1,2,-1,2,1,3,-1,3,1,4,-1,4,1,5,-1,5,1]);
 // The texture rows a set of pieces takes, with `perPiece` texels to each piece (see PIECE_COLS in the vertex shader).
 function textureRows(/** @type {number} */ n,/** @type {number} */ perPiece){return Math.max(1,Math.ceil(n/PIECE_COLS))*perPiece;}
@@ -391,12 +392,13 @@ function cornersFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes){
 // triangles. The two outer pairs are left out, and a radius-0 station is one point, so a fan there keeps one triangle a ring.
 // A ribbon's strip is ten triangles, triangle i taking corners i, i+1, i+2 with the first two swapped on odd i.
 // Returns the indices and, for each count of leading pieces, how many indices they take: end[k] is the index count of pieces 0..k-1.
-function trianglesFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes){
+function trianglesFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes,/** @type {ArrayLike<number>} */ caps){
  const out=new Uint32Array(n*TUBE_INDICES),end=new Uint32Array(n+1);let o=0;
  for(let p=0;p<n;p++){const base=p*CORNERS_PER_PIECE;
   if(tubes[p]){
-   // A station with radius 0 (a real end) is one point, so all its rings share its first corner.
-   const at=(/** @type {number} */ st,/** @type {number} */ r)=>base+st*RING+((st===1||st===STATIONS-2)?0:r);
+   // A station with radius 0 at a real end is one point, so all its rings share its first corner. A joint between two pieces
+   // has the full radius there, so its ring stays whole.
+   const c0=caps[2*p]>.5,c1=caps[2*p+1]>.5;const at=(/** @type {number} */ st,/** @type {number} */ r)=>base+st*RING+(((st===1&&c0)||(st===STATIONS-2&&c1))?0:r);
    for(let i=1;i<STATIONS-2;i++)for(let r=0;r<RING;r++){
     const a=at(i,r),b=at(i+1,r),c=at(i+1,(r+1)%RING),d=at(i,(r+1)%RING);
     // A triangle with two equal corners has no area, so it is left out.
@@ -582,7 +584,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // Sends every piece's corners and triangles, and its values for the vertex shader. A satin stitch is a tube; any other piece is a ribbon.
   function uploadPieces(){
     if(!lastSegs||!lastTubes)return;
-    const n=pieceCount(),{corners,ring}=cornersFor(n,lastTubes),tris=trianglesFor(n,lastTubes);pieceIndexEnd=tris.end;
+    const n=pieceCount(),{corners,ring}=cornersFor(n,lastTubes),tris=trianglesFor(n,lastTubes,/** @type {Float32Array} */(lastCaps));pieceIndexEnd=tris.end;
     // Each corner names its piece, so the shader can look the piece's values up in the textures.
     const owner=new Float32Array(n*CORNERS_PER_PIECE);for(let p=0;p<n;p++)owner.fill(p,p*CORNERS_PER_PIECE,(p+1)*CORNERS_PER_PIECE);
     gl.bindVertexArray(vao);

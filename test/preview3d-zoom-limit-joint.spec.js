@@ -41,9 +41,11 @@ async function jointReport(canvas,grooveOffset){
   const pair=tp.twistPair(offset);
   const cov=tp.coverage();
   const w=pair.w,h=pair.h,n=w*h;
-  const diff=new Float32Array(n);for(let i=0;i<n;i++)diff[i]=pair.on[i]-pair.off[i];
+  // The pair is read back bottom row first; the coverage mask is top row first, so the pair's rows are flipped to match it.
+  const diff=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=(h-1-y)*w+x;diff[i]=pair.on[j]-pair.off[j];}
   const r=c.getBoundingClientRect(),dev=c.width/r.width;
-  const jx=Math.round((tp.projectMm(1.2,0).x-r.left)*dev);
+  // The joint is looked for on the thread's top, where it is seen, not on the cloth under it: a satin tube stands a whole width tall.
+  const jx=Math.round((tp.projectMm(1.2,0,Number(c.dataset.threadTop)).x-r.left)*dev);
   const band=[],side=[];
   for(let y=1;y<h-1;y++)for(let x=2;x<w-2;x++){
    const i=y*w+x;if(!cov.mask[i]||!cov.mask[i-1]||!cov.mask[i+1])continue;
@@ -68,6 +70,8 @@ for(const locale of ['es-ES','en-US'])for(const viewport of VIEWPORTS)
    const control=await jointReport(canvas,0);
    test.info().annotations.push({type:'joint',description:JSON.stringify({shipped,control})});
    expect(shipped.jointColumnPixels,'thread pixels at the joint').toBeGreaterThan(0);
+   // The thread is as wide at the joint as beside it: 5 joint columns against 50 side columns.
+   expect(shipped.jointColumnPixels/5,'thread pixels a column at the joint, against the sides').toBeGreaterThanOrEqual(.9*shipped.sidePixels/50);
    // One 8-bit level is the smallest step a pixel can show, so the joint may exceed the sides by less than that.
    expect(shipped.joint,'twist step at the joint, shipped').toBeLessThanOrEqual(shipped.sides+1);
    expect(control.joint,'the same stitch with no groove offset shows a break at the joint').toBeGreaterThan(shipped.sides*2);
