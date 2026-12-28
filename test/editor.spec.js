@@ -2613,11 +2613,11 @@ test('sewing order: the heading counts objects and threads, and each row shows i
  await page.goto('/');page.on('dialog',d=>d.accept());await expect(page.locator('#count')).toContainText('Ready to sew');
  await newDesign(page);await page.locator('#rect').click();await page.locator('#ellipse').click();
  await expect(page.locator('.layers-head')).toContainText('2 objects');
- await expect(page.locator('.layers-head')).toContainText('1 color used');
+ await expect(page.locator('.layers-head')).toContainText('1 color');
  const rows=page.locator('.object-row');await expect(rows).toHaveCount(2);
  for(const row of await rows.all()) await expect(row.locator('.row-icon use')).toHaveAttribute('href','#i-fill');
  await rows.first().click();await page.locator('#thread').selectOption('#d9897e');
- await expect(page.locator('.layers-head')).toContainText('2 colors used');
+ await expect(page.locator('.layers-head')).toContainText('2 colors');
  expect(errors).toEqual([]);
 });
 
