@@ -57,8 +57,28 @@ function fabricStructure(c,{viewHmm,N,windowHmm}){
  return out;
 }
 
+// The default view aims at the hoop's centre. The design's centre is moved to the middle of the canvas first, so the close-up is
+// taken from the design's centre, as the woven check was written for.
+async function centreDesign(page,canvas){
+ for(let i=0;i<2;i++){
+  const d=await canvas.evaluate(c=>{
+   const r=c.getBoundingClientRect(),[cx,cy]=c.threadPreview.designCentre();
+   const q=c.threadPreview.projectMm(cx,cy);
+   if(!q)return null;
+   return {from:{x:q.x,y:q.y},to:{x:r.left+r.width/2,y:r.top+r.height/2}};
+  });
+  if(!d||Math.hypot(d.from.x-d.to.x,d.from.y-d.to.y)<2)return;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(d.from.x,d.from.y);await page.mouse.down();
+  await page.mouse.move(d.to.x,d.to.y,{steps:8});await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await page.waitForTimeout(100);
+ }
+}
+
 // Opens the default design with every object hidden, so no threads are drawn, on the chosen fabric, and the 3D preview looking straight down.
-async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640}){
+// centre pins the view to the design's centre first; the woven check needs it.
+async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640},{centre=false}={}){
  // The document and the view are set up at desktop width, where every view and setting is one button; then the phone width is restored.
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:1600,height:1000});
@@ -76,6 +96,7 @@ async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640}){
  await page.setViewportSize(size);
  await page.addStyleTag({content:'#previewTiles{visibility:hidden!important}'});
  const canvas=page.locator('#preview3d');await expect(canvas).toBeVisible();
+ if(centre)await centreDesign(page,canvas);
  // Drag 200 px straight down from the canvas's top-left corner to clear the tilt. A press on the cloth dents it rather than orbiting,
  // so the drag starts on empty space. Then wheel in until the view is viewHmm mm tall.
  const box=await canvas.boundingBox();
@@ -113,7 +134,7 @@ for(const fabric of ['woven','knit']){
   test(`the ${fabric} fabric reads as its structure from above at a 6 mm view, ${size.width}×${size.height}`,async({page})=>{
    const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
    test.setTimeout(90000);
-   const canvas=await topDownPreview(page,fabric,6,size);
+   const canvas=await topDownPreview(page,fabric,6,size,{centre:fabric==='woven'});
    const m=await canvas.evaluate(fabricStructure,fabric==='woven'?WOVEN:{viewHmm:6,N:256});
    // The numbers are logged so the same measures can be read against main's shader.
    console.log('fabric-structure',fabric,size.width+'x'+size.height,JSON.stringify(m));
