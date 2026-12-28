@@ -165,6 +165,10 @@ void plies(inout Yarn y,float along,float across,float plyP,float fw,float amp){
   y.n=normalize(y.n+y.t*g*.22*k);y.tone*=1.-.05*k*(.5-.5*g);
   float f=lod(.03,fw)*amp;y.tone*=1.-.10*f*noise(vec2(across/.012,along/.35));
 }
+// Crest compression for the fabric's diffuse light. N·L follows the key light up to CREST_K, then bends toward CREST_M, so a weave
+// crest turned to the light stops short of clipping, while the flat cloth, which sits under CREST_K, keeps its response. SHEEN_K trims the
+// sheen by the same aim. The gap tones lift the weave's dark spots toward the cloth's true tone.
+const float WOVEN_GAP=.9,KNIT_GAP=.85,CREST_K=.93,CREST_M=.955,SHEEN_K=.25;
 // Plain weave, 0.5 mm pitch: warp along y and weft along x, each over one and under the next. A yarn is a flattened tube 0.42 mm
 // wide and 0.14 mm thick whose centre line rises and falls 0.05 mm (crimp), so each float is a pillow that dips at both ends where
 // it passes under the crossing yarn, and the gaps where four floats meet are the deepest, darkest points.
@@ -185,7 +189,7 @@ Yarn woven(vec2 mm,float fw){
   // Where neither yarn covers the point, e is its distance to the nearest yarn edge (0 at the edge, P/2-RW at the centre).
   float e=min(abs(a.x),abs(a.y))-RW;
   if(e>=0.)y.tone=mix(y.tone,mix(1.4,.9,smoothstep(0.,.035,e)),soft);
-  y.tone*=mix(.5,1.,smoothstep(-A-TH,A+TH,y.h));
+  y.tone*=mix(WOVEN_GAP,1.,smoothstep(-A-TH,A+TH,y.h));
   return y;
 }
 // Single jersey face, 0.8 mm wales by 0.6 mm courses: each stitch shows two legs that lean in to a V, each leg a 0.3 mm yarn
@@ -204,7 +208,7 @@ Yarn knit(vec2 mm,float fw){
   for(int k=-1;k<=1;k++){vec2 c=(id+vec2(.5,.5+float(k)))*vec2(W,C);vec2 p=mm-c;
     leg(y,p,vec2(-.33*W,.6*C),vec2(-.04*W,-.6*C),R,fw);
     leg(y,p,vec2(.33*W,.6*C),vec2(.04*W,-.6*C),R,fw);}
-  y.tone*=mix(.55,1.,smoothstep(-.16,.12,y.h));
+  y.tone*=mix(KNIT_GAP,1.,smoothstep(-.16,.12,y.h));
   return y;
 }
 // Denim, 3/1 twill: indigo warp yarns run along y and white weft along x. A warp floats over three weft yarns and under one, and
@@ -264,6 +268,9 @@ Yarn towel(vec2 mm,float fw){
   y.tone*=mix(.5,1.,smoothstep(.8,3.2,y.h));
   return y;
 }
+float crest(float d){if(u_fabric>2.5)return d;return d<=CREST_K?d:CREST_K+(CREST_M-CREST_K)*tanh((d-CREST_K)/(CREST_M-CREST_K));}
+// Denim keeps its sheen as it was; the trim applies to woven, knit and towel.
+float sheenTrim(){return u_fabric>2.5?1.:SHEEN_K;}
 void main(){
   // The mesh covers the hoop plus a margin; only the hoop and its 3 mm rim are drawn, as before.
   if(any(lessThan(v_mm,u_rect.xy))||any(greaterThan(v_mm,u_rect.xy+u_rect.zw)))discard;
@@ -290,7 +297,7 @@ void main(){
   vec2 gd=vec2(texture(u_dip,dq+vec2(u_dipTexel.x,0.)).r-texture(u_dip,dq-vec2(u_dipTexel.x,0.)).r,
     texture(u_dip,dq+vec2(0.,u_dipTexel.y)).r-texture(u_dip,dq-vec2(0.,u_dipTexel.y)).r);
   vec3 dN=normalize(vec3(gd*.2/(2.*u_dipStep),1.));N=normalize(mix(N,dN,smoothstep(0.,.4,dip)));
-  float diff=max(dot(N,L),0.);float th=dot(y.t,H);float kk=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*s;
+  float diff=crest(max(dot(N,L),0.));float th=dot(y.t,H);float kk=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*s*sheenTrim();
   float avgTone=u_fabric<.5?.8:u_fabric<1.5?.8:u_fabric<2.5?.74:.75;
   float tone=mix(avgTone,y.tone,s);
   vec3 base=albedo*tone*(.35+.75*diff)+vec3(1.,.97,.92)*kk*tone;
@@ -312,9 +319,9 @@ void main(){
     vec3 hue=mix(vec3(1.),albedo/max(albedo.r,max(albedo.g,albedo.b)),.6);
     float fwr=fw*abs(dot(nn,V))/max(abs(V.z),.05);float sr=lod(period,fwr)*u_weave;
     vec3 alb=albedo;if(u_fabric>2.5&&s>.01)alb=mix(vec3(.53,.59,.7),(albedo-(1.-s)*vec3(.53,.59,.7))/s,sr);
-    float tr=mix(avgTone,y.tone,sr);float kr=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*sr;
+    float tr=mix(avgTone,y.tone,sr);float kr=pow(sqrt(max(1.-th*th,0.)),40.)*sheen*sr*sheenTrim();
     vec3 N0=normalize(mix(vec3(0.,0.,1.),y.n,sr));N0=normalize(mix(N0,dN,smoothstep(0.,.4,dip)));
-    vec3 rest=alb*tr*(.35+.75*max(dot(N0,L),0.))+vec3(1.,.97,.92)*kr*tr;
+    vec3 rest=alb*tr*(.35+.75*crest(max(dot(N0,L),0.)))+vec3(1.,.97,.92)*kr*tr;
     float restLum=dot(rest,vec3(.2126,.7152,.0722));
     float shade=wave*min(.08/max(restLum,.05),.2)*(.6-.4*facing);
     base=mix(base,rest*(vec3(1.)-shade*(2.-hue)),gate);
@@ -905,10 +912,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h,withThreads=true,withShadows=true){
     gl.disable(gl.CULL_FACE);
     gl.viewport(0,0,w,h);if(flatMode)gl.clearColor(1,0,1,1);else gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    const {eye,light}=lightAndEye();
+    const {eye,light,fabricLight}=lightAndEye();
       // The flat readout is the thread's own pixels over a plain background, so the studio set is left out of it; the on-screen view keeps it.
       if(!flatMode)drawStage(vp,eye);
-      gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
+      gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,fabricKey==='denim'?light:fabricLight);
       gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.uniform1f(fweave,weaveShown);gl.uniform1f(fkey,keyFabric?1:0);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
@@ -955,9 +962,12 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     gl.uniform2f(fdipTexel,1/W,1/H);gl.uniform2f(fdipStep,rw/W,rh/H);
   }
   // The eye and the light, in mm, for the current yaw and tilt. The light turns with the cloth.
+  // The key light on woven, knit and towel is set higher than the threads': it lifts the flat cloth toward its tone, and the crest
+  // compression in the fabric shader keeps near-camera crests from clipping. The threads and denim keep the light they always had.
+  const FABRIC_LIGHT_Z=1.4;
   function lightAndEye(){
     const [tx,ty]=target(),c=Math.cos(yaw),sn=Math.sin(yaw),lx=-.35,ly=-.45;
-    return {eye:[tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist],light:[c*lx+sn*ly,-sn*lx+c*ly,.82]};
+    return {eye:[tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist],light:[c*lx+sn*ly,-sn*lx+c*ly,.82],fabricLight:[c*lx+sn*ly,-sn*lx+c*ly,FABRIC_LIGHT_Z]};
   }
   const schedule=()=>{if(!raf&&visible&&!lost)raf=requestAnimationFrame(draw);};
   // The last stitches' instance data, kept so a restored context can upload them again.
