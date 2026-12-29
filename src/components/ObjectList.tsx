@@ -268,7 +268,9 @@ function GroupRow({groupId, members, open, selectedIds, count, warning, onSelect
  const all = members.every(m => selectedIds.has(m.id));
  const hiddenAll = members.every(m => m.visible === false);
  const lockedAll = members.every(m => m.locked);
- const name = `${t('Group')} · ${t('{n} objects', {n: members.length})}`;
+ // The row names the group with a noun, not the Group command's verb ("Agrupar"); the English key is the same word, so the choice is by language.
+ const groupNoun = lang === 'es' ? 'Grupo' : 'Group';
+ const name = `${groupNoun} · ${t('{n} objects', {n: members.length})}`;
  return (
   <div className="object-line group-line" role="listitem">
    <button type="button" className="row-btn group-caret" aria-label={`${open ? 'Collapse' : 'Expand'} group`} aria-expanded={open} onClick={onToggleOpen}>
