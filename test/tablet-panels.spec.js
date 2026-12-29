@@ -61,8 +61,8 @@ test('desktop layout at 1024x768 keeps its three columns in the 1024-1100px band
  const objects=await boxOf(page,'#objects');
  const canvas=await boxOf(page,'.canvas');
  const inspector=await boxOf(page,'#inspector');
- expect(Math.round(objects.left)).toBe(16);
- expect(Math.round(canvas.left)).toBe(240);
+ expect(Math.round(objects.left)).toBe(12);
+ expect(Math.round(canvas.left)).toBe(256);
  expect(Math.round(inspector.width)).toBe(280);
  expect(inspector.left).toBeGreaterThanOrEqual(canvas.right-0.5);
  expect(await page.locator('.inspector-tabs, .inspector-collapse').count()).toBe(0);

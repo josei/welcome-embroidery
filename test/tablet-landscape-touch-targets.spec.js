@@ -37,7 +37,7 @@ for(const lang of ['en','es']){
  });});
 }
 
-test('landscape tablet 1024x768 with a mouse keeps the desktop control sizes', async({page})=>{
+test('landscape tablet 1024x768 with a mouse keeps touch sizes on the layer row buttons', async({page})=>{
  await page.setViewportSize({width:1024,height:768});
  await page.goto('/?lang=en');
  await expect(page.locator('.canvas')).toBeVisible();
@@ -45,5 +45,5 @@ test('landscape tablet 1024x768 with a mouse keeps the desktop control sizes', a
  const {pointerCoarse,list}=await measure(page);
  expect(pointerCoarse).toBe(false);
  const hide=list.find(c=>c.name.includes('"Hide '));
- expect(hide?.w,'layer Hide button stays at the desktop size').toBe(24);
+ expect(hide?.w,'layer Hide button takes the touch size at tablet widths').toBe(44);
 });

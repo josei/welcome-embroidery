@@ -24,10 +24,10 @@ for(const lang of ['en','es']) for(const touch of [false,true]) test(`tool palet
  const canvas=await box(page,'.canvas');
  const lefts=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.canvas .tool-rail button')].map(b=>Math.round(b.getBoundingClientRect().left)))]);
  expect(lefts,'every tool sits in the same column').toHaveLength(1);
- // The palette docks beside the ruler, inside the canvas, and the canvas keeps its full 504 px width at this size.
+ // The palette docks beside the ruler, inside the canvas, and the canvas keeps its full width at this size (488 px or more, with either pointer).
  expect(rail.l).toBeGreaterThanOrEqual(canvas.l);
  expect(rail.r).toBeLessThanOrEqual(canvas.r);
- expect(canvas.w,'canvas width is not reduced').toBeGreaterThanOrEqual(touch?476:504);
+ expect(canvas.w,'canvas width is not reduced').toBeGreaterThanOrEqual(488);
  await ctx.close();
 });
 

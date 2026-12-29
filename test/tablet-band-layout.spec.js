@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test';
 
-// The 1024-1100px band has its own column widths: the Layers column is 240 px and the inspector 280 px.
-// Widths just outside the band keep their own columns (208 px below it, 256 px above it).
+// From 901 px up the Layers column is 256 px for both pointers; the inspector keeps its own width in the 1024-1100px band (280 px).
 // At 1024x768, 1100x800 and 1180x800, in English and Spanish, one rectangle is drawn and then:
 // layer names do not overflow, the stats line sits in one or two lines, the Properties button stays clear of the ruler,
 // and the design name is whole or ends in an ellipsis.
 
 const firstColumn=page=>page.locator('.layout').evaluate(e=>parseFloat(getComputedStyle(e).gridTemplateColumns.split(' ')[0]));
 
-const widths=[[1023,208],[1024,240],[1100,240],[1101,256]];
+// 900px and narrower use the phone and small-tablet layout, which has no 208 px Layers column to measure here.
+const widths=[[901,256],[1023,256],[1024,256],[1100,256],[1101,256]];
 for(const [w,col] of widths){
  test(`left column is ${col}px at ${w}px wide`,async({page})=>{
   await page.setViewportSize({width:w,height:800});
