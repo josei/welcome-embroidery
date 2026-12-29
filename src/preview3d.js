@@ -290,6 +290,13 @@ Yarn towel(vec2 mm,float fw){
 float crest(float d){if(u_fabric>2.5)return d;return d<=CREST_K?d:CREST_K+(CREST_M-CREST_K)*tanh((d-CREST_K)/(CREST_M-CREST_K));}
 // Denim keeps its sheen as it was; the trim applies to woven, knit and towel.
 float sheenTrim(){return u_fabric>2.5?1.:SHEEN_K;}
+// Lowest share of its rest light a press may leave the cloth at: the dent reads as a soft fall of light, never a dark funnel.
+const float DENT_FLOOR=.6;
+// The remap's target floor sits above DENT_FLOOR. The rest light it is measured against is the shader's own estimate, which can
+// differ slightly from the drawn rest frame, so the target keeps a margin and the drawn dent stays at or above DENT_FLOOR.
+const float DENT_TARGET=.62;
+// The dent's deepest pressed-to-rest ratio, the point the remap starts from: the dent's floor lands just above DENT_TARGET.
+const float DENT_X0=.5;
 void main(){
   // The mesh covers the hoop plus a margin; only the hoop and its 3 mm rim are drawn, as before.
   if(any(lessThan(v_mm,u_rect.xy))||any(greaterThan(v_mm,u_rect.xy+u_rect.zw)))discard;
@@ -329,6 +336,8 @@ void main(){
   // from the cloth's rest look, at the weave detail the cloth has at rest, so a flank that only looks more oblique on screen
   // does not fade toward the darker far-off average. A held press keeps its own shading: this is off while a press is held
   // and back within a quarter of the release. The rolled hem past the hoop is tilted at rest, so it is left out.
+  // The cloth's rest light at this pixel, from its flat surface: a press's dent is held to a share of it below.
+  vec3 restLook=base;
   {
     vec3 nn=normalize(v_n);float slope=length(nn.xy)/max(nn.z,1e-3);
     vec2 past=abs(v_mm)-(-u_rect.xy-3.);
@@ -343,6 +352,7 @@ void main(){
     vec3 rest=alb*tr*(.35+.75*crest(max(dot(N0,L),0.)))+vec3(1.,.97,.92)*kr*tr;
     float restLum=dot(rest,vec3(.2126,.7152,.0722));
     float shade=wave*min(.08/max(restLum,.05),.2)*(.6-.4*facing);
+    restLook=rest;
     base=mix(base,rest*(vec3(1.)-shade*(2.-hue)),gate);
   }
   // The dent is shaded from the cloth's own surface: its bowl sits in shadow, and its rim catches the light.
@@ -351,10 +361,24 @@ void main(){
   // deep but broad) stay bright cloth instead of reading as dark blotches.
   // It fades with u_held, which is 1 while a press is held and falls to 0 as the dent relaxes after release, and it is off once
   // holdOff is 1, so a wave that later passes the old press point does not bring the dent's shade back.
-  // A broad shade of 22 % carries the dent's soft fall of light; a narrow core of 50 % under the fingertip sets its deepest point.
-  // Both stay in the cloth's own colour, never a near-black spot.
+  // A broad shade of 40 % carries the dent's soft fall of light; a narrow core of 50 % under the fingertip sets its deepest point.
+  // Both stay in the cloth's own colour, never a near-black spot. The broad shade is deep enough that the dent still reads after the
+  // rest-relative floor below takes part of it, on dark cloth too.
   float pw=u_held*(1.-holdOff)*min(u_press.z/1.5,1.);float r2=dot(pd,pd);
-  base*=(1.-.22*pw*exp(-r2/80.))*(1.-.5*pw*exp(-r2/2.));
+  base*=(1.-.4*pw*exp(-r2/80.))*(1.-.5*pw*exp(-r2/2.));
+  // The pressed light is held to at least DENT_FLOOR of the cloth's rest light, which takes in the dent's slope from its dented
+  // surface and its occlusion. Below the floor the target keeps a slight slope, so the dent's deepest point stays darker than its
+  // rim instead of a flat plateau; above it the target is the pressed light itself. The weave is not clipped, so it keeps bending
+  // into the dent.
+  {
+    vec3 lw=vec3(.2126,.7152,.0722);float rl=max(dot(restLook,lw),1e-3),bl=dot(base,lw);
+    float x=bl/rl;
+    // The pressed-to-rest ratio is remapped strictly upward into [DENT_FLOOR, 1]: the dent's deepest ratio (DENT_X0) lands just above
+    // the floor, the rest ratio stays at 1, and the order of every pixel is kept, so the dent's floor stays the darkest point.
+    float f=x>=1.?x:DENT_TARGET+(1.-DENT_TARGET)*(x<DENT_X0?.02*x/DENT_X0:.02+.98*(x-DENT_X0)/(1.-DENT_X0));
+    float T=rl*f;
+    base=mix(base,base*T/max(bl,1e-4),clamp(pw,0.,1.));
+  }
   base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));

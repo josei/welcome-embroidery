@@ -127,6 +127,67 @@ test(`a wave over the ${name} cloth leaves no near-black spot, and the ripple is
 }
 }
 
+// A 3 x 3 grid of press points over bare cloth: three rows across the hoop (the top row is the back third, the bottom row the front
+// third) and three columns. Each point is the bare-cloth point nearest its grid target that sits at least GRID_CLEAR px from every
+// stitch end, so the press's box holds cloth alone, as in the press-shading spec.
+const GRID_CLEAR=40;
+const GRID_TARGETS=[[.3,.2],[.5,.2],[.7,.2],[.3,.5],[.5,.5],[.7,.5],[.3,.8],[.5,.8],[.7,.8]];
+async function gridPoints(canvas){
+ const pts=await canvas.evaluate((c,q)=>{
+  const {ends}=c.threadPreview.objectEnds();
+  const r=c.getBoundingClientRect();
+  const stride=Math.max(1,Math.ceil(ends.length/2000));
+  const near=[];
+  for(let i=0;i<ends.length;i+=stride){const p=c.threadPreview.projectMm(ends[i].x,ends[i].y);if(p)near.push(p);}
+  const cands=[];
+  for(let x=r.left+q.m;x<=r.right-q.m;x+=8)for(let y=r.top+q.m;y<=r.bottom-q.m;y+=8){
+   if(!c.threadPreview.clothUnder(x,y))continue;
+   let d=Infinity;for(const p of near)d=Math.min(d,(p.x-x)**2+(p.y-y)**2);
+   if(Math.sqrt(d)>=q.clear)cands.push({x,y});
+  }
+  return q.targets.map(([fx,fy])=>{
+   const tx=r.left+fx*r.width,ty=r.top+fy*r.height;
+   let best=null;for(const k of cands){const d=(k.x-tx)**2+(k.y-ty)**2;if(!best||d<best.d)best={x:k.x,y:k.y,d};}
+   return best?{x:best.x,y:best.y}:null;
+  });
+ },{m:AREA/2+4,clear:GRID_CLEAR,targets:GRID_TARGETS});
+ pts.forEach((p,i)=>expect(p,`grid point ${i+1} is bare cloth`).not.toBeNull());
+ return pts;
+}
+
+// Presses at each grid point in turn, checking the touched area after each: the same floor and visibility as the single press.
+async function pressEachGridPoint(page,canvas,fabricName){
+ const pts=await gridPoints(canvas);
+ for(let i=0;i<pts.length;i++){
+  const at=pts[i];
+  const rest=(await readBlocks(canvas,at)).blocks;
+  await page.mouse.move(at.x,at.y);
+  await page.mouse.down();
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
+  await page.waitForTimeout(150);
+  const pressed=(await readBlocks(canvas,at)).blocks;
+  await page.mouse.up();
+  expectNoBlackSpot(rest,pressed,`press ${i+1} of 9 on ${fabricName} cloth`,MIN_VISIBLE_PRESS);
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeGreaterThan(-0.05);
+ }
+}
+
+const GRID_FABRICS=[{name:'woven',fabric:'woven'},{name:'knit',fabric:'knit'},{name:'towel',fabric:'towel'},{name:'denim',fabric:'denim'}];
+for(const viewport of [{width:390,height:844,dpr:3},{width:1440,height:900,dpr:2}]){
+for(const {name,fabric} of GRID_FABRICS){
+test.describe(`press grid on ${fabric} cloth at ${viewport.width}x${viewport.height} at ${viewport.dpr}x`,()=>{
+test.use({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:viewport.dpr});
+test(`presses across a 3 x 3 grid leave no near-black spot on the ${name} cloth`,async({page})=>{
+ test.setTimeout(900000);
+ const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
+ const canvas=await openFabric3d(page,fabric,{width:viewport.width,height:viewport.height});
+ await expect(canvas).toHaveAttribute('data-dent','0.000');
+ await pressEachGridPoint(page,canvas,name);
+});
+});
+}
+}
+
 // The metric's own control: a nine-block near-black spot must fail the ratio and a frame that is unchanged must pass.
 test('the ratio check fails a near-black spot and passes an unchanged area',()=>{
  const rest=Array.from({length:36},(_,i)=>0.5+(i%5)*0.01);
