@@ -1,6 +1,6 @@
 // @ts-check
-import {planThreadPieces,packThreadBuffers,packPieceTexture,textureRows,hex,PIECE_COLS} from './threadBuffers.js';
 import {THREAD_MM,needleDip} from './threadPieces.js';
+import {planThreadPieces,packThreadBuffers,packPieceTexture,packArcTexture,textureRows,hex,PIECE_COLS} from './threadBuffers.js';
 import {maxZoom} from './zoomLimit.js';
 import {CLOTH_HEM} from './clothSim.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
@@ -15,19 +15,20 @@ const float NEEDLE_DIP_TAPER=.3;
 float needleDip(float d){return .2*max(0.,1.-d/NEEDLE_DIP_TAPER);}
 // Mirrors shoulderHeight in threadPieces.js: a satin ribbon's cross-section is a quarter-round at each real end.
 float shoulderHeight(float d){float t=min(d/NEEDLE_DIP_TAPER,1.);return sqrt(max(1.-(1.-t)*(1.-t),0.));}
-layout(location=0) in vec2 a_corner;      // x: station 0..5 (the piece's start, its push past the start, the two bend points, the end, and the push past the end), y: -1/1 across it
+layout(location=0) in vec2 a_corner;      // x: station. A straight piece uses 0..5 (its push past the start, its start, the two taper points, its end, and the push past the end); a bend uses 0..n-1, its centre line's vertices. y: -1/1 across it
 layout(location=11) in vec3 a_ring;        // a satin tube's corner: cos and sin of its angle round the tube, and 1; a ribbon's corner has 0 here
 layout(location=12) in float a_piece;      // the index of the piece this corner belongs to
 // Each piece's values are read from textures, one texel per value, so no corner repeats them. Pieces fill rows of PIECE_COLS
 // texels, in blocks: a block holds one row of texels per value a piece has (four for the piece, two for its ride).
 const int PIECE_COLS=${PIECE_COLS};
-uniform highp sampler2D u_piece;           // per piece: p0.xy and p1.xy (mm); rgb and rise; caps and rests; width, groove, under
+uniform highp sampler2D u_piece;           // per piece: p0.xy and p1.xy (mm); rgb and rise; caps and rests; width, groove, under, overhang
 uniform highp sampler2D u_ride;            // per piece: the 3D point under its start, and under its end (mm)
+uniform highp sampler2D u_arc;             // per bend: the vertices of its centre line, each as x, y (mm), its arc length and its tangent's angle
 uniform mat4 u_vp;uniform vec2 u_shadow;uniform float u_joint;uniform float u_pass;
 out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;out float v_sat;out float v_tube;out vec2 v_ring;
 void main(){
   int piece=int(a_piece+.5);
-  ivec2 col=ivec2(piece%PIECE_COLS,(piece/PIECE_COLS)*4);
+  ivec2 col=ivec2(piece%PIECE_COLS,(piece/PIECE_COLS)*5);
   vec4 a_seg=texelFetch(u_piece,col,0);
   vec4 a_color=texelFetch(u_piece,col+ivec2(0,1),0);
   vec4 caps=texelFetch(u_piece,col+ivec2(0,2),0);
@@ -36,16 +37,31 @@ void main(){
   float a_width=shape.x,a_groove=shape.y,a_under=shape.z;
   ivec2 ride=ivec2(piece%PIECE_COLS,(piece/PIECE_COLS)*2);
   vec3 a_ride0=texelFetch(u_ride,ride,0).xyz,a_ride1=texelFetch(u_ride,ride+ivec2(0,1),0).xyz;
-  vec2 d=a_seg.zw-a_seg.xy;float len=max(length(d),1e-4);vec2 dir=d/len,n=vec2(-dir.y,dir.x);
+  // Row 4 says whether the piece is a bend: its first vertex's texel, how many vertices it has (0 for a straight piece), and its arc length.
+  vec4 arcInfo=texelFetch(u_piece,col+ivec2(0,4),0);
+  bool curved=arcInfo.y>.5;
+  vec2 d=a_seg.zw-a_seg.xy;float chord=max(length(d),1e-4);vec2 dir=d/chord;
+  float len=curved?arcInfo.z:chord;
   float w=a_width*(u_shadow.x>0.?1.5:1.);
   float tube=a_ring.z;
   // Each station is placed by its real distance g from the needle point (the piece's real end is at g = 0). The vertex push
-  // moves the quad's ends e = w*.42 past the real ends, so the stations sit at -e, 0, the two bend points, len, and len+e.
+  // moves the quad's ends e past the real ends (e = w*.42, or a bend's mitre overhang when one is set), so the stations sit at -e, 0, the two bend points, len, and len+e.
   // The taper's bend points are 0.3 mm from the needle point, measured in g; a piece under 0.6 mm uses its midpoint twice.
   float st=a_corner.x;
-  float e=w*.42;
+  float e=shape.w>0.?shape.w:w*.42;
   float s1=min(NEEDLE_DIP_TAPER,len*.5),s2=max(len-NEEDLE_DIP_TAPER,len*.5);
-  float g=st<.5?-e:st<1.5?0.:st<2.5?s1:st<3.5?s2:st<4.5?len:len+e;
+  float sc=min(st,5.);
+  float g=sc<.5?-e:sc<1.5?0.:sc<2.5?s1:sc<3.5?s2:sc<4.5?len:len+e;
+  // A bend's stations are the vertices of its centre line, so the arc is one smooth tube with no joint inside it. Each gives the arc length,
+  // the point and the tangent there; stations past the last vertex repeat it.
+  vec2 arcPt=vec2(0.);vec2 arcRise=vec2(0.);
+  if(curved){
+    int tex=int(arcInfo.x)+2*int(min(st,arcInfo.y-1.)+.5);
+    vec4 av=texelFetch(u_arc,ivec2(tex%PIECE_COLS,tex/PIECE_COLS),0);
+    g=av.z;arcPt=av.xy;dir=vec2(cos(av.w),sin(av.w));
+    arcRise=texelFetch(u_arc,ivec2((tex+1)%PIECE_COLS,(tex+1)/PIECE_COLS),0).xy;
+  }
+  vec2 n=vec2(-dir.y,dir.x);
   // The station's place across the quad, from 0 at its start push to 1 at its end push.
   float fx=(g+e)/(len+2.*e);
   // The segment rides on the moving sheet: its ends are the 3D points under them. Past an end, the quad is pushed along the thread.
@@ -57,14 +73,17 @@ void main(){
   float dA=a_cap.x>.5?max(g,0.):1e3,dB=a_cap.y>.5?max(len-g,0.):1e3;
   float sh=shoulderHeight(min(dA,dB));
   float rad=w*.5*(tube>.5?sh:1.);
-  vec2 p=pe.xy+n*a_corner.y*rad+dir*(g-clamp(g,0.,len))+u_shadow;
+  // A bend's point is its centre line point, moved by the cloth's displacement at this place along the thread.
+  vec2 p=curved?arcPt+(pe.xy-mix(a_seg.xy,a_seg.zw,fr))+n*a_corner.y*rad+u_shadow:pe.xy+n*a_corner.y*rad+dir*(g-clamp(g,0.,len))+u_shadow;
   // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js). The dip is worked out
   // at each station, measured from the needle point, and the GPU interpolates between them. That matches the taper exactly for
   // pieces 0.6 mm or longer, because the bend points are the taper's kinks.
   float dip=max(a_cap.x*needleDip(max(g,0.)),a_cap.y*needleDip(max(len-g,0.)));
   // a_color.a is the rise that stacks this thread on the earlier threads it overlaps (mm), set by stackRises in threadPieces.js.
-  // Across the ribbon the rise runs from the near half's rest to the far half's, so each half sits on the thread under it.
-  float rise=mix(a_rest.x,a_rest.y,a_corner.y*.5+.5);
+  // Across the ribbon the rise runs from the near half's rest to the far half's, so each half sits on the thread under it. A bend's
+  // arc carries the same two rises at each station.
+  float half_=a_corner.y*.5+.5;
+  float rise=curved?mix(arcRise.x,arcRise.y,half_):mix(a_rest.x,a_rest.y,half_);
   // A tube sits on its rise with its bottom point, so its top is a diameter above. A ribbon's top is a ridge, shaped by the same shoulder.
   float lift=tube>.5?rise+rad*(1.+a_ring.y):rise+w*.18*(1.-ridge*a_corner.y*a_corner.y)*(ridge>.5?sh:1.);
   float z=(u_shadow.x>0.?0.:lift)+pe.z-dip;
@@ -424,11 +443,17 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   /** @type {Float32Array|null} */ let lastGrooves=null;
   /** @type {Float32Array|null} */ let lastWidths=null;
   /** @type {Float32Array|null} */ let lastUnders=null;
+  /** The overhang past each piece's joint, in mm; 0 keeps the default push (see the vertex shader). */
+  /** @type {Float32Array|null} */ let lastReaches=null;
   /** @type {any} */ let ringBuf=null;
   /** Per-piece values for the vertex shader: the static ones, and the ride (the cloth point under each end, rewritten as the cloth moves). */
   /** @type {any} */ let pieceTex=null;
   /** @type {any} */ let rideTex=null;
-  let pieceTexRows=0,rideTexRows=0;
+  let pieceTexRows=0,rideTexRows=0,arcTexRows=0;
+  /** @type {any} */ let arcTex=null;
+  /** The bends' centre line vertices and the per-piece bend values (see uploadPieceData), set with the pieces. */
+  /** @type {Float32Array|null} */ let lastArcVerts=null;
+  /** @type {Float32Array|null} */ let lastPieceArc=null;
   /** @type {Float32Array} */ let rideTexData=new Float32Array(0);
   /** @type {Uint8Array|null} */ let lastTubes=null;
   /** The index count of the first k pieces, for every k (see trianglesFor). */
@@ -478,8 +503,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     // Twelve vertices make a strip across six stations: the two pushes past a piece's ends, its start, its two bend points and its end, one row each side.
     quadBuf=gl.createBuffer();pieceBuf=gl.createBuffer();ringBuf=gl.createBuffer();fabBuf=gl.createBuffer();
     // The per-piece textures are read by texelFetch, so they need no mipmaps or filtering: nearest sampling with clamped edges.
-    pieceTex=gl.createTexture();rideTex=gl.createTexture();pieceTexRows=0;rideTexRows=0;
-    for(const t of [pieceTex,rideTex]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+    pieceTex=gl.createTexture();rideTex=gl.createTexture();arcTex=gl.createTexture();pieceTexRows=0;rideTexRows=0;arcTexRows=0;
+    for(const t of [pieceTex,rideTex,arcTex]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
     dipTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dipTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);fabIdx=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,fabBuf);
     pieceIdxBuf=gl.createBuffer();
@@ -501,7 +526,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
     su={vp:U(shadowProg,'u_vp'),pass:U(shadowProg,'u_pass'),shadow:U(shadowProg,'u_shadow'),flat:U(shadowProg,'u_flat'),keep:U(shadowProg,'u_keep'),keepOn:U(shadowProg,'u_keepOn')};
     // Both thread programs share the vertex shader, so both read the piece textures from the units drawScene binds them to.
-    for(const p of [threadProg,shadowProg]){gl.useProgram(p);gl.uniform1i(U(p,'u_piece'),3);gl.uniform1i(U(p,'u_ride'),4);}
+    for(const p of [threadProg,shadowProg]){gl.useProgram(p);gl.uniform1i(U(p,'u_piece'),3);gl.uniform1i(U(p,'u_ride'),4);gl.uniform1i(U(p,'u_arc'),5);}
     ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fheld=U(fabricProg,'u_held');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
     talpha=U(threadProg,'u_alpha');uFlat=U(threadProg,'u_flat');uKeep=U(threadProg,'u_keep');uKeepOn=U(threadProg,'u_keepOn');flight=U(fabricProg,'u_light');feye=U(fabricProg,'u_eye');
     pullTex=gl.createTexture();pullDirTex=gl.createTexture();
@@ -518,25 +543,33 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // Sends which piece ends are a stitch's real ends, so the shader darkens only those.
   // The number of pieces in the scene: each piece is eight values in the sent segments.
   function pieceCount(){return lastSegs?lastSegs.length/8:0;}
-  // Writes every piece's static values into the piece texture: four texels a piece, the block of rows the shader reads.
+  // Writes every piece's static values into the piece texture: five texels a piece, the block of rows the shader reads.
   function uploadPieceData(){
-    if(!lastSegs||!lastCaps||!lastRests||!lastWidths||!lastGrooves||!lastUnders)return;
-    const {data,rows}=packPieceTexture(lastSegs,lastCaps,lastRests,lastWidths,lastGrooves,lastUnders);
+    if(!lastSegs||!lastCaps||!lastRests||!lastWidths||!lastGrooves||!lastUnders||!lastReaches||!lastPieceArc)return;
+    const {data,rows}=packPieceTexture(lastSegs,lastCaps,lastRests,lastWidths,lastGrooves,lastUnders,lastReaches,lastPieceArc);
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,pieceTex);
     if(pieceTexRows===rows)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,PIECE_COLS,rows,gl.RGBA,gl.FLOAT,data);
     else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,PIECE_COLS,rows,0,gl.RGBA,gl.FLOAT,data);pieceTexRows=rows;}
     gl.activeTexture(gl.TEXTURE0);
   }
+  // Writes the bends' centre line vertices into the arc texture, one texel each, in the order the pieces name them.
+  function uploadArcData(){
+    const {data,rows}=packArcTexture(lastArcVerts||[]);
+    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arcTex);
+    if(arcTexRows===rows)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,PIECE_COLS,rows,gl.RGBA,gl.FLOAT,data);
+    else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,PIECE_COLS,rows,0,gl.RGBA,gl.FLOAT,data);arcTexRows=rows;}
+    gl.activeTexture(gl.TEXTURE0);
+  }
   // Sends every piece's corners and triangles, and its values for the vertex shader. A satin stitch is a tube; any other piece is a ribbon.
   function uploadPieces(){
-    if(!lastSegs||!lastTubes)return;
-    const B=packThreadBuffers(pieceCount(),lastTubes,/** @type {Float32Array} */(lastCaps));pieceIndexEnd=B.end;
+    if(!lastSegs||!lastTubes||!lastCaps||!lastPieceArc)return;
+    const {corners,ring,owner,indices,end}=packThreadBuffers(lastTubes,lastCaps,lastPieceArc);pieceIndexEnd=end;
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,B.corners,gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER,ringBuf);gl.bufferData(gl.ARRAY_BUFFER,B.ring,gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER,pieceBuf);gl.bufferData(gl.ARRAY_BUFFER,B.owner,gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pieceIdxBuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,B.indices,gl.STATIC_DRAW);
-    uploadPieceData();uploadRide();
+    gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,ringBuf);gl.bufferData(gl.ARRAY_BUFFER,ring,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,pieceBuf);gl.bufferData(gl.ARRAY_BUFFER,owner,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pieceIdxBuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+    uploadPieceData();uploadArcData();uploadRide();
   }
   // Reads the cloth height under every stitch's ends and sends it, so the stitches lie on the moving fabric.
   // Each piece's ride is its start point then its end point, three values each, in the ride texture's two texels.
@@ -861,7 +894,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const drawn=shown<0?count:Math.min(shown,count);if(!drawn||!withThreads)return;const drawnIdx=pieceIndexEnd[Math.min(drawn,pieceIndexEnd.length-1)];// Threads are wound so their visible side is clockwise: a satin tube's far half and a ribbon's underside face away and are not drawn.
       gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);gl.useProgram(threadProg);gl.bindVertexArray(vao);
       // The vertex shader reads each piece's values from these two textures (units 3 and 4, as set in initGl).
-      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,pieceTex);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,rideTex);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,vp);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,pieceTex);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,rideTex);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arcTex);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(uFlat,flatMode?1:0);gl.uniform1f(uKeepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(uKeep,keepColour);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.pass,0);
       if(shadowLegacy){gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);}
@@ -1056,36 +1089,17 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     available:true,
     setPlan(/** @type {any} */ plan,/** @type {any} */ hoopSize,remember=true){
       if(remember)planArgs={plan,hoopSize};
-      hoop=hoopSize;const n=plan.stitches.length;
+      hoop=hoopSize;
+      // The stitches become pieces, bends and their rises, in threadBuffers.js; the scene keeps what it draws and what tests read.
       const T=planThreadPieces(plan);
-      const {segStitch,segs,satinFlags,pieceStart,pieces,caps,pieceWidths,pieceGrooves,pieceUnders,pieceRests,pieceTubes}=T;
+      const {segs,pieces,caps,pieceWidths,pieceGrooves,pieceUnders,pieceRests,pieceReaches,pieceArc,arcVerts,pieceTubes}=T;
+      const b=T.bounds;
+      design=b?{cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,size:Math.max(b.x1-b.x0,b.y1-b.y0,10),x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd=T.segEnd;count=T.count;riseTopMm=T.riseTopMm;widestRibbonMm=T.widestRibbonMm;tubeWidestMm=T.tubeWidestMm;
-      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-      for(let i=0;i<segs.length;i+=8){
-        x0=Math.min(x0,segs[i],segs[i+2]);y0=Math.min(y0,segs[i+1],segs[i+3]);
-        x1=Math.max(x1,segs[i],segs[i+2]);y1=Math.max(y1,segs[i+1],segs[i+3]);
-      }
-      design=x0<Infinity?{cx:(x0+x1)/2,cy:(y0+y1)/2,size:Math.max(x1-x0,y1-y0,10),x0,x1,y0,y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
-      // Every real stitch end, and each stitch's start, is where the cloth dips.
-      const xy=[],owner=[];for(let p=0;p<caps.length/2;p++){if(caps[p*2]===1){xy.push(pieces[p*8],pieces[p*8+1]);owner.push(p);}if(caps[p*2+1]===1){xy.push(pieces[p*8+2],pieces[p*8+3]);owner.push(p);}}
-      endXY=Float32Array.from(xy);endPiece=Int32Array.from(owner);
-      // A few real stitch ends, with the direction away from their stitch, for tests to locate on screen.
-      const ends=[];for(let p=0;p<caps.length/2;p++){if(caps[p*2+1]===1)ends.push(p);}
-      endSpots=[];const stride=Math.max(1,Math.floor(ends.length/64));
-      for(let k=0;k<ends.length;k+=stride){const p=ends[k],dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1;
-        endSpots.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l});}
-      // Every real stitch end, tagged with the stitch it ends, whether that stitch is satin, and the object it belongs to. Read by tests only.
-      {const objs=(plan.objects||[]).map((/** @type {any} */ o,/** @type {number} */ r,/** @type {any[]} */ all)=>{const end=r+1<all.length?all[r+1].start:n;let bx0=Infinity,by0=Infinity,bx1=-Infinity,by1=-Infinity;
-        for(let q=o.start;q<end;q++){const s=plan.stitches[q];if(s.cmd!=='stitch')continue;bx0=Math.min(bx0,s.x);by0=Math.min(by0,s.y);bx1=Math.max(bx1,s.x);by1=Math.max(by1,s.y);}
-        return {id:o.id,name:o.name,stitch:o.stitch,start:o.start,end,bounds:{x0:bx0,y0:by0,x1:bx1,y1:by1}};});
-       const objAt=(/** @type {number} */ i)=>{let lo=-1;for(let r=0;r<objs.length;r++){if(objs[r].start<=i)lo=r;else break;}return lo;};
-       const ends=[];for(let k=0;k<segStitch.length;k++){for(let p=pieceStart[k];p<pieceStart[k+1];p++){if(caps[p*2+1]!==1)continue;
-         const dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1,r=objAt(segStitch[k]);
-         ends.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l,stitch:segStitch[k],satin:satinFlags[k],object:r<0?null:objs[r].id});}}
-       taggedEnds={objects:objs,ends};}
+      endXY=T.endXY;endPiece=T.endPiece;endSpots=T.endSpots;taggedEnds=T.taggedEnds;
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
-        lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);uploadPieces();schedule();
+      lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastReaches=new Float32Array(pieceReaches);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);lastPieceArc=new Float32Array(pieceArc);lastArcVerts=new Float32Array(arcVerts);uploadPieces();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;if(on)everShown=true;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},

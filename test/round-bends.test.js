@@ -1,0 +1,66 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {roundBends,BEND_RADIUS_MM,THREAD_MM} from '../src/threadPieces.js';
+
+// A segment in the form roundBends takes: sewing order, one thread colour, real ends at both ends.
+const seg=(x0,y0,x1,y1,o,extra={})=>({x0,y0,x1,y1,o,key:'1,2,3',satin:false,under:false,cs:1,ce:1,group:-1,r:1,g:2,b:3,...extra});
+const turnDeg=(a,b)=>{const la=Math.hypot(a[0],a[1]),lb=Math.hypot(b[0],b[1]);return Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1])/(la*lb))))*180/Math.PI;};
+
+test('a right-angle bend becomes a curve of the bend radius, in chords no more than 8 degrees apart', () => {
+ const out=roundBends([seg(0,0,4,0,0),seg(4,0,4,4,1)]);
+ assert.ok(out.length>2,'the corner is replaced by chords');
+ // Each chord joins the one before it, so the path is continuous.
+ for(let k=1;k<out.length;k++)assert.ok(Math.abs(out[k].x0-out[k-1].x1)<1e-9&&Math.abs(out[k].y0-out[k-1].y1)<1e-9,`chord ${k} starts where chord ${k-1} ends`);
+ // Every turn between neighbouring chords is at most 8 degrees.
+ for(let k=1;k<out.length;k++){const a=[out[k-1].x1-out[k-1].x0,out[k-1].y1-out[k-1].y0],b=[out[k].x1-out[k].x0,out[k].y1-out[k].y0];assert.ok(turnDeg(a,b)<=8.0001,`turn ${k} is ${turnDeg(a,b)}`);}
+ // The joints inside the bend are not stitch ends, so they do not dip into the cloth.
+ for(let k=0;k+1<out.length;k++)assert.ok(out[k].ce===0&&out[k+1].cs===0,`joint ${k} is not a real end`);
+ // The first and last segments keep their real ends.
+ assert.equal(out[0].cs,1);assert.equal(out[out.length-1].ce,1);
+ // The arc is centred BEND_RADIUS_MM from its tangent points, so the chords' vertices lie on one circle of that radius.
+ const tangentPts=[out[0].x1,out[0].y1];
+ assert.ok(Math.abs(tangentPts[0]-(4-BEND_RADIUS_MM))<1e-9&&Math.abs(tangentPts[1])<1e-9,'the first tangent point sits one radius before the corner');
+ const centre=[4-BEND_RADIUS_MM,BEND_RADIUS_MM];
+ for(let k=0;k<out.length-1;k++){const d=Math.hypot(out[k].x1-centre[0],out[k].y1-centre[1]);assert.ok(Math.abs(d-BEND_RADIUS_MM)<1e-6,`vertex ${k} is ${d} from the centre`);}
+});
+
+test('straight stitches and satin segments are left as they were', () => {
+ const straight=roundBends([seg(0,0,4,0,0),seg(4,0,8,0,1)]);
+ assert.equal(straight.length,2);assert.equal(straight[0].x1,4);assert.equal(straight[0].ce,1);
+ const satin=roundBends([seg(0,0,4,0,0,{satin:true}),seg(4,0,4,4,1,{satin:true})]);
+ assert.equal(satin.length,2);assert.equal(satin[0].x1,4);
+});
+
+test('a reversal too tight for a thread width is left as a corner', () => {
+ const out=roundBends([seg(0,0,4,0,0),seg(4,0,0.1,0.05,1)]);
+ assert.equal(out.length,2);
+});
+
+test('a bend between two threads of different colour is not joined', () => {
+ const out=roundBends([seg(0,0,4,0,0),seg(4,0,4,4,1,{key:'9,9,9'})]);
+ assert.equal(out.length,2);
+});
+
+test('a bend on a short leg takes no more than its share of that leg', () => {
+ // The first leg is 1.2 mm, so its tangent point is at most 0.45 of it (0.54 mm) back from the corner.
+ const out=roundBends([seg(0,0,1.2,0,0),seg(1.2,0,1.2,4,1)]);
+ assert.ok(out.length>2,'the short-leg corner is rounded');
+ assert.ok(Math.abs(out[0].x1-(1.2-0.45*1.2))<1e-9,`the first leg ends at its tangent point (${out[0].x1})`);
+ const chords=out.filter(s=>s.cs===0&&s.ce===0);assert.ok(chords.length>0&&chords.every(s=>Math.hypot(s.x1-s.x0,s.y1-s.y0)<=0.54*Math.PI/2),'every chord is shorter than the arc');
+ assert.ok(THREAD_MM>0);
+});
+
+test('the twist distance runs on through a bend, from the start of its run', () => {
+ const out=roundBends([seg(0,0,4,0,0),seg(4,0,4,4,1),seg(4,4,9,4,2)]);
+ // The first chord of the run starts at zero, and every chord after it starts where the one before it ends along the thread.
+ assert.equal(out[0].gbase,0);
+ for(let k=1;k<out.length;k++){
+  const prev=out[k-1],len=Math.hypot(prev.x1-prev.x0,prev.y1-prev.y0);
+  assert.ok(Math.abs(out[k].gbase-(out[k-1].gbase+len))<1e-9,`piece ${k} carries on from piece ${k-1}`);
+ }
+});
+
+test('a straight stitch with no bend at either end starts its twist at zero', () => {
+ const out=roundBends([seg(0,0,4,0,0),seg(4,0,8,0,1)]);
+ assert.equal(out[0].gbase,0);assert.equal(out[1].gbase,0);
+});

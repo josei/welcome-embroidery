@@ -34,17 +34,161 @@ export const SATIN_MAX_MM = 2 * THREAD_MM;
  * @param {number} [width]
  * @param {number[]|null} [widths]
  * @param {number[]|null} [grooves]
+ * @param {number[]} [ends] whether each end of the segment is a stitch's real end
+ * @param {number} [grooveStart] how far along the thread this segment starts, in millimetres, counted from the thread's run
  */
-export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = THREAD_MM, widths = null, grooves = null) {
+export function splitSegment(out, caps, x0, y0, x1, y1, r, g, b, seq, width = THREAD_MM, widths = null, grooves = null, ends = [1, 1], grooveStart = 0) {
   const len = Math.hypot(x1 - x0, y1 - y0);
   const parts = Math.max(1, Math.ceil(len / PIECE_MM));
   for (let k = 0; k < parts; k++) {
     const a = k / parts, c = (k + 1) / parts;
     out.push(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * c, y0 + (y1 - y0) * c, r, g, b, seq);
-    caps.push(k === 0 ? 1 : 0, k === parts - 1 ? 1 : 0);
+    caps.push(k === 0 ? ends[0] : 0, k === parts - 1 ? ends[1] : 0);
     if (widths) widths.push(width);
-    if (grooves) grooves.push(a * len);
+    if (grooves) grooves.push(grooveStart + a * len);
   }
+}
+
+// A bend of the running or fill thread is a curve of this radius, in millimetres: about twice the thread's width, so the
+// outline's inside keeps at least a thread's width of curve.
+export const BEND_RADIUS_MM = 2 * THREAD_MM;
+// The curve is drawn as chords no more than this turn apart, so no chord turns past the 15 degrees a bend may show. Chords this
+// fine keep the luminance step at each joint small against the thread's own shade.
+export const BEND_CHORD_RAD = 8 * Math.PI / 180;
+// Group ids of rounded bends start here, well clear of the satin run ids (which count up from 0).
+const BEND_GROUP_BASE = 1e6;
+// Turns under this are straight enough to leave as they are.
+const BEND_MIN_TURN_RAD = 2 * Math.PI / 180;
+// A bend's tangent point takes at most this share of the segment beside it, so both bends on one segment fit on it.
+const BEND_SHARE = 0.45;
+
+/**
+ * Rounds every bend between two stitches that run on one thread. A bend's corner is replaced by an arc of BEND_RADIUS_MM, drawn
+ * as short chords. The chords' joints are not stitch ends (their caps are 0), so the cloth does not dip at them. A bend too tight
+ * for its radius, or a reversal, is left as a corner. Satin segments are not rounded here.
+ * @param {{x0:number,y0:number,x1:number,y1:number,o:number,key:string,satin:boolean,under:boolean,cs:number,ce:number,group:number,r:number,g:number,b:number}[]} items
+ * segments in sewing order: o is the plan's stitch index, key the thread colour, cs and ce the real-end caps
+ * @returns {(any & {reach:number, gbase:number})[]} the segments with bends rounded, in sewing order; reach is the overhang past a joint, in mm
+ * (0 for an unbent end); gbase is how far along its run the segment starts, in mm, so the twist carries on through the arcs;
+ * arc is the id of the rounded bend a chord belongs to (its chords share it), or 0 for a leg or an unbent segment
+ */
+export function roundBends(items) {
+  const n = items.length;
+  /** @type {({t:number,T1:number[],T2:number[],ua:number[],ub:number[],phi:number,r:number,sgn:number,o:number,id:number}|null)[]} */
+  const joints = new Array(Math.max(0, n - 1)).fill(null);
+  // Each rounded bend gets its own id (from 1), so the chords of one arc can be told apart from the next bend's.
+  let arcCount = 0;
+  const len = (/** @type {typeof items[0]} */ s) => Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+  for (let k = 0; k + 1 < n; k++) {
+    const a = items[k], b = items[k + 1];
+    if (a.satin || b.satin || a.key !== b.key || !!a.under !== !!b.under) continue;
+    if (Math.abs(a.x1 - b.x0) + Math.abs(a.y1 - b.y0) > 1e-9) continue;
+    const la = len(a), lb = len(b);
+    if (la < 1e-9 || lb < 1e-9) continue;
+    const ua = [(a.x1 - a.x0) / la, (a.y1 - a.y0) / la], ub = [(b.x1 - b.x0) / lb, (b.y1 - b.y0) / lb];
+    const cross = ua[0] * ub[1] - ua[1] * ub[0];
+    const phi = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1])));
+    if (phi < BEND_MIN_TURN_RAD || phi > Math.PI - 1e-3) continue;
+    const half = Math.tan(phi / 2);
+    const t = Math.min(BEND_RADIUS_MM * half, BEND_SHARE * Math.min(la, lb));
+    const r = t / half;
+    if (r < THREAD_MM / 2) continue;
+    const C = [a.x1, a.y1];
+    joints[k] = {
+      t, r, phi, ua, ub, o: b.o, sgn: Math.sign(cross), id: ++arcCount,
+      T1: [C[0] - ua[0] * t, C[1] - ua[1] * t],
+      T2: [C[0] + ub[0] * t, C[1] + ub[1] * t],
+    };
+  }
+  // The turn a leg meets its bend at: half the arc's first chord, since the arc leaves the leg along its tangent.
+  const legTurn = (/** @type {{phi:number}} */ j) => j.phi / (2 * Math.max(1, Math.ceil(j.phi / BEND_CHORD_RAD)));
+  // Consecutive rounded bends share one group id, so their pieces do not stack on each other (see stackRises).
+  const chainOf = [];
+  let chain = BEND_GROUP_BASE - 1;
+  for (let k = 0; k + 1 < n; k++) {
+    if (!joints[k]) continue;
+    if (!(k > 0 && joints[k - 1])) chain++;
+    chainOf[k] = chain;
+  }
+  const out = [];
+  // Distance along the run of rounded bends, from where the run starts. The twist and its fibre pattern read it, so they
+  // carry on through every arc and chord instead of restarting at each one.
+  let run = 0;
+  for (let k = 0; k < n; k++) {
+    const a = items[k];
+    const jin = k > 0 ? joints[k - 1] : null, jout = joints[k] || null;
+    if (!jin) run = 0;
+    const group = jout ? chainOf[k] : jin ? chainOf[k - 1] : a.group;
+    const start = jin ? jin.T2 : [a.x0, a.y0];
+    const end = jout ? jout.T1 : [a.x1, a.y1];
+    // A bend's pieces overhang their joint by the mitre for the turn there, so the outline meets in a clean corner, not a tooth.
+    const legReach = (THREAD_MM / 2) * Math.tan(Math.max(jin ? legTurn(jin) : 0, jout ? legTurn(jout) : 0) / 2);
+    out.push({ ...a, x0: start[0], y0: start[1], x1: end[0], y1: end[1], cs: jin ? 0 : a.cs, ce: jout ? 0 : a.ce, group, reach: legReach, gbase: run, arc: 0 });
+    run += Math.hypot(end[0] - start[0], end[1] - start[1]);
+    if (!jout) continue;
+    // The arc from T1 to T2 turns about a centre on the inside of the bend, through N chords of equal turn.
+    const { r, phi, sgn, ua, T1, T2, id } = jout;
+    const O = [T1[0] - sgn * ua[1] * r, T1[1] + sgn * ua[0] * r];
+    const a0 = Math.atan2(T1[1] - O[1], T1[0] - O[0]);
+    const N = Math.max(1, Math.ceil(phi / BEND_CHORD_RAD));
+    // Every chord of the bend shares this circle, so the renderer can sample the centre line exactly on it.
+    const circle = { ox: O[0], oy: O[1], r, a0, sgn, phi };
+    let prev = T1;
+    for (let m = 1; m <= N; m++) {
+      const ang = a0 + sgn * phi * m / N;
+      const P = m === N ? T2 : [O[0] + r * Math.cos(ang), O[1] + r * Math.sin(ang)];
+      // A chord's joints turn by the arc's own step, or half of it at the arc's ends.
+      const turn = N > 1 ? phi / N : phi / 2;
+      out.push({ ...items[k + 1], x0: prev[0], y0: prev[1], x1: P[0], y1: P[1], o: jout.o, cs: 0, ce: 0, satin: false, group, reach: (THREAD_MM / 2) * Math.tan(turn / 2), gbase: run, arc: id, circle });
+      run += Math.hypot(P[0] - prev[0], P[1] - prev[1]);
+      prev = P;
+    }
+  }
+  return out;
+}
+
+/**
+ * The rise of a bend's centre line at each of the given fractions of its arc (0 at its start, 1 at its end). The chord
+ * rises sit at the middle of their chords, and the legs either side set the two ends, so the rise runs as one line from
+ * the leg in to the leg out. Each leg is a straight piece with one rise, so its end meets the bend's first and last
+ * fraction at the same height: no join steps.
+ * @param {number} legIn rise of the leg the bend starts from (mm)
+ * @param {ArrayLike<number>} chordRises rise of each chord of the bend, in order (mm)
+ * @param {number} legOut rise of the leg the bend leads into (mm)
+ * @param {ArrayLike<number>} fractions arc fractions to sample, each from 0 to 1, in increasing order
+ * @returns {Float64Array} the rise at each fraction (mm)
+ */
+export function bendStationRises(legIn, chordRises, legOut, fractions) {
+  const N = chordRises.length;
+  const xs = [0], ys = [legIn];
+  for (let m = 0; m < N; m++) { xs.push((m + 0.5) / N); ys.push(chordRises[m]); }
+  xs.push(1); ys.push(legOut);
+  const out = new Float64Array(fractions.length);
+  let j = 0;
+  for (let i = 0; i < fractions.length; i++) {
+    const f = fractions[i];
+    while (j + 2 < xs.length && f > xs[j + 1]) j++;
+    const span = xs[j + 1] - xs[j];
+    const t = span > 0 ? Math.max(0, Math.min(1, (f - xs[j]) / span)) : 0;
+    out[i] = ys[j] + (ys[j + 1] - ys[j]) * t;
+  }
+  return out;
+}
+
+/**
+ * The rise along a bend's arc for each half of the ribbon. Each half starts and ends at its own leg's rise, so the join
+ * is level across the ribbon as well as along it; both halves take the same chord rises in between.
+ * @param {ArrayLike<number>} rests each segment's rest rises, near and far half in turn (mm)
+ * @param {ArrayLike<number>} chordRises rise of each chord of the bend, in order (mm)
+ * @param {number} legIn index of the segment the bend starts from
+ * @param {number} legOut index of the segment the bend leads into
+ * @param {ArrayLike<number>} fractions arc fractions to sample, each from 0 to 1, in increasing order
+ * @returns {[Float64Array, Float64Array]} the near half's rise and the far half's rise at each fraction (mm)
+ */
+export function bendRises(rests, chordRises, legIn, legOut, fractions) {
+  const near = bendStationRises(rests[2 * legIn], chordRises, rests[2 * legOut], fractions);
+  const far = bendStationRises(rests[2 * legIn + 1], chordRises, rests[2 * legOut + 1], fractions);
+  return [near, far];
 }
 
 // A thread that lies on an earlier thread lifts at least this far above the cloth, in millimetres.
@@ -91,7 +235,7 @@ export function segmentDistance(segs, i, j) {
  * centre lines come within the mean of their widths. Parallel neighbours overlap too, so a fill's rows stack and show solid.
  * The top is the larger of the top of the highest earlier thread under it and the layer lift on the ridge, never their sum,
  * so a row of threads does not climb a step at a time. A satin's legs in one run (`group`) do not count as layers of their
- * own. A thread that lies on a fill's underlay or travel (`under`) stands UNDER_CLEARANCE_MM above it. Underlay and travel
+ * own, and nor do the pieces of one run of rounded bends. A thread that lies on a fill's underlay or travel (`under`) stands UNDER_CLEARANCE_MM above it. Underlay and travel
  * never lift: they lie on the cloth and the fill above them is lifted, so they never climb. Equal heights stay equal: the 3D
  * preview draws pieces in sewing order and its depth test passes an equal depth, so the later thread shows. A height offset
  * per sewing index is too small for the depth buffer to keep apart, so it would not order them.
@@ -149,7 +293,8 @@ export function stackRises(segs, widths, satin, group, under) {
       for (const j of list) {
         if (j >= i || seen[j] === i) continue;
         seen[j] = i;
-        if (satin[i] && satin[j] && group[i] === group[j] && group[i] >= 0) continue;
+        // The pieces of one run (a satin run, or a chain of rounded bends) are one thread: they do not stack on each other.
+        if (group[i] >= 0 && group[i] === group[j]) continue;
         if (segmentDistance(segs, i, j) > (widths[i] + widths[j]) / 2) continue;
         // A fill lies a thread's diameter above the underlay or travel under it.
         const t = top[j] + (under[j] ? UNDER_CLEARANCE_MM : 0);
