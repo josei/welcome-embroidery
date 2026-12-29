@@ -167,8 +167,9 @@ void plies(inout Yarn y,float along,float across,float plyP,float fw,float amp){
 }
 // Crest compression for the fabric's diffuse light. N·L follows the key light up to CREST_K, then bends toward CREST_M, so a weave
 // crest turned to the light stops short of clipping, while the flat cloth, which sits under CREST_K, keeps its response. SHEEN_K trims the
-// sheen by the same aim. The gap tones lift the weave's dark spots toward the cloth's true tone.
-const float WOVEN_GAP=.9,KNIT_GAP=.85,CREST_K=.93,CREST_M=.955,SHEEN_K=.25;
+// sheen by the same aim. The gap tones lift the weave's dark spots toward the cloth's true tone. The woven gap is .6: at .5 its spots
+// read too dark at close zoom, and at .9 the flat cloth at the hoop line is too bright against the rim.
+const float WOVEN_GAP=.6,KNIT_GAP=.85,CREST_K=.93,CREST_M=.955,SHEEN_K=.25;
 // Plain weave, 0.5 mm pitch: warp along y and weft along x, each over one and under the next. A yarn is a flattened tube 0.42 mm
 // wide and 0.14 mm thick whose centre line rises and falls 0.05 mm (crimp), so each float is a pillow that dips at both ends where
 // it passes under the crossing yarn, and the gaps where four floats meet are the deepest, darkest points.
@@ -912,10 +913,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   function drawScene(/** @type {Float32Array} */ vp,/** @type {number} */ w,/** @type {number} */ h,withThreads=true,withShadows=true){
     gl.disable(gl.CULL_FACE);
     gl.viewport(0,0,w,h);if(flatMode)gl.clearColor(1,0,1,1);else gl.clearColor(.906,.914,.894,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    const {eye,light,fabricLight}=lightAndEye();
+    const {eye,light}=lightAndEye();
       // The flat readout is the thread's own pixels over a plain background, so the studio set is left out of it; the on-screen view keeps it.
       if(!flatMode)drawStage(vp,eye);
-      gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,fabricKey==='denim'?light:fabricLight);
+      gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(fabricProg);gl.bindVertexArray(fabVao);refreshDips(shown<0?count:Math.min(shown,count));gl.uniformMatrix4fv(u.fvp,false,vp);gl.uniform3fv(feye,eye);gl.uniform3fv(flight,light);
       gl.uniform4f(u.frect,-hoop.w/2-3,-hoop.h/2-3,hoop.w+6,hoop.h+6);gl.uniform1f(ffabric,FABRIC_INDEX[fabricKey]);gl.uniform1f(fweave,weaveShown);gl.uniform1f(fkey,keyFabric?1:0);gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,pullTex);gl.uniform1i(fpull,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pullDirTex);
       gl.uniform1i(fpullDir,1);gl.activeTexture(gl.TEXTURE0);gl.uniform4f(fpullRect,pullRect[0],pullRect[1],pullRect[2],pullRect[3]);
@@ -962,12 +963,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     gl.uniform2f(fdipTexel,1/W,1/H);gl.uniform2f(fdipStep,rw/W,rh/H);
   }
   // The eye and the light, in mm, for the current yaw and tilt. The light turns with the cloth.
-  // The key light on woven, knit and towel is set higher than the threads': it lifts the flat cloth toward its tone, and the crest
-  // compression in the fabric shader keeps near-camera crests from clipping. The threads and denim keep the light they always had.
-  const FABRIC_LIGHT_Z=1.4;
   function lightAndEye(){
     const [tx,ty]=target(),c=Math.cos(yaw),sn=Math.sin(yaw),lx=-.35,ly=-.45;
-    return {eye:[tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist],light:[c*lx+sn*ly,-sn*lx+c*ly,.82],fabricLight:[c*lx+sn*ly,-sn*lx+c*ly,FABRIC_LIGHT_Z]};
+    return {eye:[tx+Math.sin(yaw)*Math.sin(tilt)*camDist,ty+Math.cos(yaw)*Math.sin(tilt)*camDist,Math.cos(tilt)*camDist],light:[c*lx+sn*ly,-sn*lx+c*ly,.82]};
   }
   const schedule=()=>{if(!raf&&visible&&!lost)raf=requestAnimationFrame(draw);};
   // The last stitches' instance data, kept so a restored context can upload them again.
