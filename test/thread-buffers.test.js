@@ -1,0 +1,39 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {loadBundledFonts} from '../server-fonts.js';
+import {initialDocument, compile} from '../src/engine.js';
+import {planThreadPieces, packThreadBuffers, packPieceTexture} from '../src/threadBuffers.js';
+
+// The thread buffers the 3D preview uploads for the default design, built in node the same way the preview builds them.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+loadBundledFonts(ROOT);
+const plan = compile(initialDocument());
+
+// The budget the thread buffers are measured against: 12.4 decimal megabytes. The test reports the total against it and never fails on it.
+const BUDGET_BYTES = 12_400_000;
+
+test('the default design buffers are measured and reported in bytes', () => {
+  const t = planThreadPieces(plan);
+  const pieces = t.count;
+  const tubes = new Uint8Array(t.pieceTubes);
+  const caps = new Float32Array(t.caps);
+  const vertex = packThreadBuffers(pieces, tubes, caps);
+  const arc = packPieceTexture(new Float32Array(t.pieces), caps, new Float32Array(t.pieceRests),
+    new Float32Array(t.pieceWidths), new Float32Array(t.pieceGrooves), new Float32Array(t.pieceUnders));
+
+  const vertexBytes = vertex.corners.byteLength + vertex.ring.byteLength + vertex.owner.byteLength;
+  const indexBytes = vertex.indices.byteLength;
+  const arcBytes = arc.data.byteLength;
+  const total = vertexBytes + indexBytes + arcBytes;
+
+  console.log(`default design: ${pieces} thread pieces`);
+  console.log(`vertex buffers: ${vertexBytes} bytes`);
+  console.log(`index buffer: ${indexBytes} bytes`);
+  console.log(`arc texture: ${arcBytes} bytes`);
+  console.log(`total: ${total} bytes (${(total / 1e6).toFixed(3)} MB; budget ${BUDGET_BYTES} bytes, ${((100 * total) / BUDGET_BYTES).toFixed(1)}% of it)`);
+
+  assert.ok(pieces > 0, 'the default design has thread pieces');
+  assert.ok(Number.isFinite(total) && total > 0, 'the total is reported as a positive byte count');
+});
