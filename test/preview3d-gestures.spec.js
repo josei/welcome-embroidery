@@ -67,6 +67,15 @@ async function onThread(canvas,cam,box,P){
  return {...designAt(cam,box,pixel,z,P),z};
 }
 
+// A design point on the thread at NDC x 0.4 (right of centre, on the canvas), found from the live camera at this view size, so a
+// wheel probe stays on the canvas at every phone and tablet framing.
+async function onThreadRightOfCentre(canvas,cam,box){
+ const S={x:box.x+0.7*box.width,y:box.y+box.height/2};
+ const pixel={x:Math.round(S.x),y:Math.round(S.y)};
+ const z=await canvas.evaluate((c,p)=>c.threadPreview.threadHeightAt(p.x,p.y),pixel);
+ return {...designAt(cam,box,pixel,z,{x:cam.tx,y:cam.ty}),z};
+}
+
 // A design point that was under a spot before a gesture is drawn at the spot the gesture moved it to, within 3 CSS px.
 function expectUnderFinger(after,box,P,to,label){
  const S=project(after,box,P.x,P.y,P.z);
@@ -120,7 +129,7 @@ test.describe('mouse',()=>{
   const canvas=await openPreview(page);const before=await camera(canvas);
   const box=await canvas.boundingBox();
   // A design point right of the target is drawn at the spot the wheel is turned over; the view must close in on it.
-  const P=await onThread(canvas,before,box,offTarget(before,30,0)),M=project(before,box,P.x,P.y,P.z);
+  const P=await onThreadRightOfCentre(canvas,before,box),M=project(before,box,P.x,P.y,P.z);
   await page.mouse.move(M.x,M.y);await page.mouse.wheel(0,-600);
   const after=await camera(canvas);
   expect(after.zoom).toBeGreaterThan(before.zoom);
@@ -373,7 +382,7 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024]]){
   test('the thread under the wheel pointer stays under it at each step up to the limit',async({page})=>{
    const canvas=await openPreview(page);const before=await camera(canvas);const box=await canvas.boundingBox();
    const limit=Number(await canvas.getAttribute('data-zoom-limit'));
-   const P=await onThread(canvas,before,box,offTarget(before,30,0)),M=project(before,box,P.x,P.y,P.z);
+   const P=await onThreadRightOfCentre(canvas,before,box),M=project(before,box,P.x,P.y,P.z);
    await page.mouse.move(M.x,M.y);
    for(let step=1;step<=40;step++){
     if((await camera(canvas)).zoom>=limit-0.01)break;
