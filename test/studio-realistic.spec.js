@@ -80,7 +80,10 @@ test('zoomed into a satin edge the Studio environment shows twist and weave, at 
  }
 });
 
+// Four 40-step sampling loops (two sizes, zoomed out and in) take 30 to 40 s on a quiet machine and run past the default 45 s
+// under load, so this test gets a budget that covers the work. The sample counts and the median assertion are unchanged.
 test('frame time in the Studio environment, zoomed out and zoomed in on the satin edge', async({page})=>{
+ test.setTimeout(150000);
  mkdirSync(shotDir,{recursive:true});
  const results={};
  for (const size of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844}]) {
