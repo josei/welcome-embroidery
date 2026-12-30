@@ -294,7 +294,7 @@ float sheenTrim(){return u_fabric>2.5?1.:SHEEN_K;}
 const float DENT_FLOOR=.6;
 // The remap's target floor sits above DENT_FLOOR. The rest light it is measured against is the shader's own estimate, which can
 // differ slightly from the drawn rest frame, so the target keeps a margin and the drawn dent stays at or above DENT_FLOOR.
-const float DENT_TARGET=.62;
+const float DENT_TARGET=.64;
 // The dent's deepest pressed-to-rest ratio, the point the remap starts from: the dent's floor lands just above DENT_TARGET.
 const float DENT_X0=.5;
 void main(){
@@ -365,7 +365,7 @@ void main(){
   // Both stay in the cloth's own colour, never a near-black spot. The broad shade is deep enough that the dent still reads after the
   // rest-relative floor below takes part of it, on dark cloth too.
   float pw=u_held*(1.-holdOff)*min(u_press.z/1.5,1.);float r2=dot(pd,pd);
-  base*=(1.-.4*pw*exp(-r2/80.))*(1.-.5*pw*exp(-r2/2.));
+  base*=(1.-.5*pw*exp(-r2/80.))*(1.-.5*pw*exp(-r2/2.));
   // The pressed light is held to at least DENT_FLOOR of the cloth's rest light, which takes in the dent's slope from its dented
   // surface and its occlusion. Below the floor the target keeps a slight slope, so the dent's deepest point stays darker than its
   // rim instead of a flat plateau; above it the target is the pressed light itself. The weave is not clipped, so it keeps bending
@@ -696,21 +696,31 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // The 1 / tan(half the lens angle) scale for the 34° lens.
   function lensF(){const FOV=34*Math.PI/180;return 1/Math.tan(FOV/2);}
   // The distance at zoom 1 that frames the design's projected bounds for this aspect.
-  function framedRadius(/** @type {any} */ aspect){
-    const f=lensF(),aim=centreAim();
-    let r=design.size*.5/FRAME_FILL;
-    let vp=cameraFor(f,aspect,r,aim);
-    for(let i=0;i<8;i++){
-      const fill=designSpan(vp);
-      const worst=Math.max(fill.w,fill.h);
-      if(Math.abs(worst-FRAME_FILL)<1e-4)break;
-      r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r,aim);
-    }
-    return r;
+  // The design is solved around its own centre, as it always was, and then the radius grows if the design, seen from the aim the
+  // camera draws from, still reaches past FRAME_FILL on the height. That is the landscape case: the design's centre is off the
+  // hoop's centre, so its lower edge can overrun the canvas while the solve above says it fits.
+  function framedRadius(/** @type {any} */ aspect,/** @type {boolean} */ designOnly=false){
+    const f=lensF();
+    // Returns null when the design has no extent seen from this aim (a flat stitch on the aim's line): there is nothing to fill.
+    const solve=(/** @type {number[]} */ aim,/** @type {(s: {w: number, h: number}) => number} */ worstOf)=>{
+      let r=design.size*.5/FRAME_FILL;
+      let vp=cameraFor(f,aspect,r,aim);
+      for(let i=0;i<8;i++){
+        const worst=worstOf(designSpan(vp));
+        if(!(worst>1e-6))return null;
+        if(Math.abs(worst-FRAME_FILL)<1e-4)break;
+        r*=worst/FRAME_FILL;vp=cameraFor(f,aspect,r,aim);
+      }
+      return r;
+    };
+    const r=solve(centreAim(),s=>Math.max(s.w,s.h))??design.size*.5/FRAME_FILL;
+    if(designOnly)return r;
+    const landscape=solve(drawnAim(),s=>s.farH);
+    return landscape===null?r:Math.max(r,landscape);
   }
   // The zoom limit is the three-diameter view across the design's widest ribbon, or the zoom where the eye reaches the threads' clearance, whichever is smaller.
   function zoomCap(/** @type {number} */ aspect){
-    const r=framedRadius(aspect),f=lensF();
+    const r=framedRadius(aspect,true),f=lensF();
     return Math.min(maxZoom(r,widestRibbonMm),r/clearanceRadius(f));
   }
   // The view-projection matrix for a camera at distance f*r from the aim point.
@@ -730,6 +740,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // The aim that framing solves the distance around: the design's centre with no pan, so the framing and zoom limit are the
   // same as before the camera moved to the hoop's centre. The camera itself still orbits target().
   function centreAim(){return [design.cx,design.cy,0];}
+  // The aim the camera draws from by default: the hoop's centre with no pan.
+  function drawnAim(){return [0,0,0];}
   // The design point (mm, on the fabric plane) drawn under a client-space spot, or null when the spot's ray misses the plane.
   // The camera maps the plane to clip space with a 3x3 homography: each clip coordinate is linear in the design x and y, so
   // the spot's NDC gives two linear equations, solved here for x and y.
@@ -787,13 +799,22 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // that point sits under (toX, toY). A drag, a pinch and a wheel step are all this move: k = 1 pans, a pinch's k zooms about
   // its midpoint while the midpoint moves. The zoom is clamped; if the point is off the plane, only the zoom changes.
   // A zoom holds the point at the height of the thread under it, where the thread is drawn; a pan holds it on the cloth.
+  /** @type {{x: number, y: number, z: number}|null} */ let anchor=null;
   function moveView(/** @type {number} */ fromX,/** @type {number} */ fromY,/** @type {number} */ toX,/** @type {number} */ toY,/** @type {number} */ k){
     // The zoom holds the point where the spot's ray meets the top of the thread drawn under the spot.
     let X=designUnder(fromX,fromY),z=0;
-    if(k!==1&&X){const h=threadHeightUnder(fromX,fromY);if(h!==null){const at=designUnder(fromX,fromY,h);if(at){z=h;X=at;}}}
+    if(k!==1&&X){
+      // The anchor from the last zoom is kept while it is still the point under the spot: another thread can be nearer the spot at a
+      // higher zoom, and re-picking the thread would move the point the finger holds by the height difference between the two.
+      let h=null;
+      if(anchor){const at=designUnder(fromX,fromY,anchor.z);if(at&&Math.hypot(at[0]-anchor.x,at[1]-anchor.y)<1e-3)h=anchor.z;}
+      if(h===null)h=threadHeightUnder(fromX,fromY);
+      if(h!==null){const at=designUnder(fromX,fromY,h);if(at){z=h;X=at;}}
+    }
     // The cap is the one the frame reports: the same aspect the draw uses, so a zoom can land exactly on the limit.
     zoom=Math.max(.5,Math.min(zoomCap(viewAspect),zoom*k));
     if(X)keepUnder(toX,toY,X,z);
+    anchor=k!==1&&X?{x:X[0],y:X[1],z}:null;
   }
   // The spot a pinch or a gesture scales about: the midpoint of the pressed pointers, or the canvas centre without them.
   function scaleCentre(){
@@ -868,7 +889,10 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const ndc=(x,y)=>[(vp[0]*x+vp[4]*y+vp[12])/(vp[3]*x+vp[7]*y+vp[15]),(vp[1]*x+vp[5]*y+vp[13])/(vp[3]*x+vp[7]*y+vp[15])];
     const pts=[design.x0,design.x1].flatMap(x=>[design.y0,design.y1].map(y=>ndc(x,y)));
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
-    return {w:(Math.max(...xs)-Math.min(...xs))/2,h:(Math.max(...ys)-Math.min(...ys))/2};
+    // The solve measures the design's own extent (max minus min). From the drawn aim, the far side is the one that matters, so
+    // the drawn-aim solve uses the larger distance from the view's middle instead.
+    const far=(/** @type {number[]} */ v)=>Math.max(...v.map(Math.abs));
+    return {w:(Math.max(...xs)-Math.min(...xs))/2,h:(Math.max(...ys)-Math.min(...ys))/2,farW:far(xs),farH:far(ys)};
   }
   // The main view's buffer is the canvas's CSS size times the screen's pixel ratio, so a 3x phone draws every thread at full density.
   const MAX_DPR=4;
@@ -1160,6 +1184,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
       return {x:r.left+(cx/cw+1)/2*r.width,y:r.top+(1-cy/cw)/2*r.height};
     },
+    // The stitch ends in design millimetres (on the cloth's plane), as x, y pairs in the order the plan sews them.
+    endsMm(){return endXY;},
     coverage(){
       if(!lastVp||!canvas)return null;
       const w=canvas.width,h=canvas.height,n=w*h;
