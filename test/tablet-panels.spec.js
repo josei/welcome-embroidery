@@ -54,16 +54,19 @@ for(const [w,h] of [[768,1024],[820,1180]]){
  }
 }
 
-test('desktop layout at 1024x768 keeps its three columns in the 1024-1100px band',async({page})=>{
+test('landscape tablet at 1024x768 docks the rail and keeps Layers and Properties in one 340 px column',async({page})=>{
  await page.setViewportSize({width:1024,height:768});
  await page.goto('/?lang=en');
  await expect(page.locator('#objects')).toBeVisible();
- const objects=await boxOf(page,'#objects');
+ const rail=await boxOf(page,'.tool-rail');
  const canvas=await boxOf(page,'.canvas');
+ const layers=await boxOf(page,'#layersSheet');
  const inspector=await boxOf(page,'#inspector');
- expect(Math.round(objects.left)).toBe(12);
- expect(Math.round(canvas.left)).toBe(256);
- expect(Math.round(inspector.width)).toBe(280);
- expect(inspector.left).toBeGreaterThanOrEqual(canvas.right-0.5);
+ expect(Math.round(rail.left)).toBe(Math.round(canvas.left));
+ expect(Math.round(rail.width)).toBe(78);
+ expect(Math.round(layers.width)).toBe(340);
+ expect(Math.round(inspector.width)).toBe(340);
+ expect(Math.round(layers.left)).toBe(Math.round(inspector.left));
+ expect(layers.left).toBeGreaterThanOrEqual(canvas.right-0.5);
  expect(await page.locator('.inspector-tabs, .inspector-collapse').count()).toBe(0);
 });

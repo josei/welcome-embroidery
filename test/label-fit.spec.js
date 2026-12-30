@@ -170,6 +170,10 @@ function findCovered(regionSelector){
     }
     for(const [x,y] of pts){
      if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;
+     // A point scrolled out of an ancestor that clips its overflow is out of view there, not covered by what sits over it.
+     let clipped=false;
+     for(let anc=el.parentElement;anc&&!clipped;anc=anc.parentElement){const acs=getComputedStyle(anc);if(acs.overflowY!=='visible'||acs.overflowX!=='visible'){const b=anc.getBoundingClientRect();if(x<b.left||x>b.right||y<b.top||y>b.bottom)clipped=true;}}
+     if(clipped)continue;
      const hit=document.elementFromPoint(x,y);
      if(!hit||el===hit||el.contains(hit)||hit.contains(el))continue;
      if((el.id==='seek'&&hit.closest('.timeline-marker'))||(el.closest('.timeline-marker')&&hit.closest('#seek'))||hit.closest('.save-status')||hit.closest('#tooltip'))continue;

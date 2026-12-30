@@ -1,4 +1,5 @@
-// Draw on a tablet: add a rectangle from the tool rail, select it, duplicate it, arrange it, and zoom with the context bar.
+// Draw on a tablet: add a rectangle from the tool rail, select it, duplicate it, arrange it, zoom with the context bar, then select
+// the lettering and open every Properties fold.
 // Runs at the two tablet sizes, in both languages.
 
 export default {
@@ -43,6 +44,18 @@ export default {
     }},
     {name: 'zoom-fit-all', run: async page => {
       await page.locator('#zoomAll').click();
+    }},
+    // The sample's lettering, selected from Layers by its text. The rectangles added above shift row positions, so the row is
+    // found by its text, which reads the same in both languages. Its Properties then shows every field.
+    {name: 'select-lettering', run: async page => {
+      await page.keyboard.press('Escape');
+      await page.locator('#objects .object-row', {hasText: 'Bloom'}).click();
+      await page.locator('.sel-box').waitFor();
+    }},
+    // Opens every fold in Properties, one tap at a time, so the panel shows all its rows at once.
+    {name: 'open-every-fold', run: async page => {
+      const closed = page.locator('#inspector details:not([open]) > summary:visible');
+      for (let i = 0; i < 20 && await closed.count(); i++) await closed.first().click();
     }},
   ],
 };

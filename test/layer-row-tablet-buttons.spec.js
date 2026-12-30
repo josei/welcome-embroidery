@@ -113,8 +113,9 @@ for(const lang of ['es','en']) for(const touch of [false,true]) for(const {w,h,l
   }
 
   if(landscape){
-   const columns=await page.locator('.layout').evaluate(e=>parseFloat(getComputedStyle(e).gridTemplateColumns.split(' ')[0]));
-   expect(Math.round(columns),'Layers column width').toBe(256);
+   // A landscape tablet's Layers sits in the 340 px right-hand column, as Properties does.
+   const layersWidth=await page.locator('#layersSheet').evaluate(e=>e.getBoundingClientRect().width);
+   expect(Math.round(layersWidth),'Layers column width').toBe(340);
   }
   await ctx.close();
  });

@@ -46,17 +46,16 @@ for(const lang of ['en','es']) for(const touch of [false,true]) test(`text align
  await ctx.close();
 });
 
-for(const lang of ['en','es']) test(`Properties toggle is drawn pressed while the inspector is open (${lang})`,async({browser})=>{
+for(const lang of ['en','es']) test(`Layers and Properties are both open in the right column at 1024x768 (${lang})`,async({browser})=>{
  const {ctx,page}=await open(browser,{lang,touch:true});
- const toggle=page.locator('.layers-head .inspector-toggle');
- await expect(toggle).toHaveAttribute('aria-expanded','true');
- await expect(toggle).toHaveAttribute('aria-pressed','true');
- const bg=await toggle.evaluate(e=>getComputedStyle(e).backgroundColor);
- expect(bg,'selected teal fill while open').toBe('rgb(225, 241, 236)');
- await toggle.click();
- await expect(toggle).toHaveAttribute('aria-pressed','false');
- const closedBg=await toggle.evaluate(e=>getComputedStyle(e).backgroundColor);
- expect(closedBg,'no teal fill once folded').not.toBe('rgb(225, 241, 236)');
+ // Landscape tablets keep both panels open in one column, so the Properties fold toggle is not drawn at this size.
+ await expect(page.locator('.layers-head .inspector-toggle')).toBeHidden();
+ await expect(page.locator('#layersSheet')).toBeVisible();
+ await expect(page.locator('#inspector')).toBeVisible();
+ const l=await box(page,'#layersSheet');
+ const i=await box(page,'#inspector');
+ expect(Math.round(i.l),'Properties shares the Layers column').toBe(Math.round(l.l));
+ expect(Math.round(i.w),'Properties is the same width as Layers').toBe(Math.round(l.w));
  await ctx.close();
 });
 

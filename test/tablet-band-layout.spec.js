@@ -1,19 +1,23 @@
 import {test,expect} from '@playwright/test';
 
-// From 901 px up the Layers column is 256 px for both pointers; the inspector keeps its own width in the 1024-1100px band (280 px).
+// A landscape tablet (601-1100 px wide, 501 px tall or more) shares the portrait tablet's composition: one 340 px right-hand column
+// holds Layers and Properties, and the canvas takes the rest. Short windows and desktops keep the three columns.
 // At 1024x768, 1100x800 and 1180x800, in English and Spanish, one rectangle is drawn and then:
 // layer names do not overflow, the stats line sits in one or two lines, the Properties button stays clear of the ruler,
 // and the design name is whole or ends in an ellipsis.
 
-const firstColumn=page=>page.locator('.layout').evaluate(e=>parseFloat(getComputedStyle(e).gridTemplateColumns.split(' ')[0]));
+const columns=page=>page.locator('.layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat));
 
-// 900px and narrower use the phone and small-tablet layout, which has no 208 px Layers column to measure here.
-const widths=[[901,256],[1023,256],[1024,256],[1100,256],[1101,256]];
-for(const [w,col] of widths){
- test(`left column is ${col}px at ${w}px wide`,async({page})=>{
+// Landscape tablets (up to 1100 px) have two columns: the canvas, then the 340 px Layers and Properties column. Desktop at 1101 px keeps three.
+const widths=[[901,2],[1023,2],[1024,2],[1100,2],[1101,3]];
+for(const [w,count] of widths){
+ test(`${count} grid columns at ${w}px wide`,async({page})=>{
   await page.setViewportSize({width:w,height:800});
   await page.goto('/?lang=en');
-  expect(await firstColumn(page)).toBe(col);
+  const cols=await columns(page);
+  expect(cols.length).toBe(count);
+  if(count===2) expect(Math.round(cols[1])).toBe(340);
+  else expect(Math.round(cols[0])).toBe(256);
  });
 }
 

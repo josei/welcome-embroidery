@@ -22,7 +22,7 @@ body{background:#f6f7f5;min-height:580px}
 :root{--chrome-h:36px;--bar-room:12px;--top-bar-h:calc(var(--chrome-h) + var(--bar-room));--bar-pad:14px;--chrome-gap:7px;--field-min:64px}
 @media (max-width:1100px){:root{--bar-pad:6px;--chrome-gap:4px;--field-min:48px}}
 @media (max-width:1024px){:root{--chrome-gap:3px;--field-min:0px}}
-@media (min-width:601px) and (max-width:1100px) and (pointer:coarse),(min-width:601px) and (max-width:1024px) and (orientation:portrait){:root{--chrome-h:44px}}
+@media (min-width:601px) and (max-width:1100px) and (pointer:coarse),(min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px) and (pointer:coarse){:root{--chrome-h:44px}}
 @media (min-width:601px) and (max-width:1100px) and (min-height:501px){:root{--field-min:120px}}
 @media (max-width:600px) and (orientation:portrait){:root{--chrome-h:44px;--bar-room:8px}}
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){:root{--chrome-h:44px;--bar-room:1px}}
@@ -79,9 +79,6 @@ body{background:#f6f7f5;min-height:580px}
 @media (min-width:1101px){.layout>.panel.inspector-collapsed:nth-child(2){display:none}.layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}}
 /* Properties takes an even split of label and control at every size, so a row's label starts on one edge at every width. */
 .layout>#inspector{--label-share:50%}
-/* At 1024-1100px the inspector is 280 px, too narrow for the longest label beside an even split. Its label column takes 55% here, so
-   labels stay on one line and the control column keeps room for a number. Choice rows still drop under their labels. */
-@media (min-width:1024px) and (max-width:1100px){.layout>#inspector{--label-share:55%}}
 .panel{padding:16px;background:#fff}.layout>.panel:first-child{border-color:#e3e6e1}.layout>.panel:nth-child(2){border-color:#e3e6e1}
 .panel h3{font-size:var(--fs-body);color:#34413b}.panel h4{font-size:var(--fs-caption);color:#66726c;letter-spacing:.07em;margin-top:18px}
 .panel>button{border-color:transparent;background:#f6f7f5;border-radius:7px;padding:7px 9px;color:#53635b}.panel>button:hover{background:var(--teal-soft);color:var(--teal)}
@@ -103,15 +100,11 @@ nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].activ
    Hide and Lock buttons. 901-1100px keeps the inspector beside the canvas. Its column is wide enough for the controls (about 30% of
    the window, 260-300px), so the fields, the Transform pairs and the corner radii fit without clipping; a folded inspector gives its
    column back to the canvas. */
-@media(min-width:901px) and (max-width:1100px){
+/* Tablets get the composition below. A short window (500 px tall or less) keeps the desktop's three columns. */
+@media(min-width:901px) and (max-width:1100px) and (max-height:500px){
 .layout{grid-template-columns:256px minmax(0,1fr) clamp(260px,30vw,300px)}
 .layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}
 .layout>.panel{padding-left:12px;padding-right:12px}
-}
-/* 1024-1100px (tablet landscape and small laptop windows): the inspector keeps 280 px for its fields. */
-@media(min-width:1024px) and (max-width:1100px){
-.layout{grid-template-columns:256px minmax(0,1fr) 280px}
-.layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}
 }
 .path-node{fill:#fff;stroke:var(--teal);stroke-width:.42;vector-effect:non-scaling-stroke;cursor:crosshair;pointer-events:all}.path-node:hover{fill:#d7eee7;stroke-width:.6}
 #sourceInfo{padding:10px;background:#f1f5f1;border-radius:8px;font-size:var(--fs-caption);line-height:1.55;color:#56645d}#sourceInfo[hidden]{display:none}#sourceInfo strong{color:#245d4d}#sourceInfo em{color:#826a42;font-style:normal}
@@ -285,6 +278,8 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
    focus ring match the other controls. Tablets and phones set the same properties to their own sizes. */
 :root{--logo-h:28px;--logo-py:4px;--logo-px:11px;--logo-gap:0px}
 .top .chrome-control>.logo-mark{display:block;box-sizing:content-box;fill:#2a6b57;width:auto;height:var(--logo-h);padding:var(--logo-py) var(--logo-px);margin-right:var(--logo-gap)}
+/* The W mark drawn in the bar (tablets, landscape included) takes the brand green. Unset, the link inherits the browser's link blue. */
+.top a.logo{color:#2a6b57}
 @media (min-width:1101px){.top .chrome-control{border-radius:8px}}
 
 /* icon controls */
@@ -744,21 +739,21 @@ input[type=checkbox]{accent-color:var(--teal)}
    switch sits over the canvas's top-right, as it does on the desktop. The inspector column never overlays the canvas, and
    each panel scrolls inside itself. The zoom control floats bottom-right in the canvas. */
 .rail-label{display:none}
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
 body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* The inspector is the containing block of its hidden selects (.sr-only is absolute), so they scroll with its body and not past the page. */
 .layout>#inspector{position:relative}
 /* The Layers column is 340px on a portrait tablet. Its rows keep the sheet's side padding, so the list's edges line up with the heading. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#layersSheet{padding-left:8px;padding-right:8px}.layout>#layersSheet #objects{padding-left:4px;padding-right:4px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#layersSheet{padding-left:8px;padding-right:8px}.layout>#layersSheet #objects{padding-left:4px;padding-right:4px}}
 /* The Layers list stops on a whole row: a scroll position rests with a row's top edge at the list's top, under the count's divider,
    so no row is left half-hidden there. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#layersSheet #objects{scroll-snap-type:y mandatory;border-top:1px solid #e3e6e1}.layout>#layersSheet .object-line{scroll-snap-align:start}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#layersSheet #objects{scroll-snap-type:y mandatory;border-top:1px solid #e3e6e1}.layout>#layersSheet .object-line{scroll-snap-align:start}}
 /* A tablet's Properties disclosure rows get the 44 px touch height that phone sheets already use. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout>#inspector .sec-fold>summary,.layout>#inspector .doc-settings>summary{min-height:44px;display:flex;align-items:center}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#inspector .sec-fold>summary,.layout>#inspector .doc-settings>summary{min-height:44px;display:flex;align-items:center}}
 .layout{display:grid;height:calc(100vh - var(--top-bar-h));height:calc(100dvh - var(--top-bar-h));grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,0.42fr) minmax(0,1fr)}
 /* On a portrait tablet the side column is 340px, not 300px, so a Properties row keeps its full label beside a 150px control:
    "Base predeterminada" stays on one line in Spanish. Layers shares the column, so it widens with the panel. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){.layout{grid-template-columns:minmax(0,1fr) 340px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout{grid-template-columns:minmax(0,1fr) 340px}}
 .layout>main{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;min-width:0;min-height:0;order:0}
 .layout main>.canvas{flex:1 1 0;height:auto;min-height:0}
 /* The toast hangs above the status line, outside its 28 px box, so the status line must not clip it. Its children fit the bar. */
@@ -779,8 +774,6 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* Every inspector and status-line control is 44x44 px to tap at tablet portrait. The glyph inside may stay
    small; the element's box is the hit area. The status line grows from 28 to 44 px so its controls fit its height. */
 .layout main>footer{height:44px;min-height:44px}
-/* The design view's count and issues are in the top bar, so the footer keeps no row of its own there; the toasts still anchor to it. */
-.layout main.design-view>footer{height:0;min-height:0;padding:0;border-top:0;box-shadow:none}
 
 .layout main:not(.design-view)>footer{height:auto;min-height:0;flex-wrap:wrap;align-content:flex-start;row-gap:0}
 .layout main:not(.design-view)>footer>#count,.layout main:not(.design-view)>footer>#playbackProgress{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -788,6 +781,10 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .layout>#inspector button,.layout>#inspector select,.layout>#inspector input:not([type=checkbox]),.layout>#layersSheet button,.layout>#layersSheet select,.layout>#layersSheet input:not([type=checkbox]){min-height:44px}
 .layout>#inspector button,.layout>#layersSheet button{min-width:44px}
 }
+/* The design view's count and issues are in the top bar, so the footer keeps no row of its own there; the toasts still anchor to it. */
+.layout main.design-view>footer{height:0;min-height:0;padding:0;border-top:0;box-shadow:none}
+/* A landscape tablet (601-1100 px wide, 501 px tall or more) keeps the 44 px status line under the canvas in the design view. */
+@media (min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout main.design-view>footer{height:44px;min-height:44px;padding:0 10px;box-shadow:inset 0 1px 0 #e3e6e1}}
 /* The tablet bar in either orientation (601-1100 px, 501 px tall or more): the dividers are not drawn. Which commands it carries is
    decided in the markup (Header.tsx), so each one is in the bar or the Menu and never both. */
 @media (min-width:601px) and (max-width:1100px) and (min-height:501px){
@@ -1119,7 +1116,7 @@ html:not([data-input="keyboard"]) .close-control:focus-visible{outline:none}
 /* Tablet portrait (601 to 1024 px wide): the selection bar is a row under the 2D / Stitches / 3D switch, on the canvas's right. The
    hoop starts lower down, so the bar covers no part of it, and it clears the zoom bar at the bottom left. Its buttons share one
    centre line. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
 .canvas .floating{left:auto;right:12px;top:68px;transform:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;justify-content:flex-end;gap:4px;width:auto;max-width:calc(100% - 24px);max-height:none;overflow:visible;padding:6px;grid-template-columns:none}
 .canvas .floating .tb-start::before{left:-2px;right:auto;top:5px;bottom:5px;width:1px;height:auto}
 /* Layers takes the top of the right column, capped at 40% of its height; Properties takes the rest. */
@@ -1199,12 +1196,6 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 #inspector input:not([type=checkbox]),#inspector select,#inspector button,#layersSheet button{min-height:44px}
 #inspector button{min-width:44px}
 }
-/* On a tablet in landscape (601 to 1100 px wide) the tool palette docks on the canvas's left edge, just inside the ruler, as one
-   column of equal tools. Fit hoop keeps the hoop clear of it (railInset in floatingToolbar.js), so a new shape is never drawn
-   under the palette. Wrapping the column is what made the palette two columns wide on its first rows, so it does not wrap. */
-@media (min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
-.canvas .tool-rail{left:18px;top:18px;right:auto;bottom:auto;max-height:calc(100% - 36px);flex-wrap:nowrap;align-items:stretch;gap:0;padding:4px 6px;overflow-y:auto}
-}
 
 /* Phone and tablet: the footer's content is pinned to its bottom edge, so the status row sits in the same place in the 2D,
    Stitches and 3D views. */
@@ -1276,7 +1267,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 }
 /* A portrait tablet's Stitches and 3D footer holds the 62 px playback row alone: the count and issues are in the top bar, so no
    status row sits under it. The footer shrinks to the row, and the canvas above it takes the space. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait) and (min-height:501px){
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
 .layout main:not(.design-view)>footer{height:auto;min-height:0;align-content:center}
 }
 /* The status row is one line whatever its text. A status item whose width would not fit would break onto a third line, and the footer
@@ -1484,7 +1475,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 }
 /* On a portrait tablet the context bar is the bottom row of the screen. The toast keeps a clear gap above its top edge, so it
    floats over the canvas rather than resting on the bar's tiles. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
 #toast{margin-bottom:64px}
 }
 /* The design name on a phone or tablet is one field of two lines, the same box as the other chrome controls: the name on the
@@ -1507,7 +1498,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* On a portrait tablet the stitch playback bar under the canvas has the same top border as the other bars, so the bars read
    as one row of chrome. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){
 .layout main:not(.design-view)>footer{border-top:1px solid var(--field-line)}
 }
 
@@ -1572,7 +1563,7 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 :root{--form-control-w:176px}
 @media (min-width:1025px) and (hover:hover) and (pointer:fine){:root{--form-control-w:168px}}
 @media (min-width:901px) and (max-width:1100px){.layout>#inspector{--form-control-w:150px}.layout>#inspector .form-row{column-gap:6px}}
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(max-width:900px) and (orientation:landscape){:root{--form-control-w:172px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px),(max-width:900px) and (orientation:landscape){:root{--form-control-w:172px}}
 .form-row{display:grid;grid-template-columns:minmax(0,1fr) var(--form-control-w);column-gap:8px;align-items:center;min-height:var(--form-h);margin:0 0 8px}
 /* A landscape phone's Properties sheet is 380 px, as the desktop inspector is, so its labels fit beside the fixed control column.
    The sheet width is one variable, so the hint that sits beside an open sheet clears it at every size. */
