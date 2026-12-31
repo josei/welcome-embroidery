@@ -1805,6 +1805,15 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 #exportDialog .export-status{flex:1 1 12em;min-width:0;margin:0;font-size:var(--fs-caption);color:var(--mute-text)}
 #exportDialog .export-status.export-error{color:#9b2c1f}
 #exportDialog #download{flex:none;min-height:44px;margin-left:auto}
+/* On a short landscape screen (a phone on its side, 390 px tall) the footer is one row: the note takes the room left of the button,
+   and the button keeps its place at the right edge. The form body gets the height the second row took. */
+@media (orientation:landscape) and (max-height:500px){
+#exportDialog,#exportDialog form{max-height:calc(100dvh - 16px)}
+#exportDialog form{gap:0}
+#exportDialog .export-foot{flex-wrap:nowrap;padding:8px 0 10px}
+#exportDialog .export-status{flex:1 1 0}
+#exportDialog .dialog-head{padding:12px 0 8px}
+}
 /* The discard dialog's pair: Descartar is a red outline, Guardar the primary fill. Both are form commands, so height, radius and type are the form's. */
 #discardDialog #discardDiscard{color:#b42318;border-color:#b42318}
 #discardDialog #discardSave{background:var(--primary-fill);color:#fff;border-color:var(--primary-fill)}
