@@ -103,7 +103,7 @@ const FRAG=`#version 300 es
 precision highp float;
 in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_geo;in float v_groove;in float v_sat;in float v_tube;in vec2 v_ring;in float v_vs;
 const float NEEDLE_DIP_TAPER_F=.3;
-uniform float u_shadowPass;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;uniform float u_twist;uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
+uniform float u_shadowPass;uniform float u_towel;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;uniform float u_twist;uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
 out vec4 o;
 // Value noise for the thread's filaments: a hash of each cell, smoothed between cells.
 vec2 nn_back(vec2 d){return vec2(-d.y,d.x);}
@@ -125,7 +125,11 @@ void main(){
   // Flat mode (a test readout): each thread's own colour, with a hard edge and no shading, at the same heights. A colour filter keeps one colour.
   if(u_flat>.5){if(u_keepOn>.5&&distance(v_color,u_keep)>.002)discard;if(edge<.5)discard;o=vec4(v_color,1.);return;}
   // The shadow's edge is soft, and it fades out at both ends of the thread (v_tip).
-  if(u_shadowPass>.5){o=vec4(0.,0.,0.,.22*(1.-smoothstep(.2,1.,abs(s)))*clamp(min(v_tip.x,v_tip.y),0.,1.));return;}
+  // On a towel the shadow falls off over a wider band and is tinted toward the cloth's warm colour, not grey, so the loops read as pile.
+  if(u_shadowPass>.5){
+    float falloff=u_towel>.5?1.-smoothstep(-.3,1.,abs(s)):1.-smoothstep(.2,1.,abs(s));
+    vec3 tint=u_towel>.5?vec3(.3,.22,.14):vec3(0.);
+    o=vec4(tint,.22*falloff*clamp(min(v_tip.x,v_tip.y),0.,1.));return;}
   // The far half of a tube is hidden by its near half, so it is dropped before the costly shading.
   if(v_tube>.5&&dot(vec3(nn_back(v_dir)*v_ring.x,v_ring.y),normalize(u_eye-v_world))<0.)discard;
   float fw=max(fwidth(v_geo),1e-4);
@@ -282,7 +286,8 @@ Yarn towel(vec2 mm,float fw){
     float h=top*(.72+.28*sphi+.2*lean*clamp(p.x/ab.x,-1.,1.))+RY*tb+.35*top*max(0.,1.-k0*k0);if(h<=y.h)continue;
     y.h=h;bp=p;bab=ab;bd=d;bcs=cs;bsn=sn;hit=true;
   }
-  if(!hit&&halo>0.){y.h=.6+.5*halo;y.tone=1.;}
+  // The fibre-tip halo ramps its tone in from the floor, so its edge fades into the dark pile instead of a flat grey band.
+  if(!hit&&halo>0.){float hs=smoothstep(0.,1.,halo);y.h=.6+.5*halo;y.tone=mix(y.tone,1.,hs);}
   if(hit){
     float cc=abs(bd)/RY,tb=sqrt(max(1.-cc*cc,.04));vec2 gr=normalize(bp/(bab*bab))*sign(bd);
     vec2 gw=vec2(bcs*gr.x-bsn*gr.y,bsn*gr.x+bcs*gr.y);y.t=normalize(vec3(-gw.y,gw.x,0.));y.n=normalize(vec3(gw*cc/tb*.9,1.));y.tone=1.;
@@ -385,6 +390,9 @@ void main(){
     base=mix(base,base*T/max(bl,1e-4),clamp(pw,0.,1.));
   }
   base+=vec3(1.,.97,.92)*.22*pow(max(dot(N,H),0.),24.)*smoothstep(.06,.3,tilt);
+  // Deep shade in the towel's pile goes warm rather than grey: the darker the pixel is against its flat colour, the more it takes the tint.
+  // The flat colour is the surface's own lit average with no pattern in it, as at the weave's mean.
+  if(u_fabric>1.5&&u_fabric<2.5){vec3 flatLook=albedo*avgTone*(.35+.75*max(dot(normalize(v_n),L),0.));float shade=clamp((1.-dot(base,vec3(.333))/max(dot(flatLook,vec3(.333)),1e-3))*2.,0.,1.);base*=mix(vec3(1.),vec3(1.06,.9,.74),shade);}
   // At the zoom limit the dip darkens the cloth but never below a floor, so an already-dark weave gap keeps its soft tone.
   base=max(base*mix(1.,.55,smoothstep(0.,.5,dip)),min(base,vec3(.24*lod(.5,fw))));
   // The cloth past the hoop line is the same cloth: it is not darkened toward the edge, so no dark ridge or separate sheet shows at the hoop.
@@ -435,7 +443,7 @@ return p;
 const SHADOW_FRAG=`#version 300 es
 precision highp float;
 in vec2 v_across;in vec3 v_color;in float v_len;in float v_geo;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_tube;
-uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
+uniform float u_flat;uniform float u_towel;uniform vec3 u_keep;uniform float u_keepOn;
 out vec4 o;
 void main(){
   float s=v_across.x;
@@ -445,7 +453,9 @@ void main(){
     if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
   }
   if(u_flat>.5){float edge=v_tube>.5?1.:1.-smoothstep(.9,1.,abs(s));if(u_keepOn>.5&&distance(v_color,u_keep)>.002)discard;if(edge<.5)discard;o=vec4(v_color,1.);return;}
-  o=vec4(0.,0.,0.,.22*(1.-smoothstep(.2,1.,abs(s)))*clamp(min(v_tip.x,v_tip.y),0.,1.));
+  float falloff=u_towel>.5?1.-smoothstep(-.3,1.,abs(s)):1.-smoothstep(.2,1.,abs(s));
+  vec3 tint=u_towel>.5?vec3(.3,.22,.14):vec3(0.);
+  o=vec4(tint,.22*falloff*clamp(min(v_tip.x,v_tip.y),0.,1.));
 }`;
 // The warm-up's plan: a jump and two stitches, one of them satin, so every thread pass has geometry. Its hoop, view and size are
 // fixed; only the pipelines it builds are kept, and the view is never shown.
@@ -560,9 +570,9 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fabIdx);
     gl.bindVertexArray(null);
     const U=(/** @type {any} */ p,/** @type {any} */ n)=>gl.getUniformLocation(p,n);
-    u={pass:U(threadProg,'u_pass'),vp:U(threadProg,'u_vp'),twist:U(threadProg,'u_twist'),joint:U(threadProg,'u_joint'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),
+    u={pass:U(threadProg,'u_pass'),vp:U(threadProg,'u_vp'),twist:U(threadProg,'u_twist'),joint:U(threadProg,'u_joint'),shadow:U(threadProg,'u_shadow'),shadowPass:U(threadProg,'u_shadowPass'),towel:U(threadProg,'u_towel'),
       light:U(threadProg,'u_light'),eye:U(threadProg,'u_eye'),fvp:U(fabricProg,'u_vp'),frect:U(fabricProg,'u_rect')};
-    su={vp:U(shadowProg,'u_vp'),pass:U(shadowProg,'u_pass'),shadow:U(shadowProg,'u_shadow'),flat:U(shadowProg,'u_flat'),keep:U(shadowProg,'u_keep'),keepOn:U(shadowProg,'u_keepOn')};
+    su={vp:U(shadowProg,'u_vp'),pass:U(shadowProg,'u_pass'),shadow:U(shadowProg,'u_shadow'),flat:U(shadowProg,'u_flat'),towel:U(shadowProg,'u_towel'),keep:U(shadowProg,'u_keep'),keepOn:U(shadowProg,'u_keepOn')};
     // Both thread programs share the vertex shader, so both read the piece textures from the units drawScene binds them to.
     for(const p of [threadProg,shadowProg]){gl.useProgram(p);gl.uniform1i(U(p,'u_piece'),3);gl.uniform1i(U(p,'u_ride'),4);gl.uniform1i(U(p,'u_arc'),5);}
     ffabric=U(fabricProg,'u_fabric');fweave=U(fabricProg,'u_weave');fkey=U(fabricProg,'u_key');fdip=U(fabricProg,'u_dip');fdipRect=U(fabricProg,'u_dipRect');fdipTexel=U(fabricProg,'u_dipTexel');fdipStep=U(fabricProg,'u_dipStep');fpress=U(fabricProg,'u_press');fstiff=U(fabricProg,'u_stiff');fheld=U(fabricProg,'u_held');fpull=U(fabricProg,'u_pull');fpullRect=U(fabricProg,'u_pullRect');fpullOn=U(fabricProg,'u_pullOn');fpullDir=U(fabricProg,'u_pullDir');
@@ -959,8 +969,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,pieceTex);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,rideTex);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arcTex);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,vp);
       gl.uniform1f(talpha,pullOn?.5:1);gl.uniform1f(uFlat,flatMode?1:0);gl.uniform1f(uKeepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(uKeep,keepColour);gl.uniform1f(u.twist,twistShown);gl.uniform1f(u.joint,jointShown);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.pass,0);
-      if(shadowLegacy){gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);}
-      else{gl.useProgram(shadowProg);gl.uniformMatrix4fv(su.vp,false,vp);gl.uniform1f(su.pass,0);gl.uniform2f(su.shadow,.14,.2);gl.uniform1f(su.flat,flatMode?1:0);gl.uniform1f(su.keepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(su.keep,keepColour);}
+      if(shadowLegacy){gl.uniform1f(u.shadowPass,1);gl.uniform2f(u.shadow,.14,.2);gl.uniform1f(u.towel,fabricKey==='towel'?1:0);}
+      else{gl.useProgram(shadowProg);gl.uniformMatrix4fv(su.vp,false,vp);gl.uniform1f(su.pass,0);gl.uniform2f(su.shadow,.14,.2);gl.uniform1f(su.flat,flatMode?1:0);gl.uniform1f(su.towel,fabricKey==='towel'?1:0);gl.uniform1f(su.keepOn,keepColour?1:0);if(keepColour)gl.uniform3fv(su.keep,keepColour);}
       // The stencil marks each pixel once: the first shadow at a pixel marks it and later shadows fail the test, so overlapping threads shade it once.
       if(withShadows){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.drawElements(gl.TRIANGLES,drawnIdx,gl.UNSIGNED_INT,0);}
     gl.useProgram(threadProg);
