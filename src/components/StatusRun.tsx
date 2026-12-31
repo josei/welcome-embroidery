@@ -17,7 +17,8 @@ import {IssueList} from './IssueList';
 // stays empty, because the playback bar already names the stitch count there. On a phone and a portrait tablet both live in the top bar instead.
 // The glyph the count shows for each design state. Each state has its own shape, so it reads without hover, and the error mark is
 // not the triangle the issues button uses, so the two controls on one screen never share a glyph.
-const COUNT_GLYPHS = {ready: '#i-count', working: '#i-working', idle: '#i-idle', error: '#i-error'} as const;
+// The ready count is the needle, the same glyph the Layers rows and the playback bar use for a stitch count.
+const COUNT_GLYPHS = {ready: '#i-needle', working: '#i-working', idle: '#i-idle', error: '#i-error'} as const;
 
 // The stitch count as a glyph and its number. The tablet footer and the phone top bar both draw it. While the design compiles
 // the number is the last count, dimmed beside the working glyph, so it does not vanish and come back.

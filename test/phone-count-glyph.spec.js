@@ -45,7 +45,8 @@ for(const lang of ['es','en']) for(const [w,h] of [[390,844],[844,390],[768,1024
   await page.evaluate(()=>localStorage.clear());
   await openDesign(page, lang, {x:0});
   const ready=page.locator('#count');
-  await expect(ready.locator('svg use')).toHaveAttribute('href','#i-count');
+  // The stitch count is the needle, the same glyph the Layers rows and playback use.
+  await expect(ready.locator('svg use')).toHaveAttribute('href','#i-needle');
   expect(await visibleText(page),'the count is digits only').toMatch(/^[\d.,\s ]+$/);
   await expect(ready.locator('.figure')).toHaveAttribute('title',/\S/);
   await expect(ready.locator('.figure')).toHaveAttribute('aria-label',lang==='es'?/listo para bordar/:/Ready to sew/);
