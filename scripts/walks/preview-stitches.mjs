@@ -338,6 +338,37 @@ export default {
       await page.locator('#previewWave').click();
       await page.waitForTimeout(700);
     }},
+    {name: 'satin-column-top-down', run: async page => {
+      // Orbits the camera until it looks straight down, pans a Stem satin end to the canvas centre, then zooms about that
+      // centre until the view is 20 mm tall, so the satin column reads as packed threads from above. The spec frames the
+      // same 20 mm view with its target at the centre; here the centre is put on the stem first.
+      await holdStillView(page);
+      // Playback may stop before the Stem is sewn, and the 3D view draws only the stitches sewn so far. The seek slider
+      // jumps to the end of the design, so the Stem is drawn whatever the earlier steps left.
+      await page.evaluate(() => {
+        const seek = document.querySelector('#seek');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(seek, seek.max);
+        seek.dispatchEvent(new Event('input', {bubbles: true}));
+      });
+      await page.waitForTimeout(200);
+      await page.locator('#previewReset').click();
+      await page.waitForTimeout(100);
+      let c = await canvasCentre(page);
+      await page.mouse.move(c.x, c.y);
+      await page.mouse.down();
+      await page.mouse.move(c.x, c.y + 200, {steps: 10});
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      if (!(await panStemThreadToCentre(page))) throw new Error('no Stem satin end to centre on');
+      c = await canvasCentre(page);
+      await page.mouse.move(c.x, c.y);
+      await page.evaluate(([viewHmm, x, y]) => {
+        const canvas = document.getElementById('preview3d');
+        const z = 0.6115 * Number(canvas.dataset.distance) / viewHmm;
+        canvas.dispatchEvent(new WheelEvent('wheel', {deltaY: -Math.log(z) / 0.0015, clientX: x, clientY: y, bubbles: true, cancelable: true}));
+      }, [20, c.x, c.y]);
+      await page.waitForTimeout(800);
+    }},
     ...fabricSteps('woven'),
     ...fabricSteps('knit'),
     ...fabricSteps('towel'),

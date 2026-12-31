@@ -338,6 +338,18 @@ export function stackRises(segs, widths, satin, group, under) {
  * @returns {number[]}
  */
 export function ribbonWidths(xy, satin) {
+  const spacing = satinSpacings(xy, satin);
+  return Array.from(satin, (on, k) => (on ? Math.min(SATIN_MAX_MM, Math.max(THREAD_MM, spacing[k] * SATIN_OVERLAP)) : THREAD_MM));
+}
+
+/**
+ * The stitch spacing of each satin segment, in millimetres: its distance to the next satin segment, measured across its own
+ * direction (or back to the previous one at the column's end). A plain segment, or a satin with no neighbour, is 0.
+ * @param {ArrayLike<number>} xy 4 numbers per segment: x0, y0, x1, y1
+ * @param {ArrayLike<boolean|number>} satin 1 (or true) for each satin segment
+ * @returns {number[]}
+ */
+export function satinSpacings(xy, satin) {
   const n = satin.length;
   const mid = (/** @type {number} */ k) => [(xy[k * 4] + xy[k * 4 + 2]) / 2, (xy[k * 4 + 1] + xy[k * 4 + 3]) / 2];
   const normal = (/** @type {number} */ k) => {
@@ -349,15 +361,27 @@ export function ribbonWidths(xy, satin) {
     const [mk, mj] = [mid(k), mid(j)], [nx, ny] = normal(k);
     return Math.abs((mj[0] - mk[0]) * nx + (mj[1] - mk[1]) * ny);
   };
-  const out = new Array(n).fill(THREAD_MM);
+  const out = new Array(n).fill(0);
   for (let k = 0; k < n; k++) {
     if (!satin[k]) continue;
-    let spacing = 0;
-    if (k + 1 < n && satin[k + 1]) spacing = gap(k, k + 1);
-    else if (k > 0 && satin[k - 1]) spacing = gap(k, k - 1);
-    out[k] = Math.min(SATIN_MAX_MM, Math.max(THREAD_MM, spacing * SATIN_OVERLAP));
+    if (k + 1 < n && satin[k + 1]) out[k] = gap(k, k + 1);
+    else if (k > 0 && satin[k - 1]) out[k] = gap(k, k - 1);
   }
   return out;
+}
+
+/**
+ * How much a satin tube's height is flattened, as a share of its width. Neighbours packed closer than a thread's diameter
+ * press the tube flat, so the column reads as packed threads rather than a row of separate coils. A tube is never flatter
+ * than 3 to 1 and reaches that at half a diameter or closer. A spacing of a full diameter or more (or none) leaves it round,
+ * and the curve is linear in between.
+ * @param {number} spacing the satin stitch's spacing, in millimetres (0 when it has no neighbour)
+ * @returns {number} the height share, from 1/3 to 1
+ */
+export function satinFlatScale(spacing) {
+  if (!(spacing > 0)) return 1;
+  const closeness = Math.min(1, Math.max(0, (THREAD_MM - spacing) / (THREAD_MM / 2)));
+  return 1 - (2 / 3) * closeness;
 }
 
 // How far below the fabric surface a stitch's real end sinks, in millimetres, and how far along the thread the sink

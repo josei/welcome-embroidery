@@ -25,7 +25,7 @@ uniform highp sampler2D u_piece;           // per piece: p0.xy and p1.xy (mm); r
 uniform highp sampler2D u_ride;            // per piece: the 3D point under its start, and under its end (mm)
 uniform highp sampler2D u_arc;             // per bend: the vertices of its centre line, each as x, y (mm), its arc length and its tangent's angle
 uniform mat4 u_vp;uniform vec2 u_shadow;uniform float u_joint;uniform float u_pass;
-out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;out float v_sat;out float v_tube;out vec2 v_ring;
+out vec2 v_across;out vec3 v_color;out vec2 v_dir;out float v_len;out float v_pos;out vec3 v_world;out vec2 v_cap;out vec2 v_tip;out float v_w;out float v_geo;out float v_groove;out float v_sat;out float v_tube;out vec2 v_ring;out float v_vs;
 void main(){
   int piece=int(a_piece+.5);
   ivec2 col=ivec2(piece%PIECE_COLS,(piece/PIECE_COLS)*5);
@@ -40,6 +40,8 @@ void main(){
   // Row 4 says whether the piece is a bend: its first vertex's texel, how many vertices it has (0 for a straight piece), and its arc length.
   vec4 arcInfo=texelFetch(u_piece,col+ivec2(0,4),0);
   bool curved=arcInfo.y>.5;
+  // A satin tube's height share: 1 is round, less is pressed flat by neighbours packed closer than a thread (see satinFlatScale).
+  float flatS=arcInfo.w>0.?arcInfo.w:1.;
   vec2 d=a_seg.zw-a_seg.xy;float chord=max(length(d),1e-4);vec2 dir=d/chord;
   float len=curved?arcInfo.z:chord;
   float w=a_width*(u_shadow.x>0.?1.5:1.);
@@ -73,6 +75,9 @@ void main(){
   float dA=a_cap.x>.5?max(g,0.):1e3,dB=a_cap.y>.5?max(len-g,0.):1e3;
   float sh=shoulderHeight(min(dA,dB));
   float rad=w*.5*(tube>.5?sh:1.);
+  // The tube's height is the width times the flatten share, blended to round at each real end so the end still closes round.
+  float vs=tube>.5?mix(1.,flatS,sh):1.;
+  float radV=rad*vs;
   // A bend's point is its centre line point, moved by the cloth's displacement at this place along the thread.
   vec2 p=curved?arcPt+(pe.xy-mix(a_seg.xy,a_seg.zw,fr))+n*a_corner.y*rad+u_shadow:pe.xy+n*a_corner.y*rad+dir*(g-clamp(g,0.,len))+u_shadow;
   // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js). The dip is worked out
@@ -85,18 +90,18 @@ void main(){
   float half_=a_corner.y*.5+.5;
   float rise=curved?mix(arcRise.x,arcRise.y,half_):mix(a_rest.x,a_rest.y,half_);
   // A tube sits on its rise with its bottom point, so its top is a diameter above. A ribbon's top is a ridge, shaped by the same shoulder.
-  float lift=tube>.5?rise+rad*(1.+a_ring.y):rise+w*.18*(1.-ridge*a_corner.y*a_corner.y)*(ridge>.5?sh:1.);
+  float lift=tube>.5?rise+radV*(1.+a_ring.y):rise+w*.18*(1.-ridge*a_corner.y*a_corner.y)*(ridge>.5?sh:1.);
   float z=(u_shadow.x>0.?0.:lift)+pe.z-dip;
   // Distance in mm from each end of the quad, in units of the shadow's fade length (.84 of its width), so the shadow fades out at both ends.
   float quadLen=len+2.*e;v_tip=vec2(fx*quadLen,(1.-fx)*quadLen)/max(.84*w,1e-4);
-  v_across=vec2(a_corner.y,fx);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=clamp(g,0.,len);v_cap=a_cap;v_w=w;v_sat=ridge;v_geo=g;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);v_tube=tube;v_ring=a_ring.xy;
+  v_across=vec2(a_corner.y,fx);v_color=a_color.rgb;v_dir=dir;v_len=len;v_pos=clamp(g,0.,len);v_cap=a_cap;v_w=w;v_sat=ridge;v_geo=g;v_groove=a_groove*u_joint+v_geo;v_world=vec3(p,z);v_tube=tube;v_ring=a_ring.xy;v_vs=vs;
   // Pass 0 draws every piece, pass 1 the threads that are not under, pass 2 the ones that are (see drawScene).
   bool keep=u_pass<.5||(u_pass<1.5?a_under<.5:a_under>.5);
   gl_Position=keep?u_vp*vec4(p,z,1.):vec4(2.,2.,2.,1.);
 }`;
 const FRAG=`#version 300 es
 precision highp float;
-in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_geo;in float v_groove;in float v_sat;in float v_tube;in vec2 v_ring;
+in vec2 v_across;in vec3 v_color;in vec2 v_dir;in float v_len;in float v_pos;in vec3 v_world;in vec2 v_cap;in vec2 v_tip;in float v_w;in float v_geo;in float v_groove;in float v_sat;in float v_tube;in vec2 v_ring;in float v_vs;
 const float NEEDLE_DIP_TAPER_F=.3;
 uniform float u_shadowPass;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;uniform float u_twist;uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
 out vec4 o;
@@ -127,7 +132,7 @@ void main(){
   float h=sqrt(max(1.-s*s,0.));
   vec2 nn=vec2(-v_dir.y,v_dir.x);
   // A tube's normal points straight out from its axis at the fragment's angle round it.
-  vec3 N=v_tube>.5?normalize(vec3(nn*v_ring.x,v_ring.y)):normalize(vec3(nn*s*.9,h+.15));
+  vec3 N=v_tube>.5?normalize(vec3(nn*v_ring.x,v_ring.y/v_vs)):normalize(vec3(nn*s*.9,h+.15));
   // Near a satin's real end the ribbon's top curves down to the cloth: tilt the normal toward that end by the curve's slope.
   if(v_sat>.5&&v_tube<.5){float dA=v_cap.x>.5?max(v_geo,0.):1e3,dB=v_cap.y>.5?max(v_len-v_geo,0.):1e3;float dd=min(dA,dB);
     if(dd<NEEDLE_DIP_TAPER_F){float t=dd/NEEDLE_DIP_TAPER_F,q=sqrt(max(1.-(1.-t)*(1.-t),1e-3));float slope=min((1.-t)/(NEEDLE_DIP_TAPER_F*q),8.)*v_w*.18;
@@ -466,6 +471,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   /** @type {Float32Array|null} */ let lastCaps=null;
   /** @type {Float32Array|null} */ let lastGrooves=null;
   /** @type {Float32Array|null} */ let lastWidths=null;
+  /** @type {Float32Array|null} */ let lastFlats=null;
   /** @type {Float32Array|null} */ let lastUnders=null;
   /** The overhang past each piece's joint, in mm; 0 keeps the default push (see the vertex shader). */
   /** @type {Float32Array|null} */ let lastReaches=null;
@@ -570,7 +576,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   // Writes every piece's static values into the piece texture: five texels a piece, the block of rows the shader reads.
   function uploadPieceData(){
     if(!lastSegs||!lastCaps||!lastRests||!lastWidths||!lastGrooves||!lastUnders||!lastReaches||!lastPieceArc)return;
-    const {data,rows}=packPieceTexture(lastSegs,lastCaps,lastRests,lastWidths,lastGrooves,lastUnders,lastReaches,lastPieceArc);
+    const {data,rows}=packPieceTexture(lastSegs,lastCaps,lastRests,lastWidths,lastGrooves,lastUnders,lastReaches,lastPieceArc,lastFlats);
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,pieceTex);
     if(pieceTexRows===rows)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,PIECE_COLS,rows,gl.RGBA,gl.FLOAT,data);
     else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,PIECE_COLS,rows,0,gl.RGBA,gl.FLOAT,data);pieceTexRows=rows;}
@@ -1140,14 +1146,14 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       hoop=hoopSize;
       // The stitches become pieces, bends and their rises, in threadBuffers.js; the scene keeps what it draws and what tests read.
       const T=planThreadPieces(plan);
-      const {segs,pieces,caps,pieceWidths,pieceGrooves,pieceUnders,pieceRests,pieceReaches,pieceArc,arcVerts,pieceTubes}=T;
+      const {segs,pieces,caps,pieceWidths,pieceFlats,pieceGrooves,pieceUnders,pieceRests,pieceReaches,pieceArc,arcVerts,pieceTubes}=T;
       const b=T.bounds;
       design=b?{cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,size:Math.max(b.x1-b.x0,b.y1-b.y0,10),x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd=T.segEnd;count=T.count;riseTopMm=T.riseTopMm;widestRibbonMm=T.widestRibbonMm;tubeWidestMm=T.tubeWidestMm;
       endXY=T.endXY;endPiece=T.endPiece;endSpots=T.endSpots;taggedEnds=T.taggedEnds;
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
-      lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastReaches=new Float32Array(pieceReaches);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);lastPieceArc=new Float32Array(pieceArc);lastArcVerts=new Float32Array(arcVerts);uploadPieces();schedule();
+      lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastFlats=new Float32Array(pieceFlats);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastReaches=new Float32Array(pieceReaches);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);lastPieceArc=new Float32Array(pieceArc);lastArcVerts=new Float32Array(arcVerts);uploadPieces();schedule();
     },
     setLimit(/** @type {any} */ idx){const v=idx==null?-1:(idx<=0?0:(segEnd[Math.min(idx,segEnd.length-1)]??count));if(v!==shown){shown=v;schedule();}},
     show(/** @type {any} */ on){visible=on;if(on)everShown=true;canvas.hidden=!on;if(!on)hideLoupe();if(on)schedule();},

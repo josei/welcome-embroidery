@@ -2,7 +2,7 @@
 // The thread preview's buffers, built without WebGL so node can measure them. Stitches become pieces (planThreadPieces); the
 // pieces become the vertex, index, per-piece and arc texture arrays the preview uploads (packThreadBuffers, packPieceTexture,
 // packArcTexture). Nothing here touches a GL context: the same arrays are what the preview sends to the GPU.
-import {splitSegment, ribbonWidths, stackRises, roundBends, bendRises, THREAD_MM} from './threadPieces.js';
+import {splitSegment, ribbonWidths, satinSpacings, satinFlatScale, stackRises, roundBends, bendRises, THREAD_MM} from './threadPieces.js';
 
 // Pieces per row of the per-piece textures. Every texture row is this wide, so it stays inside the smallest size WebGL2 guarantees.
 export const PIECE_COLS=512;
@@ -93,7 +93,7 @@ export function planThreadPieces(plan) {
   for(const c of collected){x0=Math.min(x0,c.x0,c.x1);y0=Math.min(y0,c.y0,c.y1);x1=Math.max(x1,c.x0,c.x1);y1=Math.max(y1,c.y0,c.y1);}
   const bounds=x0<Infinity?{x0,x1,y0,y1}:null;
   // Split every segment now that its ribbon width is known, then map each stitch's first segment to its first piece.
-  const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),pieceStart=[0],pieceTubes=/** @type {number[]} */ ([]),pieceWidths=/** @type {number[]} */ ([]),pieceGrooves=/** @type {number[]} */ ([]),pieceUnders=/** @type {number[]} */ ([]),pieceRests=/** @type {number[]} */ ([]),pieceReaches=/** @type {number[]} */ ([]),pieceArc=/** @type {number[]} */ ([]),arcVerts=/** @type {number[]} */ ([]);
+  const widths=ribbonWidths(segs.filter((_,k)=>k%8<4),satinFlags),flats=satinSpacings(segs.filter((_,k)=>k%8<4),satinFlags).map(satinFlatScale),pieceFlats=/** @type {number[]} */ ([]),pieceStart=[0],pieceTubes=/** @type {number[]} */ ([]),pieceWidths=/** @type {number[]} */ ([]),pieceGrooves=/** @type {number[]} */ ([]),pieceUnders=/** @type {number[]} */ ([]),pieceRests=/** @type {number[]} */ ([]),pieceReaches=/** @type {number[]} */ ([]),pieceArc=/** @type {number[]} */ ([]),arcVerts=/** @type {number[]} */ ([]);
   // Each thread stacks on the earlier threads it overlaps (see stackRises). The rise is written where the sequence was, and the shader reads it as the piece's height.
   const {rise:rises,top:tops,rest:rests}=stackRises(segs.filter((_,k)=>k%8<4),widths,satinFlags,segGroup,segUnder);for(let k=0;k<rises.length;k++)segs[k*8+7]=rises[k];
   const riseTopMm=tops.reduce((m,t)=>Math.max(m,t),0);
@@ -129,7 +129,7 @@ export function planThreadPieces(plan) {
       }
       V.push([P[cnt-1][0]+reach*Math.cos(legOut),P[cnt-1][1]+reach*Math.sin(legOut),g+reach,legOut,cnt+1]);
       pieces.push(P[0][0],P[0][1],P[cnt-1][0],P[cnt-1][1],segs[8*k+4],segs[8*k+5],segs[8*k+6],segs[8*k+7]);
-      caps.push(0,0);pieceWidths.push(widths[k]);pieceGrooves.push(segGbase[k]);pieceTubes.push(0);pieceUnders.push(segUnder[k]?1:0);
+      caps.push(0,0);pieceWidths.push(widths[k]);pieceFlats.push(1);pieceGrooves.push(segGbase[k]);pieceTubes.push(0);pieceUnders.push(segUnder[k]?1:0);
       pieceRests.push(rest0,rest1);pieceReaches.push(reach);pieceArc.push(arcVerts.length/4,V.length,g);
       // Each vertex takes two texels: its point, arc length and tangent, then its rise on the near and far halves.
       for(const v of V)arcVerts.push(v[0],v[1],v[2],v[3],riseNear[v[4]],riseFar[v[4]],0,0);
@@ -137,7 +137,7 @@ export function planThreadPieces(plan) {
       k=m+1;continue;
     }
     const o=k*8;splitSegment(pieces,caps,segs[o],segs[o+1],segs[o+2],segs[o+3],segs[o+4],segs[o+5],segs[o+6],segs[o+7],widths[k],pieceWidths,pieceGrooves,[segCs[k],segCe[k]],segGbase[k]);
-    for(let p=first;p<pieces.length/8;p++){pieceTubes.push(satinFlags[k]?1:0);pieceUnders.push(segUnder[k]?1:0);pieceRests.push(rests[2*k],rests[2*k+1]);pieceReaches.push(segReach[k]);pieceArc.push(0,0,0);}
+    for(let p=first;p<pieces.length/8;p++){pieceFlats.push(satinFlags[k]?flats[k]:1);pieceTubes.push(satinFlags[k]?1:0);pieceUnders.push(segUnder[k]?1:0);pieceRests.push(rests[2*k],rests[2*k+1]);pieceReaches.push(segReach[k]);pieceArc.push(0,0,0);}
     pieceStart.push(pieces.length/8);k++;
   }
   const widestRibbonMm=widths.reduce((m,w)=>Math.max(m,w),THREAD_MM);
@@ -158,7 +158,7 @@ export function planThreadPieces(plan) {
   const taggedE=[];for(let k=0;k<segStitch.length;k++){for(let p=pieceStart[k];p<pieceStart[k+1];p++){if(caps[p*2+1]!==1)continue;
     const dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1,r=objAt(segStitch[k]);
     taggedE.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l,stitch:segStitch[k],satin:satinFlags[k],object:r<0?null:objs[r].id});}}
-  return {segStitch, segs, satinFlags, pieceStart, segEnd: segEndPieces, count, pieces, caps, pieceWidths, pieceGrooves, pieceUnders, pieceRests, pieceReaches, pieceArc, arcVerts, pieceTubes, riseTopMm, widestRibbonMm, tubeWidestMm, bounds, endXY: Float32Array.from(xy), endPiece: Int32Array.from(owner), endSpots, taggedEnds: {objects: objs, ends: taggedE}};
+  return {segStitch, segs, satinFlags, pieceStart, segEnd: segEndPieces, count, pieces, caps, pieceWidths, pieceFlats, pieceGrooves, pieceUnders, pieceRests, pieceReaches, pieceArc, arcVerts, pieceTubes, riseTopMm, widestRibbonMm, tubeWidestMm, bounds, endXY: Float32Array.from(xy), endPiece: Int32Array.from(owner), endSpots, taggedEnds: {objects: objs, ends: taggedE}};
 }
 
 /**
@@ -193,7 +193,7 @@ export function packThreadBuffers(tubes, caps, pieceArc) {
  * @param {ArrayLike<number>} lastReaches
  * @param {ArrayLike<number>} lastPieceArc
  */
-export function packPieceTexture(lastSegs, lastCaps, lastRests, lastWidths, lastGrooves, lastUnders, lastReaches, lastPieceArc) {
+export function packPieceTexture(lastSegs, lastCaps, lastRests, lastWidths, lastGrooves, lastUnders, lastReaches, lastPieceArc, lastFlats = null) {
   const n=lastSegs.length/8,rows=textureRows(n,5),data=new Float32Array(PIECE_COLS*rows*4);
   for(let p=0;p<n;p++){
     const block=Math.floor(p/PIECE_COLS)*5,col=p%PIECE_COLS;
@@ -203,8 +203,9 @@ export function packPieceTexture(lastSegs, lastCaps, lastRests, lastWidths, last
     const col4=texel(1);for(let j=0;j<4;j++)data[col4+j]=lastSegs[s+4+j];
     const caps=texel(2);data[caps]=lastCaps[p*2];data[caps+1]=lastCaps[p*2+1];data[caps+2]=lastRests[p*2];data[caps+3]=lastRests[p*2+1];
     const shape=texel(3);data[shape]=lastWidths[p];data[shape+1]=lastGrooves[p];data[shape+2]=lastUnders[p];data[shape+3]=lastReaches[p];
-    // Row 4 is the bend: its first vertex's texel, its vertex count and its arc length (a straight piece has no vertices).
-    const arc=texel(4);data[arc]=lastPieceArc[3*p];data[arc+1]=lastPieceArc[3*p+1];data[arc+2]=lastPieceArc[3*p+2];
+    // Row 4 is the bend: its first vertex's texel, its vertex count and its arc length (a straight piece has no vertices), and
+    // the height share of a satin tube's cross-section (1 is round).
+    const arc=texel(4);data[arc]=lastPieceArc[3*p];data[arc+1]=lastPieceArc[3*p+1];data[arc+2]=lastPieceArc[3*p+2];data[arc+3]=lastFlats?lastFlats[p]:1;
   }
   return {data,rows};
 }
