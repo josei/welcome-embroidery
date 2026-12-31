@@ -104,6 +104,10 @@ nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].activ
 @media(min-width:901px) and (max-width:1100px) and (max-height:500px){
 .layout{grid-template-columns:256px minmax(0,1fr) clamp(260px,30vw,300px)}
 .layout:has(>.panel.inspector-collapsed:nth-child(2)){grid-template-columns:256px minmax(0,1fr)}
+}
+/* The Layers and Properties panels take 12 px side padding in the 901-1100 px band, and on a touch screen in landscape above it (iPad
+   landscape at 1180-1366 px), where the 256 px column needs the same inset to keep a selected name whole. */
+@media(min-width:901px) and (max-width:1100px),(min-width:1101px) and (orientation:landscape) and (pointer:coarse){
 .layout>.panel{padding-left:12px;padding-right:12px}
 }
 .path-node{fill:#fff;stroke:var(--teal);stroke-width:.42;vector-effect:non-scaling-stroke;cursor:crosshair;pointer-events:all}.path-node:hover{fill:#d7eee7;stroke-width:.6}
@@ -241,13 +245,13 @@ section[data-sec][hidden]{display:none}
 .shape.selected,.shape.multi{stroke-dasharray:none}.path-node{stroke-width:1.5}.path-handle{stroke-width:1.3}.handle-line{stroke-width:1;vector-effect:non-scaling-stroke}
 .zoombar{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;align-items:center;gap:2px;padding:3px 5px;background:#fff;border:1px solid var(--field-line);border-radius:10px;box-shadow:0 4px 16px #1d292514}.zoombar .icon-button{width:28px;height:28px;min-width:28px}.zoom-pct,.zoom-text{border:0;background:transparent;font-size:var(--fs-caption);color:#53635b;padding:5px 7px;border-radius:6px;cursor:pointer;min-width:44px}.zoom-text{min-width:0}.zoom-pct:hover,.zoom-text:hover{background:#eef1ec}.zoombar .sep{width:1px;height:18px;background:#e3e6e1;margin:0 3px}
 #ctxMenu{position:fixed;z-index:100;min-width:230px;padding:5px;background:#fff;border:1px solid #dfe3dd;border-radius:10px;box-shadow:0 12px 40px #1d292530;display:flex;flex-direction:column}#ctxMenu button{display:flex;justify-content:space-between;gap:24px;align-items:center;border:0;background:transparent;padding:6px 10px;border-radius:6px;font-size:var(--fs-body);text-align:left;cursor:pointer;color:#1d2925}#ctxMenu button:hover:not(:disabled),#ctxMenu button:focus-visible{background:var(--teal-soft)}#ctxMenu button:disabled{color:#a7afaa;cursor:default}#ctxMenu kbd{font:var(--fs-caption) ui-monospace,monospace;color:var(--mute-text)}#ctxMenu hr{border:0;border-top:1px solid #eef0ec;margin:4px 2px}
-#objects{margin-top:6px}.object-row,.group-row{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 4px 0 8px;border-radius:7px;color:#34413b;cursor:pointer;user-select:none;position:relative}.object-row:hover,.group-row:hover{background:#f1f5f1}.object-row.selected,.group-row.selected{background:var(--teal-soft);color:var(--teal-deep)}.group-row{font-weight:var(--fw-regular);font-size:var(--fs-body);padding-left:2px}.row-tag{font-size:var(--fs-caption);color:#89918c}
+#objects{margin-top:6px}.object-row,.group-row{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 4px 0 8px;border-radius:7px;color:#34413b;cursor:pointer;user-select:none;position:relative}.object-row:hover,.group-row:hover{background:#f1f5f1}.object-row.selected,.group-row.selected{background:var(--teal-soft);color:var(--teal-deep)}.row-tag{font-size:var(--fs-caption);color:#89918c}
 /* A layer name wraps instead of ending in an ellipsis: a translated or user-given name can be wider than the column, and the
    row grows so the whole name stays readable. */
 .object-row .row-name,.group-row .row-name{flex:1;min-width:0;overflow-wrap:break-word}
 .row-btn{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:transparent;border-radius:5px;color:var(--mute-text);cursor:pointer;opacity:0}.object-line:hover .row-btn,.object-line:focus-within .row-btn,.row-btn.on,.is-hidden .row-eye,.is-locked .row-lock{opacity:1}.object-line{display:flex;align-items:center;gap:6px;position:relative}.object-line>.object-row,.object-line>.group-row{flex:1;min-width:0}.row-btn:hover{background:#dfe9e3;color:var(--teal)}
 /* Touch screens have no hover, so the Hide and Lock icons would never appear; they stay visible there. */
-@media (hover:none){.row-btn.row-eye,.row-btn.row-lock{opacity:1}}.row-btn .icon{width:14px;height:14px}.group-caret{opacity:1}.object-row.is-hidden{opacity:.5}.object-row.is-locked .row-name{font-style:italic}.row-rename{flex:1;min-width:0;border:1px solid var(--teal);border-radius:5px;padding:3px 5px;font:inherit}
+@media (hover:none){.row-btn.row-eye,.row-btn.row-lock{opacity:1}}.row-btn .icon{width:14px;height:14px}.object-row.is-hidden{opacity:.5}.object-row.is-locked .row-name{font-style:italic}.row-rename{flex:1;min-width:0;border:1px solid var(--teal);border-radius:5px;padding:3px 5px;font:inherit}
 .object-row.drop-before::before,.object-row.drop-after::after{content:'';position:absolute;left:8px;right:8px;height:2px;background:var(--teal);border-radius:2px}.object-row.drop-before::before{top:-1px}.object-row.drop-after::after{bottom:-1px}
 .object-row .swatch{flex:none}
 
@@ -374,7 +378,7 @@ label[hidden],button[hidden],.sel-hint[hidden]{display:none!important}
 .layout>.panel:nth-child(2){display:block;order:4;width:auto;overflow:visible;border-left:0;border-right:0;border-top:1px solid #e3e6e1}
 .layout>aside.panel:first-child{display:contents}
 .layout>aside.panel:first-child>h3{display:none}
-#objects{order:2;margin:0;padding:0 10px}
+#objects{order:2;margin:0;padding:0}
 }
 @media (max-width:600px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
 body{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto}
@@ -455,7 +459,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea,.panel textarea{fon
 .canvas .floating .tb-start::before{left:5px;right:5px;top:-2px;bottom:auto;width:auto;height:1px}
 
 .object-row .swatch{position:relative;width:12px;height:16px;border-radius:3px;margin:0 2px;flex:none}.object-row .swatch::before,.object-row .swatch::after{content:'';position:absolute;left:-2px;right:-2px;height:3px;border-radius:1px;background:#8b948e}.object-row .swatch::before{top:-1px}.object-row .swatch::after{bottom:-1px}
-.group-row .row-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.group-row .row-text .row-name{flex:none}
+
 
 .icon-seg.labelled .stitch-thumb{width:40px;height:24px;display:block;color:#4f5551}.icon-seg.labelled button[aria-pressed=true] .stitch-thumb{color:var(--teal)}
 /* Inspector rows: one label column and one field column, so every field starts at the same left edge and has the same width. Labels wrap inside their column and never push the field.
@@ -585,7 +589,6 @@ html[data-input="touch"] button:focus-visible,html[data-input="touch"] #art:focu
 /* A short landscape phone 601–900px wide (667 and 740, and 844 by 390) cannot fit the nowrap top bar in Spanish, whose file
    menu labels are about 44px wider, so Settings ran off the right edge. These windows take the phone's wrapping top bar (see the 900px rule). */
 
-.layout>aside.panel:first-child>.layers-head{padding:0 10px}
 }
 
 /* At phone size (portrait 600 px and narrower, or a landscape phone) Layers and Properties are plain panels, not sheets with
@@ -744,7 +747,7 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 /* The inspector is the containing block of its hidden selects (.sr-only is absolute), so they scroll with its body and not past the page. */
 .layout>#inspector{position:relative}
 /* The Layers column is 340px on a portrait tablet. Its rows keep the sheet's side padding, so the list's edges line up with the heading. */
-@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#layersSheet{padding-left:8px;padding-right:8px}.layout>#layersSheet #objects{padding-left:4px;padding-right:4px}}
+@media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#layersSheet{padding-left:8px;padding-right:8px}}
 /* The Layers list stops on a whole row: a scroll position rests with a row's top edge at the list's top, under the count's divider,
    so no row is left half-hidden there. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait),(min-width:601px) and (max-width:1100px) and (orientation:landscape) and (min-height:501px){.layout>#layersSheet #objects{scroll-snap-type:y mandatory;border-top:1px solid #e3e6e1}.layout>#layersSheet .object-line{scroll-snap-align:start}}
@@ -800,11 +803,11 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .zoom-fit-icon{display:none}
 /* A layer row's Hide and Lock buttons sit beside the row, so the selected highlight is drawn on the whole line that holds the row
    and its buttons, at every size. The row itself keeps its 1 px border as a transparent edge, so its text does not move. */
-.object-line:not(.group-line):hover{background:#f1f5f1;border-radius:7px}
-.object-line:has(>.object-row.selected){background:var(--teal-soft);border-radius:10px;box-shadow:inset 0 0 0 1px var(--teal)}
-.object-line:has(>.object-row.selected):hover{background:#cde7de}
-.object-line:has(>.object-row.selected):active{background:#bfdfd1}
-.object-line:has(>.object-row.selected)>.object-row{background:transparent;border-color:transparent}
+.object-line:hover{background:#f1f5f1;border-radius:7px}
+.object-line:has(>:is(.object-row,.group-row).selected){background:var(--teal-soft);border-radius:10px;box-shadow:inset 0 0 0 1px var(--teal)}
+.object-line:has(>:is(.object-row,.group-row).selected):hover{background:#cde7de}
+.object-line:has(>:is(.object-row,.group-row).selected):active{background:#bfdfd1}
+.object-line:has(>:is(.object-row,.group-row).selected)>:is(.object-row,.group-row){background:transparent;border-color:transparent}
 @media (max-width:600px) and (orientation:portrait){
 body{height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none}
 .layout{display:flex;flex-direction:column;grid-template-columns:none;height:calc(100vh - var(--top-bar-h));height:calc(100dvh - var(--top-bar-h));min-height:0;overflow:hidden}
@@ -1204,43 +1207,50 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 
 /* A layer name runs to two lines at most and then ends in an ellipsis, at every size, so a long or translated name never makes a
    row three or four lines high. The full name is still in the row's accessible name and its title on hover. */
-.object-row .row-text .row-name,.group-row .row-text .row-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
 
 /* On a mouse desktop the Hide and Lock buttons share one trailing slot at a layer's right end, in place of the stitch count. The slot is
    sized by the input type, not by the window, so every desktop width gets the same row. The buttons take the background of the row's
    state so the icon reads cleanly. A group's caret is not floated. */
-.object-row .row-count-icon{display:none}
 /* Only the desktop layout takes this row: a mouse on a phone or tablet keeps the touch row, so its 44 px buttons are never laid over the
    desktop's 28 px slot. */
 @media (min-width:1101px) and (hover:hover) and (pointer:fine){
-.object-line:not(.group-line){display:block;position:relative}
-.object-line:not(.group-line) .row-btn{position:absolute;top:50%;translate:0 -50%;width:28px;height:28px;background:#fff}
+.object-line{display:flex;align-items:center;gap:0;position:relative}
+/* The lead slot is 28 px: the thread swatch or, on a group row, the caret. The caret is always shown. */
+.group-caret{position:relative;flex:none;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:0;background:transparent;opacity:1;visibility:visible}
+.group-caret[aria-expanded=true]::after{content:'';position:absolute;left:13px;top:50%;bottom:-40px;width:1px;background:#cfd6d1}
+.object-line .row-eye,.object-line .row-lock{position:absolute;top:50%;translate:0 -50%;width:28px;height:28px;background:#fff}
 /* At rest the buttons are hidden, so they take no pointer or focus and never sit over the stitch count. They appear on hover or focus, and
    stay while the layer is hidden or locked. */
-.object-line:not(.group-line) .row-btn{visibility:hidden}
-.object-line:not(.group-line):hover .row-btn,.object-line:not(.group-line):focus-within .row-btn,.object-line:has(>.object-row.is-hidden) .row-eye,.object-line:has(>.object-row.is-locked) .row-lock{visibility:visible}
-.object-line:not(.group-line) .row-eye{right:28px}
-.object-line:not(.group-line) .row-lock{right:0}
-.object-line:not(.group-line):hover .row-btn,.object-line:not(.group-line):focus-within .row-btn{background:#f1f5f1}
-.object-line:has(>.object-row.selected) .row-btn{background:var(--teal-soft)}
-.object-line:not(.group-line):hover .row-btn:hover{background:#dfe9e3}
+.object-line .row-eye,.object-line .row-lock{visibility:hidden}
+.object-line:hover .row-eye,.object-line:hover .row-lock,.object-line:focus-within .row-eye,.object-line:focus-within .row-lock,.object-line:has(>:is(.object-row,.group-row).is-hidden) .row-eye,.object-line:has(>:is(.object-row,.group-row).is-locked) .row-lock{visibility:visible}
+.object-line .row-eye{right:28px}
+.object-line .row-lock{right:0}
+.object-line:hover .row-eye,.object-line:hover .row-lock,.object-line:focus-within .row-eye,.object-line:focus-within .row-lock{background:#f1f5f1}
+.object-line:has(>:is(.object-row,.group-row).selected) .row-eye,.object-line:has(>:is(.object-row,.group-row).selected) .row-lock{background:var(--teal-soft)}
+.object-line:hover .row-eye:hover,.object-line:hover .row-lock:hover{background:#dfe9e3}
 /* Focus and pressed are drawn on the button's own 28 px box: the ring sits 2 px inside its edge, and a press takes the hover fill one step
    darker. Neither reaches past the box. */
-.object-line:not(.group-line) .row-btn:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;background:#f1f5f1}
-.object-line:not(.group-line) .row-btn:active{background:#cde7de;color:var(--teal-deep);box-shadow:none}
-.object-line:has(>.object-row.is-hidden) .row-eye{opacity:1}
+.object-line .row-eye:focus-visible,.object-line .row-lock:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;background:#f1f5f1}
+.object-line .row-eye:active,.object-line .row-lock:active{background:#cde7de;color:var(--teal-deep);box-shadow:none}
+.object-line:has(>:is(.object-row,.group-row).is-hidden) .row-eye{opacity:1}
 /* A layer row on a mouse desktop has one trailing slot, 56 px wide: the stitch count sits in it at rest, and the Hide and Lock
    buttons (28 px each) take its place on hover or focus, and stay there while the layer is hidden or locked. The slot's width does
    not change between states, so the name keeps the same room in each. The name flexes to fill the row and ends in an ellipsis. */
-.object-line:not(.group-line)>.object-row{padding-right:56px;min-height:32px}
-.object-line:not(.group-line) .object-row .row-text{flex-direction:row;align-items:center;gap:8px}
-.object-line:not(.group-line) .object-row .row-text .row-name{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;-webkit-line-clamp:unset}
-.object-line:not(.group-line) .object-row .row-tag{position:absolute;right:0;top:50%;translate:0 -50%;width:56px;display:flex;justify-content:center;align-items:center;pointer-events:none}
-.object-line:not(.group-line) .object-row .row-kind,.object-line:not(.group-line) .object-row .row-sep{display:none}
-.object-line:not(.group-line) .object-row .row-count{display:inline-flex;align-items:center;gap:3px;min-width:0}
-.object-line:not(.group-line) .object-row .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
-.object-line:not(.group-line) .object-row .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.object-line:not(.group-line):hover .row-tag,.object-line:not(.group-line):focus-within .row-tag,.object-line:has(>.object-row.is-hidden) .row-tag,.object-line:has(>.object-row.is-locked) .row-tag{visibility:hidden}
+.object-line>:is(.object-row,.group-row){padding-left:0;padding-right:56px;min-height:32px;gap:0;border:1px solid transparent}
+/* The type glyph (a stitch icon, or a group's glyph) keeps 10 px to the name on both kinds of row, so the names start at one x. */
+.object-line :is(.object-row,.group-row) .row-icon,.object-line .group-glyph{margin-right:10px}
+.object-line .object-row .swatch{margin:0 8px;flex:none}
+.object-line.is-member .object-row .swatch{margin:0 0 0 16px}
+.object-line.is-member::before{content:'';position:absolute;left:13px;top:0;bottom:0;width:1px;background:#cfd6d1}
+.object-line :is(.object-row,.group-row) .row-text{flex-direction:row;align-items:center;gap:8px}
+.object-line :is(.object-row,.group-row) .row-text .row-name{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.object-line :is(.object-row,.group-row) .row-tag{position:absolute;right:0;top:50%;translate:0 -50%;width:56px;display:flex;justify-content:center;align-items:center;pointer-events:none}
+.object-line :is(.object-row,.group-row) .row-kind,.object-line :is(.object-row,.group-row) .row-sep{display:none}
+.object-line :is(.object-row,.group-row) .row-count{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.object-line :is(.object-row,.group-row) .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
+.object-line :is(.object-row,.group-row) .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.object-line:hover :is(.object-row,.group-row) .row-tag,.object-line:focus-within :is(.object-row,.group-row) .row-tag,.object-line:has(>:is(.object-row,.group-row).is-hidden) .row-tag,.object-line:has(>:is(.object-row,.group-row).is-locked) .row-tag{visibility:hidden}
+.group-glyph{display:inline-block;flex:none;width:18px;height:18px;color:#4f5551}
 }
 /* On the desktop the stitch count sits on one line and is never clipped: the playback bar's counter column takes the width the
    text needs, and the track gives up the room. */
@@ -1284,23 +1294,30 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
    over a summary line, then Hide and Lock as two 44 px buttons side by side at the row's right end, always shown. The summary is the
    stitch type and the desktop's needle figure for the count ("relleno · [needle] 1.102"); the count's word stays in the DOM, so the
    row's spoken name and title keep it. The type word is the part that gives way; the count is never cut. A group row has the same
-   shape and text size: its caret, its name over its stitch count, and its Hide and Lock. */
-@media (max-width:1100px){
+   shape and text size: its caret, its name over its stitch count, and its Hide and Lock. A touch screen in landscape above 1100 px
+   (iPad landscape at 1180 to 1366 px) takes the same row: its 256 px column already fits it, and a mouse there keeps the desktop row. */
+@media (max-width:1100px),(min-width:1101px) and (orientation:landscape) and (pointer:coarse){
 .row-btn,.row-eye,.row-lock{width:44px;min-width:44px;height:44px;min-height:44px}
 .row-btn.row-eye,.row-btn.row-lock{opacity:1}
-.object-line{gap:0}
-.object-line>.object-row,.object-line>.group-row{padding-right:0}
-.object-row .row-icon{display:none}
-.object-row .row-tag{display:flex;align-items:center;min-width:0;white-space:nowrap}
-.object-row .row-kind{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.object-row .row-sep,.object-row .row-count{flex:none;white-space:nowrap}
-.object-row .row-sep{white-space:pre}
-.object-row .row-count{display:inline-flex;align-items:center;gap:2px}
-.object-row .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
-.object-row .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.group-row{min-height:52px;gap:10px;padding-left:0;font-size:var(--fs-body)}
-.group-row>.icon{display:none}
-.group-row .row-tag{font-weight:var(--fw-regular)}
+/* One layout for both kinds of row: a 44 px lead slot (the thread swatch, or the caret on a group), then one text column, then Hide and
+   Lock. A member's swatch steps 8 px right inside the same slot, beside a 1 px guide from the caret's centre. */
+.object-line{gap:0;min-height:52px}
+.object-line>:is(.object-row,.group-row){padding:0;min-height:52px;gap:0;border:1px solid transparent}
+.group-caret{position:relative;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;opacity:1;visibility:visible}
+.group-caret[aria-expanded=true]::after{content:'';position:absolute;left:21px;top:50%;bottom:-52px;width:1px;background:#cfd6d1}
+.object-line .object-row .swatch{margin:0 16px;flex:none}
+.object-line.is-member .object-row .swatch{margin:0 8px 0 24px}
+.object-line.is-member::before{content:'';position:absolute;left:21px;top:0;bottom:0;width:1px;background:#cfd6d1}
+.object-row .row-icon,.group-glyph{display:none}
+.object-line :is(.object-row,.group-row) .row-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-right:4px}
+.object-line :is(.object-row,.group-row) .row-text .row-name{display:block;flex:none;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.object-line :is(.object-row,.group-row) .row-tag{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.object-line :is(.object-row,.group-row) .row-kind{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.object-line :is(.object-row,.group-row) .row-sep,.object-line :is(.object-row,.group-row) .row-count{flex:none;white-space:nowrap}
+.object-line :is(.object-row,.group-row) .row-sep{white-space:pre}
+.object-line :is(.object-row,.group-row) .row-count{display:inline-flex;align-items:center;gap:2px}
+.object-line :is(.object-row,.group-row) .row-count-icon{display:inline-block;flex:none;width:14px;height:14px}
+.object-line :is(.object-row,.group-row) .row-count-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 
 /* Phone and tablet readouts: an icon from the desktop set (or a dot) and its number, in place of a sentence. The sentence is

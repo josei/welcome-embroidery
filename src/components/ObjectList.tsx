@@ -15,6 +15,7 @@ import type {Click} from '../objectListSelection.js';
 import {letteringLayerName} from '../objectNames.js';
 import {useCompactLayout} from '../compactLayout';
 import {Figure} from './Figure';
+import {RowTag} from './RowTag';
 import {CloseButton} from './CloseButton';
 // The object list in sewing order, rendered by React. It is a listbox: each row is an option that a click, or Enter or Space,
 // selects (Shift selects a range from the anchor, Ctrl or Cmd adds or removes one row). Hide and Lock are their own buttons beside each row, not inside it. Groups collapse,
@@ -178,7 +179,6 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
  const countLabel = countText(count, warning);
  // A counted row's label is its number and its word. On a mouse desktop the number sits beside a needle icon and the word is
  // visually hidden, so the name keeps the room it needs; the full label stays in the count's title and in the DOM.
- const countParts = count !== undefined ? countLabel.match(/^(\S+) (.+)$/) : null;
  // The row's name is translated for display and for its label, so the label says what the row shows: a Spanish row reads
  // "Hoja", not "Leaf", and no English object name from the starter design reaches the screen reader.
  const spokenName = t(name);
@@ -186,7 +186,7 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
  // Hide and Lock are siblings of the row, not descendants: a list item may hold buttons, a button may not hold buttons. The row
  // takes its name from its visible text (name, stitch type and count), so the spoken name matches what is on screen.
  return (
-  <div className="object-line" role="listitem">
+  <div className={depth > 0 ? 'object-line is-member' : 'object-line'} role="listitem">
    <div
     className={cls}
     data-id={o.id}
@@ -196,7 +196,6 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
     aria-label={rowLabel}
     title={rowLabel}
     aria-pressed={selected}
-    style={{paddingLeft: `${8 + depth * 16}px`}}
     onKeyDown={e => {
      if (e.target !== e.currentTarget) return;
      if (e.key === 'Enter' || e.key === ' ') {
@@ -209,23 +208,9 @@ function ObjectRow({o, depth, selected, dropping, renaming, count, warning, onRe
     {stitchIcon && <svg className="icon row-icon" aria-hidden="true"><use href={`#${stitchIcon}`} /></svg>}
     <span className="row-text">
      {renaming ? <RenameField name={o.name || ''} onDone={onRenameDone} /> : <span className="row-name" title={spokenName}>{spokenName}{' '}</span>}
-     <span className="row-tag">
-      {/* The type label may shorten; the count is its own box and never does, so a long label cannot cut the number.
-          On a mouse desktop the type label is visually hidden (the row is one line of name and count) but stays in the DOM, so the spoken name is complete. */}
-      {kindText && <span className="row-kind">{kindText}</span>}
-      {kindText && countLabel && <span className="row-sep"> · </span>}
-      {countLabel && (
-       <span className="row-count" title={countLabel}>
-        {countParts ? (
-         <>
-          <svg className="icon row-count-icon" aria-hidden="true"><use href="#i-needle" /></svg>
-          <span className="row-count-num">{countParts[1]}</span>
-          <span className="row-count-unit"> {countParts[2]}</span>
-         </>
-        ) : countLabel}
-       </span>
-      )}
-     </span>
+     {/* The type label may shorten; the count is its own box and never does, so a long label cannot cut the number.
+         On a mouse desktop the type label is visually hidden (the row is one line of name and count) but stays in the DOM, so the spoken name is complete. */}
+     <RowTag kind={kindText ? <span className="row-kind">{kindText}</span> : undefined} count={count} countLabel={countLabel} />
     </span>
     {warning && <span className="row-warn" role="img" aria-label={warning} title={warning}>⚠</span>}
    </div>
@@ -270,17 +255,23 @@ function GroupRow({groupId, members, open, selectedIds, count, warning, onSelect
  const lockedAll = members.every(m => m.locked);
  // The row names the group with a noun, not the Group command's verb ("Agrupar"); the English key is the same word, so the choice is by language.
  const groupNoun = lang === 'es' ? 'Grupo' : 'Group';
+ // Hide and Lock take the name the Group command's count gives; the row itself shows the noun, its member count and the stitch count.
  const name = `${groupNoun} · ${t('{n} objects', {n: members.length})}`;
+ const countLabel = countText(count, warning);
+ const groupWord = lang === 'es' ? 'objetos' : 'objects';
+ const rowLabel = [name, countLabel].filter(Boolean).join(' · ');
  return (
   <div className="object-line group-line" role="listitem">
    <button type="button" className="row-btn group-caret" aria-label={`${open ? 'Collapse' : 'Expand'} group`} aria-expanded={open} onClick={onToggleOpen}>
     {icon(open ? 'i-chevron' : 'i-chevron-right')}
    </button>
    <div
-    className={`group-row${all ? ' selected' : ''}`}
+    className={['group-row', all && 'selected', hiddenAll && 'is-hidden', lockedAll && 'is-locked'].filter(Boolean).join(' ')}
     data-group={groupId}
     tabIndex={0}
     role="button"
+    aria-label={rowLabel}
+    title={rowLabel}
     aria-pressed={all}
     onKeyDown={e => {
      if (e.target !== e.currentTarget) return;
@@ -290,10 +281,20 @@ function GroupRow({groupId, members, open, selectedIds, count, warning, onSelect
      }
     }}
    >
-    {icon('i-group')}
+    <svg className="icon row-icon group-glyph" aria-hidden="true"><use href="#i-group" /></svg>
     <span className="row-text">
-     <span className="row-name">{name}</span>
-     {countText(count, warning) && <span className="row-tag">{countText(count, warning)}</span>}
+     <span className="row-name" title={groupNoun}>{groupNoun}</span>
+     <RowTag
+      kind={
+       <span className="row-kind">
+        <svg className="icon row-count-icon" aria-hidden="true"><use href="#i-layers" /></svg>
+        <span className="row-count-num">{members.length}</span>
+        <span className="row-count-unit"> {groupWord}</span>
+       </span>
+      }
+      count={count}
+      countLabel={countLabel}
+     />
     </span>
     {warning && <span className="row-warn" role="img" aria-label={warning} title={warning}>⚠</span>}
    </div>

@@ -35,7 +35,7 @@ function rules(text) {
 function rowPaddingRightValues(source) {
   const values = [];
   for (const {selector, body} of rules(source)) {
-    if (!selector.includes('.object-line:not(.group-line)') || !selector.includes('.object-row')) continue;
+    if (!selector.includes('.object-line>:is(.object-row,.group-row)')) continue;
     const match = body.match(/padding-right:\s*([\d.]+)px/);
     if (match) values.push({selector, px: Number(match[1])});
   }
@@ -50,7 +50,7 @@ test('Layers row keeps its icon width reserved in every state', () => {
 
   // One rule sets the reserve for the row, and no hover, focus, hidden or locked rule changes it.
   assert.equal(inDesktop.length, 1, 'the desktop block sets padding-right on the row exactly once');
-  assert.equal(inDesktop[0].selector, '.object-line:not(.group-line)>.object-row');
+  assert.equal(inDesktop[0].selector, '.object-line>:is(.object-row,.group-row)');
 
   // That value holds both icon boxes: eye at 30–54 px and lock at 4–28 px from the row edge.
   const px = Number(inDesktop[0].body.match(/padding-right:\s*([\d.]+)px/)[1]);
