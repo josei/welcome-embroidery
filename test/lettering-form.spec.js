@@ -39,7 +39,7 @@ test('Texto and Lote at 360×640 in Spanish: no native select, no (mm) label, no
  await page.goto('/?lang=es');
  page.on('dialog',d=>d.accept());
  if(await page.locator('#restoreDialog[open]').count())await page.locator('#restoreNo').click();
- // Selects Bloom, the sample's lettering, and opens Properties on it.
+ // Selects Welcome, the sample's lettering, and opens Properties on it.
  await openPanel(page,'layers');
  await page.locator('.object-row[data-id="letters"]').click();
  await closePanel(page,'#layersSheet');

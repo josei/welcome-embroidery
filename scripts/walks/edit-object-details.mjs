@@ -185,8 +185,8 @@ export default {
       await page.locator('#fontList .font-row').first().click();
       await page.locator('#fontPanel').waitFor({state: 'hidden'});
     }},
-    // Lettering: select Bloom, open its Texto section, change the size, toggle Negrita, and close.
-    {name: 'select-bloom', run: async page => {
+    // Lettering: select Welcome, open its Texto section, change the size, toggle Negrita, and close.
+    {name: 'select-welcome', run: async page => {
       await openPanel(page, 'layers');
       await page.locator('.object-row[data-id="letters"]').click();
       await closePanel(page, '#layersSheet');
@@ -206,23 +206,23 @@ export default {
       await page.locator('#textBold').click();
       await page.locator('#textBold[aria-pressed="true"]').waitFor();
     }},
-    // Fuente on Bloom: the font button opens the picker in Properties' place, and a font picked there closes it.
-    {name: 'bloom-open-font-picker', run: async page => {
+    // Fuente on Welcome: the font button opens the picker in Properties' place, and a font picked there closes it.
+    {name: 'welcome-open-font-picker', run: async page => {
       await page.locator('#fontButton').click();
       await page.locator('#fontPanel').waitFor();
     }},
-    {name: 'bloom-pick-font', run: async page => {
+    {name: 'welcome-pick-font', run: async page => {
       await page.locator('#fontList .font-row').first().click();
       await page.locator('#fontPanel').waitFor({state: 'hidden'});
     }},
-    {name: 'bloom-texto-again', run: async page => {
+    {name: 'welcome-texto-again', run: async page => {
       await openPanel(page, 'properties');
       await page.locator('#secText').waitFor();
       await page.locator('#fontButton').scrollIntoViewIfNeeded();
     }},
     {name: 'close-texto', run: page => closePanel(page, '#inspector')},
-    // Bloom's Properties end at its own sections and its figures: the design total does not follow the object down the panel.
-    {name: 'bloom-scroll-to-end', run: async page => {
+    // Welcome's Properties end at its own sections and its figures: the design total does not follow the object down the panel.
+    {name: 'welcome-scroll-to-end', run: async page => {
       await openPanel(page, 'layers');
       await page.locator('.object-row[data-id="letters"]').click();
       await closePanel(page, '#layersSheet');

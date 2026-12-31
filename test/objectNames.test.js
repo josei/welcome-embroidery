@@ -37,7 +37,7 @@ test('lettering is named its type, then its first line of text in quotes', () =>
 test('the starter lettering is named by the same rule as new lettering', () => {
   const starter = initialDocument().objects.find(o => o.kind === 'text');
   assert.equal(starter.name, letteringName(starter.text));
-  assert.equal(starter.name, 'Text "Bloom"');
+  assert.equal(starter.name, 'Text "Welcome"');
 });
 
 test('typed text renames lettering only while its name is still the automatic one', () => {

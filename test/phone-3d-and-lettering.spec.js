@@ -90,13 +90,13 @@ async function handleCoverage(page){
  });
 }
 
-async function placeBloom(page){
+async function placeWelcome(page){
  await openView(page,390,844,'design');
  await page.locator('#letter').tap();
  await expect(page.locator('#canvasText')).toBeVisible();
  await page.locator('#canvasText').tap();
  await page.keyboard.press('Control+A');
- await page.keyboard.type('Bloom');
+ await page.keyboard.type('Welcome');
  await page.locator('.canvas').tap({position:{x:20,y:20}});
  await expect(page.locator('#canvasText')).toHaveCount(0);
  // The test measures the 8 mm Welcome Mono size; the default font is larger.
@@ -113,7 +113,7 @@ async function placeBloom(page){
 }
 
 test('no resize handle covers 8 mm lettering at 79% on a phone, and the rotate knob stays',async({page})=>{
- await placeBloom(page);
+ await placeWelcome(page);
  await expect(page.locator('#zoomPct')).toHaveText('79%');
  const r=await handleCoverage(page);
  expect(r.covering,'handles over the lettering centre').toEqual([]);
@@ -121,7 +121,7 @@ test('no resize handle covers 8 mm lettering at 79% on a phone, and the rotate k
 });
 
 test('no resize handle covers lettering whose box is 30 to 44 px tall on a phone',async({page})=>{
- await placeBloom(page);
+ await placeWelcome(page);
  // Zoom in until the 8 mm box is in the band where the top and bottom handles are shown and would reach the centre.
  for(let i=0;i<6;i++){
   const r=await handleCoverage(page);
@@ -146,7 +146,7 @@ for(const lang of ['en','es']) test(`the lettering save hint does not cover new 
  await expect(page.locator('#canvasText')).toBeVisible();
  await page.locator('#canvasText').tap();
  await page.keyboard.press('Control+A');
- await page.keyboard.type('Bloom');
+ await page.keyboard.type('Welcome');
  const hint=await page.locator('#canvasTextHint').boundingBox();
  // The design already on the canvas (the sample flower and script) is what the hint must not cover, as well as the new lettering.
  const parts=await page.locator('#shapes [data-id]').evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};}).filter(b=>b.width&&b.height));

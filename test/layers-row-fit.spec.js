@@ -11,7 +11,7 @@ test.beforeEach(async({page})=>{
 
 const SIZES=[[1440,900],[1280,800],[1024,768],[768,1024],[844,390],[390,844]];
 const LANGS=['es','en'];
-const SAMPLES=['Flor silvestre','Centro de la flor','Texto "Bloom"'];
+const SAMPLES=['Flor silvestre','Centro de la flor','Texto "Welcome"'];
 
 async function openDesign(page,lang,name){
  await page.goto(`/?lang=${lang}`);

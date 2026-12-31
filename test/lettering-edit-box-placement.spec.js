@@ -12,7 +12,7 @@ async function selectSampleLettering(page,width,height){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.setViewportSize({width,height});
  await page.goto('/');
- // The sample "Bloom" lettering is selected through its Layers row. Phone Layers is closed, so the row is clicked through
+ // The sample "Welcome" lettering is selected through its Layers row. Phone Layers is closed, so the row is clicked through
  // the DOM, which selects it the same way a tap does.
  await page.evaluate(()=>document.querySelector('.object-row[data-id="letters"]').click());
  await expect(page.locator('.sel-handle[data-handle="nw"]'),'the lettering is selected').toBeAttached();

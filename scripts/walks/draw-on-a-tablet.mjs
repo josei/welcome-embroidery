@@ -49,7 +49,7 @@ export default {
     // found by its text, which reads the same in both languages. Its Properties then shows every field.
     {name: 'select-lettering', run: async page => {
       await page.keyboard.press('Escape');
-      await page.locator('#objects .object-row', {hasText: 'Bloom'}).click();
+      await page.locator('#objects .object-row', {hasText: 'Welcome'}).click();
       await page.locator('.sel-box').waitFor();
     }},
     // Opens every fold in Properties, one tap at a time, so the panel shows all its rows at once.
