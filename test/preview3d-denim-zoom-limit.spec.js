@@ -53,9 +53,8 @@ async function zoomedReading(page,canvas){
  return canvas.evaluate(axisShareOfLoopBand,{N:128,viewHmm});
 }
 
-// Denim still draws towel loops on this branch, so this check fails until the indigo and white twill shader is on main. It is marked
-// fixme rather than deleted: remove the fixme once the twill is merged, and the check then guards it.
-test.fixme('denim at the zoom limit has no towel loop rings',async({page})=>{
+// Denim must not draw towel loop rings at the zoom limit; the indigo and white twill shader keeps it clear of them.
+test('denim at the zoom limit has no towel loop rings',async({page})=>{
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
  test.setTimeout(120000);
  const canvas=await openFabric3d(page,'denim',{width:1440,height:900});

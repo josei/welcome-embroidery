@@ -25,7 +25,12 @@ async function openPreview(page){
 // A point of bare cloth in the default view: just beyond the design's stitches, on the side where the design leaves the canvas
 // room. The stitch ends stand in for the design's bounds (the design fills the view's tighter axis), with a 3 mm margin.
 async function bareClothPoint(canvas){
- const at=await canvas.evaluate(c=>{
+ let at=null;
+ await expect.poll(async()=>{at=await findBareClothPoint(canvas);return at!==null;},{message:'bare cloth is visible beside the design',timeout:SETTLE_MS}).toBe(true);
+ return at;
+}
+async function findBareClothPoint(canvas){
+ return canvas.evaluate(c=>{
   const ends=c.threadPreview.stitchEnds(),r=c.getBoundingClientRect();
   const xs=ends.map(e=>e.x),ys=ends.map(e=>e.y);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -35,8 +40,6 @@ async function bareClothPoint(canvas){
   }
   return null;
  });
- expect(at,'bare cloth is visible beside the design').not.toBeNull();
- return at;
 }
 
 test('the canvas is drawn at client size times the device pixel ratio', async({page})=>{
@@ -116,9 +119,10 @@ test('a press off the centre dents the fabric under the finger', async({page})=>
 // through the press point: one average per canvas column over a few rows, with the thread's own pixels left out (the coverage
 // mask marks them). The band's variation is the spread of those column averages. The test never turns the camera, so the
 // light is the view's default and stays fixed.
-// DENIM_FOLD_BAND_MIN is the smallest variation a denim fold must show, in 8-bit luminance steps. It stays null until a run
-// has measured it; the check skips until then, so it neither passes nor fails on a guess.
-const DENIM_FOLD_BAND_MIN=null;
+// DENIM_FOLD_BAND_MIN is the smallest variation a denim fold must show, in 8-bit luminance steps. Measured in Chromium on the
+// default design at 1440x900: 138.4, 138.6, 138.6. The floor sits well below that, so rendering noise does not trip it, and well
+// above what a flat cloth shows, so a fold that stops shading fails.
+const DENIM_FOLD_BAND_MIN=60;
 // Column averages of the luminance of bare cloth, across the press row, for the canvas as it is drawn now.
 async function foldBand(canvas,at){
  return canvas.evaluate((c,p)=>{
@@ -140,8 +144,9 @@ async function foldBand(canvas,at){
   return Math.max(...cols)-Math.min(...cols);
  },at);
 }
+test.describe('denim folds',()=>{
+test.use({viewport:{width:1440,height:900}});
 test('denim folds shade the cloth across a fold', async({page})=>{
- test.skip(DENIM_FOLD_BAND_MIN===null,'the denim fold band minimum has not been measured yet');
  const canvas=await openPreview(page);
  await page.locator('#fabric').evaluate(el=>{el.value='denim';el.dispatchEvent(new Event('change',{bubbles:true}));});
  await expect(canvas).toHaveAttribute('data-instances',/^[1-9]\d*$/);
@@ -153,4 +158,5 @@ test('denim folds shade the cloth across a fold', async({page})=>{
  const band=await foldBand(canvas,at);
  await page.mouse.up();
  expect(band).toBeGreaterThan(DENIM_FOLD_BAND_MIN);
+});
 });
