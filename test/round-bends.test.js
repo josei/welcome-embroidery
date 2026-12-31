@@ -64,3 +64,59 @@ test('a straight stitch with no bend at either end starts its twist at zero', ()
  const out=roundBends([seg(0,0,4,0,0),seg(4,0,8,0,1)]);
  assert.equal(out[0].gbase,0);assert.equal(out[1].gbase,0);
 });
+
+test('a bend whose centre radius is under one thread width stays a corner, and a wider one is an arc', () => {
+ // On 0.9 mm legs a right angle's centre radius is 0.45 * 0.9 = 0.405 mm, under one thread width: no arc, each side keeps its end.
+ const tight=roundBends([seg(0,0,0.9,0,0),seg(0.9,0,0.9,0.9,1)]);
+ assert.equal(tight.length,2,'the tight corner is not drawn as an arc');
+ assert.equal(tight[0].x1,0.9);assert.equal(tight[0].ce,1);assert.equal(tight[1].cs,1);
+ // On 2.4 mm legs the same corner's centre radius is the full bend radius, so it is drawn as an arc.
+ const wide=roundBends([seg(0,0,2.4,0,0),seg(2.4,0,2.4,2.4,1)]);
+ assert.ok(wide.length>2,'the wide corner is rounded');
+});
+
+// The centre radius of a bend drawn as an arc: the tangent distance from its corner over tan(half the turn).
+const centreRadius=(out,corner,phi)=>Math.hypot(out[0].x1-corner[0],out[0].y1-corner[1])/Math.tan(phi/2);
+const isArc=out=>out.length>2;
+
+test('a right-angle bend is an arc from 1.2 mm legs up, and a corner from 1.0 mm legs down', () => {
+ for(const leg of [2.4,1.2]){
+  const out=roundBends([seg(0,0,leg,0,0),seg(leg,0,leg,leg,1)]);
+  assert.ok(isArc(out),`the ${leg} mm corner is drawn as an arc`);
+  assert.ok(centreRadius(out,[leg,0],Math.PI/2)>=THREAD_MM-1e-9,`the ${leg} mm arc's centre radius is at least one thread width`);
+ }
+ for(const leg of [1.0,0.8,0.4]){
+  const out=roundBends([seg(0,0,leg,0,0),seg(leg,0,leg,leg,1)]);
+  assert.equal(out.length,2,`the ${leg} mm corner stays a corner`);
+  assert.equal(out[0].ce,1,`the ${leg} mm corner keeps its stitch end on the first side`);
+  assert.equal(out[1].cs,1,`the ${leg} mm corner keeps its stitch end on the second side`);
+ }
+});
+
+test('a slanted tight corner stays a corner, and no drawn arc has a centre radius under one thread width', () => {
+ // A 120-degree turn on 0.4 mm legs, and a sweep of turns on several leg lengths.
+ const tight=roundBends([seg(0,0,0.4,0,0),seg(0.4,0,0.4+0.4*Math.cos(Math.PI*2/3),0.4*Math.sin(Math.PI*2/3),1)]);
+ assert.equal(tight.length,2,'the slanted 0.4 mm corner stays a corner');
+ assert.equal(tight[0].ce,1);
+ for(const leg of [0.4,0.8,1.0,1.2,2.4,3.0])for(const deg of [20,45,60,90,120,150]){
+  const phi=deg*Math.PI/180;
+  const out=roundBends([seg(0,0,leg,0,0),seg(leg,0,leg+leg*Math.cos(phi),leg*Math.sin(phi),1)]);
+  if(isArc(out))assert.ok(centreRadius(out,[leg,0],phi)>=THREAD_MM-1e-9,`a ${deg} degree bend on ${leg} mm legs has a centre radius of at least one thread width`);
+ }
+});
+
+test('a fill U-turn is an arc when its row spacing is 1.2 mm or more, and a corner pair when tighter', () => {
+ // A U-turn is two right angles joined by a connector as long as the row spacing. Its arcs' centre radius is limited by
+ // the connector, so the spacing sets whether the turn is drawn as a curve.
+ for(const s of [2.4,1.2]){
+  const out=roundBends([seg(0,0,4,0,0),seg(4,0,4,s,1),seg(4,s,0,s,2)]);
+  assert.ok(isArc(out),`the ${s} mm U-turn is drawn as arcs`);
+  const radii=out.filter(p=>p.arc).map(p=>p.circle.r);
+  assert.ok(radii.length>0&&radii.every(r=>r>=THREAD_MM-1e-9),`the ${s} mm U-turn's arcs have a centre radius of at least one thread width`);
+ }
+ for(const s of [1.0,0.8,0.4]){
+  const out=roundBends([seg(0,0,4,0,0),seg(4,0,4,s,1),seg(4,s,0,s,2)]);
+  assert.equal(out.length,3,`the ${s} mm U-turn stays two corners`);
+  assert.equal(out[0].ce,1);assert.equal(out[1].cs,1);assert.equal(out[1].ce,1);assert.equal(out[2].cs,1);
+ }
+});

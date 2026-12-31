@@ -92,7 +92,9 @@ export function roundBends(items) {
     const half = Math.tan(phi / 2);
     const t = Math.min(BEND_RADIUS_MM * half, BEND_SHARE * Math.min(la, lb));
     const r = t / half;
-    if (r < THREAD_MM / 2) continue;
+    // A bend whose centre radius is under one thread width is too tight to draw as a curve on the surface: it stays a corner, and
+    // each side ends at the stitch point, so nothing folds.
+    if (r < THREAD_MM) continue;
     const C = [a.x1, a.y1];
     joints[k] = {
       t, r, phi, ua, ub, o: b.o, sgn: Math.sign(cross), id: ++arcCount,

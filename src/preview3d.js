@@ -117,9 +117,14 @@ void main(){
   // A stitch's real end is rounded: past the disc of the ribbon's half-width at that end, the quad's corners are cut away.
   float hw=v_w*.5,toEnd=v_len-v_geo;
   // A tube's ends close in its geometry, so only a ribbon's end is cut here.
+  // A stitch shorter than the thread's width, with a real end at both sides, is one round bead: a disc of the half-width about its
+  // middle. Clipping each end with its own disc would leave a pointed lens there.
   if(v_tube<.5){
-    if(v_cap.x>.5&&v_geo<hw&&length(vec2(v_geo-hw,s*hw))>hw)discard;
-    if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
+    if(v_cap.x>.5&&v_cap.y>.5&&v_len<v_w){if(length(vec2(v_geo-v_len*.5,s*hw))>hw)discard;}
+    else{
+      if(v_cap.x>.5&&v_geo<hw&&length(vec2(v_geo-hw,s*hw))>hw)discard;
+      if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
+    }
   }
   float edge=v_tube>.5?1.:1.-smoothstep(.9,1.,abs(s));
   // Flat mode (a test readout): each thread's own colour, with a hard edge and no shading, at the same heights. A colour filter keeps one colour.
@@ -448,9 +453,14 @@ out vec4 o;
 void main(){
   float s=v_across.x;
   float hw=v_w*.5,toEnd=v_len-v_geo;
+  // A stitch shorter than the thread's width, with a real end at both sides, is one round bead: a disc of the half-width about its
+  // middle. Clipping each end with its own disc would leave a pointed lens there.
   if(v_tube<.5){
-    if(v_cap.x>.5&&v_geo<hw&&length(vec2(v_geo-hw,s*hw))>hw)discard;
-    if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
+    if(v_cap.x>.5&&v_cap.y>.5&&v_len<v_w){if(length(vec2(v_geo-v_len*.5,s*hw))>hw)discard;}
+    else{
+      if(v_cap.x>.5&&v_geo<hw&&length(vec2(v_geo-hw,s*hw))>hw)discard;
+      if(v_cap.y>.5&&toEnd<hw&&length(vec2(toEnd-hw,s*hw))>hw)discard;
+    }
   }
   if(u_flat>.5){float edge=v_tube>.5?1.:1.-smoothstep(.9,1.,abs(s));if(u_keepOn>.5&&distance(v_color,u_keep)>.002)discard;if(edge<.5)discard;o=vec4(v_color,1.);return;}
   float falloff=u_towel>.5?1.-smoothstep(-.3,1.,abs(s)):1.-smoothstep(.2,1.,abs(s));
