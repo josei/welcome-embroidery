@@ -453,6 +453,14 @@ const WARM_PLAN={colors:['#527461'],objects:[],stitches:[{cmd:'jump',x:-4,y:0},{
 const WARM_HOOP={w:110,h:110};
 const WARM_PX=64;
 const WARM_VP=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+// Where a design point (mm) at height z lands under a view matrix m, in CSS pixels from the canvas's top-left. Null when the point is
+// behind the eye. Tests use it to aim a close-up at a stitch end, and check the result against the camera they set.
+export function screenPointOf(/** @type {ArrayLike<number>} */ m,/** @type {number} */ x,/** @type {number} */ y,/** @type {number} */ z,/** @type {number} */ width,/** @type {number} */ height){
+  const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
+  if(cw<=0)return null;
+  return {x:(cx/cw+1)/2*width,y:(1-cy/cw)/2*height};
+}
+
 // onReset() runs when a double-click puts the camera back at its start, so the caller can stop the turntable as Reset does.
 export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => void} */ onReset, /** @type {(size: {hoopW: number, hoopH: number}) => import('./clothSurface.js').ClothSurface} */ makeCloth){
   /** @type {WebGL2RenderingContext} */
@@ -1192,6 +1200,17 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     },
     // The stitch ends in design millimetres (on the cloth's plane), as x, y pairs in the order the plan sews them.
     endsMm(){return endXY;},
+    /** Screen points (CSS px from the canvas's top-left) of each satin stitch's real end, at the cloth's rest height, from the last frame's camera. Empty when the 3D view is not showing or the plan has no satin. Read by tests only. */
+    satinEndScreen(){
+      if(!visible||!lastVp||!canvas)return [];
+      if(!lastSegs||!lastCaps||!lastTubes)return [];
+      const r=canvas.getBoundingClientRect(),out=[];
+      // A satin piece whose start or end is a real end (its first or last piece of a stitch) contributes that end's point.
+      for(let p=0;p<lastTubes.length;p++){if(lastTubes[p]!==1)continue;
+        if(lastCaps[p*2]===1){const q=screenPointOf(lastVp,lastSegs[p*8],lastSegs[p*8+1],0,r.width,r.height);if(q)out.push(q);}
+        if(lastCaps[p*2+1]===1){const q=screenPointOf(lastVp,lastSegs[p*8+2],lastSegs[p*8+3],0,r.width,r.height);if(q)out.push(q);}}
+      return out;
+    },
     coverage(){
       if(!lastVp||!canvas)return null;
       const w=canvas.width,h=canvas.height,n=w*h;
