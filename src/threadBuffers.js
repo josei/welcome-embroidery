@@ -118,7 +118,8 @@ export function planThreadPieces(plan) {
       const legIn=heading(k-1),legOut=heading(m+1);
       // Vertices: a push past the start along the leg, the centre line (with its arc length and tangent), then a push past the end.
       const fr=[0];for(let i=0;i<cnt;i++)fr.push(cnt>1?i/(cnt-1):0);fr.push(1);
-      const [riseNear,riseFar]=bendRises(rests,chordRises,k-1,m+1,fr);
+      let arcLen=0;for(let i=1;i<cnt;i++)arcLen+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+      const [riseNear,riseFar]=bendRises(rests,chordRises,k-1,m+1,fr,arcLen);
       const V=[[P[0][0]-reach*Math.cos(legIn),P[0][1]-reach*Math.sin(legIn),-reach,legIn,0]];
       let g=0;
       for(let i=0;i<cnt;i++){

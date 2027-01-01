@@ -69,3 +69,16 @@ test('with no chords the rise runs straight from the leg in to the leg out', () 
   const r = bendStationRises(0.2, [], 0.6, [0, 0.5, 1]);
   assert.deepEqual(Array.from(r, v => Math.round(v * 1e9) / 1e9), [0.2, 0.4, 0.6]);
 });
+
+test('with the bend\'s length, the rise bends smoothly through each station and still meets its legs', () => {
+  // A 1 mm bend: the rise steps from 0 to 0.3 mm and on to 0.6 mm at its chords' middles, and the ramp spreads each change over its width (RISE_RAMP_MM).
+  const chordRises = [0, 0.3, 0.6];
+  const fractions = Array.from({length: 401}, (_, i) => i / 400);
+  const straight = bendStationRises(0, chordRises, 0.6, fractions);
+  const eased = bendStationRises(0, chordRises, 0.6, fractions, 1);
+  assert.ok(Math.abs(eased[0] - 0) < TOL_MM, 'the rise at the leg in is the leg\'s');
+  assert.ok(Math.abs(eased[400] - 0.6) < TOL_MM, 'the rise at the leg out is the leg\'s');
+  // The sharpest change of slope between neighbouring stations: a kink in the straight line, where the eased rise bends smoothly.
+  const largestKink = r => Math.max(...r.slice(2).map((v, i) => Math.abs(v - 2 * r[i + 1] + r[i])));
+  assert.ok(largestKink(eased) < largestKink(straight) / 2, 'the eased rise has no kink as sharp as the straight line\'s');
+});

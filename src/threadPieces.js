@@ -124,7 +124,8 @@ export function roundBends(items) {
     const start = jin ? jin.T2 : [a.x0, a.y0];
     const end = jout ? jout.T1 : [a.x1, a.y1];
     // A bend's pieces overhang their joint by the mitre for the turn there, so the outline meets in a clean corner, not a tooth.
-    const legReach = (THREAD_MM / 2) * Math.tan(Math.max(jin ? legTurn(jin) : 0, jout ? legTurn(jout) : 0) / 2);
+    // The join band: a bend's tube runs this far past its joint into the leg, so the two overlap and no seam or gap shows.
+    const legReach = Math.max(JOIN_BAND_MM, (THREAD_MM / 2) * Math.tan(Math.max(jin ? legTurn(jin) : 0, jout ? legTurn(jout) : 0) / 2));
     out.push({ ...a, x0: start[0], y0: start[1], x1: end[0], y1: end[1], cs: jin ? 0 : a.cs, ce: jout ? 0 : a.ce, group, reach: legReach, gbase: run, arc: 0 });
     run += Math.hypot(end[0] - start[0], end[1] - start[1]);
     if (!jout) continue;
@@ -149,30 +150,56 @@ export function roundBends(items) {
   return out;
 }
 
+/** How far a bend's tube runs past each joint into its legs, in millimetres, so the two overlap with no gap or seam. */
+export const JOIN_BAND_MM = THREAD_MM / 4;
+
+/** Width of the ramp, in millimetres, over which a bend's rise eases through each change of direction. */
+export const RISE_RAMP_MM = 0.25;
+
 /**
  * The rise of a bend's centre line at each of the given fractions of its arc (0 at its start, 1 at its end). The chord
  * rises sit at the middle of their chords, and the legs either side set the two ends, so the rise runs as one line from
  * the leg in to the leg out. Each leg is a straight piece with one rise, so its end meets the bend's first and last
  * fraction at the same height: no join steps.
+ *
+ * Between those stations the rise is a straight line, which bends sharply at each station. When the bend's length is
+ * given, the rise is averaged over a RISE_RAMP_MM window centred on each fraction, so the slope eases in and out of every
+ * station. The average fades back to the straight line at the two ends, so the rise there is still the leg's own.
  * @param {number} legIn rise of the leg the bend starts from (mm)
  * @param {ArrayLike<number>} chordRises rise of each chord of the bend, in order (mm)
  * @param {number} legOut rise of the leg the bend leads into (mm)
  * @param {ArrayLike<number>} fractions arc fractions to sample, each from 0 to 1, in increasing order
+ * @param {number} [arcLen] the bend's centre line length (mm); without it the rise is the straight line
  * @returns {Float64Array} the rise at each fraction (mm)
  */
-export function bendStationRises(legIn, chordRises, legOut, fractions) {
+export function bendStationRises(legIn, chordRises, legOut, fractions, arcLen = 0) {
   const N = chordRises.length;
   const xs = [0], ys = [legIn];
   for (let m = 0; m < N; m++) { xs.push((m + 0.5) / N); ys.push(chordRises[m]); }
   xs.push(1); ys.push(legOut);
-  const out = new Float64Array(fractions.length);
-  let j = 0;
-  for (let i = 0; i < fractions.length; i++) {
-    const f = fractions[i];
+  const line = (/** @type {number} */ f) => {
+    let j = 0;
     while (j + 2 < xs.length && f > xs[j + 1]) j++;
     const span = xs[j + 1] - xs[j];
     const t = span > 0 ? Math.max(0, Math.min(1, (f - xs[j]) / span)) : 0;
-    out[i] = ys[j] + (ys[j + 1] - ys[j]) * t;
+    return ys[j] + (ys[j + 1] - ys[j]) * t;
+  };
+  const SAMPLES = 9;
+  const half = arcLen > 0 ? RISE_RAMP_MM / 2 / arcLen : 0;
+  const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => {
+    const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+  const out = new Float64Array(fractions.length);
+  for (let i = 0; i < fractions.length; i++) {
+    const f = fractions[i];
+    if (half <= 0) { out[i] = line(f); continue; }
+    let sum = 0;
+    for (let k = 0; k < SAMPLES; k++) sum += line(Math.max(0, Math.min(1, f + half * (2 * k / (SAMPLES - 1) - 1))));
+    const avg = sum / SAMPLES;
+    // Fades to the straight line within one half-ramp of either end, so the bend still meets its legs exactly.
+    const keep = smooth(0, half, f) * smooth(0, half, 1 - f);
+    out[i] = line(f) + (avg - line(f)) * keep;
   }
   return out;
 }
@@ -185,11 +212,12 @@ export function bendStationRises(legIn, chordRises, legOut, fractions) {
  * @param {number} legIn index of the segment the bend starts from
  * @param {number} legOut index of the segment the bend leads into
  * @param {ArrayLike<number>} fractions arc fractions to sample, each from 0 to 1, in increasing order
+ * @param {number} [arcLen] the bend's centre line length (mm), for the ramp (see bendStationRises)
  * @returns {[Float64Array, Float64Array]} the near half's rise and the far half's rise at each fraction (mm)
  */
-export function bendRises(rests, chordRises, legIn, legOut, fractions) {
-  const near = bendStationRises(rests[2 * legIn], chordRises, rests[2 * legOut], fractions);
-  const far = bendStationRises(rests[2 * legIn + 1], chordRises, rests[2 * legOut + 1], fractions);
+export function bendRises(rests, chordRises, legIn, legOut, fractions, arcLen = 0) {
+  const near = bendStationRises(rests[2 * legIn], chordRises, rests[2 * legOut], fractions, arcLen);
+  const far = bendStationRises(rests[2 * legIn + 1], chordRises, rests[2 * legOut + 1], fractions, arcLen);
   return [near, far];
 }
 
