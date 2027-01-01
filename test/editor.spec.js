@@ -429,7 +429,7 @@ const toScreen=(m,x,y)=>({x:m.a*x+m.e,y:m.d*y+m.f});
 const viewBox=async page=>(await page.locator('#art').getAttribute('viewBox')).split(' ').map(Number);
 
 test('viewport: wheel zooms at the cursor, space-drag and middle-drag pan, fit buttons, and edits never move the view',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:700});await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  const v0=await viewBox(page);expect(v0[2]/v0[3]).toBeGreaterThan(1.1);const box=await page.locator('.canvas').boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
  await page.mouse.move(cx,cy);await page.mouse.wheel(0,-300);await expect.poll(async()=>(await viewBox(page))[2]).toBeLessThan(v0[2]*.8);const v1=await viewBox(page);await expect(page.locator('#zoomPct')).not.toHaveText('100%');
  await page.locator('#zoomOut').click();await page.locator('#zoomOut').click();expect((await viewBox(page))[2]).toBeGreaterThan(v1[2]);

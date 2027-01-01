@@ -267,3 +267,22 @@ for(const [width,height] of [[667,375],[844,390]]) for(const lang of ['en','es']
  });
 }
 });
+
+// On the desktop the canvas runs down to the status line with no empty band between them, and the status line
+// sits on the bottom edge of the window, at 1280x800 and 1440x900.
+for(const [width,height] of [[1280,800],[1440,900]]){
+ test(`canvas meets the status line, which meets the window bottom, at ${width}x${height}`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width,height});
+  await page.goto('/');
+  // Both views: the design view's status line shows the pointer position, and the Stitches view has the playback status row.
+  for(const view of ['design','stitches']){
+   if(view==='stitches'){await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#play')).toBeVisible();}
+   const canvas=await page.locator('main .canvas').boundingBox();
+   const footer=await page.locator('main>footer').boundingBox();
+   expect(canvas.y+canvas.height,`${view}: canvas bottom meets footer top`).toBeCloseTo(footer.y,0);
+   expect(footer.y+footer.height,`${view}: footer bottom meets window bottom`).toBeCloseTo(height,0);
+  }
+  expect(errors).toEqual([]);
+ });
+}

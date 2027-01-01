@@ -85,7 +85,7 @@ body{background:#f6f7f5;min-height:580px}
 .object-row{height:34px;padding:0 8px;border-radius:7px;color:#34413b}.object-row.selected{background:var(--teal-soft);color:var(--teal-deep)}
 .layout main>nav{height:46px;border-color:#e3e6e1;padding:0 16px;background:#fff;gap:4px}
 nav button[data-view]{padding:7px 13px;color:#66726c}nav button[data-view].active{background:var(--teal-soft);color:var(--teal);font-weight:var(--fw-emphasis)}
-.canvas{height:calc(100% - 92px);min-height:360px;background-color:#e7e9e4;background-image:radial-gradient(#9aa39a40 .7px,transparent .8px);background-size:16px 16px}
+.canvas{min-height:360px;background-color:#e7e9e4;background-image:radial-gradient(#9aa39a40 .7px,transparent .8px);background-size:16px 16px}
 #art{width:min(78vh,82%);height:min(78vh,82%);background:none;box-shadow:none;overflow:visible}
 .hoop-outer{fill:#eeece5;stroke:#c9c5b9;stroke-width:.8;filter:drop-shadow(0 1.8px 1.8px #1d292522)}
 .hoop{fill:#f8f6f0;stroke:#d7d3c7;stroke-width:.45;stroke-dasharray:none}
@@ -173,7 +173,8 @@ nav .icon-button:first-of-type{margin-left:auto}
 .top .chrome-field>.save-status.saved{color:var(--teal)}
 .top .chrome-field>.save-status.unsaved{color:#8a5a00}
 @media (max-width:1100px){.top .chrome-field>.save-status::after{display:none}}
-.canvas{position:relative;height:calc(100% - 92px)}
+.canvas{position:relative}
+@media (max-width:1024px){.canvas{height:calc(100% - 92px)}}
 .floating{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:2px;padding:4px 6px;background:#fff;border:1px solid var(--field-line);border-radius:11px;box-shadow:0 4px 18px #1d292518}
 .floating .icon-button{width:30px;height:30px;min-width:30px}
 .floating .icon-button[data-tooltip]::after{top:calc(100% + 7px);bottom:auto}
@@ -1556,7 +1557,9 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:8px}
 /* On the desktop the canvas takes what the footer does not, rather than a fixed 92 px, so a foot that stacks its tiles grows and the status row
    stays inside the window. */
 @media (min-width:1025px){
-.layout main:not(.design-view) .canvas{height:auto;flex:1 1 0;min-height:360px}
+/* On the desktop the design view keeps the 44 px status line under the canvas, as the other views do, so its status text never spills past the window. */
+.layout main.design-view>footer{height:44px;min-height:44px;padding:0 18px;border-top:1px solid #e3e6e1;box-shadow:none}
+.layout main .canvas{height:auto;flex:1 1 0;min-height:360px}
 .layout main:not(.design-view)>footer{flex:none;height:auto;min-height:92px}
 }
 .context-tiles[hidden],.design-view>footer .view-foot{display:none}
