@@ -84,12 +84,12 @@ for(const [w,h] of SIZES) test(`${w}x${h} es: the list shows a problem with Avis
  if(isPhone(w,h)){
   // The dialog's heading is the count; the problem's row carries the glyph for a problem.
   await expect(page.locator('#issuesSheet .issue-glyph.issue')).toHaveCount(1);
-  await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sobrepasa el bastidor en 120,2 mm. Muévelo o elige un bastidor más grande.');
+  await expect(page.locator('#issuesSheet')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
  }else{
   await expect(page.locator('#sewTips > b')).toHaveText('Avisos');
-  // The card says the compile's wording, once: the hoop tip's own sentence is not listed too.
-  await expect(page.locator('#sewTips')).toContainText('Rectángulo sobrepasa el bastidor en 120,2 mm.');
-  await expect(page.locator('#sewTips')).not.toContainText('reaches outside');
+  // The hoop problem is one row with the hoop tip's wording, once, the same while the design compiles.
+  await expect(page.locator('#sewTips')).toContainText('Rectángulo sale del bastidor de 400×400 mm.');
+  await expect(page.locator('#sewTips .issue-row')).toHaveCount(2);
  }
 });
 

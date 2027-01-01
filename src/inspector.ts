@@ -186,32 +186,38 @@ export function syncInspector({plan, compileError, tips, allTips = tips}: {plan:
   // them. A design with nothing in it has no issues to keep.
   if (plan) lastIssues = plan.issues || [];
   if (!hasObjects) lastIssues = [];
-  // A past-the-hoop issue is cleared from the list when its hoop tip is ignored: the compile still reports it, so the list is the only place to hide it.
+  // A hoop problem is one row whatever the compile is doing: its wording, icon and colour come from the live hoop tip, which
+  // exists before the compile finishes, so the card does not change wording while a design compiles. A compile issue for the
+  // same object is merged into that row; a compile issue with no live hoop tip keeps the compile's wording. An ignored hoop
+  // tip hides its row, since the compile still reports the problem and the list is the only place to hide it.
   const ignored = ignoredTips();
-  const hoopTipOf = (issue: {id: string}) => allTips.find(w => w.id === issue.id && w.category === 'hoop');
-  const errs = lastIssues.filter(issue => {
-    const tip = hoopTipOf(issue);
-    return !(tip && ignored.has(tipKey(tip)));
-  });
-  const listedTips = listedSewingTips({issues: errs, tips});
+  const hoopTips = allTips.filter(w => w.category === 'hoop' && !ignored.has(tipKey(w)));
+  const hoopTipOf = (issue: {id: string}) => hoopTips.find(w => w.id === issue.id);
+  const ignoredHoop = (issue: {id: string}) => allTips.some(w => w.id === issue.id && w.category === 'hoop' && ignored.has(tipKey(w)));
+  const errs = lastIssues.filter(issue => !ignoredHoop(issue) && !hoopTipOf(issue));
+  const hoopProblems = hoopTips.map(tip => ({id: tip.id, message: tip.message, tip}));
+  const problems = [...hoopProblems, ...errs.map(issue => ({id: issue.id, message: issue.message, tip: undefined}))];
+  const listedTips = listedSewingTips({issues: problems, tips});
   setStatus({
-    issuesHidden: issueCount({issues: errs, tips: listedTips}) === 0,
-    issuesCount: issueCount({issues: errs, tips: listedTips}),
-    issuesWarning: errs.length > 0,
+    issuesHidden: issueCount({issues: problems, tips: listedTips}) === 0,
+    issuesCount: issueCount({issues: problems, tips: listedTips}),
+    issuesWarning: problems.length > 0,
     issuesText: [
-      errs.length ? t(errs.length === 1 ? '1 issue' : '{n} issues', {n: errs.length}) : '',
+      problems.length ? t(problems.length === 1 ? '1 issue' : '{n} issues', {n: problems.length}) : '',
       listedTips.length ? t(listedTips.length === 1 ? '1 sewing tip' : '{n} sewing tips', {n: listedTips.length}) : '',
     ]
       .filter(Boolean)
       .join(' · '),
-    issuesTitle: [...errs, ...listedTips].map(i => t(i.message)).join('\n'),
-    // One row per problem, in the compile's wording. A past-the-hoop issue's hoop tip supplies its Corregir and Ignorar, so the
-    // card and the Avisos list show the same row; the tip's own wording is left out of the list.
+    issuesTitle: [...problems, ...listedTips].map(i => t(i.message)).join('\n'),
+    // One row per problem. A hoop problem's row carries its tip's key, so Corregir and Ignorar act on it.
     issuesItems: [
-      ...errs.map(issue => {
-        const tip = hoopTipOf(issue);
-        return {key: tip ? tipKey(tip) : null, id: issue.id, message: t(issue.message), canFix: Boolean(tip?.fix), issue: true};
-      }),
+      ...problems.map(problem => ({
+        key: problem.tip ? tipKey(problem.tip) : null,
+        id: problem.id,
+        message: t(problem.message),
+        canFix: Boolean(problem.tip?.fix),
+        issue: true,
+      })),
       ...listedTips.map(tip => ({key: tipKey(tip), id: tip.id, message: t(tip.message), canFix: Boolean(tip.fix), issue: false})),
     ],
   });
