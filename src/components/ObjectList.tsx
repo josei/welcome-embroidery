@@ -7,7 +7,7 @@ import {sewingCountsState} from '../sewingCountsState.js';
 import {threadTotalsState} from '../threadTotalsState.js';
 import {compileIssueState} from '../compileIssueState.js';
 import {inspectorOpenState, toggleInspectorOpen} from '../inspectorOpenState.js';
-import {closePhoneSheet} from '../phoneSheetState.js';
+import {closePhoneSheet, openPropertiesAfterStitchesPick} from '../phoneSheetState.js';
 import {LAYER_MOVED_EVENT} from '../sewingOrder.js';
 import {lang, t} from '../i18n.js';
 import {selectionChange} from '../objectListSelection.js';
@@ -368,6 +368,7 @@ export function ObjectList() {
   if (!change) return;
   anchor.current = change.anchor;
   layersActions.select(change.ids, change.primary);
+  openPropertiesAfterStitchesPick();
  };
  const selectRow = (id: string, click: Click) => pick(entries.findIndex(e => e.kind === 'row' && e.o.id === id), click);
  const selectGroup = (groupId: string, click: Click) => pick(entries.findIndex(e => e.kind === 'group' && e.groupId === groupId), click);

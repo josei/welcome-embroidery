@@ -1,6 +1,7 @@
 import {useSyncExternalStore} from 'react';
 import {createStore} from './store.js';
 import {pinState} from './pinState.js';
+import {viewMode} from './viewMode.js';
 
 /**
  * Which sheet is open at phone size: Layers, Properties, or neither. Only one sheet is open at a time, so opening one closes the
@@ -134,4 +135,14 @@ function isPhonePortrait(): boolean {
  * layout (styles.css, the phone portrait block); landscape phones keep the canvas with their tool strip inside it. */
 export function usePhonePortrait(): boolean {
   return useSyncExternalStore(subscribePhonePortrait, isPhonePortrait);
+}
+
+/**
+ * Picking an object in the Stitches view on a phone (a tap on its stitches, or a row in Layers) opens Properties for it, so its
+ * settings are changed where the stitches are drawn. The design view keeps its own flow: a pick there only selects, and
+ * Properties opens from the context bar.
+ */
+export function openPropertiesAfterStitchesPick() {
+  if (viewMode.get() !== 'stitches' || !isPhoneSheetLayout()) return;
+  openPhoneSheet('properties');
 }

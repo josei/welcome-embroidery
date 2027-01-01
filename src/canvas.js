@@ -449,6 +449,7 @@ export function createCanvas(/** @type {any} */ api){
       if(!s.moved&&s.dbl){api.dblclick(s.clicked,s.start);return;}
       if(s.moved&&Math.hypot(...s.delta)>.02)api.commit([{op:'translate',ids:s.ids,dx:s.delta[0],dy:s.delta[1]}],undefined,t('move'));
       else{if(!s.moved&&api.ids().length>1&&!e.shiftKey&&s.wasSelected){const g=tools.withGroup(s.clicked.id);api.select([...g],s.clicked.id);}else refresh();
+        if(!s.moved)api.tapped?.(s.clicked);
       }return;}
     if(s.type==='marquee'){const r=s.rect;if(!r||(r[2]-r[0])*vp.s<4&&(r[3]-r[1])*vp.s<4){if(!s.add&&!s.dismissesText)api.select([],null);else{refresh();if(s.dismissesText){const t=/** @type {HTMLTextAreaElement|null} */(document.getElementById('letteringText'));if(t){t.focus();t.select();}}}return;}
       const picked=new Set(s.add?api.ids():[]);

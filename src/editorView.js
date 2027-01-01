@@ -30,6 +30,7 @@ import {pivotState} from './pivotState.js';
 import {knifeState} from './knifeState.js';
 import {measureState} from './measureState.js';
 import {editModeNow, setEditMode} from './editModeState.js';
+import {openPropertiesAfterStitchesPick} from './phoneSheetState.js';
 import {gridSnapState} from './gridSnapState.js';
 import {gridState} from './gridState.js';
 import {setTransformFields} from './transformState.js';
@@ -134,6 +135,8 @@ export function mountCanvas() {
       if (!object || !ids.includes(object.id)) return;
       setTransformFields({posX: (Number(object.x) + dx).toFixed(1), posY: (Number(object.y) + dy).toFixed(1)});
     },
+    // A tap that picks an object without moving it. On a phone in the Stitches view this opens its Properties.
+    tapped: () => openPropertiesAfterStitchesPick(),
     dblclick: (/** @type {any} */ object, /** @type {any} */ point) => {
       if (object.kind === 'path' && editModeNow() && selState().selected === object.id) canvas.insertNodeAt(object, point);
       else enterEdit(object);
