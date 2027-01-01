@@ -48,7 +48,7 @@ async function openChoice(page,width,lang,choice){
   await openProperties(page,width[0],width[1]);
  }
  await page.locator(`#${choice}Choice`).click();
- await page.waitForTimeout(150);
+ await expect(page.locator('.form-choice-pop .tile[aria-checked="true"]').first()).toBeVisible();
 }
 
 for(const size of PHONE_TABLET) for(const lang of ['en','es']){

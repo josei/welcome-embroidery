@@ -27,7 +27,8 @@ const cases=[
  {name:'desktop 1440x900 wheel',viewport:{width:1440,height:900},mode:'wheel'},
 ];
 
-for(const lang of ['en','es']){
+// The zoom math is the same in both languages and no text is checked, so only Spanish runs.
+for(const lang of ['es']){
  for(const c of cases){
   test(`zoom keeps the drawing point under the pointer: ${c.name} (${lang})`,async({page,browserName})=>{
    test.skip(c.touch&&browserName!=='chromium','touch points are dispatched through a Chromium CDP session');
@@ -37,7 +38,7 @@ for(const lang of ['en','es']){
    const p0=await drawingPointAt(page,cx,cy);
    if(c.mode==='wheel'){
     await page.mouse.move(cx,cy);
-    for(let i=0;i<3;i++){await page.mouse.wheel(0,-100);await page.waitForTimeout(60);}
+    for(let i=0;i<3;i++){await page.mouse.wheel(0,-100);}
    }else{
     const cdp=await page.context().newCDPSession(page);
     const pts=d=>[{id:1,x:cx-d,y:cy},{id:2,x:cx+d,y:cy}];

@@ -25,7 +25,6 @@ async function seed(page,lang){
  await page.locator('#restoreYes').click();
  await expect(page.locator('.object-row')).toHaveCount(1);
  await expect(page.locator('#count')).toContainText(/\d/);
- await page.waitForTimeout(300);
 }
 
 async function selectObject(page){
@@ -36,7 +35,6 @@ async function selectObject(page){
  }
  await row.click();
  await expect(row).toHaveClass(/selected/);
- await page.waitForTimeout(200);
 }
 
 async function nameViolations(page){
@@ -46,17 +44,17 @@ async function nameViolations(page){
  return result.filter(v=>v.impact==='serious'||v.impact==='critical');
 }
 
+// One document is seeded per size and language; the check runs with nothing selected, then again with one object selected.
 for(const [width,height] of SIZES) for(const lang of ['en','es']) {
- for(const selected of [false,true]) {
-  const state=selected?'one object selected':'nothing selected';
-  test(`${width}x${height} ${lang}, ${state}: no chrome control has a serious or critical accessible-name violation`,async({page})=>{
-   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.setViewportSize({width,height});
-   await seed(page,lang);
-   if(selected)await selectObject(page);
-   const violations=await nameViolations(page);
-   expect(violations.map(v=>`${v.id}: ${v.nodes.join(' | ')}`)).toEqual([]);
-   expect(errors).toEqual([]);
-  });
- }
+ test(`${width}x${height} ${lang}: no chrome control has a serious or critical accessible-name violation, with nothing selected or one object selected`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width,height});
+  await seed(page,lang);
+  const before=await nameViolations(page);
+  expect(before.map(v=>`${v.id}: ${v.nodes.join(' | ')}`)).toEqual([]);
+  await selectObject(page);
+  const after=await nameViolations(page);
+  expect(after.map(v=>`${v.id}: ${v.nodes.join(' | ')}`)).toEqual([]);
+  expect(errors).toEqual([]);
+ });
 }

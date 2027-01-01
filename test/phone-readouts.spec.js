@@ -25,7 +25,6 @@ test('phone readouts are not clipped at 390x844 with 466 stitches, in English an
   // At phone portrait the 2D, Stitches and 3D tabs leave the canvas, so the view is chosen from the Menu's View section.
   await page.locator('#phoneMenu').click();await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#playbackStitches')).toContainText('466');
-  await page.waitForTimeout(300);
 
   const boxes=await page.evaluate(ids=>ids.map(id=>{
    const e=document.getElementById(id);

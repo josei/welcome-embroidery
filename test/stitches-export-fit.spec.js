@@ -22,7 +22,6 @@ async function openStitches(page,size,lang){
   await (await revealMenuRow(page.locator('#phoneMenuList'),'menuView-stitches')).click();
  }
  await expect(page.locator('.layout main:not(.design-view)')).toHaveCount(1);
- await page.waitForTimeout(300);
 }
 
 const box=(page,selector)=>page.evaluate(s=>{

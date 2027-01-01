@@ -12,10 +12,10 @@ async function openView(page,view){
   await page.locator('#phoneMenu').click();
   await (await revealMenuRow(page.locator('#phoneMenuList'),`menuView-${view}`)).click();
  }
- await page.waitForTimeout(300);
 }
 
-for(const [w,h] of SIZES) for(const lang of ['es','en']) test(`selection overlay is hidden in Stitches and returns in design, ${w}x${h} (${lang})`,async({page})=>{
+// Visibility of the overlay does not depend on the language, so only Spanish is run at each size.
+for(const [w,h] of SIZES) for(const lang of ['es']) test(`selection overlay is hidden in Stitches and returns in design, ${w}x${h} (${lang})`,async({page})=>{
  page.on('dialog',d=>d.accept());
  await page.setViewportSize({width:w,height:h});
  await page.goto(`/?lang=${lang}`);

@@ -23,14 +23,12 @@ async function seed(page){
  await page.locator('#restoreYes').click();
  await expect(page.locator('.object-row')).toHaveCount(1);
  await expect(page.locator('#count')).toContainText(/\d/);
- await page.waitForTimeout(300);
 }
 
 async function selectObject(page){
  const row=page.locator('.object-row[data-id="s0"]');
  await row.click();
  await expect(row).toHaveClass(/selected/);
- await page.waitForTimeout(200);
 }
 
 // Where a focused element sits: a stop's region is the top bar, the Layers list, Properties, the canvas area or the

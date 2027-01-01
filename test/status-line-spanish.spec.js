@@ -25,7 +25,6 @@ test('the Spanish status line is not truncated on landscape, tablet and phone po
    await page.goto(lang==='en'?'/':`/?lang=${lang}`);
    await page.locator('#restoreYes').click();await expect(page.locator('.object-row')).toHaveCount(1);
    await expect(page.locator('#count')).toContainText('466');
-   await page.waitForTimeout(300);
    const box=await page.evaluate(()=>{
     const e=document.getElementById('count');const cs=getComputedStyle(e);
     // On a phone or tablet the count is an icon and its number; the full sentence is the figure's accessible name.
