@@ -34,15 +34,21 @@ for(const size of SIZES)
    const d=x.getImageData(0,0,w,h).data;
    const L=(px,py)=>{const i=(py*w+px)*4;return .2126*d[i]+.7152*d[i+1]+.0722*d[i+2];};
    const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
-   // Columns clear of the design: the right margin at the phone's width; on the wide layout also a column past the design.
-   const cols=w>h?[w-6,Math.round(w*.64)]:[w-6];
+   const median=a=>{const s=[...a].sort((p,q)=>p-q),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+   // A band of columns, so one column's weave cross-thread cannot set the reading. Columns clear of the design: the right margin at
+   // the phone's width; on the wide layout also a band past the design.
+   const bandAt=col=>{const cs=[];for(let c=col-4;c<=col+4;c++) if(c>=0&&c<w) cs.push(c);return cs;};
+   const centres=w>h?[w-6,Math.round(w*.64)]:[w-6];
    const steps=[];
-   for(const col of cols){
+   for(const centre of centres){
+    const band=bandAt(centre);
     for(let y=8;y<h-8;y++){
-     const above=mean([3,4,5,6].map(k=>L(col,y-k))), below=mean([3,4,5,6].map(k=>L(col,y+k)));
+     // Each column gives its own row means; the band's median is the reading.
+     const above=median(band.map(c=>mean([3,4,5,6].map(k=>L(c,y-k)))));
+     const below=median(band.map(c=>mean([3,4,5,6].map(k=>L(c,y+k)))));
      if(Math.abs(above-below)<STEP) continue;
-     const valley=Math.min(...[-1,0,1].map(k=>L(col,y+k)));
-     steps.push({col,y,above:Math.round(above),below:Math.round(below),dark:Math.round(Math.min(above,below)-valley)});
+     const valley=median(band.map(c=>Math.min(...[-1,0,1].map(k=>L(c,y+k)))));
+     steps.push({col:centre,y,above:Math.round(above),below:Math.round(below),dark:Math.round(Math.min(above,below)-valley)});
      y+=8;
     }
    }
