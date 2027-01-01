@@ -24,6 +24,9 @@ const pickTile=async(page,choice,value,{force=false}={})=>{await page.locator(ch
 // A fold that is closed by default: opened for a test that reads the rows inside it.
 const openFold=(page,id)=>page.evaluate(i=>{document.getElementById(i).open=true;},id);
 const openCustom=async page=>{const fold=page.locator('#threadPop .thread-custom');if(!(await fold.evaluate(el=>el.open)))await fold.locator('summary').click();};
+// Waits until this tab's autosave copy holds the design's name (and object count, when given): the write has landed.
+const autosaveSettled=async(page,name,objects)=>expect.poll(()=>page.evaluate(([n,c])=>{const raw=localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId'));if(!raw)return false;const s=JSON.parse(raw).doc;return s.name===n&&(c===undefined||s.objects.length===c);},[name,objects])).toBe(true);
+const autosaveObjectCount=async(page,objects)=>expect.poll(()=>page.evaluate((c)=>{const raw=localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId'));if(!raw)return false;return JSON.parse(raw).doc.objects.length===c;},objects)).toBe(true);
 const newDesign=async page=>{await page.locator('#new').click();if(await page.locator('#discardDialog[open]').count())await page.locator('#discardDiscard').click();};
 // Moves the second object onto the first, so two shapes added with no drag overlap. Adds now land in separate slots.
 const stackOnFirst=async page=>{const rows=page.locator('.object-row');await rows.nth(0).click();const x=await page.locator('#posX').inputValue(),y=await page.locator('#posY').inputValue();
@@ -94,11 +97,11 @@ test('row spacing default is labelled as a default, inherited objects show it, o
 test('stitch simulation is visible, scrubbable, replayable, and stops on edits',async({page})=>{
  await page.goto('/');await expect(page.locator('#play')).toBeHidden();await expect(page.locator('#seek')).toBeHidden();await page.locator('button[data-view="stitches"]').click();await expect(page.locator('#play')).toBeVisible();await page.locator('#play').click();await expect(page.locator('button[data-view="stitches"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#play')).toHaveAccessibleName('Pause stitch simulation');await expect(page.locator('#play')).toHaveClass(/playing/);
  await expect(page.locator('#stitches path')).not.toHaveCount(0,{timeout:5000});await expect(page.locator('#needleMarker')).toBeVisible();await expect(page.locator('#playbackStitches')).toContainText(' of ');await expect(page.locator('#needlePosition')).toContainText('Needle');
- await page.locator('#play').click();await expect(page.locator('#play')).toHaveAccessibleName('Play stitch simulation');const paused=await page.locator('#count').textContent();await page.waitForTimeout(150);expect(await page.locator('#count').textContent()).toBe(paused);
+ await page.locator('#play').click();await expect(page.locator('#play')).toHaveAccessibleName('Play stitch simulation');const paused=await page.locator('#count').textContent();await page.evaluate(()=>new Promise(r=>{let k=0;const f=()=>++k>=10?r():requestAnimationFrame(f);requestAnimationFrame(f);}));expect(await page.locator('#count').textContent()).toBe(paused);
  await page.locator('#seek').evaluate(el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}));});await expect(page.locator('#seek')).toHaveValue('60');await expect(page.locator('#needleMarker')).toBeVisible();await expect(page.locator('#needlePosition')).toContainText('Needle');
  await page.locator('#resetPlayback').click();await expect(page.locator('#seek')).toHaveValue('0');await expect(page.locator('#playbackStitches')).toContainText('Stitch 0 of');await expect(page.locator('#needleMarker')).toHaveCount(0);
  const maximum=await page.locator('#seek').getAttribute('max');await page.locator('#seek').evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));},maximum);await expect(page.locator('#playbackStitches')).toHaveText(/Stitch ([\d.,]+) of \1$/);await page.locator('#play').click();await expect(page.locator('#seek')).toHaveValue('0');await expect(page.locator('#play')).toHaveAccessibleName('Pause stitch simulation');
- await page.locator('#rect').click();await expect(page.locator('#play')).not.toHaveClass(/playing/);await expect(page.locator('#play')).toHaveAccessibleName('Compile and play stitch simulation');await expect(page.locator('#count')).not.toContainText('%');await expect(page.locator('#stitches')).toBeEmpty();await page.waitForTimeout(150);await expect(page.locator('#count')).not.toContainText('%');
+ await page.locator('#rect').click();await expect(page.locator('#play')).not.toHaveClass(/playing/);await expect(page.locator('#play')).toHaveAccessibleName('Compile and play stitch simulation');await expect(page.locator('#count')).not.toContainText('%');await expect(page.locator('#stitches')).toBeEmpty();await page.evaluate(()=>new Promise(r=>{let k=0;const f=()=>++k>=10?r():requestAnimationFrame(f);requestAnimationFrame(f);}));await expect(page.locator('#count')).not.toContainText('%');
 });
 
 test('pinned JEF import renders a stitch layer, saves source commands, transforms with history, and preserves failures',async({page})=>{
@@ -1286,7 +1289,7 @@ test('3D preview views: the turntable spins the camera, the loupe magnifies unde
  await expect(turn).toHaveAttribute('aria-pressed','false');await expect(canvas).toHaveAttribute('data-turn','off');
   await turn.click();await expect(canvas).toHaveAttribute('data-turn','on');
  const yaw0=Number(await canvas.getAttribute('data-yaw'));await expect.poll(async()=>Number(await canvas.getAttribute('data-yaw')),{timeout:30000}).toBeGreaterThan(yaw0+.05);
- await page.locator('#previewReset').click();await expect(canvas).toHaveAttribute('data-turn','off');const still=await canvas.getAttribute('data-yaw');await page.waitForTimeout(200);expect(await canvas.getAttribute('data-yaw')).toBe(still);
+ await page.locator('#previewReset').click();await expect(canvas).toHaveAttribute('data-turn','off');const still=await canvas.getAttribute('data-yaw');await page.evaluate(()=>new Promise(r=>{let k=0;const f=()=>++k>=10?r():requestAnimationFrame(f);requestAnimationFrame(f);}));expect(await canvas.getAttribute('data-yaw')).toBe(still);
  const avgBR=()=>canvas.evaluate(c=>{const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,t.width,t.height).data;let diff=0,n=0;for(let i=0;i<d.length;i+=4*16){diff+=d[i+2]-d[i];n++;}return diff/n;});
  const woven=await avgBR();
  await page.locator('button[data-view="design"]').click();await page.keyboard.press('Escape');await page.locator('#secDoc').evaluate(d=>{d.open=true;});await page.locator('#fabric').selectOption('denim');await page.locator('button[data-view="preview"]').click();await expect(canvas).toHaveAttribute('data-fabric','denim');
@@ -1319,7 +1322,7 @@ test('unsaved work: Open asks first and cancel keeps the design, undo and recove
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const dialogs=[];page.on('dialog',d=>{if(d.type()==='beforeunload'){d.accept();return;}dialogs.push(d.message());d.dismiss();}); // the reload below asks to leave a dirty design
  await page.goto('/');await newDesign(page);await page.locator('#rect').click();await page.locator('#ellipse').click();await expect(page.locator('.object-row')).toHaveCount(2);
- await page.waitForTimeout(1200);const recovery=await page.evaluate(()=>localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId')));expect(recovery).toBeTruthy();
+ await autosaveSettled(page,'Untitled design',2);const recovery=await page.evaluate(()=>localStorage.getItem('welcome.autosave:'+sessionStorage.getItem('welcome.tabId')));expect(recovery).toBeTruthy();
  const replacement={...initialDocument(),name:'Replacement',objects:[]};
  await page.locator('#file').setInputFiles({name:'replacement.welcome',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(replacement))});
  await expect(page.locator('#discardDialog')).toBeVisible();await expect(page.locator('#discardInfo')).toContainText('Discard 2 objects from');
@@ -1527,12 +1530,22 @@ test('buttonhole satin adds bar tacks at both ends',async({page})=>{
  await expect.poll(count).toBeGreaterThan(plain+8);expect(errors).toEqual([]);
 });
 
-test('motif loops are a stitch type that loops along the path',async({page})=>{
+test('motif loops, sequins, beads and bling are stitch types that sew along a path',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,0],[20,0]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
  const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- const run=await count();await page.locator('#type').selectOption('motif');
- await expect.poll(count).toBeGreaterThan(run*3);expect(errors).toEqual([]);
+ const run=await count();
+ await page.locator('#type').selectOption('motif');
+ await expect.poll(count).toBeGreaterThan(run*3);
+ await page.locator('#type').selectOption('sequin');
+ await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run*2);
+ await expect(page.locator('#sequinTwinRow')).toBeVisible();const single=await count();await page.locator('#sequinTwin').check();await expect.poll(count).toBeGreaterThan(single*1.8);
+ await page.locator('#sequinTwin').uncheck();
+ await page.locator('#type').selectOption('bead');
+ await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run);
+ await page.locator('#type').selectOption('bling');
+ await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run*2);
+ expect(errors).toEqual([]);
 });
 
 test('paired motif loops follow the width of the path',async({page})=>{
@@ -1579,31 +1592,6 @@ test('motif fill loops can shrink across the fill in the panel',async({page})=>{
  await page.locator('#fillMethod').selectOption('motif');await expect(page.locator('#motifWarpRow')).toBeVisible();
  await page.locator('#motifWarp').selectOption('x');await expect(page.locator('#motifWarp')).toHaveValue('x');
  await page.locator('#motifWarp').selectOption('none');await expect(page.locator('#motifWarp')).toHaveValue('none');expect(errors).toEqual([]);
-});
-
-test('sequins are a stitch type that sews fixing loops along the path',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,0],[20,0]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
- const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- const run=await count();await page.locator('#type').selectOption('sequin');
- await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run*2);
- await expect(page.locator('#sequinTwinRow')).toBeVisible();const single=await count();await page.locator('#sequinTwin').check();await expect.poll(count).toBeGreaterThan(single*1.8);expect(errors).toEqual([]);
-});
-
-test('beads are a stitch type that sews passes across the path',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,0],[20,0]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
- const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- const run=await count();await page.locator('#type').selectOption('bead');
- await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run);expect(errors).toEqual([]);
-});
-
-test('bling is a stitch type that sews stones along the path',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,0],[20,0]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
- const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- const run=await count();await page.locator('#type').selectOption('bling');
- await expect(page.locator('#motifSpacingRow')).toBeVisible();await expect.poll(count).toBeGreaterThan(run*2);expect(errors).toEqual([]);
 });
 
 test('bling stone shape switches between round and square stones',async({page})=>{
@@ -1721,14 +1709,23 @@ test('satin end inset field shows for satin paths and a typed value is kept',asy
  expect(errors).toEqual([]);
 });
 
-test('sequin fill is a fill pattern that lays sequins inside a closed shape',async({page})=>{
+test('sequin and bling are fill patterns that lay shapes inside a closed shape; the bling stone shape changes it',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,-15],[20,-15],[20,15],[-20,15],[-20,-15]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
  const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
+ // Sequin: a fill pattern that lays sequins, so the stitch count drops.
  await page.locator('#type').selectOption('fill');await expect(page.locator('#fillMethod option[value="sequin"]')).toHaveCount(1);
+ const defaultFill=await page.locator('#fillMethod').inputValue();
  await expect.poll(count).toBeGreaterThan(0);const rows=await count();
  await page.locator('#fillMethod').selectOption('sequin');await expect(page.locator('#fillMethod')).toHaveValue('sequin');
  await expect.poll(count).toBeLessThan(rows);
+ // Bling: starts again from the document's own fill pattern, so its baseline is the plain fill.
+ await page.locator('#fillMethod').selectOption(defaultFill);
+ await expect(page.locator('#fillMethod option[value="bling"]')).toHaveCount(1);
+ await expect.poll(count).toBeGreaterThan(0);const blingRows=await count();
+ await page.locator('#fillMethod').selectOption('bling');await expect(page.locator('#fillMethod')).toHaveValue('bling');
+ await expect(page.locator('#blingShapeRow')).toBeVisible();await expect(page.locator('#motifSpacing')).toHaveValue('8.0');await expect(page.locator('#motifSize')).toHaveValue('4.0');await expect.poll(count).not.toBe(blingRows);const round=await count();
+ await page.locator('#blingShape').selectOption('hexagon');await expect.poll(count).not.toBe(round);
  expect(errors).toEqual([]);
 });
 
@@ -1763,18 +1760,6 @@ test('accordion spacing fields show for rows fills and a start value gives the e
  await page.locator('#accordionEnd').fill('0.4');await page.locator('#accordionEnd').press('Tab');
  await expect(page.locator('#accordionStart')).toHaveValue('1.0');await expect.poll(count).toBeLessThan(even);
  await page.locator('#fillMethod').selectOption('spiral');await expect(page.locator('#accordionStartRow')).toBeHidden();
- expect(errors).toEqual([]);
-});
-
-test('bling fill is a fill pattern that lays stones inside a closed shape, and the stone shape changes it',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#path').click();const m=await ctm(page);for(const [x,y] of [[-20,-15],[20,-15],[20,15],[-20,15],[-20,-15]]){const s=toScreen(m,x,y);await page.mouse.click(s.x,s.y);}await page.keyboard.press('Enter');
- const count=async()=>Number(((await page.locator('#count').textContent()).match(/^([\d,]+) stitches/)||[,'0'])[1].replace(/,/g,''));
- await page.locator('#type').selectOption('fill');await expect(page.locator('#fillMethod option[value="bling"]')).toHaveCount(1);
- await expect.poll(count).toBeGreaterThan(0);const rows=await count();
- await page.locator('#fillMethod').selectOption('bling');await expect(page.locator('#fillMethod')).toHaveValue('bling');
- await expect(page.locator('#blingShapeRow')).toBeVisible();await expect(page.locator('#motifSpacing')).toHaveValue('8.0');await expect(page.locator('#motifSize')).toHaveValue('4.0');await expect.poll(count).not.toBe(rows);const round=await count();
- await page.locator('#blingShape').selectOption('hexagon');await expect.poll(count).not.toBe(round);
  expect(errors).toEqual([]);
 });
 
@@ -2021,92 +2006,17 @@ test('one file per name downloads one JEF file per copy',async({page})=>{
  const file=await download;expect(file.suggestedFilename()).toMatch(/-1\.jef$/);expect(errors).toEqual([]);
 });
 
-test('a SEW file imports from the machine picker as a stitch layer',async({page})=>{
+test('every machine format imports from the machine picker as a stitch layer',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('sew');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.sew',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('SEW stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('a PEC file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('pec');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.pec',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('PEC stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('an EXP file imports from the machine picker as a stitch layer with placeholder colors',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('exp');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.exp',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('EXP stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('a HUS file imports from the machine picker as a stitch layer with its own thread colors',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('hus');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.hus',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('HUS stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('an XXX file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('xxx');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.xxx',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('XXX stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('a DSB file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('dsb');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.dsb',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('DSB stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('a DSZ file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('dsz');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.dsz',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('DSZ stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('a TAP file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('tap');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.tap',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('TAP stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('a TBF file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('tbf');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.tbf',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('TBF stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('a PCS file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('pcs');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.pcs',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('PCS stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
-});
-
-test('an SHV file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('shv');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.shv',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('SHV stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('source threads');expect(errors).toEqual([]);
+ await page.goto('/');
+ // Each format: a fresh design, the file picked, the layer and its source note checked.
+ for(const [fmt,label,detail] of [['sew','SEW stitch layer','commands'],['pec','PEC stitch layer','commands'],['exp','EXP stitch layer','commands'],['hus','HUS stitch layer','source threads'],['xxx','XXX stitch layer','source threads'],['dsb','DSB stitch layer','source threads'],['dsz','DSZ stitch layer','source threads'],['tap','TAP stitch layer','source threads'],['tbf','TBF stitch layer','source threads'],['pcs','PCS stitch layer','source threads'],['shv','SHV stitch layer','source threads'],['stx','STX stitch layer','commands'],['bro','BRO stitch layer','commands'],['emd','EMD stitch layer','commands'],['ksm','KSM stitch layer','commands'],['10o','10O stitch layer','commands']]){
+  await newDesign(page);const fixture=pinnedMachineFixture(fmt);
+  await page.locator('#machineFile').setInputFiles({name:`sample.${fmt}`,mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
+  await expect(page.locator('#sourceInfo')).toContainText(label);await expect(page.locator('.object-row')).toHaveCount(1);
+  await expect(page.locator('#sourceInfo')).toContainText(detail);
+ }
+ expect(errors).toEqual([]);
 });
 
 test('export with the worksheet box ticked can download the worksheet as SVG instead of text',async({page})=>{
@@ -2137,46 +2047,6 @@ test('export with the worksheet box ticked downloads the machine file and its se
  await expect(page.locator('#toast')).toContainText('sewing worksheet is downloaded');
  await page.locator('#export').click();await pickFormat(page,'svg');await expect(page.locator('#worksheetRow')).toBeHidden();
  expect(errors).toEqual([]);
-});
-
-test('an STX file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('stx');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.stx',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('STX stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('a BRO file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('bro');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.bro',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('BRO stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('an EMD file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('emd');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.emd',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('EMD stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('a KSM file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('ksm');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.ksm',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('KSM stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
-});
-
-test('a 10O file imports from the machine picker as a stitch layer',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const fixture=pinnedMachineFixture('10o');await page.goto('/');await newDesign(page);
- await page.locator('#machineFile').setInputFiles({name:'sample.10o',mimeType:'application/octet-stream',buffer:Buffer.from(fixture.bytes)});
- await expect(page.locator('#sourceInfo')).toContainText('10O stitch layer');await expect(page.locator('.object-row')).toHaveCount(1);
- await expect(page.locator('#sourceInfo')).toContainText('commands');expect(errors).toEqual([]);
 });
 
 test('redwork by color: three selected paths become redwork runs and the stitch count grows',async({page})=>{
@@ -2494,25 +2364,15 @@ test('an imported JEF file exports one JEF per copy, one file per name',async({p
  expect(names.map(n=>n.match(/-(\d)\.jef$/)?.[1])).toEqual(['1','2','3']);expect(errors).toEqual([]);
 });
 
-test('EXP is an export format and downloads as an .exp file',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,'exp');
- const download=page.waitForEvent('download');await page.locator('#download').click();
- expect((await download).suggestedFilename()).toMatch(/\.exp$/);expect(errors).toEqual([]);
-});
-
-test('PEC is an export format and downloads as a .pec file',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,'pec');
- const download=page.waitForEvent('download');await page.locator('#download').click();
- expect((await download).suggestedFilename()).toMatch(/\.pec$/);expect(errors).toEqual([]);
-});
-
-test('PES is an export format and downloads as a .pes file',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,'pes');
- const download=page.waitForEvent('download');await page.locator('#download').click();
- expect((await download).suggestedFilename()).toMatch(/\.pes$/);expect(errors).toEqual([]);
+test('EXP, PEC, PES, PES v6 and SEW are export formats and download with their own extension',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());
+ for(const [fmt,ext] of [['exp','.exp'],['pec','.pec'],['pes','.pes'],['pes6','.pes'],['sew','.sew']]){
+  await newDesign(page);
+  await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,fmt);
+  const download=page.waitForEvent('download');await page.locator('#download').click();
+  expect((await download).suggestedFilename()).toMatch(new RegExp(ext.replace('.','\\.')+'$'));
+ }
+ expect(errors).toEqual([]);
 });
 
 test('paired motif loops can taper with the end width in the panel',async({page})=>{
@@ -2521,20 +2381,6 @@ test('paired motif loops can taper with the end width in the panel',async({page}
  await page.locator('#type').selectOption('motif');await page.locator('#motifPair').check();
  await expect(page.locator('#satinEndRow')).toBeVisible();await page.locator('#satinWidthEnd').fill('8');await page.locator('#satinWidthEnd').press('Tab');
  await expect(page.locator('#satinWidthEnd')).toHaveValue('8.0');expect(errors).toEqual([]);
-});
-
-test('PES v6 is an export format and downloads as a .pes file',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,'pes6');
- const download=page.waitForEvent('download');await page.locator('#download').click();
- expect((await download).suggestedFilename()).toMatch(/\.pes$/);expect(errors).toEqual([]);
-});
-
-test('SEW is an export format and downloads as a .sew file',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
- await page.locator('#rect').click();await page.locator('#export').click();await pickFormat(page,'sew');
- const download=page.waitForEvent('download');await page.locator('#download').click();
- expect((await download).suggestedFilename()).toMatch(/\.sew$/);expect(errors).toEqual([]);
 });
 
 test('motif loops on a path can shrink along the path in the panel',async({page})=>{
@@ -2977,7 +2823,7 @@ test('save mark: autosaved with no file, Unsaved once a file exists and the desi
  await page.locator('#save').click();await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page.locator('#savedStatus')).toHaveAttribute('aria-label',/badge.welcome/);
  await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Unsaved');await expect(page.locator('#unsavedMark')).toHaveClass(/\bunsaved\b/);
  // The file name survives a reload through the autosave copy, so the restored edits still read as Unsaved.
- await page.waitForTimeout(1200);await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();
+ await autosaveObjectCount(page,await page.locator('.object-row').count());await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();
  await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();
  await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Unsaved');
 });
@@ -3551,7 +3397,7 @@ test('restore: a reloaded design compiles without an edit, and Export works stra
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(1);
- await page.waitForTimeout(1200);
+ await autosaveObjectCount(page,1);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();
  await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();
  await expect(page.locator('.object-row')).toHaveCount(1);
@@ -3569,14 +3415,14 @@ test('restore prompt: blank canvas behind it, starter after Start fresh, and plu
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');page.on('dialog',d=>d.accept());await newDesign(page);
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(1);
- await page.locator('#name').fill('Single badge');await page.locator('#name').press('Enter');await page.waitForTimeout(1200);
+ await page.locator('#name').fill('Single badge');await page.locator('#name').press('Enter');await autosaveSettled(page,'Single badge',1);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await expect(page.locator('#restoreYes')).toBeFocused();
  await expect(page.locator('#restoreInfo')).toContainText('1 object. Autosaved in this browser');await expect(page.locator('#restoreInfo')).not.toContainText('Unsaved changes');await expect(page.locator('#restoreInfo')).not.toContainText('1 objects');
  await expect(page.locator('.object-row')).toHaveCount(0);await expect(page.locator('#name')).not.toHaveValue('Botanical badge');
  await page.locator('#restoreNo').click();await page.locator('#discardDiscard').click();await expect(page.locator('#restoreDialog')).toBeHidden();
  await expect(page.locator('.object-row')).toHaveCount(5);await expect(page.locator('#name')).toHaveValue('Untitled design');
  await newDesign(page);await page.locator('#rect').click();await page.locator('#ellipse').click();await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(3);
- await page.locator('#name').fill('Trio badge');await page.locator('#name').press('Enter');await page.waitForTimeout(1200);
+ await page.locator('#name').fill('Trio badge');await page.locator('#name').press('Enter');await autosaveSettled(page,'Trio badge',3);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await expect(page.locator('#restoreInfo')).toContainText('3 objects. Autosaved in this browser');
  await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('.object-row')).toHaveCount(3);await expect(page.locator('#name')).toHaveValue('Trio badge');
  expect(errors).toEqual([]);
@@ -3610,12 +3456,11 @@ test('discarded work comes back on Undo: clean New, New, Ctrl+N and Open',async(
 test('after a discard, a reload offers the discarded design until the next edit',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await page.locator('#rect').click();await page.locator('#ellipse').click();await expect(page.locator('.object-row')).toHaveCount(7);
- await page.locator('#name').fill('Kept badge');await page.locator('#name').press('Enter');await page.waitForTimeout(1000);
+ await page.locator('#name').fill('Kept badge');await page.locator('#name').press('Enter');await autosaveSettled(page,'Kept badge');
  await page.locator('#new').click();await expect(page.locator('#discardDialog')).toBeVisible();await page.locator('#discardDiscard').click();await expect(page.locator('.object-row')).toHaveCount(0);
- await page.waitForTimeout(1000);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await expect(page.locator('#restoreInfo')).toContainText('Kept badge');await expect(page.locator('#restoreInfo')).toContainText('7 objects');
  await page.locator('#restoreNo').click();await page.locator('#discardDiscard').click();await expect(page.locator('#restoreDialog')).toBeHidden();
- await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(6);await page.waitForTimeout(1000);
+ await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(6);await autosaveObjectCount(page,6);
  await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await expect(page.locator('#restoreInfo')).toContainText('6 objects');
  expect(errors).toEqual([]);
 });
@@ -3625,7 +3470,7 @@ test('autosave: a dirty design asks before the page closes; a clean one leaves w
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const dialogs=[];page.on('dialog',d=>{dialogs.push(d.type());d.accept();});
  await page.goto('/');await expect(page.locator('.object-row')).toHaveCount(5);
- await page.waitForTimeout(1200); // the start-up autosave write has run, so the design is clean and nothing is pending
+ await page.waitForTimeout(1200); // no condition: a clean start writes nothing, so there is no storage event to wait for; the wait lets a would-be write land
  await page.reload();await expect(page.locator('.object-row')).toHaveCount(5);
  expect(dialogs).toEqual([]);
  await page.locator('#rect').click();await expect(page.locator('.object-row')).toHaveCount(6);
@@ -4281,7 +4126,7 @@ test('unsaved status and title clear on a .welcome save, and the browser asks be
  await expect(page.locator('#unsavedMark')).toHaveAttribute('aria-label','Autosaved in this browser');
  const saved=page.waitForEvent('download');await page.locator('#save').click();await saved;
  await expect(page.locator('#unsavedMark')).toHaveCount(0);await expect(page).toHaveTitle(/^(?!• ).+ — Welcome Embroidery$/);
- await page.waitForTimeout(1000);await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#unsavedMark')).toHaveCount(0);
+ await autosaveObjectCount(page,await page.locator('.object-row').count());await page.reload();await expect(page.locator('#restoreDialog')).toBeVisible();await page.locator('#restoreYes').click();await expect(page.locator('#restoreDialog')).toBeHidden();await expect(page.locator('#unsavedMark')).toHaveCount(0);
  expect(leaveDialogs).toEqual([]);
  await page.locator('#rect').click();await expect(page.locator('#unsavedMark')).toBeVisible();
  await page.reload();await expect.poll(()=>leaveDialogs.length).toBe(1);
