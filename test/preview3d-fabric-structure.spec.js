@@ -45,7 +45,8 @@ function fabricStructure(c,{viewHmm,N,windowHmm}){
  {const r=Math.max(1,Math.round(.06/mmPerPx));const [a,b,e]=tensor(r);const q=new Float32Array(N*N);
   for(let k=0;k<N*N;k++)q[k]=2*e[k]/(a[k]+b[k]+1e-9);
   out.knitLean=+best(q,[1,0],.75,.85).v.toFixed(3);
-  const lc=best(L.map(v=>v-mean(L)),[1,0],.75,.85);out.knitColumns=+lc.v.toFixed(3);out.knitColumnPitch=+lc.p.toFixed(2);}
+  // The mean is taken once: recomputing it for every pixel made this section O(pixels²), about 35 s per reading.
+  const mu=mean(L);const lc=best(L.map(v=>v-mu),[1,0],.75,.85);out.knitColumns=+lc.v.toFixed(3);out.knitColumnPitch=+lc.p.toFixed(2);}
  // Towel: the strongest repeat between 0.3 and 1.5 mm on a 128 x 128 average (a tuft grid scores high), and the depth share.
  {const M=128,f=N/M,l=new Float32Array(M*M);for(let y=0;y<M;y++)for(let i=0;i<M;i++){let s=0;for(let v=0;v<f;v++)for(let u=0;u<f;u++)s+=L[(y*f+v)*N+i*f+u];l[y*M+i]=s/(f*f);}
   const mu=mean(l);let va=0;for(const v of l)va+=(v-mu)**2;va/=l.length;const mm=mmPerPx*f,R=Math.round(1.5/mm),r0=.3/mm;let peak=0;
@@ -72,7 +73,6 @@ async function centreDesign(page,canvas){
   await page.mouse.move(d.from.x,d.from.y);await page.mouse.down();
   await page.mouse.move(d.to.x,d.to.y,{steps:8});await page.mouse.up();
   await page.keyboard.up('Shift');
-  await page.waitForTimeout(100);
  }
 }
 
@@ -87,8 +87,10 @@ async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640},{c
  await page.locator('button[data-view="design"]').click();
  await page.locator('#secDoc').evaluate(d=>{d.open=true;});
  await page.locator('#fabric').selectOption(fabric);
- // The fabric change recompiles the plan, and a finished compile puts the playback back at the start, so the seek waits for it.
- await page.waitForTimeout(1500);
+ // The fabric change recompiles the plan: the count shows Compiling… until the new plan is in. A finished compile puts the playback
+ // back at the start, so the seek waits for the plan.
+ await expect(page.locator('#count')).toContainText('Compiling…');
+ await expect(page.locator('#count')).toContainText('Ready to sew');
  // Seek the stitch playback to 0: the 3D view then draws the cloth with no threads sewn yet.
  await page.locator('button[data-view="stitches"]').click();
  await page.locator('#seek').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -101,16 +103,16 @@ async function topDownPreview(page,fabric,viewHmm,size={width:390,height:640},{c
  // so the drag starts on empty space. Then wheel in until the view is viewHmm mm tall.
  const box=await canvas.boundingBox();
  await page.mouse.move(box.x+4,box.y+4);await page.mouse.down();await page.mouse.move(box.x+4,box.y+204,{steps:4});await page.mouse.up();
- await page.waitForTimeout(60);
+ await waitForRest(canvas);
  const d0=Number(await canvas.getAttribute('data-distance'));
  const z=0.6115*d0/viewHmm;
  // The wheel is aimed at the canvas centre as the page lays it out now, not at the box read after the resize.
+ const zoom0=await canvas.getAttribute('data-zoom');
  await page.evaluate((z)=>{const c=document.getElementById('preview3d');const r=c.getBoundingClientRect();
   c.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(z)/.0015,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));},z);
- await page.waitForTimeout(120);
- // The cloth is read only once it is at rest: the same frame is drawn three times in a row, 150 ms apart.
- let last='',same=0;
- await expect.poll(async()=>{const key=await canvas.evaluate(frameKey);same=key===last?same+1:0;last=key;return same;},{timeout:15000,intervals:[150]}).toBeGreaterThanOrEqual(3);
+ // The zoom is applied on the wheel, and the cloth is read only once it is at rest.
+ await expect.poll(()=>canvas.getAttribute('data-zoom')).not.toBe(zoom0);
+ await waitForRest(canvas);
  return canvas;
 }
 
@@ -166,9 +168,12 @@ test('a restored WebGL context redraws the fabric with its structure',async({pag
  const canvas=await topDownPreview(page,'woven',6);
  const before=await canvas.evaluate(fabricStructure,WOVEN);
  await canvas.evaluate(c=>{window.loseExt=c.getContext('webgl2').getExtension('WEBGL_lose_context');window.loseExt.loseContext();});
- await page.waitForTimeout(200);
+ await expect.poll(()=>canvas.evaluate(c=>c.getContext('webgl2').isContextLost())).toBe(true);
+ const lostKey=await canvas.evaluate(frameKey);
  await canvas.evaluate(()=>window.loseExt.restoreContext());
- await page.waitForTimeout(400);
+ // The restored context draws again: wait for the frame to leave the lost one, then for it to rest.
+ await expect.poll(()=>canvas.evaluate(frameKey)).not.toBe(lostKey);
+ await waitForRest(canvas);
  const after=await canvas.evaluate(fabricStructure,WOVEN);
  expect(after.wovenSpotsPerCrossing,'dark spots after the context is restored').toBeGreaterThanOrEqual(0.5);
  expect(after.wovenSpotsPerCrossing).toBeLessThanOrEqual(2.0);
@@ -192,6 +197,12 @@ function frameKey(c){
  return [...x.getImageData(0,0,32,32).data].join(',');
 }
 
+// Waits until the cloth is at rest: the same frame is drawn three times in a row, 150 ms apart.
+async function waitForRest(canvas){
+ let last='',same=0;
+ await expect.poll(async()=>{const key=await canvas.evaluate(frameKey);same=key===last?same+1:0;last=key;return same;},{timeout:15000,intervals:[150]}).toBeGreaterThanOrEqual(3);
+}
+
 // Share of the canvas's central square that is indigo, and share that is near-white weft. Each is read from the rendered colours,
 // so a flat blue with no yarns, or a white-only plane, would fail one of them.
 function denimPopulations(c){
@@ -205,28 +216,39 @@ function denimPopulations(c){
  return {blue:+(blue/n).toFixed(3),white:+(white/n).toFixed(3)};
 }
 
-test('denim reads as its twill tone and contrast from above at a 6 mm view',async({page})=>{
- const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
- test.setTimeout(90000);
- const canvas=await topDownPreview(page,'denim',6);
- const m=await canvas.evaluate(denimTone);
- // The numbers are logged so the same measures can be read against main's shader.
- console.log('fabric-denim',JSON.stringify(m));
- await canvas.screenshot({path:'test-results/fabric-denim-6mm.png'});
- expect(m.mean,'mean tone of the denim').toBeGreaterThanOrEqual(DENIM.mean[0]);
- expect(m.mean,'mean tone of the denim').toBeLessThanOrEqual(DENIM.mean[1]);
- expect(m.contrast,'denim twill contrast').toBeGreaterThanOrEqual(DENIM.contrast[0]);
- expect(m.contrast,'denim twill contrast').toBeLessThanOrEqual(DENIM.contrast[1]);
-});
+// The two denim checks read the same rest state and change nothing, so they share one load. The describe runs serially on one worker,
+// so the page the first test opens is the page the second reads.
+test.describe('denim at a 6 mm view',()=>{
+ test.describe.configure({mode:'serial'});
+ let page,canvas,webgl=false;
+ test.beforeAll(async({browser},testInfo)=>{
+  testInfo.setTimeout(90000);
+  const context=await browser.newContext({baseURL:testInfo.project.use.baseURL,viewport:{width:390,height:640},deviceScaleFactor:3});
+  page=await context.newPage();
+  webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));
+  if(webgl)canvas=await topDownPreview(page,'denim',6);
+ });
+ test.afterAll(async()=>{await page?.context().close();});
 
-test('denim shows an indigo population and a white population from above at a 6 mm view',async({page})=>{
- const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available');
- test.setTimeout(90000);
- const canvas=await topDownPreview(page,'denim',6);
- const m=await canvas.evaluate(denimPopulations);
- console.log('fabric-denim-populations',JSON.stringify(m));
- expect(m.blue,'share of indigo pixels').toBeGreaterThanOrEqual(0.15);
- expect(m.white,'share of near-white weft pixels').toBeGreaterThanOrEqual(0.15);
+ test('denim reads as its twill tone and contrast from above at a 6 mm view',async()=>{
+  test.skip(!webgl,'WebGL2 is not available');
+  const m=await canvas.evaluate(denimTone);
+  // The numbers are logged so the same measures can be read against main's shader.
+  console.log('fabric-denim',JSON.stringify(m));
+  await canvas.screenshot({path:'test-results/fabric-denim-6mm.png'});
+  expect(m.mean,'mean tone of the denim').toBeGreaterThanOrEqual(DENIM.mean[0]);
+  expect(m.mean,'mean tone of the denim').toBeLessThanOrEqual(DENIM.mean[1]);
+  expect(m.contrast,'denim twill contrast').toBeGreaterThanOrEqual(DENIM.contrast[0]);
+  expect(m.contrast,'denim twill contrast').toBeLessThanOrEqual(DENIM.contrast[1]);
+ });
+
+ test('denim shows an indigo population and a white population from above at a 6 mm view',async()=>{
+  test.skip(!webgl,'WebGL2 is not available');
+  const m=await canvas.evaluate(denimPopulations);
+  console.log('fabric-denim-populations',JSON.stringify(m));
+  expect(m.blue,'share of indigo pixels').toBeGreaterThanOrEqual(0.15);
+  expect(m.white,'share of near-white weft pixels').toBeGreaterThanOrEqual(0.15);
+ });
 });
 
 // The woven weave at the zoom limit. At the limit the camera stays put and the lens narrows, so the view is 2 × distance ÷ lens tall.
@@ -285,8 +307,7 @@ test.describe('woven at the zoom limit',()=>{
    // A large wheel step clamps the zoom at the limit; the camera then stays at its distance and the lens narrows.
    await page.evaluate(()=>{const c=document.getElementById('preview3d');const r=c.getBoundingClientRect();
     c.dispatchEvent(new WheelEvent('wheel',{deltaY:-5000,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}));});
-   let last='',same=0;
-   await expect.poll(async()=>{const key=await canvas.evaluate(frameKey);same=key===last?same+1:0;last=key;return same;},{timeout:15000,intervals:[150]}).toBeGreaterThanOrEqual(3);
+   await waitForRest(canvas);
    expect(await canvas.evaluate(c=>[c.dataset.zoom,c.dataset.zoomLimit]),'zoom sits at the limit').toEqual(await canvas.evaluate(c=>[c.dataset.zoomLimit,c.dataset.zoomLimit]));
    await expect(canvas,'camera looks straight down at the limit').toHaveAttribute('data-tilt','0.000');
    const m=await canvas.evaluate(wovenLimitProfile,WEAVE);
