@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import neonGlyphs from '../fonts/neon_blinking/glyphs.json' with {type:'json'};
 import {pinnedMachineFixture} from './fixture-archive.js';
+import {decodeRecords as decodeDstRecords} from './dst-records.js';
 import {encodeJef} from '../src/encoders/jef.js';
 import {replaceThread} from '../src/editOps.js';
 import {FABRIC_PROFILES,distortionGrid,bundledFontUsage,blockSeconds,blockTimeLabel,initialDocument,compile,encode,applyOperations,geometry,objectBounds,validateDocument,jefWarnings,exportSvg,exportPrintTemplate,exportAppliqueTemplates,isClosedShape,HOOP_PRESETS,batchDocuments,customFontUsage,hoopSize,importStitchLayer,measureText,threadPlan,threadSpans,sewingSeconds,sewingSecondsUpTo,sewingWorksheet,designWarnings,TIP_CATEGORIES,visibleTips,measureBetween,nearestStockThread,parseThreadStock,svgPathFill,parseSvgPath,cornerRadii} from '../src/engine.js';
@@ -730,7 +731,8 @@ test('DST import: exported DST files come back as stitch layers with the same ge
  const sew=plan.stitches.filter(s=>s.cmd==='stitch'),got=layer.stitches.filter(s=>s.cmd==='stitch');assert.equal(got.length,sew.length);
  let worst=0;sew.forEach((s,i)=>{worst=Math.max(worst,Math.hypot(s.x-got[i].x,s.y-got[i].y));});assert.ok(worst<=.06,`positions within rounding (${worst} mm)`);
  assert.equal(layer.stitches.filter(s=>s.cmd==='color').length,plan.stitches.filter(s=>s.cmd==='color').length,'color changes survive');
- assert.equal(layer.stitches.filter(s=>s.cmd==='trim').length,plan.stitches.filter(s=>s.cmd==='trim').length,'trims survive');
+ const fileTrims=decodeDstRecords(bytes).filter(r=>r.kind==='trim').length;assert.ok(plan.stitches.filter(s=>s.cmd==='trim').length<=fileTrims,'the plan trims are in the file');
+ assert.equal(layer.stitches.filter(s=>s.cmd==='trim').length,fileTrims,'trims survive');
  assert.equal(layer.threads.length,plan.colors.length>0?layer.threads.length:1);assert.ok(layer.source.warnings.some(w=>/no thread colors/.test(w)));
  const doc=blank();doc.objects.push(layer);validateDocument(doc);assert.ok(compile(doc).count>=sew.length,'the layer compiles as part of a design');
  assert.throws(()=>decodeEmbroidery(new Uint8Array(600),'dst'),/header/);assert.throws(()=>decodeEmbroidery(new Uint8Array(10),'dst'),/too short/);
@@ -1922,7 +1924,8 @@ test('JEF and DST export bytes are unchanged for a fixed design (regression for 
  assert.equal(sha('jef'),'c3639e7472879131982a69c2f38281de49bf7e6a80c87277dba0b594a5b936b7');
  // DST carries the document name in its label, so this hash moved when the starter design stopped being named after the sample.
 // The DST header also carries the WE:CENTRE line (the stream starts at the hoop centre), so this hash moved; the stitch records are unchanged.
-assert.equal(sha('dst'),'33c14b3006452638de197b4396421b9f9c97874b8b37ead272505fcbb8d2ad71');
+// The jump between the two shapes crosses unsewn area, so the file also gained a trim before it; the needle records are unchanged.
+assert.equal(sha('dst'),'d316807e17d59bde20e6b7db5b3428b9f69cd2adb946209f2881f5f6f573c2fd');
 });
 
 test('sewing tip size messages state the limit they check',async()=>{
