@@ -178,7 +178,7 @@ export function planThreadPieces(plan) {
   const tubeWidestMm=widths.reduce((m,w,k)=>satinFlags[k]?Math.max(m,w):m,0);
   const segEndPieces=segEnd.map(k=>pieceStart[k]);segEndPieces.push(pieces.length/8);const count=pieces.length/8;
   // Every real stitch end, and each stitch's start, is where the cloth dips.
-  const xy=[],owner=[];for(let p=0;p<caps.length/2;p++){if(caps[p*2]===1){xy.push(pieces[p*8],pieces[p*8+1]);owner.push(p);}if(caps[p*2+1]===1){xy.push(pieces[p*8+2],pieces[p*8+3]);owner.push(p);}}
+  const xy=[],owner=[],satin=[];for(let p=0;p<caps.length/2;p++){if(caps[p*2]===1){xy.push(pieces[p*8],pieces[p*8+1]);owner.push(p);satin.push(pieceTubes[p]);}if(caps[p*2+1]===1){xy.push(pieces[p*8+2],pieces[p*8+3]);owner.push(p);satin.push(pieceTubes[p]);}}
   // A few real stitch ends, with the direction away from their stitch, for tests to locate on screen.
   const ends=[];for(let p=0;p<caps.length/2;p++){if(caps[p*2+1]===1)ends.push(p);}
   const endSpots=[];const stride=Math.max(1,Math.floor(ends.length/64));
@@ -192,7 +192,7 @@ export function planThreadPieces(plan) {
   const taggedE=[];for(let k=0;k<segStitch.length;k++){for(let p=pieceStart[k];p<pieceStart[k+1];p++){if(caps[p*2+1]!==1)continue;
     const dx=pieces[p*8+2]-pieces[p*8],dy=pieces[p*8+3]-pieces[p*8+1],l=Math.hypot(dx,dy)||1,r=objAt(segStitch[k]);
     taggedE.push({x:pieces[p*8+2],y:pieces[p*8+3],ux:dx/l,uy:dy/l,stitch:segStitch[k],satin:satinFlags[k],object:r<0?null:objs[r].id});}}
-  return {segStitch, segs, satinFlags, pieceStart, segEnd: segEndPieces, count, pieces, caps, pieceWidths, pieceFlats, pieceGrooves, pieceUnders, pieceRests, pieceReaches, pieceArc, arcVerts, pieceTubes, riseTopMm, widestRibbonMm, tubeWidestMm, bounds, endXY: Float32Array.from(xy), endPiece: Int32Array.from(owner), endSpots, taggedEnds: {objects: objs, ends: taggedE}};
+  return {segStitch, segs, satinFlags, pieceStart, segEnd: segEndPieces, count, pieces, caps, pieceWidths, pieceFlats, pieceGrooves, pieceUnders, pieceRests, pieceReaches, pieceArc, arcVerts, pieceTubes, riseTopMm, widestRibbonMm, tubeWidestMm, bounds, endXY: Float32Array.from(xy), endPiece: Int32Array.from(owner), endSatin: Uint8Array.from(satin), endSpots, taggedEnds: {objects: objs, ends: taggedE}};
 }
 
 /**

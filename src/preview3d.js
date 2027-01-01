@@ -545,6 +545,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   let endXY=new Float32Array(0);
   /** The piece each entry of endXY belongs to, so only the stitches sewn so far dip the cloth. */
   let endPiece=new Int32Array(0);
+  /** Whether each entry of endXY ends a satin stitch. A satin end's dip is lighter (see SATIN_DIP_SCALE). */
+  let endSatin=new Uint8Array(0);
   /** @type {Array<{x:number,y:number,ux:number,uy:number}>} */ let endSpots=[];/** @type {any} */ let taggedEnds={objects:[],ends:[]};
   /** @type {any} */ let u=null;
   /** @type {any} */ let su=null;
@@ -1007,6 +1009,8 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
   }
   // Each sewn stitch end's dip, as a texture over the hoop (one byte per texel: 0 is flat cloth, 255 the full 0.2 mm dip). Rebuilt when the sewn stitches, the hoop or the cloth's ends change.
   const DIP_RES=1024,DIP_MM=.3,DIP_DEPTH=.2;
+  // A satin stitch's real end dips to this share of the usual depth. Its tube already shades the end, so less dip keeps the cloth beside it from going dark.
+  const SATIN_DIP_SCALE=.28;
   let dipKey='';
   function refreshDips(/** @type {number} */ drawnPieces){
     const rx=-hoop.w/2-3,ry=-hoop.h/2-3,rw=hoop.w+6,rh=hoop.h+6,key=[endXY.length,drawnPieces,rw,rh,endXY[0],endXY[1],endXY[endXY.length-1]].join();
@@ -1015,11 +1019,11 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     const px=new Uint8Array(W*H),sx=W/rw,sy=H/rh,n=endXY.length/2;
     for(let k=0;k<n;k++){
       if(endPiece[k]>=drawnPieces)continue;
-      const cx=(endXY[2*k]-rx)*sx,cy=(endXY[2*k+1]-ry)*sy;
+      const cx=(endXY[2*k]-rx)*sx,cy=(endXY[2*k+1]-ry)*sy,scale=endSatin[k]?SATIN_DIP_SCALE:1;
       const i0=Math.max(0,Math.floor(cx-DIP_MM*sx)),i1=Math.min(W-1,Math.ceil(cx+DIP_MM*sx));
       const j0=Math.max(0,Math.floor(cy-DIP_MM*sy)),j1=Math.min(H-1,Math.ceil(cy+DIP_MM*sy));
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
-        const d=Math.hypot((i+.5-cx)/sx,(j+.5-cy)/sy),b=Math.round(255*Math.max(0,1-d/DIP_MM));
+        const d=Math.hypot((i+.5-cx)/sx,(j+.5-cy)/sy),b=Math.round(255*scale*Math.max(0,1-d/DIP_MM));
         if(b>px[j*W+i])px[j*W+i]=b;
       }
     }
@@ -1192,7 +1196,7 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
       const b=T.bounds;
       design=b?{cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,size:Math.max(b.x1-b.x0,b.y1-b.y0,10),x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1}:{cx:0,cy:0,size:Math.max(hoopSize.w,hoopSize.h),x0:-hoopSize.w/2,x1:hoopSize.w/2,y0:-hoopSize.h/2,y1:hoopSize.h/2};
       segEnd=T.segEnd;count=T.count;riseTopMm=T.riseTopMm;widestRibbonMm=T.widestRibbonMm;tubeWidestMm=T.tubeWidestMm;
-      endXY=T.endXY;endPiece=T.endPiece;endSpots=T.endSpots;taggedEnds=T.taggedEnds;
+      endXY=T.endXY;endPiece=T.endPiece;endSatin=T.endSatin;endSpots=T.endSpots;taggedEnds=T.taggedEnds;
       // A new hoop makes a new cloth; the thread's density sets how stiff each part of it is.
       cloth=makeCloth({hoopW:hoopSize.w,hoopH:hoopSize.h});cloth.setThreadDensity(segs);clothPoint=null;uploadCloth();
       lastSegs=new Float32Array(pieces);lastCaps=new Float32Array(caps);lastWidths=new Float32Array(pieceWidths);lastFlats=new Float32Array(pieceFlats);lastGrooves=new Float32Array(pieceGrooves);lastUnders=new Float32Array(pieceUnders);lastReaches=new Float32Array(pieceReaches);lastRests=new Float32Array(pieceRests);lastTubes=new Uint8Array(pieceTubes);lastPieceArc=new Float32Array(pieceArc);lastArcVerts=new Float32Array(arcVerts);uploadPieces();schedule();
