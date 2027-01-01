@@ -1,6 +1,6 @@
 // @ts-check
 import {THREAD_MM,needleDip} from './threadPieces.js';
-import {planThreadPieces,packThreadBuffers,packPieceTexture,packArcTexture,textureRows,hex,PIECE_COLS} from './threadBuffers.js';
+import {planThreadPieces,packThreadBuffers,packPieceTexture,packArcTexture,textureRows,hex,PIECE_COLS,SHOULDER_STATIONS} from './threadBuffers.js';
 import {maxZoom} from './zoomLimit.js';
 import {CLOTH_HEM} from './clothSim.js';
 // WebGL2 thread preview: every needle-to-needle segment is an instanced ribbon shaded as a lit, slightly twisted cylinder
@@ -15,7 +15,10 @@ const float NEEDLE_DIP_TAPER=.3;
 float needleDip(float d){return .2*max(0.,1.-d/NEEDLE_DIP_TAPER);}
 // Mirrors shoulderHeight in threadPieces.js: a satin ribbon's cross-section is a quarter-round at each real end.
 float shoulderHeight(float d){float t=min(d/NEEDLE_DIP_TAPER,1.);return sqrt(max(1.-(1.-t)*(1.-t),0.));}
-layout(location=0) in vec2 a_corner;      // x: station. A straight piece uses 0..5 (its push past the start, its start, the two taper points, its end, and the push past the end); a bend uses 0..n-1, its centre line's vertices. y: -1/1 across it
+// Mirrors shoulderStationMm in threadBuffers.js: the distance of shoulder station j from a real end, capped at the shoulder's length.
+const int SHOULDER_STATIONS=${SHOULDER_STATIONS};
+float shoulderStationMm(int j,float side){return min(NEEDLE_DIP_TAPER*(1.-cos(3.14159265*float(j)/float(2*(SHOULDER_STATIONS+1)))),side);}
+layout(location=0) in vec2 a_corner;      // x: station. A straight tube uses 0..2*SHOULDER_STATIONS+5: its push past the start, its real start, the start shoulder (its top last), the far shoulder mirrored, its real end, and the push past its end. A straight ribbon uses six of them; a bend uses 0..n-1, its centre line's vertices. y: -1/1 across it
 layout(location=11) in vec3 a_ring;        // a satin tube's corner: cos and sin of its angle round the tube, and 1; a ribbon's corner has 0 here
 layout(location=12) in float a_piece;      // the index of the piece this corner belongs to
 // Each piece's values are read from textures, one texel per value, so no corner repeats them. Pieces fill rows of PIECE_COLS
@@ -50,10 +53,10 @@ void main(){
   // moves the quad's ends e past the real ends (e = w*.42, or a bend's mitre overhang when one is set), so the stations sit at -e, 0, the two bend points, len, and len+e.
   // The taper's bend points are 0.3 mm from the needle point, measured in g; a piece under 0.6 mm uses its midpoint twice.
   float st=a_corner.x;
+  int k=int(st+.5);
   float e=shape.w>0.?shape.w:w*.42;
-  float s1=min(NEEDLE_DIP_TAPER,len*.5),s2=max(len-NEEDLE_DIP_TAPER,len*.5);
-  float sc=min(st,5.);
-  float g=sc<.5?-e:sc<1.5?0.:sc<2.5?s1:sc<3.5?s2:sc<4.5?len:len+e;
+  float s1=min(NEEDLE_DIP_TAPER,len*.5);
+  float g=k==0?-e:k<=SHOULDER_STATIONS+2?shoulderStationMm(k-1,s1):k<=2*SHOULDER_STATIONS+4?len-shoulderStationMm(2*SHOULDER_STATIONS+4-k,s1):len+e;
   // A bend's stations are the vertices of its centre line, so the arc is one smooth tube with no joint inside it. Each gives the arc length,
   // the point and the tangent there; stations past the last vertex repeat it.
   vec2 arcPt=vec2(0.);vec2 arcRise=vec2(0.);
@@ -83,7 +86,8 @@ void main(){
   // A stitch's real end sinks below the cloth and tapers back to it (see needleDip in threadPieces.js). The dip is worked out
   // at each station, measured from the needle point, and the GPU interpolates between them. That matches the taper exactly for
   // pieces 0.6 mm or longer, because the bend points are the taper's kinks.
-  float dip=max(a_cap.x*needleDip(max(g,0.)),a_cap.y*needleDip(max(len-g,0.)));
+  // The sink falls away with the cap's own shoulder (satinEndSink in threadBuffers.js), so the tip closes at the cloth's level.
+  float dip=max(a_cap.x*needleDip(max(g,0.))*shoulderHeight(max(g,0.)),a_cap.y*needleDip(max(len-g,0.))*shoulderHeight(max(len-g,0.)));
   // a_color.a is the rise that stacks this thread on the earlier threads it overlaps (mm), set by stackRises in threadPieces.js.
   // Across the ribbon the rise runs from the near half's rest to the far half's, so each half sits on the thread under it. A bend's
   // arc carries the same two rises at each station.
@@ -106,12 +110,22 @@ const float NEEDLE_DIP_TAPER_F=.3;
 uniform float u_shadowPass;uniform float u_towel;uniform vec3 u_eye;uniform vec3 u_light;uniform float u_alpha;uniform float u_twist;uniform float u_flat;uniform vec3 u_keep;uniform float u_keepOn;
 out vec4 o;
 // Value noise for the thread's filaments: a hash of each cell, smoothed between cells.
-vec2 nn_back(vec2 d){return vec2(-d.y,d.x);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 // How much of a detail with this period (mm) to show, given the pixel footprint fw (mm): none below 2 px a period, all from 5 px.
 float lod(float period,float fw){return clamp((period/fw-2.)/3.,0.,1.);}
+// A tube's normal at this fragment: straight out from its axis at the fragment's angle round it (vertical share flattened by v_vs),
+// tilted toward the nearer real end by the slope of its round cap. The cap's radius is R·sqrt(1-(1-t)²) with t = distance / NEEDLE_DIP_TAPER,
+// so its slope along the thread is R·(1-t)/(NEEDLE_DIP_TAPER·sqrt(...)). Right at the end the slope is huge, so the normal is the axis.
+vec3 tubeNormal(vec2 nn){
+  vec3 c=vec3(nn*v_ring.x,v_ring.y/v_vs);
+  float dA=v_cap.x>.5?max(v_geo,0.):1e3,dB=v_cap.y>.5?max(v_len-v_geo,0.):1e3;
+  float t=min(min(dA,dB)/NEEDLE_DIP_TAPER_F,1.);
+  float q=max(sqrt(max(1.-(1.-t)*(1.-t),0.)),1e-3);
+  float slope=(v_w*.5)*(1.-t)/(NEEDLE_DIP_TAPER_F*q);
+  return normalize(c-vec3(v_dir*(dA<=dB?1.:-1.)*slope,0.));
+}
 void main(){
   float s=v_across.x;
   // A stitch's real end is rounded: past the disc of the ribbon's half-width at that end, the quad's corners are cut away.
@@ -136,12 +150,12 @@ void main(){
     vec3 tint=u_towel>.5?vec3(.3,.22,.14):vec3(0.);
     o=vec4(tint,.22*falloff*clamp(min(v_tip.x,v_tip.y),0.,1.));return;}
   // The far half of a tube is hidden by its near half, so it is dropped before the costly shading.
-  if(v_tube>.5&&dot(vec3(nn_back(v_dir)*v_ring.x,v_ring.y),normalize(u_eye-v_world))<0.)discard;
+  vec2 nn=vec2(-v_dir.y,v_dir.x);
+  vec3 tN=v_tube>.5?tubeNormal(nn):vec3(0.,0.,1.);
+  if(v_tube>.5&&dot(tN,normalize(u_eye-v_world))<0.)discard;
   float fw=max(fwidth(v_geo),1e-4);
   float h=sqrt(max(1.-s*s,0.));
-  vec2 nn=vec2(-v_dir.y,v_dir.x);
-  // A tube's normal points straight out from its axis at the fragment's angle round it.
-  vec3 N=v_tube>.5?normalize(vec3(nn*v_ring.x,v_ring.y/v_vs)):normalize(vec3(nn*s*.9,h+.15));
+  vec3 N=v_tube>.5?tN:normalize(vec3(nn*s*.9,h+.15));
   // Near a satin's real end the ribbon's top curves down to the cloth: tilt the normal toward that end by the curve's slope.
   if(v_sat>.5&&v_tube<.5){float dA=v_cap.x>.5?max(v_geo,0.):1e3,dB=v_cap.y>.5?max(v_len-v_geo,0.):1e3;float dd=min(dA,dB);
     if(dd<NEEDLE_DIP_TAPER_F){float t=dd/NEEDLE_DIP_TAPER_F,q=sqrt(max(1.-(1.-t)*(1.-t),1e-3));float slope=min((1.-t)/(NEEDLE_DIP_TAPER_F*q),8.)*v_w*.18;

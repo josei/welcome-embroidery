@@ -2,7 +2,34 @@
 // The thread preview's buffers, built without WebGL so node can measure them. Stitches become pieces (planThreadPieces); the
 // pieces become the vertex, index, per-piece and arc texture arrays the preview uploads (packThreadBuffers, packPieceTexture,
 // packArcTexture). Nothing here touches a GL context: the same arrays are what the preview sends to the GPU.
-import {splitSegment, ribbonWidths, satinSpacings, satinFlatScale, stackRises, roundBends, bendRises, THREAD_MM} from './threadPieces.js';
+import {splitSegment, ribbonWidths, satinSpacings, satinFlatScale, stackRises, roundBends, bendRises, THREAD_MM, SHOULDER_MM, needleDip, shoulderHeight} from './threadPieces.js';
+
+// Shoulder stations between a satin tube's real end and the shoulder's top. The 3D tube is drawn as straight segments
+// between stations, so these stations follow the quarter-round: with SHOULDER_STATIONS of them the shoulder is three
+// segments, each 30 degrees of the round, and their chords sit within about 3.5% of a tube's radius from the curve.
+export const SHOULDER_STATIONS = 2;
+
+/**
+ * Distance from a satin stitch's real end to shoulder station `j`, in millimetres. Station 0 is the real end, and station
+ * SHOULDER_STATIONS + 1 is the shoulder's top. The stations are at equal angles round the quarter-round, so the straight
+ * segments between them sag evenly. A piece shorter than two shoulders caps them at `sideMm`, the shoulder's length on
+ * that piece (the shorter of SHOULDER_MM and half the piece). The 3D preview's shader places its stations with this formula.
+ * @param {number} j
+ * @param {number} sideMm
+ */
+export function shoulderStationMm(j, sideMm) {
+  const angle = (Math.PI * j) / (2 * (SHOULDER_STATIONS + 1));
+  return Math.min(SHOULDER_MM * (1 - Math.cos(angle)), sideMm);
+}
+
+/**
+ * How far a satin stitch's real end sinks at `distMm` from it: the sink's depth, falling away with the round cap's height
+ * (see shoulderHeight), so the tip closes at the cloth's level. The 3D preview's shader mirrors this product.
+ * @param {number} distMm
+ */
+export function satinEndSink(distMm) {
+  return needleDip(distMm) * shoulderHeight(distMm);
+}
 
 // Pieces per row of the per-piece textures. Every texture row is this wide, so it stays inside the smallest size WebGL2 guarantees.
 export const PIECE_COLS=512;
@@ -16,25 +43,31 @@ return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];
 // (see trianglesFor). Each piece's indices are only its own triangles.
 // A ribbon piece uses a strip across its stations, one row each side (x: station, y: -1/1 across it). A straight piece has six
 // stations and the rest repeat the last; a bend has one station per ARC_STATION_RAD of its circle, up to RIBBON_STATIONS (a half turn at that spacing, plus its two pushes).
-// A satin stitch is a round tube: six stations, with eight corners round each (x: station, y: cos of the angle).
-const STATIONS=6,RING=8,RIBBON_STATIONS=192,RIBBON_CORNERS=RIBBON_STATIONS*2;
+// A satin stitch is a round tube: a grid of stations along it, with eight corners round each (x: station, y: cos of the angle).
+// The tube's stations are the push past its start, its real start, the start shoulder (SHOULDER_STATIONS interior, then its top),
+// the far shoulder mirrored, its real end, and the push past its end. A straight ribbon uses six of them (see STRAIGHT_STATIONS).
+const STRAIGHT_STATIONS=6,TUBE_STATIONS=2*SHOULDER_STATIONS+6,RING=8,RIBBON_STATIONS=192,RIBBON_CORNERS=RIBBON_STATIONS*2;
 // A bend's centre line is sampled on its circle every this many radians: 1 degree, so the twist and highlight lines run through each station without a corner at the zoom limit.
 const ARC_STATION_RAD=1*Math.PI/180;
-const TUBE_CORNERS=STATIONS*RING;
-// A ribbon is a strip of triangles, one fewer than its corners. A tube has 32 triangles (8 at each end, 16 along its middle), so 96 indices.
-const RIBBON_INDICES=(RIBBON_CORNERS-2)*3,TUBE_INDICES=96;
+const TUBE_CORNERS=TUBE_STATIONS*RING;
+// A ribbon is a strip of triangles, one fewer than its corners. A tube's grid is TUBE_STATIONS-3 bands of eight quads, two triangles each; a real end's fan is one triangle a ring.
+const RIBBON_INDICES=(RIBBON_CORNERS-2)*3,TUBE_INDICES=(TUBE_STATIONS-3)*RING*6;
 const STRIP_CORNERS=(()=>{const a=new Float32Array(RIBBON_CORNERS*2);for(let i=0;i<RIBBON_STATIONS;i++){a.set([i,-1,i,1],i*4);}return a;})();
+// A straight ribbon's six stations, in the tube's numbering: the start push, the real start, the start shoulder's top, the far
+// shoulder's top, the real end, and the far push. Their distances along the thread are the ones the shader gives them.
+const STRAIGHT_RIBBON_STATIONS=[0,1,SHOULDER_STATIONS+2,SHOULDER_STATIONS+3,TUBE_STATIONS-2,TUBE_STATIONS-1];
+const STRAIGHT_STRIP=new Float32Array(STRAIGHT_RIBBON_STATIONS.flatMap((s)=>[s,-1,s,1]));
 // The texture rows a set of pieces takes, with `perPiece` texels to each piece (see PIECE_COLS in the vertex shader).
 export function textureRows(/** @type {number} */ n,/** @type {number} */ perPiece){return Math.max(1,Math.ceil(n/PIECE_COLS))*perPiece;}
 // Every piece's corners as the corner attribute (station, across) and the ring attribute (cos, sin, tube flag) read them.
 // A tube's corner k is station k/RING at angle k%RING of a full turn; a ribbon's corners are the strip, and its other corners stay zero.
 // start[p] is piece p's first corner, and start[n] the total (see packThreadBuffers).
-function cornersFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes,/** @type {Uint8Array} */ stations,/** @type {Uint32Array} */ start){
+function cornersFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes,/** @type {Uint8Array} */ stations,/** @type {Uint8Array} */ bends,/** @type {Uint32Array} */ start){
  const corners=new Float32Array(start[n]*2),ring=new Float32Array(start[n]*3);
  for(let p=0;p<n;p++){const base=start[p];
   if(tubes[p]){for(let k=0;k<TUBE_CORNERS;k++){const c=Math.cos(2*Math.PI*(k%RING)/RING),s=Math.sin(2*Math.PI*(k%RING)/RING),o=base+k;
    corners[2*o]=Math.floor(k/RING);corners[2*o+1]=c;ring[3*o]=c;ring[3*o+1]=s;ring[3*o+2]=1;}}
-  else corners.set(STRIP_CORNERS.subarray(0,4*stations[p]),base*2);
+  else corners.set((bends[p]?STRIP_CORNERS:STRAIGHT_STRIP).subarray(0,4*stations[p]),base*2);
  }
  return {corners,ring};
 }
@@ -49,8 +82,8 @@ function trianglesFor(/** @type {number} */ n,/** @type {Uint8Array} */ tubes,/*
   if(tubes[p]){
    // A station with radius 0 at a real end is one point, so all its rings share its first corner. A joint between two pieces
    // has the full radius there, so its ring stays whole.
-   const c0=caps[2*p]>.5,c1=caps[2*p+1]>.5;const at=(/** @type {number} */ st,/** @type {number} */ r)=>base+st*RING+(((st===1&&c0)||(st===STATIONS-2&&c1))?0:r);
-   for(let i=1;i<STATIONS-2;i++)for(let r=0;r<RING;r++){
+   const c0=caps[2*p]>.5,c1=caps[2*p+1]>.5;const at=(/** @type {number} */ st,/** @type {number} */ r)=>base+st*RING+(((st===1&&c0)||(st===TUBE_STATIONS-2&&c1))?0:r);
+   for(let i=1;i<TUBE_STATIONS-2;i++)for(let r=0;r<RING;r++){
     const a=at(i,r),b=at(i+1,r),c=at(i+1,(r+1)%RING),d=at(i,(r+1)%RING);
     // A triangle with two equal corners has no area, so it is left out.
     if(a!==b&&b!==c&&a!==c){out[o++]=a;out[o++]=b;out[o++]=c;}
@@ -173,9 +206,10 @@ export function planThreadPieces(plan) {
 export function packThreadBuffers(tubes, caps, pieceArc) {
   const n=tubes.length;
   const stations=new Uint8Array(n),start=new Uint32Array(n+1);
-  for(let p=0;p<n;p++)stations[p]=pieceArc[3*p+1]>0?pieceArc[3*p+1]:STATIONS;
+  for(let p=0;p<n;p++)stations[p]=pieceArc[3*p+1]>0?pieceArc[3*p+1]:STRAIGHT_STATIONS;
   for(let p=0;p<n;p++)start[p+1]=start[p]+(tubes[p]?TUBE_CORNERS:2*stations[p]);
-  const {corners,ring}=cornersFor(n,tubes,stations,start);
+  const bends=new Uint8Array(n);for(let p=0;p<n;p++)bends[p]=pieceArc[3*p+1]>0?1:0;
+  const {corners,ring}=cornersFor(n,tubes,stations,bends,start);
   const tris=trianglesFor(n,tubes,caps,stations,start);
   // Each corner names its piece, so the shader can look the piece's values up in the textures.
   const owner=new Float32Array(start[n]);for(let p=0;p<n;p++)owner.fill(p,start[p],start[p+1]);
