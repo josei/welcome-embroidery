@@ -3,7 +3,7 @@
 // The compile step calls these. The document and item records are read as any at this boundary, as in operations.js.
 import {polygonClipping,closedRing} from './geom.js';
 import {planRippleFill,planCrossStitch,planContourFill,planSpiralFill,planGuidedFill,planMeanderFill,planFill,planContour,planFillUnderlay,sampleRun,makeInside,
-  chainRuns} from './stitchplan.js';
+  buildBoundary,makeInterior,makeLeaves,chainRuns} from './stitchplan.js';
 import {motifFillRuns,blingFillRuns} from './embellishments.js';
 import {shapeArea} from './designChecks.js';
 import {closeRing,clipRuns,satinFromRails,underlayTypes,orientRuns,pinPoint,reverseRuns} from './stitchRuns.js';
@@ -14,6 +14,30 @@ import {distP} from './pathGeometry.js';
 // One result shape for both fills and satin columns: the underlay and top runs, plus the second thread's runs (top2) or the per-colour groups (groups) where a
 // blend or palette splits the fill, and bad when a satin column cannot be sewn.
 /** @typedef {{under: Run[], top: Run[], top2?: Run[], groups?: Run[][], bad?: boolean}} FillResult */
+
+/**
+ * The join checks for one filled shape. A join between two fill runs is sewn only where the fabric covers it:
+ * - `joinOk(a, b, underlayOnly)` is true when a straight line from a to b stays inside the shape. From an underlay run it is also true when the
+ *   outline leads there within 1 mm (an inset underlay end counts), or when a short straight line (up to 5 mm) has a clear interior even though its
+ *   end sits on the outline. A straight line that really leaves the shape gives the covered outline route instead, or false.
+ * - `crossesHole(a, b)` is true when a straight line from a to b leaves the shape by more than one thread width (a counter, a hole or past the outline).
+ *   A join refused there is a jump, never a sewn line; a join refused elsewhere is left to the compiler, as on `main`.
+ * @param {Pt[][]} closed
+ */
+function coveredJoins(closed){
+  const inside=makeInside(closed),outline=buildBoundary(closed),interior=makeInterior(closed);
+  /** @type {(a: Pt, b: Pt, underlayOnly?: boolean) => any} */
+  const joinOk=(a,b,underlayOnly=false)=>{
+    if(inside(a,b))return true;
+    if(underlayOnly&&interior(a,b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<=5)return true;
+    if(!underlayOnly||interior(a,b))return false;
+    const w=outline.walk(a,b,40,1),mid=w?[(a[0]+w[0][0])/2,(a[1]+w[0][1])/2]:null;
+    return w&&inside(a,/** @type {Pt} */(mid))?sampleRun([a,...w],2.5).slice(1):false;};
+  // A line that leaves the shape by more than one thread width, across a counter, a hole or past the outline. Only such a join is a jump.
+  /** @type {(a: Pt, b: Pt) => boolean} */
+  const crossesHole=makeLeaves(closed);
+  return {joinOk,crossesHole};
+}
 
 /**
  * @param {Pt[][]} rings
@@ -37,12 +61,13 @@ export function fillRuns(rings,o,doc,comp,from=null){
   if(o.raised)under.push(...planFillUnderlay(closed,{angle:an+(o.raisedAngle??90),spacing:o.raisedSpacing??2,length:3.5,inset:(o.underlayInset??.6)+comp}));
   // Fill underlay is marked here, so the 3D preview lays the fill above it (the underlay is sewn first, under the fill).
   for(const r of under)r.underlay=true;
-  const oriented=orientRuns(under,from),last=oriented[oriented.length-1]?.pts.at(-1)??from,inside=makeInside(closed),
+  const oriented=orientRuns(under,from),last=oriented[oriented.length-1]?.pts.at(-1)??from,{joinOk,crossesHole}=coveredJoins(closed),
     fillOpts=/** @type {any} */(
-    {spacing:sp,angle:an,length:L,stagger:st,variance:o.lengthVariance??0,underpath:o.underpath??true,accordion:o.accordionStart!==
-    undefined?[o.accordionStart,o.accordionEnd,o.accordionEase??'linear']:null});
+    {spacing:sp,angle:an,length:L,stagger:st,variance:o.lengthVariance??0,underpath:o.underpath??true,
+      joinFrom:oriented.length?last:null,leaveShape:closed,
+      accordion:o.accordionStart!==undefined?[o.accordionStart,o.accordionEnd,o.accordionEase??'linear']:null});
   const guide=o.fillMethod==='guided'&&o.guide?o.guide.map((/** @type {any} */ f)=>pinPoint(o,f)).filter(Boolean):null,
-    planTop=(/** @type {any} */ at,rs=closed)=>
+    planTop=(/** @type {any} */ at,rs=closed,fromEnd=false)=>
       {
       switch(o.fillMethod){case 'contour':return planContourFill(rs,{spacing:sp,length:L,from:at});case 'spiral':
       return planSpiralFill(rs,{spacing:sp,length:L,from:at});case 'meander':return planMeanderFill(rs,{spacing:sp,length:L,from:at});case 'ripple':
@@ -50,7 +75,8 @@ export function fillRuns(rings,o,doc,comp,from=null){
       return planCrossStitch(rs,{size:o.crossSize??2.5,from:at});case 'motif':return motifFillRuns(rs,o.motifSpacing??4,(o.motifSize??1.6)/2,o.motifWarp);
       case 'sequin':return motifFillRuns(rs,o.motifSpacing??8,(o.motifSize??3)/2,'none',true);case 'bling':
       return blingFillRuns(rs,o.motifSpacing??8,o.motifSize??4,o.blingShape??'round',o.blingRings??2);case 'guided':return guide&&guide.length>=2?
-      planGuidedFill(rs,guide,{...fillOpts,from:at}):planFill(rs,{...fillOpts,from:at});default:return planFill(rs,{...fillOpts,from:at});}};
+      planGuidedFill(rs,guide,{...fillOpts,from:at}):planFill(rs,{...fillOpts,from:at});
+      default:return planFill(rs,{...fillOpts,from:at,joinFrom:fromEnd?null:fillOpts.joinFrom});}};
   // Colour blend: the rows are shared between two threads by an ordered dither whose share of the second thread grows across the rows (from blendStart to
   // blendEnd of the shape's height).
   const rowBlend=Boolean(o.blendThread)&&(!o.fillMethod||o.fillMethod==='rows')&&o.blendAngle===undefined,bandBlend=(Boolean(o.blendThread)&&!rowBlend)||
@@ -73,8 +99,8 @@ export function fillRuns(rings,o,doc,comp,from=null){
         groups.map((/** @type {any} */ strips)=>
         {let rs=/** @type {any[]} */([]);
         try{rs=strips.length?polygonClipping.intersection(shape,polygonClipping.union(...strips)).flatMap(pg=>pg):[];}catch{rs=[];}const r=rs.length?
-        planTop(at,rs):[];at=r[r.length-1]?.pts.at(-1)??at;return chainRuns(r,28,inside);});
-      return {under:[],top:chainRuns(oriented,28,inside),groups:runs};}
+        planTop(at,rs):[];at=r[r.length-1]?.pts.at(-1)??at;return chainRuns(r,28,joinOk,crossesHole);});
+      return {under:[],top:chainRuns(oriented,28,joinOk,crossesHole),groups:runs};}
     for(let i=0;i<nb;i++){const t0=o.blendStart??0,t1=o.blendEnd??1,u=(i+.5)/nb,t=Math.max(0,Math.min(1,t1===t0?(u>=t0?1:0):(u-t0)/(t1-t0))),
       g=((i+1)*0.6180339887)%1;if(g>=t)continue;const a=u0+i*bw,b=Math.min(u1+1e-6,u0+(i+1)*bw+.02),
       P=(/** @type {any} */ uu,/** @type {any} */ vv)=>[dir[0]*uu+perp[0]*vv,dir[1]*uu+perp[1]*vv];polys.push([[P(a,v0),P(b,v0),P(b,v1),P(a,v1),P(a,v0)]]);}
@@ -83,15 +109,15 @@ export function fillRuns(rings,o,doc,comp,from=null){
       try{const mask=/** @type {any} */(polygonClipping.union(.../** @type {any} */(polys))),shape=/** @type {any} */(closed.map(closeRing));Brs=
       polygonClipping.intersection(shape,mask).flatMap(pg=>pg);Ars=polygonClipping.difference(shape,mask).flatMap(pg=>pg);}catch{Brs=[];Ars=closed;}}
     const A=Ars.length?planTop(last,Ars):[],endA=A[A.length-1]?.pts.at(-1)??last,B=Brs.length?planTop(endA,Brs):[];
-    return {under:[],top:chainRuns([...oriented,...A],28,inside),top2:chainRuns(B,28,inside)};}
+    return {under:[],top:chainRuns([...oriented,...A],28,joinOk,crossesHole),top2:chainRuns(B,28,joinOk,crossesHole)};}
   if(blended){const A=planFill(closed,{...fillOpts,from:last,rowPick:(k,y,a,b)=>!isB(k,y,a,b)}),endA=A[A.length-1]?.pts.at(-1)??last,B=
     planFill(closed,{...fillOpts,from:endA,rowPick:isB});
-    return {under:[],top:chainRuns([...oriented,...A],28,inside),top2:chainRuns(B,28,inside)};}
+    return {under:[],top:chainRuns([...oriented,...A],28,joinOk,crossesHole),top2:chainRuns(B,28,joinOk,crossesHole)};}
   let topPlan=planTop(last);
   // End point: plan from the end point and reverse (it then finishes there); keep whichever plan starts and ends closer to what was asked for.
-  if(ePt&&topPlan.length){const alt=reverseRuns(planTop(ePt)),score=(/** @type {any} */ r)=>(last?distP(r[0].pts[0],last)*(sPt?3:.25):0)+
+  if(ePt&&topPlan.length){const alt=reverseRuns(planTop(ePt,closed,true)),score=(/** @type {any} */ r)=>(last?distP(r[0].pts[0],last)*(sPt?3:.25):0)+
     distP(r[r.length-1].pts.at(-1),ePt)*3;if(alt.length&&score(alt)<score(topPlan))topPlan=alt;}
-  return {under:[],top:chainRuns([...oriented,...topPlan],28,inside)};
+  return {under:[],top:chainRuns([...oriented,...topPlan],28,joinOk,crossesHole)};
 }
 // Satin between two rails: [centre walk] [contour walk] [zigzag] underlay, then the column itself.
 /**

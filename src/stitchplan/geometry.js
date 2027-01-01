@@ -174,3 +174,37 @@ export function sampleLine(a,b,maxLen=2.5){const dist=Math.hypot(b[0]-a[0],b[1]-
   /** @type {Pt[]} */
   const o=[];for(let i=1;i<=n;i++)o.push(/** @type {Pt} */([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]));return o;}
 
+
+// (a,b) => true when every sample strictly between a and b lies inside the shape; the end points themselves may sit on the outline.
+/**
+ * @param {Pt[][]} rings
+ * @returns {(a: Pt, b: Pt) => boolean}
+ */
+export function makeInterior(rings){const closed=rings.map(closedRing).filter(r=>r.length>=4);
+  /** @type {(p: Pt) => boolean} */
+  const pointIn=p=>
+    {let inside=false;
+    for(const ring of closed)for(let i=0,j=ring.length-2;i<ring.length-1;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
+    if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)inside=!inside;}return inside;};return (a,b)=>
+    {const n=Math.max(2,Math.ceil(dist(a,b)/.4));
+    for(let i=1;i<n;i++){const t=i/n;if(!pointIn([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]))return false;}return true;};}
+
+// (a,b) => true when the straight line from a to b leaves the shape by more than `tol` mm: a sample between the ends lies outside every ring and
+// farther than `tol` from each outline. The default tol is one thread width (0.4 mm), and samples are 0.05 mm apart so a narrow dip is not missed.
+/**
+ * @param {Pt[][]} rings
+ * @param {number} [tol]
+ * @returns {(a: Pt, b: Pt) => boolean}
+ */
+export function makeLeaves(rings,tol=.38){const closed=rings.map(closedRing).filter(r=>r.length>=4);
+  /** @type {(p: Pt) => boolean} */
+  const pointIn=p=>
+    {let inside=false;
+    for(const ring of closed)for(let i=0,j=ring.length-2;i<ring.length-1;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
+    if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)inside=!inside;}return inside;};return (a,b)=>
+    {const n=Math.max(2,Math.ceil(dist(a,b)/.05));
+    for(let i=1;i<n;i++){const t=i/n,p=/** @type {Pt} */([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+      if(pointIn(p))continue;
+      let near=Infinity;for(const r of closed)near=Math.min(near,nearestOnRing(r,p));
+      if(near>tol)return true;}
+    return false;};}

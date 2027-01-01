@@ -15,10 +15,11 @@
 /** @typedef {{o: Opt, key: number}} Choice */
 /**
  * @typedef {{spacing?: number, angle?: number, length?: number, stagger?: number, maxTravel?: number, travelStep?: number, linkTol?: number, insideTravel?:
-  * number, from?: Pt|null, rowPick?: ((k: number, y: number, minY: number, maxY: number) => boolean)|null, variance?: number, underpath?: boolean, accordion?:
+  * number, from?: Pt|null, joinFrom?: Pt|null, leaveShape?: Pt[][]|null,
+  * rowPick?: ((k: number, y: number, minY: number, maxY: number) => boolean)|null, variance?: number, underpath?: boolean, accordion?:
   * [number, number, (string|boolean)?]|null}} FillOptions
  */
 
-export {sampleRun, buildBoundary, makeInside, insetRings, sampleLine} from './stitchplan/geometry.js';
+export {sampleRun, buildBoundary, makeInside, makeInterior, makeLeaves, insetRings, sampleLine} from './stitchplan/geometry.js';
 export {rowOffset, chainRuns, planFill, planContour, planFillUnderlay, planContourFill} from './stitchplan/fill.js';
 export {planSpiralFill, planGuidedFill, planMeanderFill, planCrossStitch, planRippleFill, planPhoto} from './stitchplan/patterns.js';
