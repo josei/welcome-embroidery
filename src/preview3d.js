@@ -1302,6 +1302,16 @@ export function createThreadPreview(/** @type {any} */ canvas, /** @type {() => 
     },
     /** The design point (mm) under a screen point inside the hoop, or null elsewhere: the cloth past the hoop is held flat, so a press there barely dents. */
     clothUnder(/** @type {number} */ x,/** @type {number} */ y){const p=designUnder(x,y);return p&&Math.abs(p[0])<=hoop.w/2&&Math.abs(p[1])<=hoop.h/2?p:null;},
+    /**
+     * Test readout: the cloth height (mm, zero at rest, negative in a dent) drawn at a screen point, or null where no cloth is under it.
+     * The spot's ray is walked onto the surface: the point under it sits at the height there, so the height is read where it is drawn,
+     * not on the flat plane under the spot. Read only; nothing is drawn.
+     */
+    clothHeight(/** @type {number} */ x,/** @type {number} */ y){
+      let p=designUnder(x,y,0);if(!p)return null;
+      for(let i=0;i<4;i++){const q=designUnder(x,y,cloth.heightAt(p[0],p[1]));if(!q)return null;p=q;}
+      return cloth.heightAt(p[0],p[1]);
+    },
     /** Real stitch ends (mm) with the unit direction pointing away from their stitch. */
     stitchEnds(){return endSpots.map(e=>({...e}));},
     /** The design's centre (mm): the middle of its stitch points, which is where the default view used to aim. */

@@ -9,6 +9,10 @@ import {open3d} from './open3d.js';
 const SETTLE_MS=120000;
 test.setTimeout(150000);
 const BOX=100;
+// The key light's direction in the design's plane, as the fabric shader sets it for the camera's yaw (lightAndEye in src/preview3d.js):
+// the light turns with the cloth, so the x and y components rotate by the yaw the view reports.
+const KEY_LIGHT=[-.35,-.45];
+const RING_BOX=200;
 
 async function openPreview(page){
  const webgl=await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2')));test.skip(!webgl,'WebGL2 is not available in this browser');
@@ -57,6 +61,52 @@ async function readBox(canvas,p){
   for(let i=0;i<bw*bh;i++)lum[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
   return {lum:Array.from(lum),bw,bh,dpr:sx};
  },{x:p.x,y:p.y,box:BOX});
+}
+
+// The luminance of every device pixel in a RING_BOX CSS px square around a screen point, and the cloth height drawn at each one, in the
+// order readBox uses. Rows count from the bottom, as the GL read does.
+async function readRing(canvas,p){
+ return canvas.evaluate((c,q)=>{
+  const w=c.width,h=c.height,gl=c.getContext('webgl2');
+  const r=c.getBoundingClientRect();
+  const sx=w/r.width,sy=h/r.height;
+  const cx=Math.round((q.x-r.left)*sx),cy=Math.round(h-1-(q.y-r.top)*sy);
+  const half=Math.round(q.box/2*sx);
+  const bw=half*2,bh=half*2;
+  const px=new Uint8Array(bw*bh*4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.readPixels(cx-half,cy-half,bw,bh,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  const lum=new Float32Array(bw*bh),height=new Float32Array(bw*bh);
+  for(let i=0;i<bw*bh;i++){
+   lum[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+   const col=i%bw,row=Math.floor(i/bw),gy=cy-half+row;
+   const v=c.threadPreview.clothHeight(r.left+(cx-half+col+.5)/sx,r.top+(h-(gy+.5))/sy);
+   height[i]=v===null?NaN:v;
+  }
+  return {lum:Array.from(lum),height:Array.from(height),bw,bh,dpr:sx,yaw:Number(c.dataset.yaw)};
+ },{x:p.x,y:p.y,box:RING_BOX});
+}
+
+// The signed light readings of one press, from a read before and a read while pressed, both of the same RING_BOX square.
+// The ring is the total pressed light over the total rest light from 48 to 96 CSS px from the press, minus 1: a ratio of sums, so
+// weave moving under fixed pixels averages out. The split is the lit half of the drawn dent minus its opposite half, each as total
+// pressed over total rest light minus 1. A dent pixel is one whose drawn cloth height is at or below half the press's depth.
+// The lit half is the side of the dent that faces away from the key light, where its slope tips toward the light.
+function pressLight(before,pressed,{dent,screenLight}){
+ let ringP=0,ringR=0,litP=0,litR=0,litN=0,oppP=0,oppR=0,oppN=0;
+ for(let i=0;i<pressed.lum.length;i++){
+  const col=i%pressed.bw,row=Math.floor(i/pressed.bw);
+  const dx=(col-pressed.bw/2)/pressed.dpr,dy=(pressed.bh/2-row)/pressed.dpr;
+  const rad=Math.hypot(dx,dy);
+  if(rad>=48&&rad<=96){ringP+=pressed.lum[i];ringR+=before.lum[i];}
+  const hz=pressed.height[i];
+  if(Number.isFinite(hz)&&hz<=dent/2){
+   const side=dx*screenLight.x+dy*screenLight.y;
+   if(side<0){litP+=pressed.lum[i];litR+=before.lum[i];litN++;}
+   else{oppP+=pressed.lum[i];oppR+=before.lum[i];oppN++;}
+  }
+ }
+ return {ring:ringP/ringR-1,split:litP/litR-oppP/oppR,litN,oppN};
 }
 
 // The share of box pixels that changed luminance by at least 12 levels against a reference read.
@@ -124,6 +174,45 @@ test('a press on bare cloth changes the look of the cloth under the finger, and 
  }
  expect(share,'share of the box still changed after release').toBeLessThan(0.01);
  expect(clock-clock0,'cloth time from release until the box is flat').toBeLessThanOrEqual(1.5);
+});
+
+// Shared by the two light tests below: one press, read before and while pressed, and the key light's direction on screen.
+async function pressForLight(page,canvas){
+ const at=await bareClothPoint(canvas);
+ const before=await readRing(canvas,at);
+ await page.mouse.move(at.x,at.y);
+ await page.mouse.down();
+ await expect.poll(async()=>Number(await canvas.getAttribute('data-dent')),{timeout:SETTLE_MS}).toBeLessThan(-1);
+ await page.waitForTimeout(150);
+ const pressed=await readRing(canvas,at);
+ const dent=Number(await canvas.getAttribute('data-dent'));
+ await page.mouse.up();
+ const screenLight=await canvas.evaluate((c,m)=>{
+  const yaw=Number(c.dataset.yaw),cs=Math.cos(yaw),sn=Math.sin(yaw),[lx,ly]=m.light;
+  const L=[cs*lx+sn*ly,-sn*lx+cs*ly];
+  const a=c.threadPreview.projectMm(m.at[0],m.at[1]),b=c.threadPreview.projectMm(m.at[0]+L[0],m.at[1]+L[1]);
+  if(!a||!b)return null;const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:dx/n,y:dy/n};
+ },{light:KEY_LIGHT,at:at.mm});
+ expect(screenLight,'the key light falls on screen').not.toBeNull();
+ return pressLight(before,pressed,{dent,screenLight});
+}
+
+// The halo is still in the fabric shader at phone size, where the ring reads past the limit. Its failure is expected until the shader
+// drops that term; once it passes, this annotation is removed.
+test(`the light over the ring 48 to 96 px from a press changes by no more than 0.02`,async({page})=>{
+ test.fail(viewport.width===390,'the wide halo in the fabric shader still darkens the ring at phone size');
+ const canvas=await openPreview(page);
+ const m=await pressForLight(page,canvas);
+ console.log(`press ring 48-96 px: ${m.ring.toFixed(3)}`);
+ expect(Math.abs(m.ring),'mean light change over the ring 48 to 96 px').toBeLessThanOrEqual(0.02);
+});
+
+test('the lit half of a press\'s drawn dent is read against its opposite half as a signed difference',async({page})=>{
+ const canvas=await openPreview(page);
+ const m=await pressForLight(page,canvas);
+ console.log(`press lit minus opposite: ${m.split.toFixed(3)} (${m.litN} lit and ${m.oppN} opposite dent pixels)`);
+ expect(m.litN,'the drawn dent has pixels on its lit half').toBeGreaterThan(0);
+ expect(m.oppN,'the drawn dent has pixels on its opposite half').toBeGreaterThan(0);
 });
 });
 }
