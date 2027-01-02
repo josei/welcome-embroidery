@@ -3,7 +3,7 @@
 // designWarnings and shapeArea, so callers keep importing them from engine.js.
 import {geometry} from './outlines.js';
 import {objectBounds} from './transforms.js';
-import {pathOutline,distP} from './pathGeometry.js';
+import {pathOutline,distP,railsFromCenterline} from './pathGeometry.js';
 import {isRegistryFont,getFont} from './fonts.js';
 import {FABRIC_PROFILES} from './fabrics.js';
 import {objectLabel,hasName} from './objectNames.js';
@@ -33,6 +33,17 @@ export function shapeArea(rings){const as=rings.map(ringArea).sort((a,b)=>b-a);r
 
 // Plain-language sewing advice for a design, so an agent (or a person) hears about likely problems before sewing. Thresholds follow common embroidery practice.
 /**
+ * The box a placed stitch layer covers on the hoop: its rectangle, turned by its rotation about its centre.
+ * @param {any} o
+ * @returns {number[]} [minX, minY, maxX, maxY]
+ */
+export function layerBox(o){
+  const a=(Number(o.rotation)||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),cx=o.x+o.w/2,cy=o.y+o.h/2,hw=o.w/2,hh=o.h/2;
+  const pts=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[cx+x*c-y*sn,cy+x*sn+y*c]);
+  return [Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];
+}
+
+/**
  * @param {Design} doc
  * @returns {Warning[]}
  */
@@ -49,20 +60,33 @@ export function designWarnings(doc){
   const tipLabel=o=>{const n=o.name?.trim()??'';return hasName(o)&&(sameNameTotal.get(n)??0)>1?`${n} ${nameOrdinal.get(o)}`:objectLabel(o,'other');};
   /** @type {(o: Item, message: string, category: string, fix?: Fix[]) => void} */
   const w=(o,message,category,fix)=>{out.push({id:o.id,name:o.name||o.kind,message,category,...(fix?{fix}:{})});};
-  for(const o of doc.objects){
-    if(o.visible===false||o.mask||o.kind==='stitch_layer')continue;/** @type {number[]} */ let b;try{b=objectBounds(o);}catch{continue;}const bw=b[2]-b[0],
-      bh=b[3]-b[1],label=objectLabel(o);
-    // The compile measures a fill with its pull compensation added on every side, so the hoop check measures the same outline. Without
-    // it a fix that moves the object to the hoop's edge would leave the compile reporting the compensation as an overrun.
-    const pad=o.stitch==='fill'&&o.kind!=='text'?(/** @type {any} */ (o).compensation??/** @type {any} */ (doc).settings?.compensation??0):0,hb=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
+  // The hoop tip for one object's box, padded by `pad` on every side. It is the same check the compile makes, so the tip exists
+  // before the compile runs and the Menu badge never changes its state once the compile lands.
+  /** @type {(o: Item, b: number[], pad: number) => void} */
+  const hoopTip=(o,b,pad)=>{
+    const hb=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
     if(hb[0]<-hoopW/2||hb[1]<-hoopH/2||hb[2]>hoopW/2||hb[3]>hoopH/2){
       // The fix moves the object inside the hoop, when it is no bigger than the hoop.
       // A filled outline that the compile pads stops a hair inside the edge: exactly on it, the compile's rounding can still count a
       // sliver past the hoop. Any other object goes exactly to the edge.
       const inset=pad?.01:0,fits=hb[2]-hb[0]<=hoopW&&hb[3]-hb[1]<=hoopH,dx=hb[0]<-hoopW/2?-hoopW/2+inset-hb[0]:hb[2]>hoopW/2?hoopW/2-inset-hb[2]:0,
         dy=hb[1]<-hoopH/2?-hoopH/2+inset-hb[1]:hb[3]>hoopH/2?hoopH/2-inset-hb[3]:0;
-      w(o,`${label} reaches outside the ${hoopW}×${hoopH} mm hoop.`,'hoop',fits?[{op:'translate',ids:[o.id],dx:+dx.toFixed(3),dy:+dy.toFixed(3)}]:undefined);
+      w(o,`${objectLabel(o)} reaches outside the ${hoopW}×${hoopH} mm hoop.`,'hoop',fits?[{op:'translate',ids:[o.id],dx:+dx.toFixed(3),dy:+dy.toFixed(3)}]:undefined);
     }
+  };
+  for(const o of doc.objects){
+    if(o.visible===false||o.mask)continue;
+    // An imported stitch layer is its placed box, rotated with the layer: the compile's hoop check measures that same box.
+    if(o.kind==='stitch_layer'){hoopTip(o,layerBox(o),0);continue;}
+    // A satin column is measured by its rails, as the compile measures it, so a column that overruns only through its rails is a tip now.
+    /** @type {number[]} */ let b;try{const rl=o.stitch==='satin'&&o.kind==='path'?railsFromCenterline(/** @type {any} */ (o)):null;
+      if(rl){const pts=[...rl.a,...rl.b];b=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];}
+      else b=objectBounds(o);}catch{continue;}const bw=b[2]-b[0],
+      bh=b[3]-b[1],label=objectLabel(o);
+    // The compile measures a fill with its pull compensation added on every side, so the hoop check measures the same outline. Without
+    // it a fix that moves the object to the hoop's edge would leave the compile reporting the compensation as an overrun.
+    const pad=o.stitch==='fill'&&o.kind!=='text'?(/** @type {any} */ (o).compensation??/** @type {any} */ (doc).settings?.compensation??0):0;
+    hoopTip(o,b,pad);
     const key=[o.kind,o.stitch,o.thread,Math.round(b[0]),Math.round(b[1]),Math.round(b[2]),Math.round(b[3])].join('|');
       if(seen.has(key))w(o,`${hasName(o)&&(sameNameTotal.get(o.name?.trim()??'')??0)>1?tipLabel(o):label} is a duplicate of ${seen.get(key)}: it would be sewn twice. Delete one.`,'duplicate',[{op:'delete',id:o.id}]);
       else seen.set(key,tipLabel(o));
